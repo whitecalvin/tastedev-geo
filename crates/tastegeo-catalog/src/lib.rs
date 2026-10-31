@@ -2126,6 +2126,39 @@ fn import_workspaces(
     Ok(())
 }
 
+// Without explicit secret references, several different source connections must not
+// collapse onto POSTGIS_URL. Endpoint hints are compared only in memory, never persisted.
+fn ambiguous_default_postgis_connections(
+    root: &Path,
+    analysis: &tastegeo_config::DataDirAnalysis,
+    max_bytes: usize,
+) -> Result<bool, CatalogImportError> {
+    let mut identities = BTreeSet::new();
+    for entry in &analysis.entries {
+        let parts = path_components(Path::new(&entry.relative_path))?;
+        if parts.len() != 4 || parts[0] != "workspaces" || parts[3] != "datastore.xml" {
+            continue;
+        }
+        let path = root.join(&entry.relative_path);
+        let values = xml_leaf_values(&path, max_bytes)?;
+        let kind = match values.get("type") {
+            Some(kind) => kind.clone(),
+            None => xml_allowlisted_entry(&path, max_bytes, "dbtype")?.unwrap_or_default(),
+        };
+        if !kind.to_ascii_lowercase().contains("postgis")
+            || xml_allowlisted_entry(&path, max_bytes, "secretReference")?.is_some()
+        {
+            continue;
+        }
+        let identity = ["host", "port", "database", "user"]
+            .into_iter()
+            .map(|key| xml_allowlisted_entry(&path, max_bytes, key))
+            .collect::<Result<Vec<_>, _>>()?;
+        identities.insert(identity);
+    }
+    Ok(identities.len() > 1)
+}
+
 fn import_stores(
     root: &Path,
     analysis: &tastegeo_config::DataDirAnalysis,
@@ -2133,6 +2166,7 @@ fn import_stores(
     catalog: &mut Catalog,
     issues: &mut Vec<CatalogImportIssue>,
 ) -> Result<(), CatalogImportError> {
+    let ambiguous_default = ambiguous_default_postgis_connections(root, analysis, max_bytes)?;
     for entry in &analysis.entries {
         let parts = path_components(Path::new(&entry.relative_path))?;
         if parts.len() != 4 || parts[0] != "workspaces" || parts[3] != "datastore.xml" {
@@ -2160,10 +2194,18 @@ fn import_stores(
         }
         .to_ascii_lowercase();
         let endpoint = if kind.contains("postgis") {
-            StoreEndpoint::Database {
-                connection: SecretReference::environment("POSTGIS_URL")
-                    .map_err(|_| CatalogImportError::SecretReference)?,
+            let reference = xml_allowlisted_entry(&document, max_bytes, "secretReference")?;
+            if reference.is_none() && ambiguous_default {
+                issues.push(issue(entry, "postgis-connection-mapping-required"));
+                continue;
             }
+            let Ok(connection) =
+                SecretReference::environment(reference.as_deref().unwrap_or("POSTGIS_URL"))
+            else {
+                issues.push(issue(entry, "invalid-store-secret-reference"));
+                continue;
+            };
+            StoreEndpoint::Database { connection }
         } else if kind.contains("shape") || kind.contains("geopackage") {
             let mut source = xml_allowlisted_entry(&document, max_bytes, "url")?;
             if source.is_none() && kind.contains("geopackage") {
@@ -4473,6 +4515,67 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
             serde_json::to_string(&imported.catalog.resource_metadata["demo:big_cities"]).unwrap();
         let back: ResourceMetadata = serde_json::from_str(&json).unwrap();
         assert_eq!(back.virtual_table, Some(table));
+    }
+
+    #[test]
+    fn postgis_import_requires_explicit_mapping_for_distinct_endpoints() {
+        let directory = tempfile::tempdir().unwrap();
+        let workspace = directory.path().join("workspaces/demo");
+        fs::create_dir_all(workspace.join("a")).unwrap();
+        fs::create_dir_all(workspace.join("b")).unwrap();
+        fs::write(
+            workspace.join("workspace.xml"),
+            b"<workspace><name>demo</name></workspace>",
+        )
+        .unwrap();
+        let xml = |name: &str, reference: &str| {
+            format!(
+                "<dataStore><name>{name}</name><connectionParameters><entry key=\"dbtype\">postgis</entry><entry key=\"database\">{name}-db</entry>{reference}</connectionParameters></dataStore>"
+            )
+        };
+        fs::write(workspace.join("a/datastore.xml"), xml("a", "")).unwrap();
+        fs::write(workspace.join("b/datastore.xml"), xml("b", "")).unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert!(imported.catalog.stores.is_empty());
+        assert_eq!(
+            imported
+                .issues
+                .iter()
+                .filter(|issue| issue.code == "postgis-connection-mapping-required")
+                .count(),
+            2
+        );
+        fs::write(
+            workspace.join("b/datastore.xml"),
+            xml("b", "<entry key=\"secretReference\">POSTGIS_B_URL</entry>"),
+        )
+        .unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        for (store, expected) in [("demo:a", "POSTGIS_URL"), ("demo:b", "POSTGIS_B_URL")] {
+            let StoreEndpoint::Database { connection } = &imported.catalog.stores[store].endpoint
+            else {
+                panic!("Expected a mapped database");
+            };
+            assert_eq!(connection.variable_name(), Some(expected));
+        }
+        let json = serde_json::to_string(&imported.catalog).unwrap();
+        assert!(!json.contains("a-db") && !json.contains("b-db"));
+        fs::write(
+            workspace.join("b/datastore.xml"),
+            xml(
+                "b",
+                "<entry key=\"secretReference\">postgres://invalid</entry>",
+            ),
+        )
+        .unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert!(!imported.catalog.stores.contains_key("demo:b"));
+        assert!(
+            imported
+                .issues
+                .iter()
+                .any(|issue| issue.code == "invalid-store-secret-reference")
+        );
     }
 
     #[test]

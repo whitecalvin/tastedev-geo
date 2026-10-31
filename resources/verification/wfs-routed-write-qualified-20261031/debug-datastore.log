@@ -1,0 +1,30 @@
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.52s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_datastore_api-231f6d273259b8c5.exe)
+
+running 17 tests
+test tests::query_negotiation_reports_missing_capability ... ok
+test tests::dropping_unfinished_feature_and_raster_streams_cancels_backends ... ok
+test tests::date_comparison_accepts_xsd_timezone_lexical_forms ... ok
+test tests::like_reused_rows_preserve_empty_wildcard_and_escape_boundaries ... ok
+test tests::float_comparison_accepts_only_exact_integer_literals ... ok
+test tests::bounded_stream_stops_at_limit_and_then_terminates ... ok
+test tests::raster_contract_validates_schema_chunks_limits_and_cancellation ... ok
+test tests::join_contract_negotiates_validates_and_rejects_disconnected_products ... ok
+test tests::query_and_feature_validation_reject_unknown_or_mistyped_values ... ok
+test tests::routed_raster_store_aliases_public_coverages ... ok
+test tests::bounded_stream_propagates_cancellation_once ... ok
+test tests::read_only_transaction_rejects_writes_and_cancellation_reaches_store ... ok
+test tests::routed_join_requires_one_backend_and_restores_public_member_types ... ok
+test tests::transaction_rollback_discards_and_commit_atomically_publishes ... ok
+test tests::validates_geometry_schema_reference_and_duplicate_names ... ok
+test tests::routed_store_aliases_types_and_gates_shared_backend_transactions ... ok
+test tests::million_feature_lazy_stream_terminates_at_bound_without_materializing_input ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests tastegeo_datastore_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

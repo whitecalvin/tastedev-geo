@@ -1,0 +1,2325 @@
+{
+  "cases": [
+    {
+      "case": "1.0.0-caps",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "1.0.0-points-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "a72b4769f87eadebea9f8f9483e9696bac621e28d94b9c8ccd54717b8540d3b0",
+        "afterSha256": "def222327924906c87267d58e6b3b83095d332a6f46cc96db8ddc28f85867cf9"
+      }
+    },
+    {
+      "case": "1.0.0-points-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "def222327924906c87267d58e6b3b83095d332a6f46cc96db8ddc28f85867cf9",
+        "afterSha256": "d5c5bff8d1eac341786d2c86cff426768f76428238f23b90318b0568fea0a170"
+      }
+    },
+    {
+      "case": "1.0.0-points-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "d5c5bff8d1eac341786d2c86cff426768f76428238f23b90318b0568fea0a170",
+        "afterSha256": "f876baa4a37a5dc00db1d4b799e5a4e48fa5962869eaaed261d5f459e772b33a"
+      }
+    },
+    {
+      "case": "1.0.0-points-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e",
+        "afterSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e"
+      }
+    },
+    {
+      "case": "1.0.0-points-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e",
+        "afterSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e"
+      }
+    },
+    {
+      "case": "1.0.0-points-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e",
+        "afterSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e"
+      }
+    },
+    {
+      "case": "1.0.0-points-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e",
+        "afterSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e"
+      }
+    },
+    {
+      "case": "1.0.0-points-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e",
+        "afterSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e"
+      }
+    },
+    {
+      "case": "1.0.0-points-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e",
+        "afterSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "57620287c5ad33c3d7d518af3603caabbdada092c6da6dd516f36ab41dd3818e",
+        "afterSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "36797c2e9a1e47f9f89474fc3734be3d28a779e4fbce33663f7964f36dec0136"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "36797c2e9a1e47f9f89474fc3734be3d28a779e4fbce33663f7964f36dec0136",
+        "afterSha256": "46f4326dd2bf2c0b709ce17d69e5674f26cc6fdd2397da3f47b4dd90c1ed2191"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983"
+      }
+    },
+    {
+      "case": "1.0.0-points_two-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "6e5c376e766670c7dcaf19688932cf48507615b52252e882a1e43c1877306983",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "d23ff6b66b29de779ad2674d3114d265baa6c2e2f0718b59a276b6a119f4bc84"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "d23ff6b66b29de779ad2674d3114d265baa6c2e2f0718b59a276b6a119f4bc84",
+        "afterSha256": "0ac945088596345eb12d787332d0febf4f2fd15b6ebbcc779cb6f180a7804227"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_b-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-points_ro-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": null,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b"
+      }
+    },
+    {
+      "case": "1.0.0-same-backend-two-stores",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points",
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points",
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "aa27444ad8a4e215b4f6b83832fe1446386471308e4870c188f8b2d86c09456b",
+        "afterSha256": "80d87aa7b6daa01d924d185c97658fa11bf11d2287732274630aed39b024ffe5"
+      }
+    },
+    {
+      "case": "1.0.0-same-backend-rollback",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "80d87aa7b6daa01d924d185c97658fa11bf11d2287732274630aed39b024ffe5",
+        "afterSha256": "80d87aa7b6daa01d924d185c97658fa11bf11d2287732274630aed39b024ffe5"
+      }
+    },
+    {
+      "case": "1.0.0-independent-backends",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points",
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points",
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "80d87aa7b6daa01d924d185c97658fa11bf11d2287732274630aed39b024ffe5",
+        "afterSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0",
+        "safetyBoundary": "Native rejects multiple independent atomic backends before mutation; reference result retained separately"
+      }
+    },
+    {
+      "case": "1.0.0-independent-failure",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0",
+        "afterSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0",
+        "safetyBoundary": "Native rejects multiple independent atomic backends before mutation; reference result retained separately"
+      }
+    },
+    {
+      "case": "1.0.0-readonly-mixed",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0",
+        "afterSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0"
+      }
+    },
+    {
+      "case": "1.0.0-lock-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-held-tokenless-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0",
+        "afterSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0"
+      }
+    },
+    {
+      "case": "1.0.0-release-only-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0",
+        "afterSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0"
+      }
+    },
+    {
+      "case": "1.0.0-released-write-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "48a9745a9b0d6aa530bd911cec32deaa2a5abbc93d40a13fe41979444fd2e6b0",
+        "afterSha256": "9f6cccf567b58fcc0f0a51b0afcd60b9a89ab3219ff41fdb3299f3923510063c"
+      }
+    },
+    {
+      "case": "1.0.0-lock-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-held-tokenless-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9f6cccf567b58fcc0f0a51b0afcd60b9a89ab3219ff41fdb3299f3923510063c",
+        "afterSha256": "9f6cccf567b58fcc0f0a51b0afcd60b9a89ab3219ff41fdb3299f3923510063c"
+      }
+    },
+    {
+      "case": "1.0.0-release-only-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9f6cccf567b58fcc0f0a51b0afcd60b9a89ab3219ff41fdb3299f3923510063c",
+        "afterSha256": "9f6cccf567b58fcc0f0a51b0afcd60b9a89ab3219ff41fdb3299f3923510063c"
+      }
+    },
+    {
+      "case": "1.0.0-released-write-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "9f6cccf567b58fcc0f0a51b0afcd60b9a89ab3219ff41fdb3299f3923510063c",
+        "afterSha256": "3b854f1c011bee95ba00573f39fd99dbfde83aa6df9d90f12f3c6440cbc8a0e5"
+      }
+    },
+    {
+      "case": "1.0.0-lock-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-held-tokenless-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "FAILED",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "3b854f1c011bee95ba00573f39fd99dbfde83aa6df9d90f12f3c6440cbc8a0e5",
+        "afterSha256": "3b854f1c011bee95ba00573f39fd99dbfde83aa6df9d90f12f3c6440cbc8a0e5"
+      }
+    },
+    {
+      "case": "1.0.0-release-only-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "3b854f1c011bee95ba00573f39fd99dbfde83aa6df9d90f12f3c6440cbc8a0e5",
+        "afterSha256": "3b854f1c011bee95ba00573f39fd99dbfde83aa6df9d90f12f3c6440cbc8a0e5"
+      }
+    },
+    {
+      "case": "1.0.0-released-write-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "transactionStatus": "SUCCESS",
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "3b854f1c011bee95ba00573f39fd99dbfde83aa6df9d90f12f3c6440cbc8a0e5",
+        "afterSha256": "ad3d83f90d03c9a969b41dfa2ec4720c2a94b1da1264470f2ff140422d278f00"
+      }
+    },
+    {
+      "case": "1.1.0-caps",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "1.1.0-points-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "ad3d83f90d03c9a969b41dfa2ec4720c2a94b1da1264470f2ff140422d278f00",
+        "afterSha256": "352bb9d96c8fc3950205fc101ba7df67cbbe1542dd29578a378b2e23d1baa54e"
+      }
+    },
+    {
+      "case": "1.1.0-points-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "352bb9d96c8fc3950205fc101ba7df67cbbe1542dd29578a378b2e23d1baa54e",
+        "afterSha256": "4055b18a18c7ab227f83a121be2ef337ddbaf02604c4a314a80f621774a1ff39"
+      }
+    },
+    {
+      "case": "1.1.0-points-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "4055b18a18c7ab227f83a121be2ef337ddbaf02604c4a314a80f621774a1ff39",
+        "afterSha256": "5a7271e83c0794d3326c240997bd309260e38767fbc55f73d822d179423a1543"
+      }
+    },
+    {
+      "case": "1.1.0-points-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235",
+        "afterSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235"
+      }
+    },
+    {
+      "case": "1.1.0-points-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235",
+        "afterSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235"
+      }
+    },
+    {
+      "case": "1.1.0-points-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235",
+        "afterSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235"
+      }
+    },
+    {
+      "case": "1.1.0-points-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235",
+        "afterSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235"
+      }
+    },
+    {
+      "case": "1.1.0-points-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235",
+        "afterSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235"
+      }
+    },
+    {
+      "case": "1.1.0-points-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235",
+        "afterSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "fc496f2de234b6d3cb9627773d08e581a9a1741801878ee9256c1c34bfde5235",
+        "afterSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "7377233d3b125ff5587dc76b459144d9fafd49e7406605d6941cff7e461a73cc"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "7377233d3b125ff5587dc76b459144d9fafd49e7406605d6941cff7e461a73cc",
+        "afterSha256": "103e19a8a0fa0bb66f8edf8f7e4117f59f1ba3a56557a448ab8ba4d1560af9a6"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989"
+      }
+    },
+    {
+      "case": "1.1.0-points_two-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "92c7703462261c9f87fb28abda31c98a1909728a1b6b77d6c4bf9339b47f7989",
+        "afterSha256": "d2a3def20b86f26049c9a00e38931c229cec50c28662b80d1a9d3ce7a8a5fcf5"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "d2a3def20b86f26049c9a00e38931c229cec50c28662b80d1a9d3ce7a8a5fcf5",
+        "afterSha256": "5603c0c931d6b4a4cb8f881487401caef1ab0019febf87d02770db5e2f69ded0"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "5603c0c931d6b4a4cb8f881487401caef1ab0019febf87d02770db5e2f69ded0",
+        "afterSha256": "5ec43dcda5dbd22ad8b1a1274658b13e566aaf1e09d02200cd5e242e8804b8c0"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_b-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-insert-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-update-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-delete-reader",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-insert-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-update-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-points_ro-delete-anonymous",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975"
+      }
+    },
+    {
+      "case": "1.1.0-same-backend-two-stores",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 2,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points",
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points",
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "fdf6afb3c014a3c1be520bbca0365efa001d3ad0490c7fcee432ee204ad3d975",
+        "afterSha256": "45cd8a1cf04f80169d7339ba8b59125fbb1488293e09185ed85524a9d4511678"
+      }
+    },
+    {
+      "case": "1.1.0-same-backend-rollback",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "45cd8a1cf04f80169d7339ba8b59125fbb1488293e09185ed85524a9d4511678",
+        "afterSha256": "45cd8a1cf04f80169d7339ba8b59125fbb1488293e09185ed85524a9d4511678"
+      }
+    },
+    {
+      "case": "1.1.0-independent-backends",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 2,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points",
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points",
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "45cd8a1cf04f80169d7339ba8b59125fbb1488293e09185ed85524a9d4511678",
+        "afterSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287",
+        "safetyBoundary": "Native rejects multiple independent atomic backends before mutation; reference result retained separately"
+      }
+    },
+    {
+      "case": "1.1.0-independent-failure",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287",
+        "afterSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287",
+        "safetyBoundary": "Native rejects multiple independent atomic backends before mutation; reference result retained separately"
+      }
+    },
+    {
+      "case": "1.1.0-readonly-mixed",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287",
+        "afterSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287"
+      }
+    },
+    {
+      "case": "1.1.0-lock-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-held-tokenless-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287",
+        "afterSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287"
+      }
+    },
+    {
+      "case": "1.1.0-release-only-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287",
+        "afterSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287"
+      }
+    },
+    {
+      "case": "1.1.0-released-write-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "9430f085588391d33b989ea3cadb0bd2d9e445813210bd5257052766e9976287",
+        "afterSha256": "aeb97888d403e9f18df61f83dec60c8f3b124e063b64b7a806fe8e39bba439f3"
+      }
+    },
+    {
+      "case": "1.1.0-lock-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-held-tokenless-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aeb97888d403e9f18df61f83dec60c8f3b124e063b64b7a806fe8e39bba439f3",
+        "afterSha256": "aeb97888d403e9f18df61f83dec60c8f3b124e063b64b7a806fe8e39bba439f3"
+      }
+    },
+    {
+      "case": "1.1.0-release-only-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "aeb97888d403e9f18df61f83dec60c8f3b124e063b64b7a806fe8e39bba439f3",
+        "afterSha256": "aeb97888d403e9f18df61f83dec60c8f3b124e063b64b7a806fe8e39bba439f3"
+      }
+    },
+    {
+      "case": "1.1.0-released-write-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "aeb97888d403e9f18df61f83dec60c8f3b124e063b64b7a806fe8e39bba439f3",
+        "afterSha256": "ebb3ea481c76fa8ee72818e3435ff46967542ed4d8d1c8327d5e7ecac23fcc46"
+      }
+    },
+    {
+      "case": "1.1.0-lock-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-held-tokenless-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "ebb3ea481c76fa8ee72818e3435ff46967542ed4d8d1c8327d5e7ecac23fcc46",
+        "afterSha256": "ebb3ea481c76fa8ee72818e3435ff46967542ed4d8d1c8327d5e7ecac23fcc46"
+      }
+    },
+    {
+      "case": "1.1.0-release-only-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "ebb3ea481c76fa8ee72818e3435ff46967542ed4d8d1c8327d5e7ecac23fcc46",
+        "afterSha256": "ebb3ea481c76fa8ee72818e3435ff46967542ed4d8d1c8327d5e7ecac23fcc46"
+      }
+    },
+    {
+      "case": "1.1.0-released-write-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "ebb3ea481c76fa8ee72818e3435ff46967542ed4d8d1c8327d5e7ecac23fcc46",
+        "afterSha256": "58cbf48c5911f9cc0e2a1dd778a0c7d96ce78043272022e6da1a6eb1d4455f7c"
+      }
+    },
+    {
+      "case": "2.0.0-caps",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "2.0.0-points-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "58cbf48c5911f9cc0e2a1dd778a0c7d96ce78043272022e6da1a6eb1d4455f7c",
+        "afterSha256": "58329dffc9b0fa41a89b63c6e89916c8cdd87e2e88af39efd7712a34ec239170"
+      }
+    },
+    {
+      "case": "2.0.0-points-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "58329dffc9b0fa41a89b63c6e89916c8cdd87e2e88af39efd7712a34ec239170",
+        "afterSha256": "1d3ca63eea46b92bd5719953da78d325e66269a9d3b5dae32ed0cde9730268e5"
+      }
+    },
+    {
+      "case": "2.0.0-points-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "1d3ca63eea46b92bd5719953da78d325e66269a9d3b5dae32ed0cde9730268e5",
+        "afterSha256": "71eb8854f3ad106250519be3785fca5004d5b63399b6ce7daa9190d780e49dfc"
+      }
+    },
+    {
+      "case": "2.0.0-points-insert-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8",
+        "afterSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8"
+      }
+    },
+    {
+      "case": "2.0.0-points-update-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8",
+        "afterSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8"
+      }
+    },
+    {
+      "case": "2.0.0-points-delete-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8",
+        "afterSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8"
+      }
+    },
+    {
+      "case": "2.0.0-points-insert-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8",
+        "afterSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8"
+      }
+    },
+    {
+      "case": "2.0.0-points-update-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8",
+        "afterSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8"
+      }
+    },
+    {
+      "case": "2.0.0-points-delete-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8",
+        "afterSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "19bc9d332900b70f9934203836e063782191aa37324c3012d16bf87f1c4ca4f8",
+        "afterSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "41ae5bcafdd0befdee5cac53924cd3885bbec55237ef21d55d4d47157c5a0daf"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "changedTargets": [
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "41ae5bcafdd0befdee5cac53924cd3885bbec55237ef21d55d4d47157c5a0daf",
+        "afterSha256": "e84b9a81f7023fd0b099bb64222e2dbe968cc4831976cab18af8bcc28cb7dbfc"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-insert-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-update-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-delete-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-insert-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-update-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5"
+      }
+    },
+    {
+      "case": "2.0.0-points_two-delete-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-insert-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "afb7a5cf552dad330a54cbbe594e513b85a9477f5aacdce33dc4e9595014d2c5",
+        "afterSha256": "8f82b1d8bf0eb7b90f767f4db6fab03fc9c96ed373efc19fa3c681ef49162cf7"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-update-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "8f82b1d8bf0eb7b90f767f4db6fab03fc9c96ed373efc19fa3c681ef49162cf7",
+        "afterSha256": "92c5450797c6cdeb4509c0550ccec1138710ded5eb156a620fe8c0609c9e5ae6"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-delete-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "92c5450797c6cdeb4509c0550ccec1138710ded5eb156a620fe8c0609c9e5ae6",
+        "afterSha256": "4c170badd71dbcabf9f005a0e94b2878e9fdeae2ceed2d622effa930f3476945"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-insert-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-update-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-delete-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-insert-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-update-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_b-delete-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-insert-admin",
+      "result": {
+        "status": 500,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "OperationProcessingFailed",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-update-admin",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-delete-admin",
+      "result": {
+        "status": 500,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "OperationProcessingFailed",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-insert-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-update-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-delete-reader",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-insert-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-update-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-points_ro-delete-anonymous",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "NoApplicableCode",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89"
+      }
+    },
+    {
+      "case": "2.0.0-same-backend-two-stores",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 2,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points",
+          "points_two"
+        ],
+        "expectedTargets": [
+          "points",
+          "points_two"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "a329916aa842f86cfaa18e5668b6d88d41f4063f25b641ac89790ce018a23c89",
+        "afterSha256": "8071a6cc5c691e58dd54c49cae1fd79faa4c15a8ae33fbd2255654765206b64c"
+      }
+    },
+    {
+      "case": "2.0.0-same-backend-rollback",
+      "result": {
+        "status": 500,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "OperationProcessingFailed",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "8071a6cc5c691e58dd54c49cae1fd79faa4c15a8ae33fbd2255654765206b64c",
+        "afterSha256": "8071a6cc5c691e58dd54c49cae1fd79faa4c15a8ae33fbd2255654765206b64c"
+      }
+    },
+    {
+      "case": "2.0.0-independent-backends",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 2,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points",
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points",
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "8071a6cc5c691e58dd54c49cae1fd79faa4c15a8ae33fbd2255654765206b64c",
+        "afterSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d",
+        "safetyBoundary": "Native rejects multiple independent atomic backends before mutation; reference result retained separately"
+      }
+    },
+    {
+      "case": "2.0.0-independent-failure",
+      "result": {
+        "status": 500,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "OperationProcessingFailed",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d",
+        "afterSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d",
+        "safetyBoundary": "Native rejects multiple independent atomic backends before mutation; reference result retained separately"
+      }
+    },
+    {
+      "case": "2.0.0-readonly-mixed",
+      "result": {
+        "status": 500,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "OperationProcessingFailed",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d",
+        "afterSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d"
+      }
+    },
+    {
+      "case": "2.0.0-lock-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "2.0.0-held-tokenless-points",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "MissingParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d",
+        "afterSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d"
+      }
+    },
+    {
+      "case": "2.0.0-release-only-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d",
+        "afterSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d"
+      }
+    },
+    {
+      "case": "2.0.0-released-write-points",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points"
+        ],
+        "expectedTargets": [
+          "points"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "9f04b8b73d3de8f50c30339903735ea252d14bfce2078c575b19189c4d9be18d",
+        "afterSha256": "3afb4eb3fbb5118dc56bff0fd00767b225cac70e5b98fbee1c1bfd29a4324f98"
+      }
+    },
+    {
+      "case": "2.0.0-lock-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "2.0.0-held-tokenless-points_b",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "MissingParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "3afb4eb3fbb5118dc56bff0fd00767b225cac70e5b98fbee1c1bfd29a4324f98",
+        "afterSha256": "3afb4eb3fbb5118dc56bff0fd00767b225cac70e5b98fbee1c1bfd29a4324f98"
+      }
+    },
+    {
+      "case": "2.0.0-release-only-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "3afb4eb3fbb5118dc56bff0fd00767b225cac70e5b98fbee1c1bfd29a4324f98",
+        "afterSha256": "3afb4eb3fbb5118dc56bff0fd00767b225cac70e5b98fbee1c1bfd29a4324f98"
+      }
+    },
+    {
+      "case": "2.0.0-released-write-points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "3afb4eb3fbb5118dc56bff0fd00767b225cac70e5b98fbee1c1bfd29a4324f98",
+        "afterSha256": "d806733be33abdb28b69c14041df2593ca220ef4c4855254f407375736ce75a9"
+      }
+    },
+    {
+      "case": "2.0.0-lock-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}LockFeatureResponse",
+        "tokenPresent": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "2.0.0-held-tokenless-points+points_b",
+      "result": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "error": "MissingParameterValue",
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "d806733be33abdb28b69c14041df2593ca220ef4c4855254f407375736ce75a9",
+        "afterSha256": "d806733be33abdb28b69c14041df2593ca220ef4c4855254f407375736ce75a9"
+      }
+    },
+    {
+      "case": "2.0.0-release-only-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "changedTargets": [],
+        "expectedTargets": [],
+        "functionalPass": true,
+        "beforeSha256": "d806733be33abdb28b69c14041df2593ca220ef4c4855254f407375736ce75a9",
+        "afterSha256": "d806733be33abdb28b69c14041df2593ca220ef4c4855254f407375736ce75a9"
+      }
+    },
+    {
+      "case": "2.0.0-released-write-points+points_b",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs/2.0}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "changedTargets": [
+          "points_b"
+        ],
+        "expectedTargets": [
+          "points_b"
+        ],
+        "functionalPass": true,
+        "beforeSha256": "d806733be33abdb28b69c14041df2593ca220ef4c4855254f407375736ce75a9",
+        "afterSha256": "ece85620221cea0f285c0dfabeb304d73afac5c5d0c47f4350c46499163c8084"
+      }
+    }
+  ]
+}

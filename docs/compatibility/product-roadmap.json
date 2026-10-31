@@ -141,7 +141,8 @@
         "A-REQUEST-RESOURCE-BOUNDS",
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-REFERENCE3-REVALIDATION",
-        "A-OWS-WORKSPACE-SERVICES"
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "historicalClaims": "unit,integration,migration; validated immutable catalog and atomic OWS snapshot publication with bounded service metadata and serialized admin/file-change reload triggers verified; virtual services and distributed reload coordination pending",
       "currentVerification": "not_attested",
@@ -7850,9 +7851,10 @@
       "observedContractIds": [
         "A-CREDENTIAL-INTEGRITY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
-      "historicalClaims": "integration,differential,concurrency,failure-injection; bounded schema-aware WFS 2.0 Insert/Update/Delete, multi-query/type LockFeature ALL/SOME/refresh, and bounded multi-query GetFeatureWithLock ALL/SOME/GML 3.2 XML profiles, authorized handlers, cross-type atomic executor, direct PostGIS mutations, opt-in durable leases, and fail-closed Rustls transport policy verified; production assembly delegates and advertises Transaction for any non-empty route set sharing one complete atomic PostGIS datastore backend, advertises locking operations only with an explicit backend plus vector store, and rejects unavailable operations before parsing; Transaction and LockFeature advertise XML POST only; GetFeatureWithLock additionally accepts a bounded KVP query set with a GML token response; Transaction GML 3.2 plus releaseAction ALL/SOME, GetFeatureWithLock GML 3.2 plus lockAction ALL/SOME, and LockFeature lockAction ALL/SOME without unsupported KVP or release modes; LockFeature resolves all bounded multi-query candidate IDs, acquires ALL/SOME, then re-runs the same queries and requires an identical aggregate ID set or cleans the whole token without a partial response; GetFeatureWithLock reads bounded candidate IDs, atomically leases all of them, then re-runs the same bounded query and returns only the lease-protected current GML snapshot; changed attributes use their current values while any changed ID set releases the token and fails without a partial response; Transaction lockId is bounded and authenticated-owner-bound, Update/Delete targets are resolved inside the datastore transaction before mutation, and an atomic bounded mutation permit reserves all targets across datastore commit so another cooperating writer or LockFeature cannot enter after authorization; process-local reservations share the lease mutex and PostGIS reservations use operator-migrated durable rows under the advisory serialization boundary; active leases block tokenless writes, ALL releases the complete covering token, and SOME atomically releases only resolved mutation keys while retaining unused leases and token metadata; failed post-commit token, subset, or permit cleanup keeps the successful public result while fail-closed expiry and separate non-disclosing counters provide recovery and observation; checked token, subset, and mutation-permit cleanup distinguish success from operational backend failures and retry only failures at most three times, including PostGIS DB failure propagation; live connection-local PostGIS lock tables additionally verify ALL/SOME acquisition, subset release, multi-type keys, authorization, mutation reservation, refresh, release and expiry while advisory deadlock classification/cancellation pass; immediate durable release-intent reconciliation, LockFeature/GetFeatureWithLock insert-phantom or external-writer distributed coordination, non-GML, join, custom-stored-query and active-resolve GetFeatureWithLock profiles, shared persistent-table multi-process/restart/live-TLS evidence, non-cooperating external writer coordination, cross-datastore coordination, live multi-relation routed write and reference differential remain pending; GetFeatureWithLock SOME validates a complete disjoint acquisition partition, re-runs the bounded query, and returns only currently matching features held by the new token while preserving conflicting owner leases; authorized GetFeatureWithLock XML query shaping supports bounded count/startIndex, schema-checked projection and unique-property ascending/descending sort, applies the identical shaped query before and after acquisition, and serializes only the projected revalidated page without double-applying its offset; bounded GetFeatureWithLock multi-query applies root paging once across query-order results, rejects aggregate over-limit and cross-query duplicate keys, atomically leases selected cross-type IDs, revalidates ALL equality or SOME inclusion, and emits one multi-namespace GML FeatureCollection and token; bounded GetFeatureWithLock KVP supports WFS 2.0 type/filter/bbox/projection/sort/paging, positive second-based expiry and ALL/SOME while rejecting non-GML or hits responses, and the authenticated HTTP boundary denies cross-origin browser mutation requests before acquiring a lease; GetFeatureWithLock KVP uses the same bounded RESOURCEID inference and normalization before atomic lease acquisition; GetFeatureWithLock XML extracts only bounded namespace and direct Query type identity before write authorization, canonicalizes every QName by namespace URI plus local name, reuses that identity for planning and lock acquisition, and rejects spoofed XML bindings or forged KVP XMLNS before acquiring a lease; query-bearing LockFeature applies the same bounded namespace-aware canonical identity to conjunctive write authorization and the authorized query planner before lease acquisition; alternate prefixes use canonical grants while spoofed XML bindings and forged KVP XMLNS fail without a lease; Transaction extracts only bounded Update/Delete typeName and direct Insert feature QNames before authorization, resolves every operation to canonical public layers conjunctively, preserves raw Insert element QNames for the authorized parser, and rejects spoofed XML bindings or forged KVP XMLNS before property, geometry, filter, or datastore processing; token-only LockFeature refresh and ReleaseLock resolve bounded active feature keys through an authenticated-owner-bound non-refreshing backend lookup, validate exact published catalog types, and require conjunctive write grants before changing leases; missing, expired, foreign, oversized, unknown-type, and backend-failed tokens fail closed without public distinction; a Transaction carrying lockId validates owner and operation-layer membership before semantic parsing; releaseAction SOME authorizes only mutation layers and retains other leases, while omitted/ALL conjunctively authorizes the bounded union of mutation and every token layer before whole-token release; GetFeatureWithLock KVP accepts 1..32 ordered one-type parenthesized query groups with GeoServer querySet alignment for projection/filter/sort/SRS values, applies root paging once, canonicalizes every authorization layer, and reuses the XML multi-query atomic lease, revalidation, duplicate-key, scan ceiling, and one-token GML 3.2 response path; GetFeatureWithLock KVP and XML accept passive resolve=none, reject local/active traversal plus depth/timeout before datastore or lease work, and advertise only the implemented none value; active association traversal remains pending; GetFeatureWithLock KVP and XML reject every STOREDQUERY_ID with InvalidParameterValue before datastore or lease work, matching two live reference cases without a waiver; ordinary GetFeature fixed GetFeatureById and Query-based GetFeatureWithLock remain supported; explicit environment administrator identities receive WFS write grants required by Transaction and lock operations while reader identities remain denied by default; current bounded legacy profile: WFS1.0/1.1 Insert/Update/Delete, direct LockId, XML/KVP locks, minute expiry, default GML2/GML3.1 and strict EPSG axis handling verified against frozen GeoServer3.x on isolated minimum-role PostGIS; 108 workflows plus24 extra and10 FID/reprojection cases per product, selected legacy responses60 equal/48 intentional permission-envelope differences, capabilities12 equal; WFS2-only recoverable-save API rejects legacy before mutation; shared-backend routing, full schema/format/error parity remain partial (resources/verification/wfs-legacy-write-qualified-20261031/RESULT.ko.md)",
+      "historicalClaims": "integration,differential,concurrency,failure-injection; bounded schema-aware WFS 2.0 Insert/Update/Delete, multi-query/type LockFeature ALL/SOME/refresh, and bounded multi-query GetFeatureWithLock ALL/SOME/GML 3.2 XML profiles, authorized handlers, cross-type atomic executor, direct PostGIS mutations, opt-in durable leases, and fail-closed Rustls transport policy verified; production assembly delegates and advertises Transaction for any non-empty route set sharing one complete atomic PostGIS datastore backend, advertises locking operations only with an explicit backend plus vector store, and rejects unavailable operations before parsing; Transaction and LockFeature advertise XML POST only; GetFeatureWithLock additionally accepts a bounded KVP query set with a GML token response; Transaction GML 3.2 plus releaseAction ALL/SOME, GetFeatureWithLock GML 3.2 plus lockAction ALL/SOME, and LockFeature lockAction ALL/SOME without unsupported KVP or release modes; LockFeature resolves all bounded multi-query candidate IDs, acquires ALL/SOME, then re-runs the same queries and requires an identical aggregate ID set or cleans the whole token without a partial response; GetFeatureWithLock reads bounded candidate IDs, atomically leases all of them, then re-runs the same bounded query and returns only the lease-protected current GML snapshot; changed attributes use their current values while any changed ID set releases the token and fails without a partial response; Transaction lockId is bounded and authenticated-owner-bound, Update/Delete targets are resolved inside the datastore transaction before mutation, and an atomic bounded mutation permit reserves all targets across datastore commit so another cooperating writer or LockFeature cannot enter after authorization; process-local reservations share the lease mutex and PostGIS reservations use operator-migrated durable rows under the advisory serialization boundary; active leases block tokenless writes, ALL releases the complete covering token, and SOME atomically releases only resolved mutation keys while retaining unused leases and token metadata; failed post-commit token, subset, or permit cleanup keeps the successful public result while fail-closed expiry and separate non-disclosing counters provide recovery and observation; checked token, subset, and mutation-permit cleanup distinguish success from operational backend failures and retry only failures at most three times, including PostGIS DB failure propagation; live connection-local PostGIS lock tables additionally verify ALL/SOME acquisition, subset release, multi-type keys, authorization, mutation reservation, refresh, release and expiry while advisory deadlock classification/cancellation pass; immediate durable release-intent reconciliation, LockFeature/GetFeatureWithLock insert-phantom or external-writer distributed coordination, non-GML, join, custom-stored-query and active-resolve GetFeatureWithLock profiles, shared persistent-table multi-process/restart/live-TLS evidence, non-cooperating external writer coordination, cross-datastore coordination, live multi-relation routed write and reference differential remain pending; GetFeatureWithLock SOME validates a complete disjoint acquisition partition, re-runs the bounded query, and returns only currently matching features held by the new token while preserving conflicting owner leases; authorized GetFeatureWithLock XML query shaping supports bounded count/startIndex, schema-checked projection and unique-property ascending/descending sort, applies the identical shaped query before and after acquisition, and serializes only the projected revalidated page without double-applying its offset; bounded GetFeatureWithLock multi-query applies root paging once across query-order results, rejects aggregate over-limit and cross-query duplicate keys, atomically leases selected cross-type IDs, revalidates ALL equality or SOME inclusion, and emits one multi-namespace GML FeatureCollection and token; bounded GetFeatureWithLock KVP supports WFS 2.0 type/filter/bbox/projection/sort/paging, positive second-based expiry and ALL/SOME while rejecting non-GML or hits responses, and the authenticated HTTP boundary denies cross-origin browser mutation requests before acquiring a lease; current routed write profile: target-scoped transactions on one instantiated atomic backend remain available in mixed read-only catalogs; explicit PostGIS secretReference mapping prevents ambiguous default endpoint collapse; same-backend multi-store commit/rollback and independent-backend preflight rejection verified on frozen GeoServer3.x with198 cases per product, FID18 plus HTTP reads18, ownership33 and recoverable safety18; recoverable edits require one unique writable backend to preserve the existing key namespace, initial/retry results match; distributed recovery and complete XML/error parity remain pending (resources/verification/wfs-routed-write-qualified-20261031/RESULT.ko.md); GetFeatureWithLock KVP uses the same bounded RESOURCEID inference and normalization before atomic lease acquisition; GetFeatureWithLock XML extracts only bounded namespace and direct Query type identity before write authorization, canonicalizes every QName by namespace URI plus local name, reuses that identity for planning and lock acquisition, and rejects spoofed XML bindings or forged KVP XMLNS before acquiring a lease; query-bearing LockFeature applies the same bounded namespace-aware canonical identity to conjunctive write authorization and the authorized query planner before lease acquisition; alternate prefixes use canonical grants while spoofed XML bindings and forged KVP XMLNS fail without a lease; Transaction extracts only bounded Update/Delete typeName and direct Insert feature QNames before authorization, resolves every operation to canonical public layers conjunctively, preserves raw Insert element QNames for the authorized parser, and rejects spoofed XML bindings or forged KVP XMLNS before property, geometry, filter, or datastore processing; token-only LockFeature refresh and ReleaseLock resolve bounded active feature keys through an authenticated-owner-bound non-refreshing backend lookup, validate exact published catalog types, and require conjunctive write grants before changing leases; missing, expired, foreign, oversized, unknown-type, and backend-failed tokens fail closed without public distinction; a Transaction carrying lockId validates owner and operation-layer membership before semantic parsing; releaseAction SOME authorizes only mutation layers and retains other leases, while omitted/ALL conjunctively authorizes the bounded union of mutation and every token layer before whole-token release; GetFeatureWithLock KVP accepts 1..32 ordered one-type parenthesized query groups with GeoServer querySet alignment for projection/filter/sort/SRS values, applies root paging once, canonicalizes every authorization layer, and reuses the XML multi-query atomic lease, revalidation, duplicate-key, scan ceiling, and one-token GML 3.2 response path; GetFeatureWithLock KVP and XML accept passive resolve=none, reject local/active traversal plus depth/timeout before datastore or lease work, and advertise only the implemented none value; active association traversal remains pending; GetFeatureWithLock KVP and XML reject every STOREDQUERY_ID with InvalidParameterValue before datastore or lease work, matching two live reference cases without a waiver; ordinary GetFeature fixed GetFeatureById and Query-based GetFeatureWithLock remain supported; explicit environment administrator identities receive WFS write grants required by Transaction and lock operations while reader identities remain denied by default; current bounded legacy profile: WFS1.0/1.1 Insert/Update/Delete, direct LockId, XML/KVP locks, minute expiry, default GML2/GML3.1 and strict EPSG axis handling verified against frozen GeoServer3.x on isolated minimum-role PostGIS; 108 workflows plus24 extra and10 FID/reprojection cases per product, selected legacy responses60 equal/48 intentional permission-envelope differences, capabilities12 equal; WFS2-only recoverable-save API rejects legacy before mutation; shared-backend routing, full schema/format/error parity remain partial (resources/verification/wfs-legacy-write-qualified-20261031/RESULT.ko.md)",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
       "nextAction": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete."
@@ -13453,24 +13455,6 @@
   ],
   "backlog": [
     {
-      "id": "A-WFS-ROUTED-WRITE-PROFILES",
-      "stage": "A",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-GLOBAL-SERVICE-LEVELS"
-      ],
-      "action": "Observed mixed read-only sample/PostGIS catalog disables the aggregate Transaction capability, including lock-only Transaction release. Current shared-backend atomicity invariant is preserved; target-specific routing must not claim cross-backend atomic writes.",
-      "acceptance": [
-        "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
-        "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
-      ],
-      "status": "pending",
-      "blockedBy": [],
-      "executable": true
-    },
-    {
       "id": "A-OWS-EXCEPTION-PROFILES",
       "stage": "A",
       "risk": 4,
@@ -13485,6 +13469,44 @@
         "Preserve authentication/authorization, output limits, exact resource names and valid data operations; bind any new implementation to one final candidate.",
         "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
         "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
+      ],
+      "status": "pending",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
+      "stage": "B",
+      "risk": 2,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity.",
+      "acceptance": [
+        "Compare full legacy Transaction/locked-feature schemas and property typing with pinned3.x; test reserved GML property names, handles, supported identifier modes and output formats.",
+        "Keep authorization, atomic rollback, token ownership, input/output limits and WFS2 recovery isolation; do not advertise unsupported formats."
+      ],
+      "status": "pending",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "stage": "D",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit.",
+      "acceptance": [
+        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
+        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
+        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
       ],
       "status": "pending",
       "blockedBy": [],
@@ -13515,8 +13537,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13545,8 +13566,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13575,8 +13595,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13605,8 +13624,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13635,8 +13653,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13665,8 +13682,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13695,8 +13711,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13725,8 +13740,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13755,8 +13769,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13785,8 +13798,7 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "executable": false
     },
@@ -13830,7 +13842,6 @@
       "action": "Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate.",
       "blockedBy": [
         "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES",
         "ASSESS-MOD-CORE-005",
         "ASSESS-MOD-CORE-006",
         "ASSESS-MOD-CORE-007",
@@ -13841,27 +13852,6 @@
         "ASSESS-STORE-001",
         "ASSESS-STORE-002",
         "ASSESS-STORE-003"
-      ],
-      "executable": false
-    },
-    {
-      "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
-      "stage": "B",
-      "risk": 2,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity.",
-      "acceptance": [
-        "Compare full legacy Transaction/locked-feature schemas and property typing with pinned3.x; test reserved GML property names, handles, supported identifier modes and output formats.",
-        "Keep authorization, atomic rollback, token ownership, input/output limits and WFS2 recovery isolation; do not advertise unsupported formats."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "executable": false
     },
@@ -15516,6 +15506,7 @@
       "kind": "stage-acceptance",
       "dependsOn": [
         "ASSESS-MIG-001",
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
         "STAGE-A",
         "STAGE-C"
       ],
@@ -15523,6 +15514,7 @@
       "action": "Accept every observable contract and required workflow in Migration, recovery and operations; discovery and source presence cannot release this gate.",
       "blockedBy": [
         "ASSESS-MIG-001",
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
         "STAGE-A",
         "STAGE-C"
       ],
@@ -19935,13 +19927,14 @@
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "assessment": {
         "id": "ASSESS-CAT-001",
-        "path": "resources/verification/wfs-legacy-write-qualified-20261031/assess-cat-001-review.json",
-        "sha256": "e20c68ee668aebe39b0586c967a725fe5e8536539fabdad20c287bb2256b6f6b",
+        "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-cat-001-review.json",
+        "sha256": "e9ed6f224a34eced54424f6a52226b343efe13140a33d48df1f381fbd40d49b5",
         "findingIds": [
           "A-CREDENTIAL-INTEGRITY",
           "A-CATALOG-SECURITY-BOUNDARY",
@@ -19950,18 +19943,19 @@
           "A-RESPONSE-RESOURCE-BOUNDS",
           "A-OWS-WORKSPACE-SERVICES",
           "A-WFS-GLOBAL-SERVICE-LEVELS",
-          "A-WFS-LEGACY-WRITE-PROFILES"
+          "A-WFS-LEGACY-WRITE-PROFILES",
+          "A-WFS-ROUTED-WRITE-PROFILES"
         ],
         "remainingFindings": [
-          "A-WFS-ROUTED-WRITE-PROFILES",
-          "B-WFS-LEGACY-PAYLOAD-PARITY"
+          "B-WFS-LEGACY-PAYLOAD-PARITY",
+          "D-MULTI-BACKEND-EDIT-RECOVERY"
         ],
         "status": "reviewed_partial_bound",
         "evidenceReference": {
           "version": "3.1.0-SNAPSHOT",
           "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-          "provenance": "resources/verification/wfs-legacy-write-qualified-20261031/core-equivalence.json",
-          "binding": "resources/verification/wfs-legacy-write-qualified-20261031/core-equivalence.json",
+          "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
           "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
           "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
           "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
@@ -19987,13 +19981,14 @@
         "A-REQUEST-RESOURCE-BOUNDS",
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "assessment": {
         "id": "ASSESS-SEC-001",
-        "path": "resources/verification/wfs-legacy-write-qualified-20261031/assess-sec-001-review.json",
-        "sha256": "1d87a8841f4173d550e432764313a24d0e39fcbea06ae839a500a59a64414e1d",
+        "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-sec-001-review.json",
+        "sha256": "e3077553efa609f42e99b6ff9d1f0e605d2a422c6fa4343b27b538ac0967316a",
         "findingIds": [
           "A-CREDENTIAL-INTEGRITY",
           "A-CATALOG-SECURITY-BOUNDARY",
@@ -20001,18 +19996,19 @@
           "A-REQUEST-RESOURCE-BOUNDS",
           "A-RESPONSE-RESOURCE-BOUNDS",
           "A-WFS-GLOBAL-SERVICE-LEVELS",
-          "A-WFS-LEGACY-WRITE-PROFILES"
+          "A-WFS-LEGACY-WRITE-PROFILES",
+          "A-WFS-ROUTED-WRITE-PROFILES"
         ],
         "remainingFindings": [
-          "A-WFS-ROUTED-WRITE-PROFILES",
-          "B-WFS-LEGACY-PAYLOAD-PARITY"
+          "B-WFS-LEGACY-PAYLOAD-PARITY",
+          "D-MULTI-BACKEND-EDIT-RECOVERY"
         ],
         "status": "reviewed_partial_bound",
         "evidenceReference": {
           "version": "3.1.0-SNAPSHOT",
           "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-          "provenance": "resources/verification/wfs-legacy-write-qualified-20261031/core-equivalence.json",
-          "binding": "resources/verification/wfs-legacy-write-qualified-20261031/core-equivalence.json",
+          "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
           "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
           "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
           "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
@@ -20040,13 +20036,14 @@
         "A-OWS-CONFIGURED-VERSIONS",
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "assessment": {
         "id": "ASSESS-OWS-001",
-        "path": "resources/verification/wfs-legacy-write-qualified-20261031/assess-ows-001-review.json",
-        "sha256": "3ff7d41a27ccef481df1a0f69a7d5196136ab8a7e52b263922fc83dec8fd441f",
+        "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-ows-001-review.json",
+        "sha256": "f0b7c8b42094a580152dba63253512ae776ad38f80405d90b39f260686e185ce",
         "findingIds": [
           "A-OWS-KVP-NORMALIZATION",
           "A-OWS-SERVICE-VALIDATION",
@@ -20056,19 +20053,20 @@
           "A-OWS-CONFIGURED-VERSIONS",
           "A-OWS-WORKSPACE-SERVICES",
           "A-WFS-GLOBAL-SERVICE-LEVELS",
-          "A-WFS-LEGACY-WRITE-PROFILES"
+          "A-WFS-LEGACY-WRITE-PROFILES",
+          "A-WFS-ROUTED-WRITE-PROFILES"
         ],
         "remainingFindings": [
           "A-OWS-EXCEPTION-PROFILES",
-          "A-WFS-ROUTED-WRITE-PROFILES",
-          "B-WFS-LEGACY-PAYLOAD-PARITY"
+          "B-WFS-LEGACY-PAYLOAD-PARITY",
+          "D-MULTI-BACKEND-EDIT-RECOVERY"
         ],
         "status": "reviewed_partial_bound",
         "evidenceReference": {
           "version": "3.1.0-SNAPSHOT",
           "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-          "provenance": "resources/verification/wfs-legacy-write-qualified-20261031/core-equivalence.json",
-          "binding": "resources/verification/wfs-legacy-write-qualified-20261031/core-equivalence.json",
+          "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
           "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
           "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
           "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
@@ -20254,6 +20252,23 @@
       "executable": false
     },
     {
+      "id": "A-WFS-ROUTED-WRITE-PROFILES",
+      "stage": "A",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
+      ],
+      "action": "One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys.",
+      "acceptance": [
+        "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
+        "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
       "id": "A-OWS-CONFIGURED-VERSIONS",
       "stage": "A",
       "risk": 4,
@@ -20345,12 +20360,12 @@
     "A-CREDENTIAL-INTEGRITY": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-credential-integrity-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-credential-integrity-receipt.json"
     },
     "A-CATALOG-SECURITY-BOUNDARY": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-catalog-security-boundary-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-security-boundary-receipt.json"
     },
     "C-I18N-COVERAGE": {
       "status": "pending"
@@ -20358,47 +20373,47 @@
     "A-CATALOG-VISIBILITY-MODES": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-catalog-visibility-modes-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-visibility-modes-receipt.json"
     },
     "A-REQUEST-RESOURCE-BOUNDS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-request-resource-bounds-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-request-resource-bounds-receipt.json"
     },
     "A-RESPONSE-RESOURCE-BOUNDS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-response-resource-bounds-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-response-resource-bounds-receipt.json"
     },
     "A-OWS-KVP-NORMALIZATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-kvp-normalization-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-kvp-normalization-receipt.json"
     },
     "A-OWS-SERVICE-VALIDATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-service-validation-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-service-validation-receipt.json"
     },
     "A-OWS-VERSION-NEGOTIATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-version-negotiation-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-version-negotiation-receipt.json"
     },
     "A-OWS-EXCEPTION-CONTRACT": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-exception-contract-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-exception-contract-receipt.json"
     },
     "A-REFERENCE3-REVALIDATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-reference3-revalidation-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-reference3-revalidation-receipt.json"
     },
     "A-OWS-CONFIGURED-VERSIONS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-configured-versions-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-configured-versions-receipt.json"
     },
     "A-OWS-EXCEPTION-PROFILES": {
       "status": "pending"
@@ -20406,22 +20421,27 @@
     "A-OWS-WORKSPACE-SERVICES": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-workspace-services-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-workspace-services-receipt.json"
     },
     "A-WFS-GLOBAL-SERVICE-LEVELS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-wfs-global-service-levels-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-global-service-levels-receipt.json"
     },
     "A-WFS-LEGACY-WRITE-PROFILES": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
     },
     "A-WFS-ROUTED-WRITE-PROFILES": {
-      "status": "pending"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
     },
     "B-WFS-LEGACY-PAYLOAD-PARITY": {
+      "status": "pending"
+    },
+    "D-MULTI-BACKEND-EDIT-RECOVERY": {
       "status": "pending"
     }
   },
@@ -20435,7 +20455,7 @@
         "STORE-001"
       ],
       "manifestSha256": "e439bec3a25b1034d603b40ca9b7f313460892f50e9140e6a073280562e79bc3",
-      "matched": 651,
+      "matched": 650,
       "changed": [
         "Cargo.lock",
         "Cargo.toml",
@@ -20503,6 +20523,7 @@
         "apps/admin/tests/roles.test.ts",
         "apps/admin/tests/servers.test.ts",
         "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs",
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-rest-api/src/lib.rs",
         "crates/tastegeo-security/src/lib.rs",
@@ -20630,7 +20651,7 @@
         "WMS-004"
       ],
       "manifestSha256": "9370939777fb268a0a69031c205045dd1e7a5719d1972ea8313287eb1f55aa6f",
-      "matched": 709,
+      "matched": 708,
       "changed": [
         "Cargo.lock",
         "Cargo.toml",
@@ -20727,6 +20748,7 @@
         "apps/admin/tests/schemas.test.ts",
         "apps/admin/tests/servers.test.ts",
         "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs",
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-render/src/lib.rs",
         "crates/tastegeo-rest-api/src/lib.rs",
@@ -20759,7 +20781,7 @@
         "WMS-004"
       ],
       "manifestSha256": "e21ffaeb2dcac71c44ec7a615aada1c74a458f6c44c6a3bed4c89220403b49f8",
-      "matched": 722,
+      "matched": 721,
       "changed": [
         "Cargo.lock",
         "Cargo.toml",
@@ -20852,6 +20874,7 @@
         "apps/admin/tests/roles.test.ts",
         "apps/admin/tests/servers.test.ts",
         "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs",
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-rest-api/src/lib.rs",
         "crates/tastegeo-security/src/lib.rs",
@@ -21153,14 +21176,14 @@
   ],
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
-    "docs/compatibility/feature-inventory.csv": "82ea17b14f03c01dbb968377803bd0a97b3b7d3973cf46b7b1a58f297fb05e7e",
-    "docs/compatibility/product-scope.json": "f19b769ecaabd4a62aa5f014b71b81165357a1acd14528001279702e7b6678d5",
+    "docs/compatibility/feature-inventory.csv": "c3a50c10ac1d2e6b18a0138dd4ad4b4a130c11d584c90734e6f158fef203a246",
+    "docs/compatibility/product-scope.json": "c83e72851da1aff10c02947473c2f21ef8561492b046646829734c7bea225444",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
     "tools/product_roadmap.py": "9ac4a56cd5b543c380c7b8f457c1a0f0ceff11df1faf3e6f2c88a435be438c60"
   },
   "candidate": {
-    "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
-    "sourceSnapshotSha256": "e6782cf1f3ff9287fb5df17d8eb51bf57a522fd644125338af0a03694e0b546c",
+    "baselineCommit": "75dd52a328464a14575fefa2285a61e3e9d208d7",
+    "sourceSnapshotSha256": "caa556901194ecaad780b8c436ff196f9aa2286be8fc497a6409949cb521d777",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
     "files": 1112,
     "samples": 242

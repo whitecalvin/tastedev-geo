@@ -2191,6 +2191,33 @@ pub type SchemaTypeHints = BTreeMap<String, SchemaTypeHint>;
 pub trait VectorStore: Send + Sync {
     fn capabilities(&self) -> Capabilities;
 
+    /// Capabilities of one explicit atomic target set. Independent stores must fail closed.
+    /// Empty targets are control operations and must identify a unique writable backend.
+    ///
+    /// # Errors
+    /// Rejects unknown targets or targets that cannot share one atomic transaction.
+    fn transaction_capabilities(&self, _types: &[String]) -> Result<Capabilities, StoreError> {
+        Ok(self.capabilities())
+    }
+
+    /// Whether at least one published type supports the complete bounded write profile.
+    fn supports_targeted_transactions(&self) -> bool {
+        complete_transactions(&self.capabilities())
+    }
+
+    /// Begins one transaction for the selected types, never a distributed partial commit.
+    ///
+    /// # Errors
+    /// Rejects ambiguous, unsupported, or unavailable atomic backends before mutation.
+    async fn begin_for_types(
+        &self,
+        context: &QueryContext,
+        mode: TransactionMode,
+        _types: &[String],
+    ) -> Result<Box<dyn Transaction>, StoreError> {
+        self.begin(context, mode).await
+    }
+
     /// Backend identity column, distinct from public feature attributes.
     fn identifier_attribute(&self, _type_name: &str) -> Option<String> {
         None
@@ -2281,6 +2308,45 @@ impl RoutedVectorStore {
         Ok(())
     }
 
+    // Route identity is deliberately conservative: equal connection strings do not prove
+    // a shared transaction. Nested routers receive native target names and revalidate too.
+    fn transaction_routes(
+        &self,
+        types: &[String],
+    ) -> Result<Vec<(&String, &VectorRoute)>, StoreError> {
+        if types.len() > 1024 {
+            return Err(StoreError::InvalidQuery);
+        }
+        let routes = if types.is_empty() {
+            self.routes
+                .iter()
+                .filter(|(_, route)| {
+                    route
+                        .store
+                        .transaction_capabilities(std::slice::from_ref(&route.native_type))
+                        .is_ok_and(|capabilities| complete_transactions(&capabilities))
+                })
+                .collect::<Vec<_>>()
+        } else {
+            types
+                .iter()
+                .map(|name| {
+                    self.routes
+                        .get_key_value(name)
+                        .ok_or(StoreError::TypeNotFound)
+                })
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let first = routes.first().ok_or(StoreError::TransactionFailed)?;
+        if routes
+            .iter()
+            .any(|(_, route)| !Arc::ptr_eq(&first.1.store, &route.store))
+        {
+            return Err(StoreError::TransactionFailed);
+        }
+        Ok(routes)
+    }
+
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.routes.is_empty()
@@ -2314,6 +2380,17 @@ impl RoutedVectorStore {
     }
 }
 
+fn complete_transactions(capabilities: &Capabilities) -> bool {
+    [
+        Capability::Transactions,
+        Capability::Insert,
+        Capability::Update,
+        Capability::Delete,
+    ]
+    .into_iter()
+    .all(|capability| capabilities.supports(capability))
+}
+
 fn safe_type_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 256
@@ -2325,6 +2402,49 @@ fn safe_type_name(name: &str) -> bool {
 
 #[async_trait]
 impl VectorStore for RoutedVectorStore {
+    fn transaction_capabilities(&self, types: &[String]) -> Result<Capabilities, StoreError> {
+        let routes = self.transaction_routes(types)?;
+        let native = routes
+            .iter()
+            .map(|(_, route)| route.native_type.clone())
+            .collect::<Vec<_>>();
+        routes[0].1.store.transaction_capabilities(&native)
+    }
+
+    fn supports_targeted_transactions(&self) -> bool {
+        self.routes.values().any(|route| {
+            route
+                .store
+                .transaction_capabilities(std::slice::from_ref(&route.native_type))
+                .is_ok_and(|capabilities| complete_transactions(&capabilities))
+        })
+    }
+
+    async fn begin_for_types(
+        &self,
+        context: &QueryContext,
+        mode: TransactionMode,
+        types: &[String],
+    ) -> Result<Box<dyn Transaction>, StoreError> {
+        let routes = self.transaction_routes(types)?;
+        let native = routes
+            .iter()
+            .map(|(_, route)| route.native_type.clone())
+            .collect::<Vec<_>>();
+        let backend = &routes[0].1.store;
+        if !complete_transactions(&backend.transaction_capabilities(&native)?) {
+            return Err(StoreError::TransactionFailed);
+        }
+        let inner = backend.begin_for_types(context, mode, &native).await?;
+        Ok(Box::new(RoutedTransaction {
+            routes: routes
+                .iter()
+                .map(|(public, route)| ((*public).clone(), route.native_type.clone()))
+                .collect(),
+            inner,
+        }))
+    }
+
     fn identifier_attribute(&self, type_name: &str) -> Option<String> {
         let route = self.routes.get(type_name)?;
         route.store.identifier_attribute(&route.native_type)
@@ -3613,6 +3733,142 @@ mod tests {
             routed.begin(&context, TransactionMode::ReadWrite).await,
             Err(StoreError::TransactionFailed)
         ));
+    }
+
+    fn targeted_mixed_store(first: &MockStore) -> RoutedVectorStore {
+        let mut mixed = RoutedVectorStore::new();
+        let backend: Arc<dyn VectorStore> = Arc::new(first.clone());
+        mixed
+            .add_route("qa:a", "roads", Arc::clone(&backend))
+            .unwrap();
+        mixed.add_route("qa:alias", "roads", backend).unwrap();
+        mixed
+            .add_route(
+                "qa:readonly",
+                "roads",
+                Arc::new(JoinMockStore {
+                    schemas: BTreeMap::from([("roads".into(), first.schema.clone())]),
+                    tuple: JoinedFeature {
+                        members: Vec::new(),
+                    },
+                }),
+            )
+            .unwrap();
+        mixed
+    }
+
+    #[tokio::test]
+    async fn targeted_transactions_isolate_routes_and_reject_distributed_or_ambiguous_control() {
+        let first = mock_store();
+        let second = mock_store();
+        let mut mixed = targeted_mixed_store(&first);
+        let context = QueryContext::new("targeted", 100);
+        assert!(!mixed.capabilities().supports(Capability::Transactions));
+        assert!(mixed.supports_targeted_transactions());
+        assert!(
+            mixed
+                .begin_for_types(
+                    &context,
+                    TransactionMode::ReadWrite,
+                    &["qa:readonly".into()]
+                )
+                .await
+                .is_err()
+        );
+        mixed
+            .begin_for_types(&context, TransactionMode::ReadOnly, &[])
+            .await
+            .unwrap()
+            .rollback()
+            .await
+            .unwrap();
+        let mut transaction = mixed
+            .begin_for_types(
+                &context,
+                TransactionMode::ReadWrite,
+                &["qa:a".into(), "qa:alias".into()],
+            )
+            .await
+            .unwrap();
+        let feature = Feature {
+            id: "new".into(),
+            values: BTreeMap::from([("name".into(), Value::String("new".into()))]),
+        };
+        transaction
+            .insert(&context, "qa:alias", vec![feature.clone()])
+            .await
+            .unwrap();
+        assert!(
+            transaction
+                .insert(&context, "qa:readonly", vec![feature.clone()])
+                .await
+                .is_err()
+        );
+        transaction.commit().await.unwrap();
+        assert_eq!(first.committed.lock().unwrap().len(), 2);
+        mixed
+            .add_route("qa:b", "roads", Arc::new(second.clone()))
+            .unwrap();
+        assert!(
+            mixed
+                .begin_for_types(
+                    &context,
+                    TransactionMode::ReadWrite,
+                    &["qa:a".into(), "qa:b".into()]
+                )
+                .await
+                .is_err()
+        );
+        assert!(
+            mixed
+                .begin_for_types(&context, TransactionMode::ReadOnly, &[])
+                .await
+                .is_err()
+        );
+        let mut transaction = mixed
+            .begin_for_types(&context, TransactionMode::ReadWrite, &["qa:b".into()])
+            .await
+            .unwrap();
+        assert!(
+            transaction
+                .insert(&context, "qa:a", vec![feature.clone()])
+                .await
+                .is_err()
+        );
+        transaction
+            .insert(&context, "qa:b", vec![feature])
+            .await
+            .unwrap();
+        transaction.rollback().await.unwrap();
+        assert_eq!(first.committed.lock().unwrap().len(), 2);
+        assert_eq!(second.committed.lock().unwrap().len(), 1);
+        verify_nested_targets(mixed, &context).await;
+    }
+
+    async fn verify_nested_targets(mixed: RoutedVectorStore, context: &QueryContext) {
+        let inner: Arc<dyn VectorStore> = Arc::new(mixed);
+        let mut nested = RoutedVectorStore::new();
+        nested
+            .add_route("out:a", "qa:a", Arc::clone(&inner))
+            .unwrap();
+        nested.add_route("out:b", "qa:b", inner).unwrap();
+        nested
+            .begin_for_types(context, TransactionMode::ReadOnly, &["out:b".into()])
+            .await
+            .unwrap()
+            .rollback()
+            .await
+            .unwrap();
+        assert!(
+            nested
+                .begin_for_types(
+                    context,
+                    TransactionMode::ReadWrite,
+                    &["out:a".into(), "out:b".into()]
+                )
+                .await
+                .is_err()
+        );
     }
 
     fn transaction_query() -> Query {

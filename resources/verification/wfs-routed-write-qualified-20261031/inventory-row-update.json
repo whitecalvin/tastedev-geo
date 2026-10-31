@@ -1,0 +1,8 @@
+{
+  "row": "WFS-004",
+  "field": "test_method",
+  "beforeSha256": "82ea17b14f03c01dbb968377803bd0a97b3b7d3973cf46b7b1a58f297fb05e7e",
+  "afterSha256": "c3a50c10ac1d2e6b18a0138dd4ad4b4a130c11d584c90734e6f158fef203a246",
+  "otherRowsUnchanged": true,
+  "historicalVersionStatusAndCompatibilityUnchanged": true
+}

@@ -1,0 +1,15 @@
+CREATE EXTENSION postgis;
+CREATE SCHEMA reference_b AUTHORIZATION wfs_owner;
+CREATE TABLE reference_b.points (id serial PRIMARY KEY, name text NOT NULL UNIQUE, geom geometry(Point,4326));
+INSERT INTO reference_b.points VALUES(1,'reserved',ST_SetSRID(ST_Point(127,37),4326));
+SELECT setval('reference_b.points_id_seq',10);
+GRANT USAGE ON SCHEMA reference_b TO wfs_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON reference_b.points TO wfs_app;
+GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA reference_b TO wfs_app;
+CREATE SCHEMA native_b AUTHORIZATION wfs_owner;
+CREATE TABLE native_b.points (id serial PRIMARY KEY, name text NOT NULL UNIQUE, geom geometry(Point,4326));
+INSERT INTO native_b.points VALUES(1,'reserved',ST_SetSRID(ST_Point(127,37),4326));
+SELECT setval('native_b.points_id_seq',10);
+GRANT USAGE ON SCHEMA native_b TO wfs_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON native_b.points TO wfs_app;
+GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA native_b TO wfs_app;

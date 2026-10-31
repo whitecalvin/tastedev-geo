@@ -3,7 +3,7 @@
   "reference": {
     "version": "3.1.0-SNAPSHOT",
     "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-    "provenance": "resources/verification/wfs-legacy-write-qualified-20261031/core-equivalence.json"
+    "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json"
   },
   "completion": "All core, extension and community behavior contracts and external acceptance gates; discovery is not implementation.",
   "evidenceCandidates": [
@@ -224,7 +224,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-credential-integrity-receipt.json",
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-credential-integrity-receipt.json",
       "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
       "paths": [
         "apps/admin/lib/servers/connections.ts",
@@ -247,7 +247,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-catalog-security-boundary-receipt.json",
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-security-boundary-receipt.json",
       "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
       "paths": [
         "apps/admin/lib/auth/roles.ts",
@@ -309,7 +309,7 @@
       "acceptance": [
         "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-catalog-visibility-modes-receipt.json",
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-visibility-modes-receipt.json",
       "requiredGates": [
         "native-debug",
         "native-lint",
@@ -345,7 +345,7 @@
       "acceptance": [
         "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-request-resource-bounds-receipt.json",
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-request-resource-bounds-receipt.json",
       "requiredGates": [
         "request-boundary-http",
         "stream-cancellation",
@@ -379,7 +379,7 @@
         "Define per-response limits and allowed streaming downloads without truncating successful data.",
         "Reject oversized declared/chunked success before exposing body, preserve target revalidation, null/binary/status contracts and cleanup on cancellation."
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-response-resource-bounds-receipt.json",
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-response-resource-bounds-receipt.json",
       "requiredGates": [
         "response-boundary-http",
         "spool-cleanup",
@@ -411,7 +411,7 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-kvp-normalization-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-kvp-normalization-receipt.json"
     },
     {
       "id": "A-OWS-SERVICE-VALIDATION",
@@ -438,7 +438,7 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-service-validation-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-service-validation-receipt.json"
     },
     {
       "id": "A-OWS-VERSION-NEGOTIATION",
@@ -468,7 +468,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-version-negotiation-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-version-negotiation-receipt.json"
     },
     {
       "id": "A-OWS-EXCEPTION-CONTRACT",
@@ -497,7 +497,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-exception-contract-receipt.json",
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-exception-contract-receipt.json",
       "requiredGates": [
         "ows-differential",
         "ows-auth-http",
@@ -529,7 +529,7 @@
         "Reject same-version/different-commit and cross-major evidence promotion.",
         "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-reference3-revalidation-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-reference3-revalidation-receipt.json"
     },
     {
       "id": "A-OWS-CONFIGURED-VERSIONS",
@@ -567,7 +567,7 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-configured-versions-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-configured-versions-receipt.json"
     },
     {
       "id": "A-OWS-EXCEPTION-PROFILES",
@@ -633,7 +633,7 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-ows-workspace-services-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-workspace-services-receipt.json"
     },
     {
       "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
@@ -665,7 +665,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-wfs-global-service-levels-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-global-service-levels-receipt.json"
     },
     {
       "id": "A-WFS-LEGACY-WRITE-PROFILES",
@@ -698,7 +698,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-legacy-write-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
     },
     {
       "id": "A-WFS-ROUTED-WRITE-PROFILES",
@@ -711,16 +711,27 @@
       "dependsOn": [
         "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
-      "status": "needs-analysis",
-      "summary": "Observed mixed read-only sample/PostGIS catalog disables the aggregate Transaction capability, including lock-only Transaction release. Current shared-backend atomicity invariant is preserved; target-specific routing must not claim cross-backend atomic writes.",
+      "status": "implemented-scoped",
+      "summary": "One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys.",
       "paths": [
         "crates/tastegeo-datastore-api/src/lib.rs",
-        "crates/tastegeo-server/src/lib.rs"
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-server/src/edit_operations.rs"
       ],
       "acceptance": [
         "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
         "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
-      ]
+      ],
+      "qualificationScope": "One atomic backend per direct WFS request in mixed/multiple stores; complete writable profile selected by actual route. Recoverable API only with one unique write-profile backend. Explicitly excludes distributed commit and multi-backend key/generation/restore orchestration.",
+      "requiredGates": [
+        "native-debug",
+        "native-clippy",
+        "native-release-build",
+        "native-release-tests"
+      ],
+      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
     },
     {
       "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
@@ -743,14 +754,39 @@
         "Compare full legacy Transaction/locked-feature schemas and property typing with pinned3.x; test reserved GML property names, handles, supported identifier modes and output formats.",
         "Keep authorization, atomic rollback, token ownership, input/output limits and WFS2 recovery isolation; do not advertise unsupported formats."
       ]
+    },
+    {
+      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "stage": "D",
+      "risk": 3,
+      "features": [
+        "WFS-004",
+        "CAT-001",
+        "REST-001"
+      ],
+      "dependsOn": [
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "status": "needs-analysis",
+      "summary": "Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit.",
+      "paths": [
+        "crates/tastegeo-server/src/edit_operations.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "apps/admin"
+      ],
+      "acceptance": [
+        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
+        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
+        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
+      ]
     }
   ],
-  "candidateBaselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+  "candidateBaselineCommit": "75dd52a328464a14575fefa2285a61e3e9d208d7",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",
-      "path": "resources/verification/wfs-legacy-write-qualified-20261031/assess-cat-001-review.json",
-      "sha256": "e20c68ee668aebe39b0586c967a725fe5e8536539fabdad20c287bb2256b6f6b",
+      "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-cat-001-review.json",
+      "sha256": "e9ed6f224a34eced54424f6a52226b343efe13140a33d48df1f381fbd40d49b5",
       "findingIds": [
         "A-CREDENTIAL-INTEGRITY",
         "A-CATALOG-SECURITY-BOUNDARY",
@@ -759,17 +795,18 @@
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "remainingFindings": [
-        "A-WFS-ROUTED-WRITE-PROFILES",
-        "B-WFS-LEGACY-PAYLOAD-PARITY"
+        "B-WFS-LEGACY-PAYLOAD-PARITY",
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
       ]
     },
     {
       "id": "ASSESS-SEC-001",
-      "path": "resources/verification/wfs-legacy-write-qualified-20261031/assess-sec-001-review.json",
-      "sha256": "1d87a8841f4173d550e432764313a24d0e39fcbea06ae839a500a59a64414e1d",
+      "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-sec-001-review.json",
+      "sha256": "e3077553efa609f42e99b6ff9d1f0e605d2a422c6fa4343b27b538ac0967316a",
       "findingIds": [
         "A-CREDENTIAL-INTEGRITY",
         "A-CATALOG-SECURITY-BOUNDARY",
@@ -777,17 +814,18 @@
         "A-REQUEST-RESOURCE-BOUNDS",
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "remainingFindings": [
-        "A-WFS-ROUTED-WRITE-PROFILES",
-        "B-WFS-LEGACY-PAYLOAD-PARITY"
+        "B-WFS-LEGACY-PAYLOAD-PARITY",
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
       ]
     },
     {
       "id": "ASSESS-OWS-001",
-      "path": "resources/verification/wfs-legacy-write-qualified-20261031/assess-ows-001-review.json",
-      "sha256": "3ff7d41a27ccef481df1a0f69a7d5196136ab8a7e52b263922fc83dec8fd441f",
+      "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-ows-001-review.json",
+      "sha256": "f0b7c8b42094a580152dba63253512ae776ad38f80405d90b39f260686e185ce",
       "findingIds": [
         "A-OWS-KVP-NORMALIZATION",
         "A-OWS-SERVICE-VALIDATION",
@@ -797,12 +835,13 @@
         "A-OWS-CONFIGURED-VERSIONS",
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "remainingFindings": [
         "A-OWS-EXCEPTION-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES",
-        "B-WFS-LEGACY-PAYLOAD-PARITY"
+        "B-WFS-LEGACY-PAYLOAD-PARITY",
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
       ]
     }
   ],

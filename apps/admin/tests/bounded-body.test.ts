@@ -4,9 +4,9 @@ import { NextRequest } from 'next/server';
 import { BodyReadError, readBodyBytes, readBodyText } from '../lib/http/bounded-body';
 import { redactBody } from '../lib/auth/audit';
 
-function source(parts: Uint8Array[], length?: string) {
+function source(parts: Uint8Array<ArrayBuffer>[], length?: string) {
   let pulls = 0, cancelled = 0;
-  const body = new ReadableStream<Uint8Array>({
+  const body = new ReadableStream<Uint8Array<ArrayBuffer>>({
     pull(controller) { pulls++; const part = parts.shift(); if (part) controller.enqueue(part); else controller.close(); },
     cancel() { cancelled++; },
   }, { highWaterMark: 0 });
@@ -45,14 +45,14 @@ test('empty and highly fragmented frames preserve bytes without a per-frame body
   const pieces = Array.from({ length: 20_000 }, (_, index) => index % 2 ? bytes('x') : new Uint8Array(0));
   assert.equal(await readBodyText(source(pieces), 10_000), 'x'.repeat(10_000));
   let cancelled = false;
-  const empty = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(0)); }, cancel() { cancelled = true; } });
+  const empty = new ReadableStream<Uint8Array<ArrayBuffer>>({ pull(c) { c.enqueue(new Uint8Array(0)); }, cancel() { cancelled = true; } });
   await assert.rejects(readBodyBytes({ body: empty, headers: new Headers() }, 16, { timeoutMs: 20 }), failure(408, 'REQUEST_TIMEOUT'));
   assert.equal(cancelled, true);
 });
 
 test('stalled reads time out without waiting for a malicious cancellation promise', async () => {
   let cancelled = false;
-  const body = new ReadableStream<Uint8Array>({ cancel() { cancelled = true; return new Promise(() => {}); } });
+  const body = new ReadableStream<Uint8Array<ArrayBuffer>>({ cancel() { cancelled = true; return new Promise(() => {}); } });
   await assert.rejects(readBodyBytes({ body, headers: new Headers() }, 16, { timeoutMs: 20 }), failure(408, 'REQUEST_TIMEOUT'));
   assert.equal(cancelled, true);
 });
@@ -65,7 +65,7 @@ test('abort cancels a pending read and an already aborted request is never pulle
   await assert.rejects(readBodyBytes(input, 16, { signal: controller.signal }), failure(408, 'REQUEST_ABORTED'));
   assert.equal(input.counts().pulls, 0);
   const early = new AbortController();
-  const broken = new ReadableStream<Uint8Array>({ start(c) { early.signal.addEventListener('abort', () => c.error(Error('transport abort first'))); } });
+  const broken = new ReadableStream<Uint8Array<ArrayBuffer>>({ start(c) { early.signal.addEventListener('abort', () => c.error(Error('transport abort first'))); } });
   const interrupted = readBodyBytes({ body: broken, headers: new Headers() }, 16, { signal: early.signal });
   early.abort(); await assert.rejects(interrupted, failure(408, 'REQUEST_ABORTED'));
 });

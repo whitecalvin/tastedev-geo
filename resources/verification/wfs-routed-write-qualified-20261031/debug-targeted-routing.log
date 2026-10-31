@@ -1,0 +1,14 @@
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_datastore_api-3hviw8o8xf21m\s-hnpn6fbbie-0vmwod3-working`
+
+error[E0560]: struct `JoinedFeature` has no field named `values`
+    --> crates\tastegeo-datastore-api\src\lib.rs:3749:25
+     |
+3749 |                         values: BTreeMap::new(),
+     |                         ^^^^^^ `JoinedFeature` does not have this field
+     |
+     = note: available fields are: `members`
+
+For more information about this error, try `rustc --explain E0560`.
+warning: `tastegeo-datastore-api` (lib test) generated 1 warning
+error: could not compile `tastegeo-datastore-api` (lib test) due to 1 previous error; 1 warning emitted

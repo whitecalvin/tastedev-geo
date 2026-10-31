@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\wfs-routed-write-20261031\verify-recovery.py", line 25, in <module>
+    before=data();again=write_case('same-key-'+mode,edit(state,key,body,mode),before,[200]);assert again==result and data()==before and counts()==[old[0]+1,old[1]]
+                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

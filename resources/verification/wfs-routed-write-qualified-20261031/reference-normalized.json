@@ -1,0 +1,1478 @@
+{
+  "version": "3.1.0-SNAPSHOT",
+  "queries": {
+    "wmsCapabilities": "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities",
+    "wfsCapabilities": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities",
+    "describePrivate": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=DescribeFeatureType&TYPENAMES=ne:countries",
+    "featuresPrivate": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ne:countries&COUNT=1&OUTPUTFORMAT=application/json",
+    "mapPrivate": "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ne:countries&STYLES=&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=32&HEIGHT=32&FORMAT=image/png",
+    "restList": "/rest/layers.json",
+    "restPrivate": "/rest/layers/ne:countries.json",
+    "legendPrivate": "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=ne:countries&FORMAT=image/png",
+    "infoPrivate": "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=ne:countries&QUERY_LAYERS=ne:countries&STYLES=&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=32&HEIGHT=32&I=16&J=16&FORMAT=image/png&INFO_FORMAT=application/json",
+    "wcsCapabilities": "/wcs?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities",
+    "describeCoveragePrivate": "/wcs?SERVICE=WCS&VERSION=2.0.1&REQUEST=DescribeCoverage&COVERAGEID=nurc__Img_Sample",
+    "coveragePrivate": "/wcs?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=nurc__Img_Sample&FORMAT=image/tiff",
+    "publicFeatures": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=sf:roads&COUNT=1&OUTPUTFORMAT=application/json",
+    "publicMap": "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=sf:roads&STYLES=&CRS=EPSG:4326&BBOX=37,-104,38,-103&WIDTH=32&HEIGHT=32&FORMAT=image/png"
+  },
+  "cases": [
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "2438672dd60155beefd40ebe0ea9b1f2686aa5e915121ed482758c898296b016",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "3679f9cbd601e9108e7789522c6a4eb6811084abd68cc87e13c6af623076696e",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "describePrivate",
+      "status": 400,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [
+        "InvalidParameterValue"
+      ],
+      "sha256": "ce998f8dfffaf2bfe8051eb93b4aeedd3f9786f89eddd5ab6a3c25fb2aa8bbc0",
+      "exceptionLocators": [
+        "DescribeFeatureType"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "featuresPrivate",
+      "status": 400,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [
+        "InvalidParameterValue"
+      ],
+      "sha256": "e620f9c41ce5d576844d9fe49f291245e0c4d35cbc30486f2691fa3bb6fd64c2",
+      "exceptionLocators": [
+        "typeName"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "mapPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [
+        "LayerNotDefined"
+      ],
+      "sha256": "6c1a7527b48337dd011844eef0de2c7d49d2e363619320552b1472baf8965332",
+      "exceptionLocators": [
+        "layers"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "restList",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "25b2efd094dcf381acb14348214a2be39ff0fc051a763a08dc6aa5071582420f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "restPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "fac3ac5cbc75cb1b3b3835844b619b98551219ced8ab7350549bf08dbef76b62",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "legendPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "d28343cc1de3675c87b8d243a142f06b6eed2db749209ae8e0b86378a394e6af",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "infoPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [
+        "LayerNotDefined"
+      ],
+      "sha256": "6c1a7527b48337dd011844eef0de2c7d49d2e363619320552b1472baf8965332",
+      "exceptionLocators": [
+        "layers"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "277440876bf69aaf60fc7ad1313fcb003faf55f8f9a0a4a2feeeeaf7cf059392",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "describeCoveragePrivate",
+      "status": 404,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [
+        "NoSuchCoverage"
+      ],
+      "sha256": "4f1b085501c8e43343b55d185bdcd3f63a6af25e4b6378401cd08275de170f67",
+      "exceptionLocators": [
+        "coverageId"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "coveragePrivate",
+      "status": 404,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [
+        "NoSuchCoverage"
+      ],
+      "sha256": "2d3758efa395274da99ab06a76fdea7d3b56ac72db204ac7fa19255c7478a7f9",
+      "exceptionLocators": [
+        "coverageId"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "e9545d363db02c48a601c603b513ad60904cb4755a7c2d3f5c024018b031c3ec",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "anonymous",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "2438672dd60155beefd40ebe0ea9b1f2686aa5e915121ed482758c898296b016",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "3679f9cbd601e9108e7789522c6a4eb6811084abd68cc87e13c6af623076696e",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "describePrivate",
+      "status": 400,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [
+        "InvalidParameterValue"
+      ],
+      "sha256": "ce998f8dfffaf2bfe8051eb93b4aeedd3f9786f89eddd5ab6a3c25fb2aa8bbc0",
+      "exceptionLocators": [
+        "DescribeFeatureType"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "featuresPrivate",
+      "status": 400,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [
+        "InvalidParameterValue"
+      ],
+      "sha256": "e620f9c41ce5d576844d9fe49f291245e0c4d35cbc30486f2691fa3bb6fd64c2",
+      "exceptionLocators": [
+        "typeName"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "mapPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [
+        "LayerNotDefined"
+      ],
+      "sha256": "6c1a7527b48337dd011844eef0de2c7d49d2e363619320552b1472baf8965332",
+      "exceptionLocators": [
+        "layers"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "restList",
+      "status": 403,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "ae8365df408eaed28117b6dd4df4b75fc4e904b8c953e88ac996911d80bcc2c8",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "restPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "97c387e8f1c6779f517c0db49dc77be5299cc828c45e436654a9151420bdcd7f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "legendPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "d28343cc1de3675c87b8d243a142f06b6eed2db749209ae8e0b86378a394e6af",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "infoPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [
+        "LayerNotDefined"
+      ],
+      "sha256": "6c1a7527b48337dd011844eef0de2c7d49d2e363619320552b1472baf8965332",
+      "exceptionLocators": [
+        "layers"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "277440876bf69aaf60fc7ad1313fcb003faf55f8f9a0a4a2feeeeaf7cf059392",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "describeCoveragePrivate",
+      "status": 404,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [
+        "NoSuchCoverage"
+      ],
+      "sha256": "4f1b085501c8e43343b55d185bdcd3f63a6af25e4b6378401cd08275de170f67",
+      "exceptionLocators": [
+        "coverageId"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "coveragePrivate",
+      "status": 404,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [
+        "NoSuchCoverage"
+      ],
+      "sha256": "2d3758efa395274da99ab06a76fdea7d3b56ac72db204ac7fa19255c7478a7f9",
+      "exceptionLocators": [
+        "coverageId"
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "df1a9d610c5aa8ea3ae29aeea9606f38583ae0fead191256ce6c93b563d223ae",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "reader",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "c1358b850b10fdd68cdd2c10174e8605e4bf971ab85127cc360304c7eaa6e52f",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "0c4733264e8b243c2906f3b1d52dc11ebb22d0a8e4ee7e8fff7ba569f6182d9f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "describePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "1ed09baad3201fa823c240ef575089d0d5384cb3759f95198780a68982d55e91",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "featuresPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "dff913a7ec924ec660c4c0fc4b6988b1cbe87335ac42e3a3b68532b94be6f990",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "mapPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "f66d42f2b57d7d110f302744d00360401ad090b8ff7be4ab946316df92cb99e9",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "restList",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "fe6b3aced2a4236f14f20b9565628f84b7ead52397193b8cdab4f6ddadcf0fc9",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "restPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6032006556d47252c45227d819b3268f851f2f569685fb1cd9e0791dfb54b194",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "legendPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "747218d4c0d1c61f6ab672d9cbe60c9f591d4c8c6361a906ae602f343317abbb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "infoPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "09eea422b509c091774d9daff266d60af6922e24c2a3a622bff056fd6bd2e0fc",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6c49275253c36f547906480397a305c6e909060c0412f252be74f29128842528",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "describeCoveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "5fbc74ba2a2d89248dc1f6a65d94e8a7dea065b4192fb16b97b6c3cef1c91aeb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "coveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "87a2e923560490b798db05743e9158c81f4f3320cd0a18e3fc3750e88aa8ae1b",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "d7a6450a09bdf895ae6c3d01877480c63e74e401261412a5c491f4875435ef99",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "HIDE",
+      "actor": "admin",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "c1358b850b10fdd68cdd2c10174e8605e4bf971ab85127cc360304c7eaa6e52f",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "0c4733264e8b243c2906f3b1d52dc11ebb22d0a8e4ee7e8fff7ba569f6182d9f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "describePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "1ed09baad3201fa823c240ef575089d0d5384cb3759f95198780a68982d55e91",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "featuresPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "9b61c75cbfe219f343290f55183df67e7b539fdd8268bd70d3cc34f646e6b3a7",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "mapPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "0c1566aa50d90c75185d2612706eb070c00e50ea370fc47bdab6cca23637c7ac",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "restList",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "25b2efd094dcf381acb14348214a2be39ff0fc051a763a08dc6aa5071582420f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "restPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "fac3ac5cbc75cb1b3b3835844b619b98551219ced8ab7350549bf08dbef76b62",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "legendPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "747218d4c0d1c61f6ab672d9cbe60c9f591d4c8c6361a906ae602f343317abbb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "infoPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "27e4f42d02b0484a5f8edc0f8dd9803457bce612f9c5f621ca28a573e42e038e",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6c49275253c36f547906480397a305c6e909060c0412f252be74f29128842528",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "describeCoveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "5fbc74ba2a2d89248dc1f6a65d94e8a7dea065b4192fb16b97b6c3cef1c91aeb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "coveragePrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "fb692caf4b04ba1205e320c3f7d1ddf6427c57eaed0e92d2ce6849f81d05d166",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "9f7de5d19f915e5cd6971490df6fd317a0145dc084ecf4a398a5fad323d0b0eb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "anonymous",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "c1358b850b10fdd68cdd2c10174e8605e4bf971ab85127cc360304c7eaa6e52f",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "0c4733264e8b243c2906f3b1d52dc11ebb22d0a8e4ee7e8fff7ba569f6182d9f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "describePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "1ed09baad3201fa823c240ef575089d0d5384cb3759f95198780a68982d55e91",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "featuresPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "90591e88d6a67060af3c2ec042cc0fbe877e211d9612dff6b315552db6b1ac24",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "mapPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "d3ce8db7d11b3f452f6f9b4cf0002ad857bb0cbb133deacef7dc230a1029a9e2",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "restList",
+      "status": 403,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "ae8365df408eaed28117b6dd4df4b75fc4e904b8c953e88ac996911d80bcc2c8",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "restPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "97c387e8f1c6779f517c0db49dc77be5299cc828c45e436654a9151420bdcd7f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "legendPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "747218d4c0d1c61f6ab672d9cbe60c9f591d4c8c6361a906ae602f343317abbb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "infoPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "8127fb7caf705f468250c3886936febe84fbccfc301a9a014cb60e3fc7332ab0",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6c49275253c36f547906480397a305c6e909060c0412f252be74f29128842528",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "describeCoveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "5fbc74ba2a2d89248dc1f6a65d94e8a7dea065b4192fb16b97b6c3cef1c91aeb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "coveragePrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "0324c910672a9e00ebe672f7b8346e4c1cdf5320b7619df505b3120508fe6887",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "67ba7c51e6a20ff0aff1e2b9cc7f7841d896e7a04d602217f82e4be8a4910e45",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "reader",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "c1358b850b10fdd68cdd2c10174e8605e4bf971ab85127cc360304c7eaa6e52f",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "0c4733264e8b243c2906f3b1d52dc11ebb22d0a8e4ee7e8fff7ba569f6182d9f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "describePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "1ed09baad3201fa823c240ef575089d0d5384cb3759f95198780a68982d55e91",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "featuresPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "4f239b311771a395a6181285610119c37356b0f417ab03a33970af389aeec39f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "mapPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "f66d42f2b57d7d110f302744d00360401ad090b8ff7be4ab946316df92cb99e9",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "restList",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "fe6b3aced2a4236f14f20b9565628f84b7ead52397193b8cdab4f6ddadcf0fc9",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "restPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6032006556d47252c45227d819b3268f851f2f569685fb1cd9e0791dfb54b194",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "legendPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "747218d4c0d1c61f6ab672d9cbe60c9f591d4c8c6361a906ae602f343317abbb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "infoPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "7bc58ce53b9b696b204e04e13496cf4642848e56bde045d201f36042b6b4ef07",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6c49275253c36f547906480397a305c6e909060c0412f252be74f29128842528",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "describeCoveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "5fbc74ba2a2d89248dc1f6a65d94e8a7dea065b4192fb16b97b6c3cef1c91aeb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "coveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "87a2e923560490b798db05743e9158c81f4f3320cd0a18e3fc3750e88aa8ae1b",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "57020873de2e35566bff966c7d392b474f44704971cff7723f3cfb944cff7f0d",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "CHALLENGE",
+      "actor": "admin",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "2438672dd60155beefd40ebe0ea9b1f2686aa5e915121ed482758c898296b016",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "3679f9cbd601e9108e7789522c6a4eb6811084abd68cc87e13c6af623076696e",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "describePrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "af2e91d92e248ea3c8a4f1bab8c99dc4c8a9dc7dfbccf4bcf2c1ecb89f95da81",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "featuresPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "9b61c75cbfe219f343290f55183df67e7b539fdd8268bd70d3cc34f646e6b3a7",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "mapPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "0c1566aa50d90c75185d2612706eb070c00e50ea370fc47bdab6cca23637c7ac",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "restList",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "25b2efd094dcf381acb14348214a2be39ff0fc051a763a08dc6aa5071582420f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "restPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "fac3ac5cbc75cb1b3b3835844b619b98551219ced8ab7350549bf08dbef76b62",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "legendPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "fc66e421e2012fa88ec2079e920679fc086f690d64c814abed5f2b768245abb1",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "infoPrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "27e4f42d02b0484a5f8edc0f8dd9803457bce612f9c5f621ca28a573e42e038e",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "277440876bf69aaf60fc7ad1313fcb003faf55f8f9a0a4a2feeeeaf7cf059392",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "describeCoveragePrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "7a1d43a12b42ff6a6a451dad4170266230e68ef42c3380c27bff08c771068436",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "coveragePrivate",
+      "status": 401,
+      "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\"",
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "fb692caf4b04ba1205e320c3f7d1ddf6427c57eaed0e92d2ce6849f81d05d166",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "4f18aa73e6cd96a7e1ef3fb42829776af61c3bc3ebde440d102413b3fdba2436",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "anonymous",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "2438672dd60155beefd40ebe0ea9b1f2686aa5e915121ed482758c898296b016",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "3679f9cbd601e9108e7789522c6a4eb6811084abd68cc87e13c6af623076696e",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "describePrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "4b4f9dfaa342ba83c0efdec6e5c3cdefbb5688656eb152332dc2c969d069e8c6",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "featuresPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "90591e88d6a67060af3c2ec042cc0fbe877e211d9612dff6b315552db6b1ac24",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "mapPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "d3ce8db7d11b3f452f6f9b4cf0002ad857bb0cbb133deacef7dc230a1029a9e2",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "restList",
+      "status": 403,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "ae8365df408eaed28117b6dd4df4b75fc4e904b8c953e88ac996911d80bcc2c8",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "restPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "97c387e8f1c6779f517c0db49dc77be5299cc828c45e436654a9151420bdcd7f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "legendPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "49a1618dd2c4cbae6ad4e826e0301cb889a597cae5ab2749f5ec94fd8ae76cc0",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "infoPrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "8127fb7caf705f468250c3886936febe84fbccfc301a9a014cb60e3fc7332ab0",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "277440876bf69aaf60fc7ad1313fcb003faf55f8f9a0a4a2feeeeaf7cf059392",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "describeCoveragePrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "ecd3061cf5b1935a82ac2f851efcd78f909764b74c1ad761ff5e3cace7991a53",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "coveragePrivate",
+      "status": 403,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "0324c910672a9e00ebe672f7b8346e4c1cdf5320b7619df505b3120508fe6887",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "5dd1b67f8bdd577ba7505fed2097fa9ac7120f1294d64532d0086fb2b234ce85",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "reader",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "wmsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "c1358b850b10fdd68cdd2c10174e8605e4bf971ab85127cc360304c7eaa6e52f",
+      "exceptionLocators": [
+        null
+      ]
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "wfsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "0c4733264e8b243c2906f3b1d52dc11ebb22d0a8e4ee7e8fff7ba569f6182d9f",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "describePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "1ed09baad3201fa823c240ef575089d0d5384cb3759f95198780a68982d55e91",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "featuresPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "9c5f565e5fce3edb053b6d3b72728f2782932a9144ac34934f153e22f2471ec2",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "mapPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "f66d42f2b57d7d110f302744d00360401ad090b8ff7be4ab946316df92cb99e9",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "restList",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "fe6b3aced2a4236f14f20b9565628f84b7ead52397193b8cdab4f6ddadcf0fc9",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "restPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6032006556d47252c45227d819b3268f851f2f569685fb1cd9e0791dfb54b194",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "legendPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "747218d4c0d1c61f6ab672d9cbe60c9f591d4c8c6361a906ae602f343317abbb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "infoPrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "42059f3a43a968793ec0e2d07cf66a29c8a33d1a71d7b5c950a740c33f8e2537",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "wcsCapabilities",
+      "status": 200,
+      "challenge": null,
+      "privateListed": true,
+      "exceptionCodes": [],
+      "sha256": "6c49275253c36f547906480397a305c6e909060c0412f252be74f29128842528",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "describeCoveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "5fbc74ba2a2d89248dc1f6a65d94e8a7dea065b4192fb16b97b6c3cef1c91aeb",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "coveragePrivate",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "87a2e923560490b798db05743e9158c81f4f3320cd0a18e3fc3750e88aa8ae1b",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "publicFeatures",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "30f5d20c3bb1a9ff0a286aef7681e4bf99fc95aaa2a0fe4b9159e35fca462b31",
+      "exceptionLocators": []
+    },
+    {
+      "mode": "MIXED",
+      "actor": "admin",
+      "case": "publicMap",
+      "status": 200,
+      "challenge": null,
+      "privateListed": false,
+      "exceptionCodes": [],
+      "sha256": "8dd5b598eaffdbc9454d0f849d0bcaee2d6889d8ee998b73f28a47cab4b08983",
+      "exceptionLocators": []
+    }
+  ],
+  "requestCorpusOnlyReused": true
+}

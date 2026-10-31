@@ -965,6 +965,24 @@ pub struct TransactionPlan {
     pub release_action: LockAction,
 }
 
+impl TransactionPlan {
+    /// Canonical authorized data targets, excluding token-only release operations.
+    #[must_use]
+    pub fn target_types(&self) -> Vec<String> {
+        self.operations
+            .iter()
+            .map(|operation| match operation {
+                TransactionOperation::Insert { type_name, .. }
+                | TransactionOperation::Replace { type_name, .. } => type_name.clone(),
+                TransactionOperation::Update { query, .. }
+                | TransactionOperation::Delete { query } => query.type_name.clone(),
+            })
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct LockFeaturePlan {
     pub version: Version,
@@ -3948,6 +3966,15 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     lock_authorization: Option<(&dyn FeatureLockBackend, &str)>,
     versions: Option<&FeatureVersionManager>,
 ) -> Result<TransactionSummary, WfsError> {
+    // Existing recovery keys are global to one writable backend. Do not partition
+    // their uniqueness by silently selecting a different database for the same key.
+    if context.edit_intent.is_some()
+        && !store
+            .transaction_capabilities(&[])
+            .is_ok_and(|caps| caps.supports(Capability::Transactions))
+    {
+        return Err(WfsError::InvalidParameter("EDIT_TARGET"));
+    }
     if plan.operations.is_empty() {
         let (Some((locks, owner)), Some(lock_id)) = (lock_authorization, plan.lock_id.as_deref())
         else {
@@ -3964,7 +3991,10 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     if plan.lock_id.is_some() && lock_authorization.is_none() {
         return Err(WfsError::InvalidQuery);
     }
-    let capabilities = store.capabilities();
+    let targets = plan.target_types();
+    let capabilities = store
+        .transaction_capabilities(&targets)
+        .map_err(|_| WfsError::InvalidQuery)?;
     if !capabilities.supports(Capability::Transactions)
         || plan.operations.iter().any(|operation| match operation {
             TransactionOperation::Insert { .. } => !capabilities.supports(Capability::Insert),
@@ -3979,7 +4009,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
         return Err(WfsError::InvalidQuery);
     }
     let mut transaction = store
-        .begin(context, TransactionMode::ReadWrite)
+        .begin_for_types(context, TransactionMode::ReadWrite, &targets)
         .await
         .map_err(|_| WfsError::InvalidQuery)?;
     if let Some(intent) = &context.edit_intent {
@@ -4253,7 +4283,11 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     }
     if let Some(versions) = versions {
         versions.apply(version_mutations)?;
-        append_version_results(versions, plan, &inserted_version_targets, &mut summary);
+        // Recoverable replies use only the summary committed with the data.
+        // Post-commit history annotations cannot be part of that durable result.
+        if context.edit_intent.is_none() {
+            append_version_results(versions, plan, &inserted_version_targets, &mut summary);
+        }
     }
     if let (Some((locks, _)), Some(guard)) = (lock_authorization, mutation_permit.as_ref())
         && end_mutation_bounded(locks, &guard.permit).await.is_err()

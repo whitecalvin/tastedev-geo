@@ -1,0 +1,11 @@
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_datastore_api-3hviw8o8xf21m\s-hnpn6yhy1h-0og5gci-working`
+
+warning: `tastegeo-datastore-api` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.47s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_datastore_api-231f6d273259b8c5.exe)
+
+running 1 test
+test tests::targeted_transactions_isolate_routes_and_reject_distributed_or_ambiguous_control ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s

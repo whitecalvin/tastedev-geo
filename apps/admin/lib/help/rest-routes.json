@@ -1,6 +1,6 @@
 {
   "source": "crates/tastegeo-server/src/lib.rs::router",
-  "sourceSha256": "06e398b714d930f9b156db8a25defad0a1017ff88faa3851f866d050c1b35922",
+  "sourceSha256": "007f7011ee75c2302626feb1cbde6924e7e3fe99e75f34c2b06e10c0252b4f46",
   "routes": [
     {
       "path": "/rest/publication-operations/{key}",

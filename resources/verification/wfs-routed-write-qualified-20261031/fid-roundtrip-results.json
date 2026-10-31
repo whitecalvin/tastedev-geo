@@ -1,0 +1,125 @@
+{
+  "cases": [
+    {
+      "product": "reference",
+      "case": "1.0.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "1.0.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "1.0.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "1.1.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "1.1.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "1.1.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "2.0.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "2.0.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "reference",
+      "case": "2.0.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true
+    },
+    {
+      "product": "native",
+      "case": "1.0.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "1.0.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "1.0.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "1.1.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "1.1.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "1.1.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "2.0.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "2.0.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    },
+    {
+      "product": "native",
+      "case": "2.0.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "nativeGetFeatureRoundtrip": true
+    }
+  ],
+  "pass": true,
+  "databaseFidChecks": 18,
+  "nativeHttpReads": 9,
+  "scope": "Both response FIDs match their actual target DB row; Native HTTP GetFeature roundtrip verified for9. Reference HTTP read on these9 cases not rerun; its captured response and owned DB row verified."
+}

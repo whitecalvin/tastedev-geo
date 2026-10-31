@@ -4716,17 +4716,9 @@ impl WfsOwsHandler {
         max_output_bytes: usize,
     ) -> Self {
         let max_scan_features = max_features.max(max_features.saturating_mul(100).min(1_000_000));
-        let transactional = store.as_ref().is_some_and(|store| {
-            let capabilities = store.capabilities();
-            [
-                tastegeo_datastore_api::Capability::Transactions,
-                tastegeo_datastore_api::Capability::Insert,
-                tastegeo_datastore_api::Capability::Update,
-                tastegeo_datastore_api::Capability::Delete,
-            ]
-            .into_iter()
-            .all(|capability| capabilities.supports(capability))
-        });
+        let transactional = store
+            .as_ref()
+            .is_some_and(|store| store.supports_targeted_transactions());
         Self {
             settings: std::sync::RwLock::new(WfsRuntimeState {
                 disabled_versions: Vec::new(),
@@ -5501,6 +5493,7 @@ impl OwsHandler for WfsOwsHandler {
                         store.as_ref(),
                         &query_context,
                         &intent,
+                        &plan.target_types(),
                         self.max_output_bytes,
                         mode == 2,
                     )

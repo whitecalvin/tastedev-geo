@@ -163,12 +163,20 @@ pub(super) async fn lookup(
     store: &dyn VectorStore,
     context: &QueryContext,
     intent: &EditIntent,
+    targets: &[String],
     limit: usize,
     generation_only: bool,
 ) -> OwsServiceResponse {
     let mut status = StatusCode::SERVICE_UNAVAILABLE;
     let mut body = Vec::new();
-    if let Ok(mut tx) = store.begin(context, TransactionMode::ReadOnly).await {
+    // Lookup must preserve the original single-backend key namespace too.
+    if store
+        .transaction_capabilities(&[])
+        .is_ok_and(|caps| caps.supports(tastegeo_datastore_api::Capability::Transactions))
+        && let Ok(mut tx) = store
+            .begin_for_types(context, TransactionMode::ReadOnly, targets)
+            .await
+    {
         let validated = tx.edit_generation(&intent.generation).await.is_ok();
         let receipt = if validated && !generation_only {
             tx.edit_receipt(&intent.key).await
@@ -270,7 +278,7 @@ pub(super) async fn recovery(
     } else {
         TransactionMode::ReadWrite
     };
-    if let Ok(mut tx) = store.begin(context, mode).await {
+    if let Ok(mut tx) = store.begin_for_types(context, mode, &[]).await {
         match tx.edit_recovery(&command).await {
             Ok(state) => {
                 let matched = state.generation == command.external_generation;

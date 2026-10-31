@@ -1,0 +1,29 @@
+{
+  "ownedClusterStopped": true,
+  "clusterPathVerified": true,
+  "operationalTargetsChanged": false,
+  "dataAndOriginalKeysRetained": true,
+  "ownedListeners": [
+    {
+      "state": "native-current-live.json",
+      "listenerPresent": false
+    },
+    {
+      "state": "native-current-r4-live.json",
+      "listenerPresent": false
+    },
+    {
+      "state": "native-primary-recovery-r2-live.json",
+      "listenerPresent": false
+    },
+    {
+      "state": "native-multi-recovery-r2-live.json",
+      "listenerPresent": false
+    },
+    {
+      "state": "reference-r2-live.json",
+      "listenerPresent": false
+    }
+  ],
+  "note": "Pre-resume supervisor processes were no longer running; observed final listeners absent. Native current-r4 has explicit shutdown receipt. No unproven historical stop promoted."
+}

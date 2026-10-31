@@ -1,0 +1,20 @@
+CREATE EXTENSION
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+GRANT
+INSERT 0 1
+INSERT 0 1
+ setval
+--------
+     10
+(1 row)
+
+                                                   current_setting                                                   |            postgis_version
+---------------------------------------------------------------------------------------------------------------------+---------------------------------------
+ D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/resources/verification/wfs-routed-write-20261031/pgdata | 3.6 USE_GEOS=1 USE_PROJ=1 USE_STATS=1
+(1 row)

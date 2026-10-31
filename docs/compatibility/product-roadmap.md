@@ -22,20 +22,20 @@ A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표�
 
 | 순서 | ID | 단계 | 종류 | 상태 | 작업 |
 |---|---|---|---|---|---|
-| 1 | A-WFS-ROUTED-WRITE-PROFILES | A | confirmed-finding | pending | Observed mixed read-only sample/PostGIS catalog disables the aggregate Transaction capability, including lock-only Transaction release. Current shared-backend atomicity invariant is preserved; target-specific routing must not claim cross-backend atomic writes. |
-| 2 | A-OWS-EXCEPTION-PROFILES | A | confirmed-finding | pending | Assess unmeasured default/legacy version and XML exception profiles;168 measured KVP decisions do not qualify all OWS exceptions. |
-| 3 | ASSESS-STORE-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 4 | ASSESS-STORE-003 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 5 | ASSESS-STORE-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 6 | ASSESS-MOD-CORE-005 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 7 | ASSESS-MOD-CORE-006 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 8 | ASSESS-MOD-CORE-007 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 9 | ASSESS-MOD-CORE-008 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 10 | ASSESS-MOD-CORE-015 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 11 | ASSESS-OWS-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 12 | ASSESS-PLUGIN-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 13 | STAGE-A | A | stage-acceptance | pending | Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate. |
-| 14 | B-WFS-LEGACY-PAYLOAD-PARITY | B | confirmed-finding | pending | Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity. |
+| 1 | A-OWS-EXCEPTION-PROFILES | A | confirmed-finding | pending | Assess unmeasured default/legacy version and XML exception profiles;168 measured KVP decisions do not qualify all OWS exceptions. |
+| 2 | B-WFS-LEGACY-PAYLOAD-PARITY | B | confirmed-finding | pending | Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity. |
+| 3 | D-MULTI-BACKEND-EDIT-RECOVERY | D | confirmed-finding | pending | Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit. |
+| 4 | ASSESS-STORE-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 5 | ASSESS-STORE-003 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 6 | ASSESS-STORE-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 7 | ASSESS-MOD-CORE-005 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 8 | ASSESS-MOD-CORE-006 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 9 | ASSESS-MOD-CORE-007 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 10 | ASSESS-MOD-CORE-008 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 11 | ASSESS-MOD-CORE-015 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 12 | ASSESS-OWS-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 13 | ASSESS-PLUGIN-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 14 | STAGE-A | A | stage-acceptance | pending | Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate. |
 | 15 | ASSESS-RENDER-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 16 | ASSESS-STYLE-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 17 | ASSESS-CACHE-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
@@ -331,7 +331,8 @@ A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표�
 | 307 | A-OWS-WORKSPACE-SERVICES | A | confirmed-finding | dev_verified_bound | Scoped workspace WMS/WFS/WCS import/REST/durable settings, independent create defaults, global delegation and advertised endpoint binding;282 measured conditions/source defaults3 and same-pair actual Admin flows. Full data/WMTS remain unqualified. |
 | 308 | A-WFS-GLOBAL-SERVICE-LEVELS | A | confirmed-finding | dev_verified_bound | Supported WFS2 global BASIC/TRANSACTIONAL/COMPLETE now persists, imports and gates actual DML; minimum-role PostGIS workflows96 and restart/concurrency pass. Global explicit locking follows measured3.x behavior independently of advertised level. Legacy profiles, routed atomic backend limits and error-envelope differences remain separate open contracts. |
 | 309 | A-WFS-LEGACY-WRITE-PROFILES | A | confirmed-finding | dev_verified_bound | Bounded legacy1.0/1.1 CRUD, XML/KVP locks and default GML profiles measured on minimum-role writable PostGIS;108+24+10 cases per product, capabilities12 equal. Permission envelopes/account-bound ownership intentionally retained; full payload and error profiles remain separate. |
-| 310 | A-OWS-CONFIGURED-VERSIONS | A | confirmed-finding | dev_verified_bound | Global WMS/WFS/WCS disabledVersions import, JSON/XML settings, durable negotiation and actual Admin version/error display;117 measured comparisons. Workspace overrides remain separate. |
+| 310 | A-WFS-ROUTED-WRITE-PROFILES | A | confirmed-finding | dev_verified_bound | One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys. |
+| 311 | A-OWS-CONFIGURED-VERSIONS | A | confirmed-finding | dev_verified_bound | Global WMS/WFS/WCS disabledVersions import, JSON/XML settings, durable negotiation and actual Admin version/error display;117 measured comparisons. Workspace overrides remain separate. |
 
 ## 전체 기존 항목
 

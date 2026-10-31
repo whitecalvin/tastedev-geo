@@ -419,3 +419,10 @@ hs_err_pid*.log
 /resources/verification/wfs-legacy-write-qualified-20261031/release-server-wfs_legacy.log
 /resources/verification/wfs-legacy-write-qualified-20261031/release-server-workspace_service.log
 /resources/verification/wfs-legacy-write-qualified-20261031/release-wfs-final.log
+
+# Public routed-write qualification only; private raw runtime remains ignored.
+!/resources/verification/wfs-routed-write-qualified-20261031/
+!/resources/verification/wfs-routed-write-qualified-20261031/**
+/resources/verification/wfs-routed-write-qualified-20261031/*/
+!/resources/guides/wfs-routed-write-20261031/
+!/resources/guides/wfs-routed-write-20261031/**

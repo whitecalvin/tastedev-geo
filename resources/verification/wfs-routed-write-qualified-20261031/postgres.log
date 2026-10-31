@@ -1,0 +1,357 @@
+2026-10-31 11:36:15.898 KST [39852] LOG:  starting PostgreSQL 18.0 on x86_64-windows, compiled by msvc-19.44.35215, 64-bit
+2026-10-31 11:36:15.899 KST [39852] LOG:  listening on IPv4 address "127.0.0.1", port 60880
+2026-10-31 11:36:15.964 KST [103968] LOG:  database system was shut down at 2026-10-31 11:36:15 KST
+2026-10-31 11:36:15.972 KST [39852] LOG:  database system is ready to accept connections
+2026-10-31 11:39:22.795 KST [108180] WARNING:  stats for "points.geom" do not exist
+2026-10-31 11:41:15.958 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 11:43:38.546 KST [97992] LOG:  checkpoint complete: wrote 1291 buffers (7.9%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=142.165 s, sync=0.398 s, total=142.589 s; sync files=144, longest=0.053 s, average=0.003 s; distance=11130 kB, estimate=11130 kB; lsn=0/22CFB28, redo lsn=0/22CFA98
+2026-10-31 11:44:26.707 KST [121396] WARNING:  stats for "points_two.geom" do not exist
+2026-10-31 11:44:27.121 KST [72792] WARNING:  stats for "points.geom" do not exist
+2026-10-31 11:44:27.489 KST [108284] WARNING:  stats for "points.geom" do not exist
+2026-10-31 11:46:15.558 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 11:49:10.570 KST [109208] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 11:49:10.570 KST [120572] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 11:50:16.477 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:50:16.477 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '1.0.0-points_ro-insert-admin',null)
+    RETURNING *
+2026-10-31 11:50:17.988 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:50:17.988 KST [108284] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '1.0.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 11:50:19.440 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:50:19.440 KST [108284] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 11:50:32.544 KST [97992] LOG:  checkpoint complete: wrote 2132 buffers (13.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=256.827 s, sync=0.151 s, total=256.987 s; sync files=402, longest=0.008 s, average=0.001 s; distance=14876 kB, estimate=14876 kB; lsn=0/3157D70, redo lsn=0/3156C28
+2026-10-31 11:50:33.694 KST [121396] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 11:50:33.694 KST [121396] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 11:50:33.694 KST [121396] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 11:50:37.715 KST [72792] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 11:50:37.715 KST [72792] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 11:50:37.715 KST [72792] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 11:50:39.070 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:50:39.070 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write',null)
+    RETURNING *
+2026-10-31 11:51:15.598 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 11:51:17.275 KST [97992] LOG:  checkpoint complete: wrote 14 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.630 s, sync=0.011 s, total=1.677 s; sync files=15, longest=0.002 s, average=0.001 s; distance=7 kB, estimate=13389 kB; lsn=0/3158B28, redo lsn=0/3158AD0
+2026-10-31 11:51:49.718 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:51:49.718 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '1.1.0-points_ro-insert-admin',null)
+    RETURNING *
+2026-10-31 11:51:50.938 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:51:50.938 KST [108284] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '1.1.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 11:51:52.047 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:51:52.047 KST [108284] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 11:52:00.840 KST [121396] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 11:52:00.840 KST [121396] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 11:52:00.840 KST [121396] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 11:52:03.377 KST [72792] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 11:52:03.377 KST [72792] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 11:52:03.377 KST [72792] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 11:52:04.407 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:52:04.407 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write',null)
+    RETURNING *
+2026-10-31 11:52:54.604 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:52:54.604 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '2.0.0-points_ro-insert-admin',null)
+    RETURNING *
+2026-10-31 11:52:55.504 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:52:55.504 KST [108284] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '2.0.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 11:52:56.296 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:52:56.296 KST [108284] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 11:53:04.672 KST [121396] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 11:53:04.672 KST [121396] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 11:53:04.672 KST [121396] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 11:53:06.843 KST [72792] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 11:53:06.843 KST [72792] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 11:53:06.843 KST [72792] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 11:53:08.001 KST [108284] ERROR:  permission denied for table points
+2026-10-31 11:53:08.001 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write',null)
+    RETURNING *
+2026-10-31 11:56:15.310 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 11:56:16.920 KST [97992] LOG:  checkpoint complete: wrote 11 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.506 s, sync=0.005 s, total=1.611 s; sync files=12, longest=0.001 s, average=0.001 s; distance=14 kB, estimate=12052 kB; lsn=0/315C658, redo lsn=0/315C5C8
+2026-10-31 12:00:39.924 KST [123500] ERROR:  permission denied for table points
+2026-10-31 12:00:39.924 KST [123500] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:00:40.360 KST [119940] ERROR:  permission denied for table points
+2026-10-31 12:00:40.360 KST [119940] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:00:40.925 KST [116548] ERROR:  permission denied for table points
+2026-10-31 12:00:40.925 KST [116548] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:00:46.478 KST [116680] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:00:46.478 KST [116680] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:00:46.478 KST [116680] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:01:13.926 KST [115928] ERROR:  permission denied for table points
+2026-10-31 12:01:13.926 KST [115928] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:01:14.341 KST [89440] ERROR:  permission denied for table points
+2026-10-31 12:01:14.341 KST [89440] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:01:15.056 KST [123632] ERROR:  permission denied for table points
+2026-10-31 12:01:15.056 KST [123632] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:01:15.924 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:01:18.927 KST [121176] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:01:18.927 KST [121176] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:01:18.927 KST [121176] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:01:19.037 KST [97992] LOG:  checkpoint complete: wrote 29 buffers (0.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=3.095 s, sync=0.009 s, total=3.113 s; sync files=25, longest=0.001 s, average=0.001 s; distance=62 kB, estimate=10853 kB; lsn=0/316D5A8, redo lsn=0/316BFF0
+2026-10-31 12:01:46.198 KST [118004] ERROR:  permission denied for table points
+2026-10-31 12:01:46.198 KST [118004] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:01:46.827 KST [117488] ERROR:  permission denied for table points
+2026-10-31 12:01:46.827 KST [117488] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:01:47.522 KST [114708] ERROR:  permission denied for table points
+2026-10-31 12:01:47.522 KST [114708] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:01:52.513 KST [104000] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:01:52.513 KST [104000] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:01:52.513 KST [104000] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:06:15.046 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:06:16.029 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:16.029 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '1.0.0-points_ro-insert-admin-qualified',null)
+    RETURNING *
+2026-10-31 12:06:16.626 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:16.626 KST [108284] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '1.0.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 12:06:17.224 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:17.224 KST [108284] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 12:06:18.110 KST [97992] LOG:  checkpoint complete: wrote 28 buffers (0.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=3.044 s, sync=0.014 s, total=3.065 s; sync files=29, longest=0.002 s, average=0.001 s; distance=55 kB, estimate=9773 kB; lsn=0/3179F48, redo lsn=0/3179EF0
+2026-10-31 12:06:21.255 KST [121396] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:06:21.255 KST [121396] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:06:21.255 KST [121396] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:06:22.609 KST [72792] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 12:06:22.609 KST [72792] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:06:22.609 KST [72792] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:06:23.103 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:23.103 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write-qualified',null)
+    RETURNING *
+2026-10-31 12:06:48.374 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:48.374 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '1.1.0-points_ro-insert-admin-qualified',null)
+    RETURNING *
+2026-10-31 12:06:48.982 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:48.982 KST [108284] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '1.1.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 12:06:49.429 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:49.429 KST [108284] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 12:06:53.634 KST [121396] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:06:53.634 KST [121396] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:06:53.634 KST [121396] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:06:54.598 KST [72792] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 12:06:54.598 KST [72792] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:06:54.598 KST [72792] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:06:54.988 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:06:54.988 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write-qualified',null)
+    RETURNING *
+2026-10-31 12:07:18.115 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:07:18.115 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '2.0.0-points_ro-insert-admin-qualified',null)
+    RETURNING *
+2026-10-31 12:07:18.623 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:07:18.623 KST [108284] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '2.0.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 12:07:18.952 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:07:18.952 KST [108284] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 12:07:22.438 KST [121396] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:07:22.438 KST [121396] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:07:22.438 KST [121396] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:07:23.254 KST [72792] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 12:07:23.254 KST [72792] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:07:23.254 KST [72792] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:07:23.797 KST [108284] ERROR:  permission denied for table points
+2026-10-31 12:07:23.797 KST [108284] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write-qualified',null)
+    RETURNING *
+2026-10-31 12:08:30.402 KST [120300] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:30.402 KST [3652] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:30.402 KST [105200] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:30.402 KST [122128] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:57.493 KST [121396] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:57.493 KST [72792] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:57.494 KST [108284] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:57.494 KST [108180] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:57.494 KST [104028] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:08:57.495 KST [115964] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:11:15.112 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:11:17.983 KST [97992] LOG:  checkpoint complete: wrote 27 buffers (0.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=2.853 s, sync=0.013 s, total=2.871 s; sync files=26, longest=0.004 s, average=0.001 s; distance=111 kB, estimate=8807 kB; lsn=0/3195C08, redo lsn=0/3195BB0
+2026-10-31 12:13:39.752 KST [103280] ERROR:  permission denied for table points
+2026-10-31 12:13:39.752 KST [103280] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:13:40.272 KST [108744] ERROR:  permission denied for table points
+2026-10-31 12:13:40.272 KST [108744] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:13:40.701 KST [28476] ERROR:  permission denied for table points
+2026-10-31 12:13:40.701 KST [28476] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:13:44.269 KST [121868] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:13:44.269 KST [121868] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:13:44.269 KST [121868] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:14:11.862 KST [26404] ERROR:  permission denied for table points
+2026-10-31 12:14:11.862 KST [26404] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:14:12.387 KST [115872] ERROR:  permission denied for table points
+2026-10-31 12:14:12.387 KST [115872] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:14:12.897 KST [116500] ERROR:  permission denied for table points
+2026-10-31 12:14:12.897 KST [116500] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:14:20.112 KST [12516] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:14:20.112 KST [12516] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:14:20.112 KST [12516] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:14:55.427 KST [119956] ERROR:  permission denied for table points
+2026-10-31 12:14:55.427 KST [119956] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:14:56.019 KST [102888] ERROR:  permission denied for table points
+2026-10-31 12:14:56.019 KST [102888] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:14:56.726 KST [104792] ERROR:  permission denied for table points
+2026-10-31 12:14:56.726 KST [104792] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:15:02.420 KST [115268] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:15:02.420 KST [115268] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:15:02.420 KST [115268] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:16:15.989 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:16:28.271 KST [97992] LOG:  checkpoint complete: wrote 115 buffers (0.7%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=12.248 s, sync=0.029 s, total=12.282 s; sync files=96, longest=0.001 s, average=0.001 s; distance=576 kB, estimate=7984 kB; lsn=0/3226040, redo lsn=0/3225F98
+2026-10-31 12:21:15.288 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:21:16.597 KST [97992] LOG:  checkpoint complete: wrote 12 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.291 s, sync=0.014 s, total=1.309 s; sync files=11, longest=0.011 s, average=0.002 s; distance=26 kB, estimate=7188 kB; lsn=0/322C990, redo lsn=0/322C938
+2026-10-31 12:37:55.597 KST [119212] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:37:55.597 KST [120680] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:37:55.597 KST [23616] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:37:55.597 KST [120320] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:38:11.230 KST [123160] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:38:11.230 KST [107260] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:38:24.633 KST [101364] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:38:24.634 KST [103656] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:38:24.634 KST [123308] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:38:24.634 KST [111028] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:40:47.952 KST [123864] ERROR:  permission denied for table points
+2026-10-31 12:40:47.952 KST [123864] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:40:48.329 KST [27868] ERROR:  permission denied for table points
+2026-10-31 12:40:48.329 KST [27868] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:40:48.579 KST [32924] ERROR:  permission denied for table points
+2026-10-31 12:40:48.579 KST [32924] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:40:50.924 KST [82128] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:40:50.924 KST [82128] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:40:50.924 KST [82128] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:41:07.137 KST [104504] ERROR:  permission denied for table points
+2026-10-31 12:41:07.137 KST [104504] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:41:07.405 KST [33468] ERROR:  permission denied for table points
+2026-10-31 12:41:07.405 KST [33468] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:41:07.691 KST [115604] ERROR:  permission denied for table points
+2026-10-31 12:41:07.691 KST [115604] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:41:09.931 KST [115608] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:41:09.931 KST [115608] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:41:09.931 KST [115608] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:41:15.615 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:41:18.469 KST [97992] LOG:  checkpoint complete: wrote 27 buffers (0.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=2.841 s, sync=0.009 s, total=2.855 s; sync files=27, longest=0.001 s, average=0.001 s; distance=104 kB, estimate=6479 kB; lsn=0/32534F8, redo lsn=0/3246B10
+2026-10-31 12:41:24.113 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:24.113 KST [91896] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '1.0.0-points_ro-insert-admin-current',null)
+    RETURNING *
+2026-10-31 12:41:24.617 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:24.617 KST [91896] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '1.0.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 12:41:24.886 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:24.886 KST [91896] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 12:41:26.227 KST [39044] ERROR:  permission denied for table points
+2026-10-31 12:41:26.227 KST [39044] STATEMENT:  INSERT INTO "native_ro"."points" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:41:26.545 KST [121092] ERROR:  permission denied for table points
+2026-10-31 12:41:26.545 KST [121092] STATEMENT:  UPDATE "native_ro"."points" SET "name" = $1::text WHERE "id"::text = $2
+2026-10-31 12:41:27.167 KST [99144] ERROR:  permission denied for table points
+2026-10-31 12:41:27.167 KST [99144] STATEMENT:  DELETE FROM "native_ro"."points" WHERE "id"::text = $1
+2026-10-31 12:41:27.906 KST [124600] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:41:27.906 KST [124600] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:41:27.906 KST [124600] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:41:28.464 KST [121704] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 12:41:28.464 KST [121704] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:41:28.464 KST [121704] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:41:28.951 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:28.951 KST [91896] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write-current',null)
+    RETURNING *
+2026-10-31 12:41:30.502 KST [43956] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:41:30.502 KST [43956] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:41:30.502 KST [43956] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:41:47.950 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:47.950 KST [91896] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '1.1.0-points_ro-insert-admin-current',null)
+    RETURNING *
+2026-10-31 12:41:48.346 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:48.346 KST [91896] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '1.1.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 12:41:48.614 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:48.614 KST [91896] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 12:41:51.274 KST [124600] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:41:51.274 KST [124600] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:41:51.274 KST [124600] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:41:51.835 KST [121704] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 12:41:51.835 KST [121704] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:41:51.835 KST [121704] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:41:52.309 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:41:52.309 KST [91896] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write-current',null)
+    RETURNING *
+2026-10-31 12:42:08.408 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:42:08.408 KST [91896] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( '2.0.0-points_ro-insert-admin-current',null)
+    RETURNING *
+2026-10-31 12:42:08.746 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:42:08.746 KST [91896] STATEMENT:  UPDATE "reference_ro"."points" SET "name" = '2.0.0-points_ro-update-admin'  WHERE ("id" = 1)
+2026-10-31 12:42:09.124 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:42:09.124 KST [91896] STATEMENT:  DELETE FROM "reference_ro"."points" WHERE ("id" = 1)
+2026-10-31 12:42:12.150 KST [124600] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:42:12.150 KST [124600] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:42:12.150 KST [124600] STATEMENT:  INSERT INTO "reference"."points_two" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:42:12.889 KST [121704] ERROR:  duplicate key value violates unique constraint "points_name_key"
+2026-10-31 12:42:12.889 KST [121704] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:42:12.889 KST [121704] STATEMENT:  INSERT INTO "reference_b"."points" ( "name","geom" ) VALUES ( 'reserved',null)
+    RETURNING *
+2026-10-31 12:42:13.216 KST [91896] ERROR:  permission denied for table points
+2026-10-31 12:42:13.216 KST [91896] STATEMENT:  INSERT INTO "reference_ro"."points" ( "name","geom" ) VALUES ( 'must-not-write-current',null)
+    RETURNING *
+2026-10-31 12:46:15.474 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:46:20.606 KST [97992] LOG:  checkpoint complete: wrote 49 buffers (0.3%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=5.090 s, sync=0.025 s, total=5.132 s; sync files=45, longest=0.013 s, average=0.001 s; distance=340 kB, estimate=5866 kB; lsn=0/329BF08, redo lsn=0/329BEB0
+2026-10-31 12:49:16.679 KST [100888] ERROR:  duplicate key value violates unique constraint "points_two_name_key"
+2026-10-31 12:49:16.679 KST [100888] DETAIL:  Key (name)=(reserved) already exists.
+2026-10-31 12:49:16.679 KST [100888] STATEMENT:  INSERT INTO "native"."points_two" ("name") VALUES ($1::text) RETURNING "id"::text
+2026-10-31 12:49:19.892 KST [124164] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:49:19.892 KST [123908] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:51:15.613 KST [97992] LOG:  checkpoint starting: time
+2026-10-31 12:51:18.273 KST [97992] LOG:  checkpoint complete: wrote 25 buffers (0.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=2.612 s, sync=0.020 s, total=2.660 s; sync files=26, longest=0.013 s, average=0.001 s; distance=44 kB, estimate=5283 kB; lsn=0/32A71A0, redo lsn=0/32A7148
+2026-10-31 12:59:24.059 KST [79168] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.060 KST [118776] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.060 KST [96464] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.060 KST [105552] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.086 KST [115604] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.086 KST [108556] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.089 KST [102440] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.090 KST [119340] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.090 KST [94952] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.090 KST [109536] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.223 KST [124600] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.362 KST [121704] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.364 KST [124476] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.364 KST [91896] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.365 KST [104000] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 12:59:24.365 KST [106164] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
