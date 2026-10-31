@@ -473,3 +473,8 @@ hs_err_pid*.log
 !/resources/verification/wfs-legacy-current-20261101/
 !/resources/verification/wfs-legacy-current-20261101/**
 /resources/verification/wfs-legacy-current-20261101/*/
+
+# Current routed WFS proof; DB/runtime/auth state remains private.
+!/resources/verification/wfs-routed-current-20261101/
+!/resources/verification/wfs-routed-current-20261101/**
+/resources/verification/wfs-routed-current-20261101/*/

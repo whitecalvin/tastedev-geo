@@ -1,0 +1,7 @@
+{
+  "initialPath": "resources\\verification\\wfs-routed-current-20261101-postgres-start.log",
+  "retainedPath": "resources\\verification\\wfs-routed-current-20261101\\private\\postgres.log",
+  "sha256": "e3956e2da503e7dd93de476bb0b82c93a11e902102ad9dee3aa65b90a5352702",
+  "movedAfterOwnedShutdown": true,
+  "scope": "New job-owned raw DB log remains private; no historic evidence changed."
+}

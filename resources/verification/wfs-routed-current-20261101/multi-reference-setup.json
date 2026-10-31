@@ -1,0 +1,20 @@
+[
+  {
+    "store": "pg_same",
+    "databaseGroup": "primary",
+    "layer": "points_two",
+    "status": 201
+  },
+  {
+    "store": "pg_b",
+    "databaseGroup": "independent",
+    "layer": "points_b",
+    "status": 201
+  },
+  {
+    "store": "pg_ro",
+    "databaseGroup": "primary",
+    "layer": "points_ro",
+    "status": 201
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "beforeBusinessGates": [
+    "Corrected SQL-string quoting in new fixture builder before any SQL ran.",
+    "Waited for new reference readiness before initial REST registration; no duplicate registration or business gate replay."
+  ],
+  "productSourceChanged": false,
+  "successfulGatesRepeated": false
+}

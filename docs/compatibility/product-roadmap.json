@@ -141,7 +141,8 @@
         "A-REQUEST-RESOURCE-BOUNDS",
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-REFERENCE3-REVALIDATION",
-        "A-OWS-WORKSPACE-SERVICES"
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "historicalClaims": "unit,integration,migration; validated immutable catalog and atomic OWS snapshot publication with bounded service metadata and serialized admin/file-change reload triggers verified; virtual services and distributed reload coordination pending",
       "currentVerification": "not_attested",
@@ -7860,7 +7861,8 @@
       "observedContractIds": [
         "A-CREDENTIAL-INTEGRITY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES"
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "historicalClaims": "integration,differential,concurrency,failure-injection; bounded schema-aware WFS 2.0 Insert/Update/Delete, multi-query/type LockFeature ALL/SOME/refresh, and bounded multi-query GetFeatureWithLock ALL/SOME/GML 3.2 XML profiles, authorized handlers, cross-type atomic executor, direct PostGIS mutations, opt-in durable leases, and fail-closed Rustls transport policy verified; production assembly delegates and advertises Transaction for any non-empty route set sharing one complete atomic PostGIS datastore backend, advertises locking operations only with an explicit backend plus vector store, and rejects unavailable operations before parsing; Transaction and LockFeature advertise XML POST only; GetFeatureWithLock additionally accepts a bounded KVP query set with a GML token response; Transaction GML 3.2 plus releaseAction ALL/SOME, GetFeatureWithLock GML 3.2 plus lockAction ALL/SOME, and LockFeature lockAction ALL/SOME without unsupported KVP or release modes; LockFeature resolves all bounded multi-query candidate IDs, acquires ALL/SOME, then re-runs the same queries and requires an identical aggregate ID set or cleans the whole token without a partial response; GetFeatureWithLock reads bounded candidate IDs, atomically leases all of them, then re-runs the same bounded query and returns only the lease-protected current GML snapshot; changed attributes use their current values while any changed ID set releases the token and fails without a partial response; Transaction lockId is bounded and authenticated-owner-bound, Update/Delete targets are resolved inside the datastore transaction before mutation, and an atomic bounded mutation permit reserves all targets across datastore commit so another cooperating writer or LockFeature cannot enter after authorization; process-local reservations share the lease mutex and PostGIS reservations use operator-migrated durable rows under the advisory serialization boundary; active leases block tokenless writes, ALL releases the complete covering token, and SOME atomically releases only resolved mutation keys while retaining unused leases and token metadata; failed post-commit token, subset, or permit cleanup keeps the successful public result while fail-closed expiry and separate non-disclosing counters provide recovery and observation; checked token, subset, and mutation-permit cleanup distinguish success from operational backend failures and retry only failures at most three times, including PostGIS DB failure propagation; live connection-local PostGIS lock tables additionally verify ALL/SOME acquisition, subset release, multi-type keys, authorization, mutation reservation, refresh, release and expiry while advisory deadlock classification/cancellation pass; immediate durable release-intent reconciliation, LockFeature/GetFeatureWithLock insert-phantom or external-writer distributed coordination, non-GML, join, custom-stored-query and active-resolve GetFeatureWithLock profiles, shared persistent-table multi-process/restart/live-TLS evidence, non-cooperating external writer coordination, cross-datastore coordination, live multi-relation routed write and reference differential remain pending; GetFeatureWithLock SOME validates a complete disjoint acquisition partition, re-runs the bounded query, and returns only currently matching features held by the new token while preserving conflicting owner leases; authorized GetFeatureWithLock XML query shaping supports bounded count/startIndex, schema-checked projection and unique-property ascending/descending sort, applies the identical shaped query before and after acquisition, and serializes only the projected revalidated page without double-applying its offset; bounded GetFeatureWithLock multi-query applies root paging once across query-order results, rejects aggregate over-limit and cross-query duplicate keys, atomically leases selected cross-type IDs, revalidates ALL equality or SOME inclusion, and emits one multi-namespace GML FeatureCollection and token; bounded GetFeatureWithLock KVP supports WFS 2.0 type/filter/bbox/projection/sort/paging, positive second-based expiry and ALL/SOME while rejecting non-GML or hits responses, and the authenticated HTTP boundary denies cross-origin browser mutation requests before acquiring a lease; current routed write profile: target-scoped transactions on one instantiated atomic backend remain available in mixed read-only catalogs; explicit PostGIS secretReference mapping prevents ambiguous default endpoint collapse; same-backend multi-store commit/rollback and independent-backend preflight rejection verified on frozen GeoServer3.x with198 cases per product, FID18 plus HTTP reads18, ownership33 and recoverable safety18; recoverable edits require one unique writable backend to preserve the existing key namespace, initial/retry results match; distributed recovery and complete XML/error parity remain pending (resources/verification/wfs-routed-write-qualified-20261031/RESULT.ko.md); GetFeatureWithLock KVP uses the same bounded RESOURCEID inference and normalization before atomic lease acquisition; GetFeatureWithLock XML extracts only bounded namespace and direct Query type identity before write authorization, canonicalizes every QName by namespace URI plus local name, reuses that identity for planning and lock acquisition, and rejects spoofed XML bindings or forged KVP XMLNS before acquiring a lease; query-bearing LockFeature applies the same bounded namespace-aware canonical identity to conjunctive write authorization and the authorized query planner before lease acquisition; alternate prefixes use canonical grants while spoofed XML bindings and forged KVP XMLNS fail without a lease; Transaction extracts only bounded Update/Delete typeName and direct Insert feature QNames before authorization, resolves every operation to canonical public layers conjunctively, preserves raw Insert element QNames for the authorized parser, and rejects spoofed XML bindings or forged KVP XMLNS before property, geometry, filter, or datastore processing; token-only LockFeature refresh and ReleaseLock resolve bounded active feature keys through an authenticated-owner-bound non-refreshing backend lookup, validate exact published catalog types, and require conjunctive write grants before changing leases; missing, expired, foreign, oversized, unknown-type, and backend-failed tokens fail closed without public distinction; a Transaction carrying lockId validates owner and operation-layer membership before semantic parsing; releaseAction SOME authorizes only mutation layers and retains other leases, while omitted/ALL conjunctively authorizes the bounded union of mutation and every token layer before whole-token release; GetFeatureWithLock KVP accepts 1..32 ordered one-type parenthesized query groups with GeoServer querySet alignment for projection/filter/sort/SRS values, applies root paging once, canonicalizes every authorization layer, and reuses the XML multi-query atomic lease, revalidation, duplicate-key, scan ceiling, and one-token GML 3.2 response path; GetFeatureWithLock KVP and XML accept passive resolve=none, reject local/active traversal plus depth/timeout before datastore or lease work, and advertise only the implemented none value; active association traversal remains pending; GetFeatureWithLock KVP and XML reject every STOREDQUERY_ID with InvalidParameterValue before datastore or lease work, matching two live reference cases without a waiver; ordinary GetFeature fixed GetFeatureById and Query-based GetFeatureWithLock remain supported; explicit environment administrator identities receive WFS write grants required by Transaction and lock operations while reader identities remain denied by default; current bounded legacy profile: WFS1.0/1.1 Insert/Update/Delete, direct LockId, XML/KVP locks, minute expiry, default GML2/GML3.1 and strict EPSG axis handling verified against frozen GeoServer3.x on isolated minimum-role PostGIS; 108 workflows plus24 extra and10 FID/reprojection cases per product, selected legacy responses60 equal/48 intentional permission-envelope differences, capabilities12 equal; WFS2-only recoverable-save API rejects legacy before mutation; shared-backend routing, full schema/format/error parity remain partial (resources/verification/wfs-legacy-write-qualified-20261031/RESULT.ko.md)",
       "currentVerification": "not_attested",
@@ -13463,20 +13465,263 @@
   ],
   "backlog": [
     {
-      "id": "A-WFS-ROUTED-WRITE-PROFILES",
+      "id": "ASSESS-STORE-003",
       "stage": "A",
-      "risk": 3,
-      "kind": "confirmed-finding",
+      "risk": 1,
+      "kind": "contract-assessment",
       "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-REFERENCE3-REVALIDATION",
-        "A-WFS-GLOBAL-SERVICE-LEVELS"
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
-      "action": "One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys.",
-      "acceptance": [
-        "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
-        "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-STORE-002",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
-      "status": "invalidated",
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-005",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-006",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-007",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-008",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-015",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-OWS-002",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-PLUGIN-001",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [],
       "executable": true
     },
@@ -13512,6 +13757,25 @@
       "action": "Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference.",
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "status": "pending",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
+      "stage": "B",
+      "risk": 2,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity.",
+      "acceptance": [
+        "Compare full legacy Transaction/locked-feature schemas and property typing with pinned3.x; test reserved GML property names, handles, supported identifier modes and output formats.",
+        "Keep authorization, atomic rollback, token ownership, input/output limits and WFS2 recovery isolation; do not advertise unsupported formats."
       ],
       "status": "pending",
       "blockedBy": [],
@@ -13570,441 +13834,23 @@
       "executable": true
     },
     {
-      "id": "ASSESS-CAT-001",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
+      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "stage": "D",
+      "risk": 3,
+      "kind": "confirmed-finding",
       "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-WORKSPACE-SERVICES",
         "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "assessment": {
-        "id": "ASSESS-CAT-001",
-        "path": "resources/verification/connection-delete-qualified-20261031/assess-cat-001-review.json",
-        "sha256": "0674f507d97ea2ffca1f047013d2f50bafc19fc06a304391912ec040f356cb75",
-        "findingIds": [
-          "A-CREDENTIAL-INTEGRITY",
-          "A-CATALOG-SECURITY-BOUNDARY",
-          "A-CATALOG-VISIBILITY-MODES",
-          "A-REQUEST-RESOURCE-BOUNDS",
-          "A-RESPONSE-RESOURCE-BOUNDS",
-          "A-OWS-WORKSPACE-SERVICES",
-          "A-WFS-GLOBAL-SERVICE-LEVELS",
-          "A-WFS-LEGACY-WRITE-PROFILES",
-          "A-WFS-ROUTED-WRITE-PROFILES",
-          "A-OWS-EXCEPTION-PROFILES"
-        ],
-        "remainingFindings": [
-          "B-WFS-LEGACY-PAYLOAD-PARITY",
-          "D-MULTI-BACKEND-EDIT-RECOVERY",
-          "B-OWS-DATA-MEDIA-PROFILES"
-        ],
-        "status": "invalidated",
-        "evidenceReference": null,
-        "activeReference": {
-          "version": "3.1.0-SNAPSHOT",
-          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
-        }
-      },
-      "status": "invalidated",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
+      "action": "Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit.",
+      "acceptance": [
+        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
+        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
+        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
       ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-SEC-001",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "assessment": {
-        "id": "ASSESS-SEC-001",
-        "path": "resources/verification/connection-delete-qualified-20261031/assess-sec-001-review.json",
-        "sha256": "0469106eafa01d6d08f56339cdb93f5bee509b83be43ab23e8047ec88ee2cb02",
-        "findingIds": [
-          "A-CREDENTIAL-INTEGRITY",
-          "A-CATALOG-SECURITY-BOUNDARY",
-          "A-CATALOG-VISIBILITY-MODES",
-          "A-REQUEST-RESOURCE-BOUNDS",
-          "A-RESPONSE-RESOURCE-BOUNDS",
-          "A-WFS-GLOBAL-SERVICE-LEVELS",
-          "A-WFS-LEGACY-WRITE-PROFILES",
-          "A-WFS-ROUTED-WRITE-PROFILES",
-          "A-OWS-EXCEPTION-PROFILES"
-        ],
-        "remainingFindings": [
-          "B-WFS-LEGACY-PAYLOAD-PARITY",
-          "D-MULTI-BACKEND-EDIT-RECOVERY",
-          "B-OWS-DATA-MEDIA-PROFILES"
-        ],
-        "status": "invalidated",
-        "evidenceReference": null,
-        "activeReference": {
-          "version": "3.1.0-SNAPSHOT",
-          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
-        }
-      },
-      "status": "invalidated",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-OWS-001",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "assessment": {
-        "id": "ASSESS-OWS-001",
-        "path": "resources/verification/connection-delete-qualified-20261031/assess-ows-001-review.json",
-        "sha256": "a2a367100567cb5899ae090901e011d9c9e66e27c05ffa06ee6d3447ea25cb52",
-        "findingIds": [
-          "A-OWS-KVP-NORMALIZATION",
-          "A-OWS-SERVICE-VALIDATION",
-          "A-REFERENCE3-REVALIDATION",
-          "A-OWS-VERSION-NEGOTIATION",
-          "A-OWS-EXCEPTION-CONTRACT",
-          "A-OWS-CONFIGURED-VERSIONS",
-          "A-OWS-WORKSPACE-SERVICES",
-          "A-WFS-GLOBAL-SERVICE-LEVELS",
-          "A-WFS-LEGACY-WRITE-PROFILES",
-          "A-WFS-ROUTED-WRITE-PROFILES",
-          "A-OWS-EXCEPTION-PROFILES"
-        ],
-        "remainingFindings": [
-          "B-WFS-LEGACY-PAYLOAD-PARITY",
-          "D-MULTI-BACKEND-EDIT-RECOVERY",
-          "B-OWS-DATA-MEDIA-PROFILES"
-        ],
-        "status": "invalidated",
-        "evidenceReference": null,
-        "activeReference": {
-          "version": "3.1.0-SNAPSHOT",
-          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
-        }
-      },
-      "status": "invalidated",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-STORE-003",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-STORE-002",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-005",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-006",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-007",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-008",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-015",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-OWS-002",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-PLUGIN-001",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
+      "status": "pending",
+      "blockedBy": [],
+      "executable": true
     },
     {
       "id": "STAGE-A",
@@ -14047,40 +13893,15 @@
       "status": "pending",
       "action": "Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate.",
       "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES",
-        "ASSESS-CAT-001",
         "ASSESS-MOD-CORE-005",
         "ASSESS-MOD-CORE-006",
         "ASSESS-MOD-CORE-007",
         "ASSESS-MOD-CORE-008",
         "ASSESS-MOD-CORE-015",
-        "ASSESS-OWS-001",
         "ASSESS-OWS-002",
         "ASSESS-PLUGIN-001",
-        "ASSESS-SEC-001",
         "ASSESS-STORE-002",
         "ASSESS-STORE-003"
-      ],
-      "executable": false
-    },
-    {
-      "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
-      "stage": "B",
-      "risk": 2,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity.",
-      "acceptance": [
-        "Compare full legacy Transaction/locked-feature schemas and property typing with pinned3.x; test reserved GML property names, handles, supported identifier modes and output formats.",
-        "Keep authorization, atomic rollback, token ownership, input/output limits and WFS2 recovery isolation; do not advertise unsupported formats."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "executable": false
     },
@@ -15735,27 +15556,6 @@
       "blockedBy": [
         "STAGE-A",
         "STAGE-C"
-      ],
-      "executable": false
-    },
-    {
-      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
-      "stage": "D",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit.",
-      "acceptance": [
-        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
-        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
-        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "executable": false
     },
@@ -20191,6 +19991,180 @@
       "executable": false
     },
     {
+      "id": "ASSESS-CAT-001",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CREDENTIAL-INTEGRITY",
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "assessment": {
+        "id": "ASSESS-CAT-001",
+        "path": "resources/verification/connection-delete-qualified-20261031/assess-cat-001-review.json",
+        "sha256": "0674f507d97ea2ffca1f047013d2f50bafc19fc06a304391912ec040f356cb75",
+        "findingIds": [
+          "A-CREDENTIAL-INTEGRITY",
+          "A-CATALOG-SECURITY-BOUNDARY",
+          "A-CATALOG-VISIBILITY-MODES",
+          "A-REQUEST-RESOURCE-BOUNDS",
+          "A-RESPONSE-RESOURCE-BOUNDS",
+          "A-OWS-WORKSPACE-SERVICES",
+          "A-WFS-GLOBAL-SERVICE-LEVELS",
+          "A-WFS-LEGACY-WRITE-PROFILES",
+          "A-WFS-ROUTED-WRITE-PROFILES",
+          "A-OWS-EXCEPTION-PROFILES"
+        ],
+        "remainingFindings": [
+          "B-WFS-LEGACY-PAYLOAD-PARITY",
+          "D-MULTI-BACKEND-EDIT-RECOVERY",
+          "B-OWS-DATA-MEDIA-PROFILES"
+        ],
+        "status": "reviewed_partial_bound",
+        "evidenceReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+          "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+          "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+          "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+        },
+        "activeReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
+        }
+      },
+      "status": "reviewed_partial_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
+      "id": "ASSESS-SEC-001",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CREDENTIAL-INTEGRITY",
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "assessment": {
+        "id": "ASSESS-SEC-001",
+        "path": "resources/verification/connection-delete-qualified-20261031/assess-sec-001-review.json",
+        "sha256": "0469106eafa01d6d08f56339cdb93f5bee509b83be43ab23e8047ec88ee2cb02",
+        "findingIds": [
+          "A-CREDENTIAL-INTEGRITY",
+          "A-CATALOG-SECURITY-BOUNDARY",
+          "A-CATALOG-VISIBILITY-MODES",
+          "A-REQUEST-RESOURCE-BOUNDS",
+          "A-RESPONSE-RESOURCE-BOUNDS",
+          "A-WFS-GLOBAL-SERVICE-LEVELS",
+          "A-WFS-LEGACY-WRITE-PROFILES",
+          "A-WFS-ROUTED-WRITE-PROFILES",
+          "A-OWS-EXCEPTION-PROFILES"
+        ],
+        "remainingFindings": [
+          "B-WFS-LEGACY-PAYLOAD-PARITY",
+          "D-MULTI-BACKEND-EDIT-RECOVERY",
+          "B-OWS-DATA-MEDIA-PROFILES"
+        ],
+        "status": "reviewed_partial_bound",
+        "evidenceReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+          "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+          "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+          "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+        },
+        "activeReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
+        }
+      },
+      "status": "reviewed_partial_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
+      "id": "ASSESS-OWS-001",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-REFERENCE3-REVALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "assessment": {
+        "id": "ASSESS-OWS-001",
+        "path": "resources/verification/connection-delete-qualified-20261031/assess-ows-001-review.json",
+        "sha256": "a2a367100567cb5899ae090901e011d9c9e66e27c05ffa06ee6d3447ea25cb52",
+        "findingIds": [
+          "A-OWS-KVP-NORMALIZATION",
+          "A-OWS-SERVICE-VALIDATION",
+          "A-REFERENCE3-REVALIDATION",
+          "A-OWS-VERSION-NEGOTIATION",
+          "A-OWS-EXCEPTION-CONTRACT",
+          "A-OWS-CONFIGURED-VERSIONS",
+          "A-OWS-WORKSPACE-SERVICES",
+          "A-WFS-GLOBAL-SERVICE-LEVELS",
+          "A-WFS-LEGACY-WRITE-PROFILES",
+          "A-WFS-ROUTED-WRITE-PROFILES",
+          "A-OWS-EXCEPTION-PROFILES"
+        ],
+        "remainingFindings": [
+          "B-WFS-LEGACY-PAYLOAD-PARITY",
+          "D-MULTI-BACKEND-EDIT-RECOVERY",
+          "B-OWS-DATA-MEDIA-PROFILES"
+        ],
+        "status": "reviewed_partial_bound",
+        "evidenceReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+          "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+          "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+          "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+        },
+        "activeReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
+        }
+      },
+      "status": "reviewed_partial_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
       "id": "ASSESS-STORE-001",
       "stage": "A",
       "risk": 1,
@@ -20421,6 +20395,23 @@
       "executable": false
     },
     {
+      "id": "A-WFS-ROUTED-WRITE-PROFILES",
+      "stage": "A",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
+      ],
+      "action": "One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys.",
+      "acceptance": [
+        "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
+        "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
       "id": "A-OWS-CONFIGURED-VERSIONS",
       "stage": "A",
       "risk": 4,
@@ -20607,23 +20598,9 @@
       "receipt": "resources/verification/wfs-legacy-current-20261101/a-wfs-legacy-write-profiles-receipt.json"
     },
     "A-WFS-ROUTED-WRITE-PROFILES": {
-      "status": "invalidated",
-      "changed": [
-        "Cargo.lock",
-        "Cargo.toml",
-        "apps/admin/package-lock.json",
-        "apps/admin/package.json",
-        "crates/tastegeo-postgis-transport/src/lib.rs",
-        "crates/tastegeo-store-postgis/src/lib.rs",
-        "docs/releases/next.md",
-        "tools/generate-feature-inventory.ps1",
-        "docs/compatibility/feature-inventory.csv",
-        "IMPLEMENTATION_STATUS.md",
-        "IMPLEMENTATION_PLAN.md",
-        "RELEASE_READINESS.md",
-        "docs/PRODUCT_COMPLETION_PLAN.md"
-      ],
-      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/wfs-routed-current-20261101/a-wfs-routed-write-profiles-receipt.json"
     },
     "B-WFS-LEGACY-PAYLOAD-PARITY": {
       "status": "pending"
@@ -21417,13 +21394,13 @@
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
     "docs/compatibility/feature-inventory.csv": "f0e450543b1a7c824eadd8ff3560c2f7df67c2836e09e3a35bf4155b78e387fe",
-    "docs/compatibility/product-scope.json": "ba134182a252dcaf8da1e9955fdc0fd6618b05e26a3b0f57d5198c7f14f159df",
+    "docs/compatibility/product-scope.json": "ebdb7f1437f2afc189a599bdd4e0d18082fb5a7e1e7482230d03dd3d491b4f35",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
     "tools/product_roadmap.py": "f3c400bbc4a3642cde0556ba36ef59fbd2e02f676e8526299c7528efddab365f"
   },
   "candidate": {
-    "baselineCommit": "0e9f0d3266e0391f3292b32fb2c396b1891de50e",
-    "sourceSnapshotSha256": "43ccb338b7139a30a894fd50ea9b470fcbc71643831f8b62a6d8b78aa67c3d93",
+    "baselineCommit": "9f2f83a8dcfb59766bd550d9dd8800b9b942c650",
+    "sourceSnapshotSha256": "3396a4eaff48b9684c7e8062260a241c6062f38b4ba0bba402c3ff340130b4be",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
     "files": 1116,
     "samples": 242

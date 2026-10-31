@@ -1,0 +1,8 @@
+{
+  "status": "SCOPED_ROUTED_WRITE_CURRENT_REVALIDATED",
+  "finding": "A-WFS-ROUTED-WRITE-PROFILES",
+  "next": "ASSESS-STORE-003",
+  "allOwnedProcessesStopped": true,
+  "overallComplete": false,
+  "summary": "summary.json"
+}

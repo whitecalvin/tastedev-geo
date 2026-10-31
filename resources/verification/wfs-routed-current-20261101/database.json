@@ -1,0 +1,6 @@
+{
+  "port": 62177,
+  "database": "tastegeo_routed_20261101",
+  "applicationRole": "wfs_routed_app",
+  "host": "127.0.0.1"
+}

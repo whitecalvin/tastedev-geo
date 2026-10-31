@@ -1,0 +1,10 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "434ce6eb5e48cee1c21d01de67ec504e607ab5c0dc931bee963e0c9fe16b9d21",
+    "IMPLEMENTATION_PLAN.md": "da6ac046e6159b011778da9f06fe7f6386ae1391e9c4e54610cd3112bfcad073",
+    "RELEASE_READINESS.md": "ff41d3601ccaebd5d00277d32d519d68f2a275e8000ce16f0499ee4b33d442bf",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "be648bc0ec91ab74fbdda271f6d0022c75a07e5cc878ba4676015d07942e082c"
+  },
+  "releaseNotePolicy": "No product runtime user behavior changed; existing25-language notes preserved.",
+  "next": "ASSESS-STORE-003"
+}

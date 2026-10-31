@@ -747,14 +747,14 @@
         "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
         "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
       ],
-      "qualificationScope": "One atomic backend per direct WFS request in mixed/multiple stores; complete writable profile selected by actual route. Recoverable API only with one unique write-profile backend. Explicitly excludes distributed commit and multi-backend key/generation/restore orchestration.",
+      "qualificationScope": "Current0.2.32 minimum-role two DBs with shared and SELECT-only stores:198 cases per product, FID/HTTP18 each, owner-bound locks33, recoverable17. Independent writes fail closed before mutation; multi-backend recovery rejects ambiguous targets. No distributed commit/restore or full protocol/UI parity.",
       "requiredGates": [
         "native-debug",
         "native-clippy",
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
+      "receipt": "resources/verification/wfs-routed-current-20261101/a-wfs-routed-write-profiles-receipt.json"
     },
     {
       "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
@@ -981,7 +981,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "0e9f0d3266e0391f3292b32fb2c396b1891de50e",
+  "candidateBaselineCommit": "9f2f83a8dcfb59766bd550d9dd8800b9b942c650",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",
