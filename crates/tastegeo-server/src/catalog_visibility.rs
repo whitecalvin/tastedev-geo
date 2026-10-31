@@ -115,8 +115,7 @@ pub(super) fn layer_denial(
         return None;
     }
     let mode = runtime.security_directory().catalog_mode;
-    if action == Action::Read && mode == CatalogMode::Challenge && metadata_request(context)
-    {
+    if action == Action::Read && mode == CatalogMode::Challenge && metadata_request(context) {
         return None;
     }
     if mode == CatalogMode::Hide
@@ -155,8 +154,7 @@ fn metadata_request(context: &RequestContext) -> bool {
 
 fn hidden_response(state: &AppState, context: &RequestContext, name: &str) -> Response {
     use tastegeo_ogc_common::Service;
-    if context.service == Service::Wms
-        && context.operation.eq_ignore_ascii_case("GetLegendGraphic")
+    if context.service == Service::Wms && context.operation.eq_ignore_ascii_case("GetLegendGraphic")
     {
         // GeoServer's hidden-layer legend fails with an unclassified WMS exception.
         // It is HTTP 200 XML, never a successful image of the hidden layer.
@@ -165,7 +163,11 @@ fn hidden_response(state: &AppState, context: &RequestContext, name: &str) -> Re
             locator: None,
             message: format!("{name} layer does not exist."),
         }
-        .to_wms_xml(&context.version.map_or_else(|| "1.3.0".to_owned(), |v| v.to_string()))
+        .to_wms_xml(
+            &context
+                .version
+                .map_or_else(|| "1.3.0".to_owned(), |v| v.to_string()),
+        )
         .replace(" code=\"\"", "");
         return super::bounded_xml(
             StatusCode::OK,
@@ -450,7 +452,9 @@ mod tests {
                 } else if mode == CatalogMode::Hide {
                     let response = response.unwrap();
                     assert_eq!(response.status(), StatusCode::OK);
-                    let body = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+                    let body = axum::body::to_bytes(response.into_body(), 8192)
+                        .await
+                        .unwrap();
                     let text = String::from_utf8_lossy(&body);
                     assert!(text.contains("<ServiceException>"));
                     assert!(text.contains("ne:countries layer does not exist."));
