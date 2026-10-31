@@ -443,3 +443,8 @@ hs_err_pid*.log
 !/resources/verification/store-contract-20261031/
 !/resources/verification/store-contract-20261031/**
 /resources/verification/store-contract-20261031/*/
+
+# Scoped current Native/GeoServer core requalification; runtime fixtures stay private.
+!/resources/verification/reference3-common-20261031/
+!/resources/verification/reference3-common-20261031/**
+/resources/verification/reference3-common-20261031/*/

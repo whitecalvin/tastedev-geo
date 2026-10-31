@@ -106,17 +106,69 @@ class RoadmapTests(unittest.TestCase):
         source.write_text("candidate")
         output.write_text("PASS")
         finding = {"id": "A-FIX", "receipt": "receipt.json"}
-        record = {"findingId": "A-FIX", "inputs": {"input.txt": hashlib.sha256(source.read_bytes()).hexdigest()},
+        record = {"findingId": "A-FIX", "reference": self.scope["reference"], "inputs": {"input.txt": hashlib.sha256(source.read_bytes()).hexdigest()},
                   "outputs": {"gate.log": hashlib.sha256(output.read_bytes()).hexdigest()},
                   "gates": [{"name": name, "exit": 0} for name in ["live-http", "admin-tests", "admin-lint", "admin-production-build"]]}
         receipt = self.root / "receipt.json"
         receipt.write_text(json.dumps(record))
-        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "dev_verified_bound")
+        self.assertEqual(roadmap.verify_receipt(self.root, finding, self.scope["reference"])["status"], "dev_verified_bound")
         source.write_text("changed candidate")
-        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "invalidated")
+        self.assertEqual(roadmap.verify_receipt(self.root, finding, self.scope["reference"])["status"], "invalidated")
         record["gates"][0]["name"] = "unrelated-green-gate"
         receipt.write_text(json.dumps(record))
-        self.assertIn("missing", roadmap.verify_receipt(self.root, finding)["reason"])
+        self.assertIn("missing", roadmap.verify_receipt(self.root, finding, self.scope["reference"])["reason"])
+
+    def test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match(self):
+        self.scope["reference"] = {"version": "3.1.0-SNAPSHOT", "commit": "c" * 40}
+        self.snapshot.update(self.scope["reference"])
+        (self.root / "input").write_text("candidate")
+        (self.root / "output").write_text("PASS")
+        finding = {"id": "A-FIX", "stage": "A", "risk": 1, "features": ["SEC-001"],
+                   "dependsOn": [], "summary": "scope", "acceptance": [], "receipt": "receipt.json"}
+        self.scope["findings"] = [finding]
+        record = {"findingId": "A-FIX", "reference": self.scope["reference"], "inputs": {"input": hashlib.sha256(b"candidate").hexdigest()},
+                  "outputs": {"output": hashlib.sha256(b"PASS").hexdigest()},
+                  "gates": [{"name": name, "exit": 0} for name in
+                            ["live-http", "admin-tests", "admin-lint", "admin-production-build"]]}
+        for reference in [None, {}, {"version": "2.27.1", "commit": "c" * 40},
+                          {"version": "3.1.0-SNAPSHOT", "commit": "a" * 40}]:
+            with self.subTest(reference=reference):
+                (self.root / "receipt.json").write_text(json.dumps({**record, "reference": reference}))
+                result = self.build()["implementationUnits"]["A-FIX"]
+                self.assertEqual(result["status"], "invalidated")
+                self.assertIn("Reference", result["reason"])
+        (self.root / "receipt.json").write_text(json.dumps({**record, "reference": self.scope["reference"]}))
+        self.assertEqual(self.build()["implementationUnits"]["A-FIX"]["status"], "dev_verified_bound")
+
+    def test_receipt_reference_binding_must_exist_and_keep_its_hash(self):
+        (self.root / "input").write_text("candidate")
+        (self.root / "output").write_text("PASS")
+        proof = self.root / "reference.json"
+        proof.write_text("pinned reference")
+        reference = {**self.scope["reference"], "binding": proof.name,
+                     "bindingSha256": hashlib.sha256(proof.read_bytes()).hexdigest()}
+        record = {"findingId": "A-FIX", "reference": reference,
+                  "inputs": {"input": hashlib.sha256(b"candidate").hexdigest()},
+                  "outputs": {"output": hashlib.sha256(b"PASS").hexdigest()},
+                  "gates": [{"name": name, "exit": 0} for name in
+                            ["live-http", "admin-tests", "admin-lint", "admin-production-build"]]}
+        path = self.root / "receipt.json"
+        path.write_text(json.dumps(record))
+        finding = {"id": "A-FIX", "receipt": path.name}
+        check = lambda: roadmap.verify_receipt(self.root, finding, self.scope["reference"])
+        self.assertEqual(check()["status"], "dev_verified_bound")
+        self.assertEqual(check()["receipt"], path.name)
+        proof.write_text("changed reference")
+        self.assertIn("Reference binding hash", check()["reason"])
+        proof.unlink()
+        self.assertEqual(check()["status"], "invalidated")
+        reference.pop("bindingSha256")
+        path.write_text(json.dumps(record))
+        self.assertIn("incomplete", check()["reason"])
+        reference.update(binding="../outside.json", bindingSha256="a" * 64)
+        path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            check()
 
     def test_old_evidence_is_only_reviewed_and_changed_inputs_are_named(self):
         source = self.root / "source.txt"
@@ -130,22 +182,22 @@ class RoadmapTests(unittest.TestCase):
     def test_native_finding_cannot_be_qualified_by_admin_gates_alone(self):
         (self.root / "input").write_text("candidate")
         (self.root / "output").write_text("result")
-        record = {"findingId": "A-NATIVE", "inputs": {"input": hashlib.sha256(b"candidate").hexdigest()},
+        record = {"findingId": "A-NATIVE", "reference": self.scope["reference"], "inputs": {"input": hashlib.sha256(b"candidate").hexdigest()},
                   "outputs": {"output": hashlib.sha256(b"result").hexdigest()},
                   "gates": [{"name": name, "exit": 0} for name in ["live-http", "admin-tests", "admin-lint", "admin-production-build"]]}
         path = self.root / "native-receipt.json"
         path.write_text(json.dumps(record))
         finding = {"id": "A-NATIVE", "receipt": "native-receipt.json", "requiredGates": ["native-release-tests"]}
-        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "invalidated")
+        self.assertEqual(roadmap.verify_receipt(self.root, finding, self.scope["reference"])["status"], "invalidated")
         record["gates"].append({"name": "native-release-tests", "exit": 1})
         path.write_text(json.dumps(record))
-        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "invalidated")
+        self.assertEqual(roadmap.verify_receipt(self.root, finding, self.scope["reference"])["status"], "invalidated")
         record["gates"][-1]["exit"] = 0
         path.write_text(json.dumps(record))
-        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "dev_verified_bound")
+        self.assertEqual(roadmap.verify_receipt(self.root, finding, self.scope["reference"])["status"], "dev_verified_bound")
         finding["requiredGates"] = "native-release-tests"
         with self.assertRaisesRegex(ValueError, "Invalid required"):
-            roadmap.verify_receipt(self.root, finding)
+            roadmap.verify_receipt(self.root, finding, self.scope["reference"])
 
     def test_evidence_cannot_read_outside_project(self):
         with self.assertRaisesRegex(ValueError, "escapes"):
@@ -160,7 +212,7 @@ class RoadmapTests(unittest.TestCase):
         self.scope["assessments"] = [{"id": "ASSESS-SEC-001", "path": "review.json",
             "sha256": hashlib.sha256(document.read_bytes()).hexdigest(),
             "findingIds": ["A-FIX"], "remainingFindings": ["A-GAP"]}]
-        def receipt(_root, finding):
+        def receipt(_root, finding, _reference):
             return {"status": "dev_verified_bound" if finding["id"] == "A-FIX" else "pending"}
         with patch.object(roadmap, "verify_receipt", side_effect=receipt):
             report = self.build()

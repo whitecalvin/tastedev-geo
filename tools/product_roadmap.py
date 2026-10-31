@@ -123,13 +123,29 @@ def local_input(root, name):
     return path
 
 
-def verify_receipt(root, finding):
+def verify_receipt(root, finding, reference):
     name = finding.get("receipt")
     if not name or not local_input(root, name).is_file():
         return {"status": "pending"}
     record = json.loads(local_input(root, name).read_text(encoding="utf-8"))
     if record.get("findingId") != finding["id"] or not record.get("inputs") or not record.get("outputs"):
         return {"status": "invalidated", "reason": "Incomplete verification receipt"}
+    evidence_reference = record.get("reference")
+    if (not isinstance(reference, dict)
+            or not isinstance(reference.get("version"), str) or not reference["version"]
+            or not isinstance(reference.get("commit"), str) or not SHA.fullmatch(reference["commit"])
+            or not isinstance(evidence_reference, dict)
+            or any(evidence_reference.get(k) != reference[k] for k in ("version", "commit"))):
+        return {"status": "invalidated", "reason": "Reference version or commit mismatch"}
+    if "binding" in evidence_reference or "bindingSha256" in evidence_reference:
+        binding_name = evidence_reference.get("binding")
+        expected = evidence_reference.get("bindingSha256")
+        if (not isinstance(binding_name, str) or not binding_name
+                or not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected)):
+            return {"status": "invalidated", "reason": "Reference binding is incomplete"}
+        binding = local_input(root, binding_name)
+        if not binding.is_file() or digest(binding.read_bytes()) != expected:
+            return {"status": "invalidated", "reason": "Reference binding hash mismatch"}
     changed = []
     for path, expected in {**record["inputs"], **record["outputs"]}.items():
         file = local_input(root, path)
@@ -181,7 +197,7 @@ def build_report(root, rows, scope, snapshot):
     for finding in findings:
         if not set(finding["features"]) <= known:
             raise ValueError("Finding refers to unknown feature")
-    units = {f["id"]: verify_receipt(root, f) for f in findings}
+    units = {f["id"]: verify_receipt(root, f, scope["reference"]) for f in findings}
     assessments = {}
     for review in scope.get("assessments", []):
         if review["id"] in assessments or review["id"].removeprefix("ASSESS-") not in known:

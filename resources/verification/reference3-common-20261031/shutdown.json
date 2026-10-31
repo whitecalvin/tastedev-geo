@@ -1,0 +1,40 @@
+{
+  "groups": {
+    "current-shutdown.json": {
+      "ownedNativeExited": true,
+      "dataRetained": true
+    },
+    "common-current-shutdown.json": {
+      "ownedNativeExited": true,
+      "stateRetained": true
+    },
+    "native-configured-r4-shutdown.json": {
+      "ownedNativeExited": true,
+      "stateRetained": true
+    },
+    "visibility-current-shutdown.json": {
+      "ownedProcessesExited": true,
+      "stateRetained": true
+    },
+    "admin-current-shutdown.json": {
+      "ownedProcessesExited": true,
+      "proxyClosed": true,
+      "stateRetained": true
+    },
+    "workspace-shutdown.json": {
+      "ownedNativeExited": true,
+      "fixturesRetained": true
+    },
+    "legacy-shutdown.json": {
+      "ownedNativeExited": true,
+      "fixturesRetained": true
+    },
+    "reference-live-shutdown.json": {
+      "ownedReferenceExited": true,
+      "stateRetained": true
+    }
+  },
+  "allOwnedProcessesExited": true,
+  "runtimeFixturesRetained": true,
+  "operatingServicesOrDataTouched": false
+}

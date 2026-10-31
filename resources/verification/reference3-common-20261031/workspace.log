@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\reference3-common-20261031\workspace-run.py", line 18, in <module>
+    assert p.returncode==0,label
+           ^^^^^^^^^^^^^^^
+AssertionError: links-current

@@ -1,0 +1,53 @@
+FFFF
+======================================================================
+FAIL: test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match (test_product_roadmap.RoadmapTests.test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match) (reference=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 138, in test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match
+    self.assertEqual(result["status"], "invalidated")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'dev_verified_bound' != 'invalidated'
+- dev_verified_bound
++ invalidated
+
+
+======================================================================
+FAIL: test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match (test_product_roadmap.RoadmapTests.test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match) (reference={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 138, in test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match
+    self.assertEqual(result["status"], "invalidated")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'dev_verified_bound' != 'invalidated'
+- dev_verified_bound
++ invalidated
+
+
+======================================================================
+FAIL: test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match (test_product_roadmap.RoadmapTests.test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match) (reference={'version': '2.27.1', 'commit': 'cccccccccccccccccccccccccccccccccccccccc'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 138, in test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match
+    self.assertEqual(result["status"], "invalidated")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'dev_verified_bound' != 'invalidated'
+- dev_verified_bound
++ invalidated
+
+
+======================================================================
+FAIL: test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match (test_product_roadmap.RoadmapTests.test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match) (reference={'version': '3.1.0-SNAPSHOT', 'commit': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 138, in test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match
+    self.assertEqual(result["status"], "invalidated")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'dev_verified_bound' != 'invalidated'
+- dev_verified_bound
++ invalidated
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.708s
+
+FAILED (failures=4)

@@ -1,0 +1,281 @@
+{
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "nativeCommands": [
+    {
+      "name": "debug",
+      "exit": 0,
+      "seconds": 288.52,
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common"
+      ]
+    },
+    {
+      "name": "release",
+      "exit": 0,
+      "seconds": 535.73,
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common"
+      ]
+    },
+    {
+      "name": "clippy",
+      "exit": 0,
+      "seconds": 61.91,
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ]
+    },
+    {
+      "name": "format",
+      "exit": 0,
+      "seconds": 6.42,
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common",
+        "--",
+        "--check"
+      ]
+    }
+  ],
+  "runtimeCommands": [
+    {
+      "name": "common",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\regression-capture-final.py",
+        "common-current",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\artifacts\\build\\store-contract-20261031\\tastegeo-server.exe"
+      ],
+      "exit": 0,
+      "seconds": 11.28
+    },
+    {
+      "name": "configured",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\regression-native-configured-r4.py",
+        "configured-current",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\artifacts\\build\\store-contract-20261031\\tastegeo-server.exe"
+      ],
+      "exit": 0,
+      "seconds": 11.56
+    },
+    {
+      "name": "admin",
+      "command": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\node-security-20261029\\node.exe",
+        "--import",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\apps\\admin\\node_modules\\tsx\\dist\\loader.mjs",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\contracts.mjs",
+        "after",
+        "admin-current"
+      ],
+      "exit": 1,
+      "seconds": 0.1
+    },
+    {
+      "name": "workspace",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\workspace-run.py"
+      ],
+      "exit": 1,
+      "seconds": 10.46
+    },
+    {
+      "name": "visibility",
+      "command": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\node-security-20261029\\node.exe",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\native-matrix.mjs",
+        "visibility-current"
+      ],
+      "exit": 0,
+      "seconds": 42.22
+    },
+    {
+      "name": "matrix",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\measure-root.py",
+        "current",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\artifacts\\build\\store-contract-20261031\\tastegeo-server.exe"
+      ],
+      "exit": 0,
+      "seconds": 54.37
+    }
+  ],
+  "resumedCommands": [
+    {
+      "name": "workspace-resume",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\workspace-run.py",
+        "--resume"
+      ]
+    },
+    {
+      "name": "admin-resume",
+      "exit": 0,
+      "command": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\node-security-20261029\\node.exe",
+        "--import",
+        "file:///D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/apps/admin/node_modules/tsx/dist/loader.mjs",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-common-20261031\\contracts.mjs",
+        "after",
+        "admin-current"
+      ]
+    }
+  ],
+  "environment": {
+    "CARGO_TARGET_DIR": "target/release-gate",
+    "CARGO_BUILD_JOBS": 2,
+    "operatingConnectionEnvironmentRemoved": true
+  },
+  "logTimes": {
+    "admin-resume.log": {
+      "createdUnix": 1793448087.865981,
+      "modifiedUnix": 1793448141.7846353,
+      "sha256": "0baf819396372792f9f228495707ceb25f5c968da59f006f3c513a7cab70b488"
+    },
+    "admin.log": {
+      "createdUnix": 1793447994.9930208,
+      "modifiedUnix": 1793447995.0752974,
+      "sha256": "b477795db969a43c4a52ff5f7297ad9172dce9e3908eb35397ef58865f407adf"
+    },
+    "common.log": {
+      "createdUnix": 1793447983.4300976,
+      "modifiedUnix": 1793447994.6453993,
+      "sha256": "b99b86913623c47e53100d6393ee360f4fc2b7a2100be04645c4d7f596e1c97d"
+    },
+    "configured.log": {
+      "createdUnix": 1793447983.4300976,
+      "modifiedUnix": 1793447994.9315999,
+      "sha256": "effdd58599e9aa842b5db4351fdbe138d06ad9306d1ee89a81a6e193b41fb678"
+    },
+    "defaults-current.log": {
+      "createdUnix": 1793448001.7157562,
+      "modifiedUnix": 1793448001.7157562,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "defaults-enabled-current.log": {
+      "createdUnix": 1793448002.4533896,
+      "modifiedUnix": 1793448002.4533896,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "legacy-default-settings.log": {
+      "createdUnix": 1793448328.7777586,
+      "modifiedUnix": 1793448329.4423614,
+      "sha256": "3ad8d2a5a474a9437aa873f11e504a320611b02be141d4b2a07b0bd594cf6572"
+    },
+    "links-current-resume.log": {
+      "createdUnix": 1793448093.9151654,
+      "modifiedUnix": 1793448093.9151654,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "links-current.log": {
+      "createdUnix": 1793448002.9146364,
+      "modifiedUnix": 1793448005.3828483,
+      "sha256": "7602a11b2b13714d96fe1eada074e72d2a7d47b811997ea2185949aba69fbffc"
+    },
+    "matrix.log": {
+      "createdUnix": 1793447983.429089,
+      "modifiedUnix": 1793448037.716883,
+      "sha256": "6376f53a741ea2a290c174f2440f965fffd35f4af8004f9fee99626a17504d18"
+    },
+    "native-clippy.log": {
+      "createdUnix": 1793449370.2347064,
+      "modifiedUnix": 1793449431.7849078,
+      "sha256": "849e8e6243cfd57e39b59d971eaae664b4a996303ef1d26a719c7fef16ada637"
+    },
+    "native-debug.log": {
+      "createdUnix": 1793448545.9793005,
+      "modifiedUnix": 1793448834.413512,
+      "sha256": "636f538ae7e34ad570dc6d57da818937bb8b2baa5bc0df24be3f552bdffcfdf5"
+    },
+    "native-format.log": {
+      "createdUnix": 1793449432.1472218,
+      "modifiedUnix": 1793449432.1472218,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-release.log": {
+      "createdUnix": 1793448834.5004642,
+      "modifiedUnix": 1793449370.1596496,
+      "sha256": "dfe7d367647052e944660b88120a993d323aad1669ddd523c0b24696b00fc044"
+    },
+    "reference-guard-reproduce.log": {
+      "createdUnix": 1793448735.7746768,
+      "modifiedUnix": 1793448739.0705562,
+      "sha256": "07d2705154d553f78647ed7a2782277fbf0d5b29c6d7c1fc03e9bc5c1a9b1687"
+    },
+    "roadmap-tests-final.log": {
+      "createdUnix": 1793448835.6597445,
+      "modifiedUnix": 1793448838.0588248,
+      "sha256": "aac9ffdc62c80e50c33b215a4199034d88999679c7eae56ddd883da70c92bce6"
+    },
+    "roadmap-tests.log": {
+      "createdUnix": 1793448812.6333575,
+      "modifiedUnix": 1793448816.5695045,
+      "sha256": "e32968b5a0f7255005457a6aad2896abab9577dd140f9e219ada96e79a854ab3"
+    },
+    "visibility.log": {
+      "createdUnix": 1793447994.7056866,
+      "modifiedUnix": 1793448036.860371,
+      "sha256": "47efc68e94c47acfd421d508ae93ae045a7c36119c0c2eeabcd58d9eea6567c5"
+    },
+    "workspace-current.log": {
+      "createdUnix": 1793447998.6396697,
+      "modifiedUnix": 1793448001.6597235,
+      "sha256": "77302855d6618b78cf80017aa9d44ad1e6cbce5365fcde1c9fda22589b65273d"
+    },
+    "workspace-resume.log": {
+      "createdUnix": 1793448087.8649404,
+      "modifiedUnix": 1793448094.9781518,
+      "sha256": "a5e5ab3bb8c34da7504e7db7e2ba2293f4df0c747cee4d9b03b1f5680dd1eb95"
+    },
+    "workspace.log": {
+      "createdUnix": 1793447995.0880017,
+      "modifiedUnix": 1793448005.4828446,
+      "sha256": "ace8d351f8c5d53a2dee4da4b1f395f3af12671a9ca1286bdb7294f473aebf51"
+    }
+  },
+  "timeBoundary": "Log filesystem observation times plus recorded command durations; no invented exact process start timestamp."
+}
