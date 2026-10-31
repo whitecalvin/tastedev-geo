@@ -458,3 +458,8 @@ hs_err_pid*.log
 !/resources/verification/reference3-current-20261031/
 !/resources/verification/reference3-current-20261031/**
 /resources/verification/reference3-current-20261031/*/
+
+# Current PostGIS WFS/FID proof only; owned DB/server/auth state stays ignored.
+!/resources/verification/postgis-primary-current-20261101/
+!/resources/verification/postgis-primary-current-20261101/**
+/resources/verification/postgis-primary-current-20261101/*/

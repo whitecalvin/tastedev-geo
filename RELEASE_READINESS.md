@@ -1,5 +1,17 @@
 # TasteGeo release readiness
 
+## 현재 후보의 PostGIS 기본키·WFS 조회 검증 — 2026-11-01
+
+**SCOPED_POSTGIS_PRIMARY_KEY_CURRENT_REVALIDATED · A-POSTGIS-PRIMARY-KEY-DISCOVERY**. 커밋3e7f5f0/0.2.32의 Native5f130f7c를 소스·산출물 해시 확인 후 재사용했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9의 새 사본과 소유 PostGIS에서 WFS1.0·1.1·2.0 전체/FID6조건을 실제로 비교했습니다. FID·전체 속성·좌표·건수와 공통 조회 메타데이터/CRS가 일치했고, 각 버전의 익명 요청도 양쪽401/데이터 비노출로 확인했습니다. 실제 WFS요청18건이며 REST준비4건은 별도입니다.
+
+실제 PK1열+INCLUDE2열 인덱스와 비관리자 DB역할을 확인했습니다. 검증 전후 테이블 행 해시가 같고 소유 Native·GeoServer·PostGIS는 모두 종료했습니다. 현재 소스가 유지된 PostGIS Debug50/Release50·Clippy/빌드, 공통 Debug436/Release436(각 ignored8 별도), Admin380/린트/빌드 및 기존 공통13개 근거는 해시 확인 후 재사용했습니다. 제품 재컴파일·재패키징이나 통과한 전체 검사의 반복은 수행하지 않았습니다.
+
+기존 기본키 수정이 현재 후보에서도 정상 동작했고 새 제품 결함은 발견되지 않아 실행 소스와25언어 사용자 변경 사항 원고를 보존했습니다. 현재 기본키 receipt만 새 근거로 연결합니다. 복합키/키 없는 관계의 전체 FID 지원, WFS2 FEATUREID별칭, 전체 JSON/XML/GML 및 쓰기·복구·관리 UI 인수는 이 결과로 승격하지 않습니다. 기존 변경·원본·샘플·복구 키·역사 근거·운영 데이터를 보존했습니다.
+
+생성된 다음 실행 단위는 A-WFS-GLOBAL-SERVICE-LEVELS의 현재 후보 실제 쓰기 재검증입니다. 이후 레거시·다중 저장소 쓰기, B단계 응답/자료형/복합키 차이, 관리·복구·확장/community·통합 인수가 남습니다. 전체 제품/공식 QA 완료가 아니며 패키지·설치·운영 배포·버전/태그·커밋/푸시는 수행하지 않았습니다.
+
+현재 근거·재개 지점: resources/verification/postgis-primary-current-20261101/{RESULT.ko.md,summary.json,checkpoint.json}. 기존 후보의 역사적 기록은 수정하지 않았습니다.
+
 ## 현재0.2.32 후보의 GeoServer3.x 공통 계약 재검증 — 2026-11-01
 
 **SCOPED_REFERENCE3_COMMON_REVALIDATED · A-REFERENCE3-REVALIDATION**. 커밋93b16ca/0.2.32, Native5f130f7c와 Admin Jra2X8n7RyXMt9HfjrTeo의 실제 입력·산출물 해시를 확인해 재사용했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a와 WAR fbf8bbc9의 코어 트리·JAR297·런처를 다시 확인하고 새 격리 사본에서 실행했습니다. 다른 버전/커밋이나 extension/community 전체의 검증으로 확대하지 않습니다.
