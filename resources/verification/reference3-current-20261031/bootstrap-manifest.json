@@ -1,0 +1,160 @@
+{
+  "scripts": {
+    "audit-inputs.py": {
+      "from": "resources/verification/reference3-common-20261031/audit-inputs.py",
+      "originalSha256": "087dfb2dfd21e94e0d286030f3b05bbf1a0611a2b517222594c1a4177eef2817",
+      "currentSha256": "087dfb2dfd21e94e0d286030f3b05bbf1a0611a2b517222594c1a4177eef2817"
+    },
+    "reference-live.py": {
+      "from": "resources/verification/reference3-common-20261031/reference-live.py",
+      "originalSha256": "f9684214b29483b55bbfd33a519449cf527d24adcbabcd5f5399256cf6383442",
+      "currentSha256": "1755090e68bc8d7d976dfe8b2a0ad077fb11be0fcac62c14809280f60b0e484c"
+    },
+    "native-gates.py": {
+      "from": "resources/verification/reference3-common-20261031/native-gates.py",
+      "originalSha256": "8e78ec3f9e415beb1633b4656bff2f7bdb84c2f64ef845a6673d84a78ccecb1e",
+      "currentSha256": "8e78ec3f9e415beb1633b4656bff2f7bdb84c2f64ef845a6673d84a78ccecb1e"
+    },
+    "run-gates.py": {
+      "from": "resources/verification/reference3-common-20261031/run-gates.py",
+      "originalSha256": "ca06ba28de1cc033d63fd59d8926dedc1c2f4847f3c06719068a13b2d2a9ce8c",
+      "currentSha256": "0a9317c88e3c4ab93b5706558d7e0fd1af12c8186f3fbbb1b5c5fa87929bf9f2"
+    },
+    "measure-root.py": {
+      "from": "resources/verification/reference3-common-20261031/measure-root.py",
+      "originalSha256": "71ac7888d0426e9a4b6b9260d8cee7dc0b88322588cf6332201bcfe7cea3dfba",
+      "currentSha256": "71ac7888d0426e9a4b6b9260d8cee7dc0b88322588cf6332201bcfe7cea3dfba"
+    },
+    "regression-capture-final.py": {
+      "from": "resources/verification/reference3-common-20261031/regression-capture-final.py",
+      "originalSha256": "e3a74281dfdd1552558b64816556aeff65edfac4b58d36aa5e57f7ff319ec974",
+      "currentSha256": "e3a74281dfdd1552558b64816556aeff65edfac4b58d36aa5e57f7ff319ec974"
+    },
+    "regression-native-configured-r4.py": {
+      "from": "resources/verification/reference3-common-20261031/regression-native-configured-r4.py",
+      "originalSha256": "464183d7e15e673882dfc626dff2be8f63c11fd3ccb7a936594c2de6e5d4b35c",
+      "currentSha256": "464183d7e15e673882dfc626dff2be8f63c11fd3ccb7a936594c2de6e5d4b35c"
+    },
+    "workspace-run.py": {
+      "from": "resources/verification/reference3-common-20261031/workspace-run.py",
+      "originalSha256": "c6d2f7ad1dd07f6042bb40d3517b87a9d83590e999cd8279ed50c976b41ff40e",
+      "currentSha256": "c6d2f7ad1dd07f6042bb40d3517b87a9d83590e999cd8279ed50c976b41ff40e"
+    },
+    "workspace-capture.py": {
+      "from": "resources/verification/reference3-common-20261031/workspace-capture.py",
+      "originalSha256": "34a5ddd17fe77a55d2d97de1fdd39403150fdffdcc92c5a2a04e8948af51aa46",
+      "currentSha256": "34a5ddd17fe77a55d2d97de1fdd39403150fdffdcc92c5a2a04e8948af51aa46"
+    },
+    "workspace-defaults.py": {
+      "from": "resources/verification/reference3-common-20261031/workspace-defaults.py",
+      "originalSha256": "0b8b86b27bdf83ceb0d90ba4fbff15ff84ff494630432929008c8c1072a2aec2",
+      "currentSha256": "0b8b86b27bdf83ceb0d90ba4fbff15ff84ff494630432929008c8c1072a2aec2"
+    },
+    "workspace-defaults-enabled-global.py": {
+      "from": "resources/verification/reference3-common-20261031/workspace-defaults-enabled-global.py",
+      "originalSha256": "17757728972d04450b9d1e6117d3b3c4b70921f3e5def99f8d6cadaf7d01685e",
+      "currentSha256": "17757728972d04450b9d1e6117d3b3c4b70921f3e5def99f8d6cadaf7d01685e"
+    },
+    "workspace-links.py": {
+      "from": "resources/verification/reference3-common-20261031/workspace-links.py",
+      "originalSha256": "ed52c009d40894f9dca699f01ba999bbbd07aa6426fc7c38d8e331690f3c521d",
+      "currentSha256": "ed52c009d40894f9dca699f01ba999bbbd07aa6426fc7c38d8e331690f3c521d"
+    },
+    "legacy-run.py": {
+      "from": "resources/verification/reference3-common-20261031/legacy-run.py",
+      "originalSha256": "d3d48ce62ca4d61e55b41a61b4df2fcd13a010e3fa0f5319a034a234f5f26bcc",
+      "currentSha256": "d3d48ce62ca4d61e55b41a61b4df2fcd13a010e3fa0f5319a034a234f5f26bcc"
+    },
+    "legacy-default-settings-root.py": {
+      "from": "resources/verification/reference3-common-20261031/legacy-default-settings-root.py",
+      "originalSha256": "e33e4fbd5e9639ea2325021981155e677b902b623030e47d2f5ceed0f5e13e8a",
+      "currentSha256": "e33e4fbd5e9639ea2325021981155e677b902b623030e47d2f5ceed0f5e13e8a"
+    },
+    "native-matrix.mjs": {
+      "from": "resources/verification/reference3-common-20261031/native-matrix.mjs",
+      "originalSha256": "5168634374180850501dbae924329ca3c4c268270536a4daaca3ca9075642d3f",
+      "currentSha256": "5168634374180850501dbae924329ca3c4c268270536a4daaca3ca9075642d3f"
+    },
+    "contracts.mjs": {
+      "from": "resources/verification/reference3-common-20261031/contracts.mjs",
+      "originalSha256": "964981d868a3cb7a481e9b26760957dc3fcd069c6d76274b1932f352f21c4e52",
+      "currentSha256": "8a004ade67c80207f58c51f8a96b44b7e678dc3a44c8a28d23544211e82468aa"
+    }
+  },
+  "frozenReferenceFixtures": {
+    "core-equivalence.json": {
+      "from": "resources/verification/reference3-common-20261031/core-equivalence.json",
+      "sha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f"
+    },
+    "reference-legacy-default-settings-probe.json": {
+      "from": "resources/verification/reference3-common-20261031/reference-legacy-default-settings-probe.json",
+      "sha256": "705a09762d61c8b8b0b211f84acf8b690e2ba3524e419ccebb4e46a3e35e6eb5"
+    },
+    "reference-normalized.json": {
+      "from": "resources/verification/reference3-common-20261031/reference-normalized.json",
+      "sha256": "1cf0da66b92b0b8ce2849c5a621964befcb843d4c687c21a3c92994f0e267236"
+    },
+    "reference-unused-namespace-probe.json": {
+      "from": "resources/verification/reference3-common-20261031/reference-unused-namespace-probe.json",
+      "sha256": "22ac4b2bd32df41abd3e8f99deed0583949f4b8fd3e03a87b76b6c7457958db7"
+    },
+    "reused-reference-configured-valid.json": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-configured-valid.json",
+      "sha256": "339492c3d5067587bc3e0710356af3256d85ae14e2b371388ef9e03b31901b5e"
+    },
+    "reused-reference-configured-valid.zip": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-configured-valid.zip",
+      "sha256": "ed45a2f6d02dfec73ce992d12dd6a64fe351bb4f79509fe7ed3f2c43ecf7ce74"
+    },
+    "reused-reference-extra.json": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-extra.json",
+      "sha256": "c8beccef3529eb35e42d22724129ccee478866a1e74b0d733d417d9318700076"
+    },
+    "reused-reference-extra.zip": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-extra.zip",
+      "sha256": "ea88f6da3993a102beca344a2adc77c6855b153b9680d333f2d44e8c8bfaf4cb"
+    },
+    "reused-reference-probes.json": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-probes.json",
+      "sha256": "ada905ca78334c48efecf1b523203062412b63ae088daa95d2beca08abe98624"
+    },
+    "reused-reference-probes.zip": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-probes.zip",
+      "sha256": "0110339a1248b5438c9bd15bf5890710e8944b9ad497c7cab87a4cd345c5435b"
+    },
+    "reused-reference-responses.zip": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-responses.zip",
+      "sha256": "9c7ea9313be5d1e389f80eb74377b4bd651c9bd759a91f9cbd2bc5cb07c2e279"
+    },
+    "reused-reference-results.json": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-results.json",
+      "sha256": "c03b061657b4cc43e67fa2f8e7387cb68c928f199b9b3e7ba915d1935e972938"
+    },
+    "reused-reference-updates.json": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-updates.json",
+      "sha256": "847f1dced3565ddee5a5c5f09a6f033c4734f99f809e2bc9a429e7ddb84932a6"
+    },
+    "reused-reference-xml.json": {
+      "from": "resources/verification/reference3-common-20261031/reused-reference-xml.json",
+      "sha256": "bb525e9eb0149cf6c558e6a409318ec3f124537b92a987810daff279db861361"
+    },
+    "workspace-reference-defaults-enabled-global.json": {
+      "from": "resources/verification/reference3-common-20261031/workspace-reference-defaults-enabled-global.json",
+      "sha256": "736e096ca52d9ed48eafd2dd749bf9de4d6ba0774af116d71c18463ad46c0d94"
+    },
+    "workspace-reference-defaults-final.json": {
+      "from": "resources/verification/reference3-common-20261031/workspace-reference-defaults-final.json",
+      "sha256": "ff2febfa27cae4061dd60802e7bf1ecfada6762f24d3257cb6426399b52b92c2"
+    },
+    "workspace-reference-links.json": {
+      "from": "resources/verification/reference3-common-20261031/workspace-reference-links.json",
+      "sha256": "61e4d050ea4abd81d1c796e6c36c274a65ebcc27ccf1d9a152985e1aff53ad57"
+    },
+    "workspace-reference-valid.json": {
+      "from": "resources/verification/reference3-common-20261031/workspace-reference-valid.json",
+      "sha256": "5bb63c6f3238248aabfbda0d14de000409a348bdf633dc198ad98c5cb7f45897"
+    }
+  },
+  "nativeCandidate": "5f130f7cb926f6ad2d840f3a0e4907d1f8262383b95c31404c573275e9083589",
+  "adminBuildId": "Jra2X8n7RyXMt9HfjrTeo"
+}

@@ -57,3 +57,5 @@ resources/verification/reference3-common-20261031/** -text whitespace=blank-at-e
 
 resources/verification/postgis-lifecycle-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 resources/verification/postgis-lifecycle-20261031/*.bin binary
+
+resources/verification/reference3-current-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -224,7 +224,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-common-20261031/a-credential-integrity-receipt.json",
+      "receipt": "resources/verification/reference3-current-20261031/a-credential-integrity-receipt.json",
       "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
       "paths": [
         "apps/admin/lib/servers/connections.ts",
@@ -235,7 +235,7 @@
         "Explicit anonymous mode still works; valid Basic/Bearer and stored bytes remain intact.",
         "No credential, path or upstream result leaks in the error."
       ],
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-CATALOG-SECURITY-BOUNDARY",
@@ -248,7 +248,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-common-20261031/a-catalog-security-boundary-receipt.json",
+      "receipt": "resources/verification/reference3-current-20261031/a-catalog-security-boundary-receipt.json",
       "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
       "paths": [
         "apps/admin/lib/auth/roles.ts",
@@ -262,7 +262,7 @@
         "Corrupt stored credentials do not reactivate the initial password; explicit repair preserves recovery.",
         "Real Native catalog conflicts and restart versions fail closed."
       ],
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "C-I18N-COVERAGE",
@@ -311,7 +311,7 @@
       "acceptance": [
         "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-catalog-visibility-modes-receipt.json",
+      "receipt": "resources/verification/reference3-current-20261031/a-catalog-visibility-modes-receipt.json",
       "requiredGates": [
         "native-debug",
         "native-lint",
@@ -320,7 +320,7 @@
         "geoserver-differential",
         "browser"
       ],
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-REQUEST-RESOURCE-BOUNDS",
@@ -348,13 +348,13 @@
       "acceptance": [
         "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-request-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-current-20261031/a-request-resource-bounds-receipt.json",
       "requiredGates": [
         "request-boundary-http",
         "stream-cancellation",
         "upstream-error-tests"
       ],
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-RESPONSE-RESOURCE-BOUNDS",
@@ -383,13 +383,13 @@
         "Define per-response limits and allowed streaming downloads without truncating successful data.",
         "Reject oversized declared/chunked success before exposing body, preserve target revalidation, null/binary/status contracts and cleanup on cancellation."
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-response-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-current-20261031/a-response-resource-bounds-receipt.json",
       "requiredGates": [
         "response-boundary-http",
         "spool-cleanup",
         "browser"
       ],
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-OWS-KVP-NORMALIZATION",
@@ -416,8 +416,8 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-ows-kvp-normalization-receipt.json",
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "receipt": "resources/verification/reference3-current-20261031/a-ows-kvp-normalization-receipt.json",
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-OWS-SERVICE-VALIDATION",
@@ -444,8 +444,8 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-ows-service-validation-receipt.json",
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "receipt": "resources/verification/reference3-current-20261031/a-ows-service-validation-receipt.json",
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-OWS-VERSION-NEGOTIATION",
@@ -475,8 +475,8 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-common-20261031/a-ows-version-negotiation-receipt.json",
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "receipt": "resources/verification/reference3-current-20261031/a-ows-version-negotiation-receipt.json",
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-OWS-EXCEPTION-CONTRACT",
@@ -505,7 +505,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-common-20261031/a-ows-exception-contract-receipt.json",
+      "receipt": "resources/verification/reference3-current-20261031/a-ows-exception-contract-receipt.json",
       "requiredGates": [
         "ows-differential",
         "ows-auth-http",
@@ -515,7 +515,7 @@
         "native-related-release-tests",
         "native-format-changed"
       ],
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-REFERENCE3-REVALIDATION",
@@ -538,8 +538,8 @@
         "Reject same-version/different-commit and cross-major evidence promotion.",
         "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-reference3-revalidation-receipt.json",
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "receipt": "resources/verification/reference3-current-20261031/a-reference3-revalidation-receipt.json",
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-OWS-CONFIGURED-VERSIONS",
@@ -577,8 +577,8 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-ows-configured-versions-receipt.json",
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "receipt": "resources/verification/reference3-current-20261031/a-ows-configured-versions-receipt.json",
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-OWS-EXCEPTION-PROFILES",
@@ -606,14 +606,14 @@
         "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
         "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
       ],
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification.",
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate.",
       "requiredGates": [
         "native-debug",
         "native-clippy",
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-ows-exception-profiles-receipt.json"
+      "receipt": "resources/verification/reference3-current-20261031/a-ows-exception-profiles-receipt.json"
     },
     {
       "id": "A-OWS-WORKSPACE-SERVICES",
@@ -655,8 +655,8 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-common-20261031/a-ows-workspace-services-receipt.json",
-      "qualificationScope": "Current Native common decisions and scoped component gates; see receipt scope. No actual PostGIS routed writes/recovery or UI deletion requalification."
+      "receipt": "resources/verification/reference3-current-20261031/a-ows-workspace-services-receipt.json",
+      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
       "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
@@ -979,7 +979,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "0134543acd3b5e9c2d7c3def98c9afbfea55002c",
+  "candidateBaselineCommit": "93b16ca9eff53cddd4cf248b45aadb049fb267bb",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

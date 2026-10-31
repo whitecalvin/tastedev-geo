@@ -1,0 +1,24 @@
+{
+  "result": "PASS",
+  "baselineCommit": "93b16ca9eff53cddd4cf248b45aadb049fb267bb",
+  "nativeSha256": "5f130f7cb926f6ad2d840f3a0e4907d1f8262383b95c31404c573275e9083589",
+  "newCommonUnits": 13,
+  "allCurrentlyBoundUnits": 14,
+  "uniqueReceiptHashesChecked": 5096,
+  "historicalCanonicalFilesUnchanged": 787,
+  "sourceSnapshotFiles": 1116,
+  "samples": 242,
+  "rawArchiveEntries": 1990,
+  "nextExecutable": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+  "ownedProcessesStopped": true,
+  "newProductDefectsObserved": 0,
+  "releaseNotesUnchanged": true,
+  "wholeProductComplete": false,
+  "packageInstallDeployment": false,
+  "statusDocumentHashes": {
+    "IMPLEMENTATION_STATUS.md": "800745ce25e481998eca9d1695e9f6d485149408db21bcb63da5600bce91209a",
+    "IMPLEMENTATION_PLAN.md": "f472d493788f5f2f13c08d4491ff3c94484ec107f3ef8a905f27eb59a2394678",
+    "RELEASE_READINESS.md": "66b5da32f19c71dc5624b99d2823d91c22ab7a1c4713c9ce4e0f419cc239be19",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "6ab0a702c83b5b1fc91f7ed7670a1ad6f0c3e3581d4018f0231136fc920f1382"
+  }
+}

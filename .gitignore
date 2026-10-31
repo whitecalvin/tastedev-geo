@@ -453,3 +453,8 @@ hs_err_pid*.log
 !/resources/verification/postgis-lifecycle-20261031/
 !/resources/verification/postgis-lifecycle-20261031/**
 /resources/verification/postgis-lifecycle-20261031/*/
+
+# Current common-contract requalification; owned runtime/auth trees stay private.
+!/resources/verification/reference3-current-20261031/
+!/resources/verification/reference3-current-20261031/**
+/resources/verification/reference3-current-20261031/*/

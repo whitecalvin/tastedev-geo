@@ -1,0 +1,15 @@
+{
+  "files": {
+    "target/release-gate/debug/deps/tastegeo_ogc_common-afe6428638e86328.exe": "167159d93002492d264e857d35e1b924cd4272dfdee4dc724d626ceb82fdeda3",
+    "target/release-gate/debug/deps/tastegeo_server-68a78619afd9809d.exe": "4a3ee016faa37c0c51804195a4e01e43321a51f3b8316d27c0c9d5d43d53a8ee",
+    "target/release-gate/debug/deps/catalog_diagnostics-790ea3cb56333ce2.exe": "faf3fca433227e8489b6539243ea322ad51c11324cb26d6f2d8c4de86bc88bcd",
+    "target/release-gate/debug/deps/tastegeo_server-82ff588a67484412.exe": "62c373a4f1ec1410aecb79056af3ee75c7687653121ff3158c82ac7b38804806",
+    "target/release-gate/debug/deps/tastegeo_wfs-778d4a70f757f126.exe": "fe0bf2804842c4364a425867810dda7b0a10bcde2222a8498fc0ae5d1cc4d6d2",
+    "target/release-gate/release/deps/tastegeo_ogc_common-8d0bc2f1c35508c5.exe": "09498b573b27b42757ebfba1d95038a78739ef6462d7c88dfb0cd04c43aff6cc",
+    "target/release-gate/release/deps/tastegeo_server-b58687d009185006.exe": "a167db5b6c70ec5b7c130b63628dcbd7741b9fcacdbe75e008c8be4557646f69",
+    "target/release-gate/release/deps/catalog_diagnostics-4beade42bd652055.exe": "b7fdd38cf77d852cfc9ac46a5b0a88dcf9c55cde94a77b30b77e0d31ab48365e",
+    "target/release-gate/release/deps/tastegeo_server-939cb6243296a3f2.exe": "db26ca83f3ff7a72dfff87b4d1373053e9a644395b48e70898103a6ee3eb5b86",
+    "target/release-gate/release/deps/tastegeo_wfs-fa3ae9ea8e48638d.exe": "43b1a1a3d08c983b940dc432eadf9ea8b160beded9138a66fcc2c9f7cdf271fa"
+  },
+  "scope": "Existing test executables; no copied Cargo caches."
+}

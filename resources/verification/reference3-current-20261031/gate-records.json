@@ -1,0 +1,171 @@
+{
+  "nativeCommands": [
+    {
+      "name": "debug",
+      "exit": 0,
+      "seconds": 369.13,
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common"
+      ]
+    },
+    {
+      "name": "release",
+      "exit": 0,
+      "seconds": 879.5,
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common"
+      ]
+    },
+    {
+      "name": "clippy",
+      "exit": 0,
+      "seconds": 253.19,
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ]
+    },
+    {
+      "name": "format",
+      "exit": 0,
+      "seconds": 3.51,
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common",
+        "--",
+        "--check"
+      ]
+    }
+  ],
+  "runtimeCommands": [
+    {
+      "name": "configured",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-current-20261031\\regression-native-configured-r4.py",
+        "configured-current",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\artifacts\\build\\postgis-lifecycle-20261031\\tastegeo-server.exe"
+      ],
+      "exit": 0,
+      "seconds": 7.83
+    },
+    {
+      "name": "common",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-current-20261031\\regression-capture-final.py",
+        "common-current",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\artifacts\\build\\postgis-lifecycle-20261031\\tastegeo-server.exe"
+      ],
+      "exit": 0,
+      "seconds": 7.83
+    },
+    {
+      "name": "visibility",
+      "command": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\node-security-20261029\\node.exe",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-current-20261031\\native-matrix.mjs",
+        "visibility-current"
+      ],
+      "exit": 0,
+      "seconds": 33.93
+    },
+    {
+      "name": "workspace",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-current-20261031\\workspace-run.py"
+      ],
+      "exit": 0,
+      "seconds": 5.89
+    },
+    {
+      "name": "matrix",
+      "command": [
+        "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+        "-B",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-current-20261031\\measure-root.py",
+        "current",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\artifacts\\build\\postgis-lifecycle-20261031\\tastegeo-server.exe"
+      ],
+      "exit": 0,
+      "seconds": 52.97
+    },
+    {
+      "name": "admin",
+      "command": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\node-security-20261029\\node.exe",
+        "--import",
+        "file:///D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/apps/admin/node_modules/tsx/dist/loader.mjs",
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-current-20261031\\contracts.mjs",
+        "after",
+        "admin-current"
+      ],
+      "exit": 0,
+      "seconds": 47.92
+    }
+  ],
+  "cwd": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo",
+  "environment": {
+    "CARGO_TARGET_DIR": "target/release-gate",
+    "CARGO_BUILD_JOBS": 2,
+    "windowsSdkLib": "10.0.26100.0 x64 um/ucrt; MSVC14.50.35717 x64",
+    "productionConnectionEnvironmentRemoved": true
+  },
+  "reused": {
+    "Native": "artifact-reuse.json",
+    "AdminAndPostgis": "preservation-reuse.json"
+  },
+  "logHashes": {
+    "admin.log": "bc8e4d59ab09beb4bc8c77b43afe537fdb40a9ecbfec00461dcf13b5918ee2cb",
+    "common.log": "b99b86913623c47e53100d6393ee360f4fc2b7a2100be04645c4d7f596e1c97d",
+    "configured.log": "effdd58599e9aa842b5db4351fdbe138d06ad9306d1ee89a81a6e193b41fb678",
+    "defaults-current.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "defaults-enabled-current.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy-default-settings.log": "3ad8d2a5a474a9437aa873f11e504a320611b02be141d4b2a07b0bd594cf6572",
+    "links-current.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "matrix.log": "450134228a0fd3a3e5cf87af4c790a4342950df966b4dcea261269bd4598dd31",
+    "native-clippy.log": "32824d3f167a20385590275bfc4d7ff53d27e11c0eb77f648a56d2da9998cce7",
+    "native-debug.log": "755b97cbce4579d09cfe6c28e7b7a05e7dae192914e6afee9edc72f9aea8ceb5",
+    "native-format.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-release.log": "fc3450f99daa20bef51ece2b0d62ce1081e348ddf5599af35ea96e30e2c2bdb6",
+    "visibility.log": "47efc68e94c47acfd421d508ae93ae045a7c36119c0c2eeabcd58d9eea6567c5",
+    "workspace-current.log": "77302855d6618b78cf80017aa9d44ad1e6cbce5365fcde1c9fda22589b65273d",
+    "workspace.log": "a5e5ab3bb8c34da7504e7db7e2ba2293f4df0c747cee4d9b03b1f5680dd1eb95"
+  }
+}

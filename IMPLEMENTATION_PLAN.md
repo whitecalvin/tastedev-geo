@@ -1,5 +1,17 @@
 # TasteGeo implementation plan
 
+## 현재0.2.32 후보의 GeoServer3.x 공통 계약 재검증 — 2026-11-01
+
+**SCOPED_REFERENCE3_COMMON_REVALIDATED · A-REFERENCE3-REVALIDATION**. 커밋93b16ca/0.2.32, Native5f130f7c와 Admin Jra2X8n7RyXMt9HfjrTeo의 실제 입력·산출물 해시를 확인해 재사용했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a와 WAR fbf8bbc9의 코어 트리·JAR297·런처를 다시 확인하고 새 격리 사본에서 실행했습니다. 다른 버전/커밋이나 extension/community 전체의 검증으로 확대하지 않습니다.
+
+실제627쌍은597일치/기존차이30, 이전 후보와 선택 판정 변화0입니다. XML/권한/상태 보존9, 공통168·설정117/후속6·가시성126/후속6·워크스페이스282·레거시 기본XML6, 현재 Native/Admin HTTP63·실제 Chromium 응답 격리3을 확인했습니다. 전체 XML/XSD·이미지 RGB 또는 전체 편집 GUI 인수의 성공 수가 아닙니다.
+
+Server·WFS·OGC 공통 구성 전체 Debug436·Release436(각 ignored8 별도), Clippy/Format 통과. 변경되지 않은 Admin380/린트/빌드·PostGIS Debug50/Release50/TLS8쌍과 로드맵 도구20은 입력·로그·산출물 해시를 확인해 재사용했습니다. 새 제품 결함이 확인되지 않아 제품 소스와25언어 사용자 변경 사항 원고는 보존했습니다. 공통13개 단위만 현재 후보로 새로 연결하고 기존 PostGIS 생명주기 receipt의 유효성도 확인했습니다. 역사 정본787개·샘플242·캐시·운영 데이터는 보존했고 소유 프로세스는 모두 종료했습니다.
+
+생성된 다음 실행 단위는 A-POSTGIS-PRIMARY-KEY-DISCOVERY입니다. 현재 PostGIS 직접 저장소 검증50건은 유효하지만 기존 기본키 계약의 전체 Native WFS6조건은 새 후보로 재검증하지 않았으므로 자동 승격하지 않습니다. 실제 WFS 쓰기198·복구·삭제UI10도 미재검증입니다. 전체 A단계/제품/공식 QA 완료가 아니며, 패키지·설치·운영 배포·버전/태그·커밋/푸시는 수행하지 않았습니다.
+
+근거와 재개 지점: resources/verification/reference3-current-20261031/{RESULT.ko.md,summary.json,checkpoint.json}. 기존 기록을 수정하지 않고 현재 판정과 분리했습니다.
+
 ## PostGIS 연결 생명주기 — 2026-10-31
 
 **SCOPED_POSTGIS_LIFECYCLE_DEV_VERIFIED · A-POSTGIS-CONNECTION-LIFECYCLE**. e33a5a7에서 시작했고 다른 세션의 출시 준비0134543/0.2.32를 보존했습니다. 새 Native5f130f7c와 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9를 구분해 검증했습니다. TCP만 제한하던 경로의 TLS·인증 전체 제한, 연결 획득/세션 준비/BEGIN의 요청 취소, 최초 세션 종료 후 직접 저장소 스키마 힌트 실패를 수정했습니다. 프로세스 전용 CA 파일과 검증을 유지한 인증서 교체를 지원합니다. 실제 WFS는 이전에도 상위 스키마 캐시로 복구됐으므로 이 부분은 새 HTTP 결함 수정으로 계산하지 않습니다.
