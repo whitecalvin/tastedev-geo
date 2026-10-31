@@ -468,3 +468,8 @@ hs_err_pid*.log
 !/resources/verification/wfs-global-current-20261101/
 !/resources/verification/wfs-global-current-20261101/**
 /resources/verification/wfs-global-current-20261101/*/
+
+# Current WFS legacy writable proof; runtime/auth fixtures remain private.
+!/resources/verification/wfs-legacy-current-20261101/
+!/resources/verification/wfs-legacy-current-20261101/**
+/resources/verification/wfs-legacy-current-20261101/*/

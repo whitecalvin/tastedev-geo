@@ -714,14 +714,14 @@
         "Implement and measure legacy transaction/lock XML, responses and advertised profiles as one contract; do not merely advertise unsupported writes.",
         "Preserve WFS2 service-level/role/lock ownership, atomicity and recovery contracts; test actual writable backend."
       ],
-      "qualificationScope": "Bounded default legacy write/lock profiles, minimum-role atomic single-backend; not full GML/format/id-generation/error or mixed-backend parity; no external acceptance",
+      "qualificationScope": "Current0.2.32 single minimum-role PostGIS: WFS1.0/1.1 matrix108 each,capabilities12 equal,geometry/FID10 each,ownership/atomicity24 each,owner commit16 each,SQL rollback12.60 selected equal/48 permission envelope differences; account-bound lock safety retained.",
       "requiredGates": [
         "native-debug",
         "native-clippy",
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
+      "receipt": "resources/verification/wfs-legacy-current-20261101/a-wfs-legacy-write-profiles-receipt.json"
     },
     {
       "id": "A-WFS-ROUTED-WRITE-PROFILES",
@@ -981,7 +981,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "77ef642138b78185f0a764a1788ce46955d7a308",
+  "candidateBaselineCommit": "0e9f0d3266e0391f3292b32fb2c396b1891de50e",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

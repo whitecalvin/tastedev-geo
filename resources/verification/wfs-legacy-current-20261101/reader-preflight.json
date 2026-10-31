@@ -1,0 +1,12 @@
+[
+  {
+    "product": "native",
+    "readerAuthenticatedRead": 200,
+    "featureDataReadable": true
+  },
+  {
+    "product": "reference",
+    "readerAuthenticatedRead": 200,
+    "featureDataReadable": true
+  }
+]
