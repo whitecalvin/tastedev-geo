@@ -50,3 +50,5 @@ resources/verification/ows-exception-profiles-qualified-20261031/** -text whites
 resources/guides/ows-exception-profiles-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 resources/verification/connection-delete-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/store-contract-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

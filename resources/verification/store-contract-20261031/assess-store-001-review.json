@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "assessmentId": "ASSESS-STORE-001",
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+    "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+    "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+    "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+    "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+  },
+  "javaObjects": {
+    "src/main/src/main/java/org/geoserver/catalog/ResourcePool.java": "ebd47ddf86f84d6ebc1fb96847e1ecbd41aad076",
+    "src/restconfig/src/main/java/org/geoserver/rest/catalog/DataStoreController.java": "94edaeff544f151fd493fb5113ed3d318a3e3598",
+    "src/restconfig/src/main/java/org/geoserver/rest/catalog/FeatureTypeController.java": "6fcead9920d396c776065d0f9d58f46f10bcf2f9"
+  },
+  "runtimeStorageJars": {
+    "gt-jdbc-36-SNAPSHOT.jar": {
+      "sha256": "bb528bca3659516cf094a518cdffb26ceca62ddef00274ed738c5bbf71091e54",
+      "mavenMetadata": {
+        "META-INF/maven/org.geotools/gt-jdbc/pom.properties": "artifactId=gt-jdbc\ngroupId=org.geotools\nversion=36-SNAPSHOT\n"
+      }
+    },
+    "gt-jdbc-postgis-36-SNAPSHOT.jar": {
+      "sha256": "4515fe018d832635dae90273dcf977deeec9916cdb7d28cc4d400a146b14a38b",
+      "mavenMetadata": {
+        "META-INF/maven/org.geotools.jdbc/gt-jdbc-postgis/pom.properties": "artifactId=gt-jdbc-postgis\ngroupId=org.geotools.jdbc\nversion=36-SNAPSHOT\n"
+      }
+    },
+    "postgresql-42.7.13.jar": {
+      "sha256": "6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93",
+      "mavenMetadata": {}
+    }
+  },
+  "referenceBoundary": "Frozen GeoServer source43aad8a with stock core runtime fbf8bbc9 and separately hashed GeoTools36 JDBC jars. No unseen GeoTools source or extension equivalence claim.",
+  "contracts": [
+    {
+      "id": "PG-CONNECT-001",
+      "name": "연결 식별·비밀 참조·TLS",
+      "implementation": "PostgisStore::connect; postgis-transport::policy; server shared_postgis_store_groups",
+      "contract": "명시적 sslmode와 카탈로그 secretReference를 사용하며 backend 오류는 비밀을 포함하지 않는다.",
+      "status": "부분 구현",
+      "remainingFinding": "A-POSTGIS-CONNECTION-LIFECYCLE",
+      "verification": "실제 사설 CA·인증서 교체·접속 제한 시간·DB 중단/재시작과 자원 상한 검증"
+    },
+    {
+      "id": "PG-DISCOVERY-001",
+      "name": "단일 기본키·INCLUDE",
+      "implementation": "discover_named_relation; connect_first_compatible",
+      "contract": "INCLUDE payload는 식별 키가 아니다. 자동/명시적 탐색이 같은 단일 키를 선택해야 한다.",
+      "status": "이번 범위 검증",
+      "remainingFinding": null,
+      "verification": "GeoServer WFS 세 버전·실제 DB 최소권한·Native 단일/카탈로그 경로·ID 유지·1행 수정/롤백"
+    },
+    {
+      "id": "PG-DISCOVERY-002",
+      "name": "복합키·키 없는 관계",
+      "implementation": "discover_named_relation; PostgisCatalogStore",
+      "contract": "지원하지 않는 키를 일부만 사용하거나 성공으로 위장하지 않는다.",
+      "status": "안전한 거부 검증",
+      "remainingFinding": "B-POSTGIS-COMPOSITE-FIDS",
+      "verification": "GeoServer 복합 FID 두 행과 ID 조회는 확인했으나 Native 전체 복합키 인코딩·쓰기·복구는 미구현"
+    },
+    {
+      "id": "PG-SCHEMA-001",
+      "name": "자료형·nullable·generated/default/identity",
+      "implementation": "discover_schema; discover_schema_type_hints",
+      "contract": "속성 쓰기 모드·기하/Geography·SRID와 GML 타입이 실제 DB 메타데이터에 맞아야 한다.",
+      "status": "부분 구현",
+      "remainingFinding": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+      "verification": "정수/문자/날짜/바이너리/배열/도메인/다중 SRID·인용/Unicode 식별자·뷰의 기준 차등 검증"
+    },
+    {
+      "id": "PG-QUERY-001",
+      "name": "조회·projection·정렬·paging·stream",
+      "implementation": "plan_query; execute_query; PostgisFeatureStream",
+      "contract": "식별자는 인용하고 요청 값은 bind하며 피처/스캔 한도와 스트림 취소를 지킨다.",
+      "status": "변경 관련 기존 단위/실DB 검사",
+      "remainingFinding": "B-OWS-DATA-MEDIA-PROFILES",
+      "verification": "원본 전체 요청·스키마·포맷 계약 및 대량 스트림 동등성"
+    },
+    {
+      "id": "PG-FILTER-001",
+      "name": "공간·시간·함수 필터",
+      "implementation": "predicate_sql; plan_query",
+      "contract": "필터의 값·CRS·단위·NULL 의미를 보존하고 SQL 주입을 막는다.",
+      "status": "부분 구현",
+      "remainingFinding": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+      "verification": "GeoServer의 경계값·NULL·Geography·시간대별 차등 요청"
+    },
+    {
+      "id": "PG-LOCALE-001",
+      "name": "문자열 대소문자·콜레이션",
+      "implementation": "SQL lower/upper; datastore evaluator",
+      "contract": "DB 로캘에 따른 함수와 메모리 평가기 차이를 숨기지 않는다.",
+      "status": "C/ICU 전제 차이 관찰",
+      "remainingFinding": "B-POSTGIS-COLLATION-PARITY",
+      "verification": "C lower(Ä)와 ICU lower(Ä)의 차이; 각 DB 로캘에서 GeoServer pushdown/Native/다른 저장소의 의미 계약 검증"
+    },
+    {
+      "id": "PG-JOIN-001",
+      "name": "동일 백엔드 조인",
+      "implementation": "plan_join_query; PostgisCatalogStore::query_join",
+      "contract": "같은 원자 백엔드의 공개 타입/별칭만 결합하고 값은 bind한다.",
+      "status": "계획기 단위 범위",
+      "remainingFinding": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+      "verification": "실제 다중 관계·자기조인·공간/시간 조인과 GeoServer 차등"
+    },
+    {
+      "id": "PG-WRITE-001",
+      "name": "등록·수정·삭제·원자성",
+      "implementation": "PostgisTransaction; PostgisCatalogTransaction; commit_transaction",
+      "contract": "중간 SQL 실패와 aborted COMMIT을 성공으로 반환하지 않고 롤백한다.",
+      "status": "격리 편집 회귀 검증",
+      "remainingFinding": null,
+      "verification": "현재7개 실제 편집 검사: CRUD·실패 롤백·단일/카탈로그 aborted COMMIT·명시적 롤백·충돌·지속 잠금"
+    },
+    {
+      "id": "PG-LOCK-001",
+      "name": "잠금 소유권·해제",
+      "implementation": "tastegeo-lock-postgis; WFS execute_transaction_with_locks",
+      "contract": "타 계정의 편집/잠금 사용을 거부하고 완료 후 lease를 해제한다.",
+      "status": "격리 편집 회귀 검증",
+      "remainingFinding": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "verification": "동일 후보 전체 WFS198·권한33 통합 재인증 및 다중 DB 복구"
+    },
+    {
+      "id": "PG-CANCEL-001",
+      "name": "timeout·취소·deadlock",
+      "implementation": "PendingQueryCancellation; execute_mutation; classify_transaction_error",
+      "contract": "쿼리 취소와 deadlock을 안정된 오류로 전달하고 후속 작업이 가능해야 한다.",
+      "status": "관련 실제 DB 검사",
+      "remainingFinding": "A-POSTGIS-CONNECTION-LIFECYCLE",
+      "verification": "대기 취소·stream drop·중단·재접속·연결 누수의 기준 차등"
+    },
+    {
+      "id": "PG-RECOVERY-001",
+      "name": "멱등성·세대·복구 세트",
+      "implementation": "edit_receipts; recovery_manifest; recovery_sets",
+      "contract": "변경과 결과 기록을 한 DB 트랜잭션에 저장하고 계정/세대/카탈로그를 확인한다.",
+      "status": "역사 근거 보존",
+      "remainingFinding": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "verification": "이번 PK 수정으로 전체 복구 완료를 주장하지 않음; 기존 키·DB별 namespace 보존과 불일치 복원"
+    },
+    {
+      "id": "PG-VIEW-001",
+      "name": "SQL view·VIEWPARAMS·preview",
+      "implementation": "view::SqlView; discover_sql_view; preview_sql_view",
+      "contract": "validator·escapeSql·출력 제한과 읽기 전용 경계를 유지한다.",
+      "status": "부분 구현",
+      "remainingFinding": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+      "verification": "GeoServer보다 엄격한 기본 validator·가상 키 안정성·타입/SRID 추론과 권한 차등"
+    },
+    {
+      "id": "PG-PUBLISH-001",
+      "name": "등록→발행→조회·Admin",
+      "implementation": "DataStoreController; FeatureTypeController; Admin publication wizard",
+      "contract": "연결 버전과 원래 멱등성 키를 검증하고 잘못된 DB로 실행하지 않는다.",
+      "status": "Admin 입력/산출물 재사용",
+      "remainingFinding": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "verification": "이번 범위는 실제 Native/기준 WFS 조회이며 새 두 브라우저 발행 인수는 미실행"
+    },
+    {
+      "id": "PG-LIFECYCLE-001",
+      "name": "폐기·설정 변경·중단·재시작",
+      "implementation": "client tasks; connect_stream_client; transaction connections",
+      "contract": "기존 작업의 실행 대상과 자원을 유지하고 새 설정/재접속을 명시적으로 처리한다.",
+      "status": "추가 검증 필요",
+      "remainingFinding": "A-POSTGIS-CONNECTION-LIFECYCLE",
+      "verification": "pool을 구현했다고 주장하지 않음; 전용 연결 정책의 부하·수명·장애 제한 검증"
+    }
+  ],
+  "findingIds": [
+    "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+  ],
+  "remainingFindings": [
+    "A-POSTGIS-CONNECTION-LIFECYCLE",
+    "B-OWS-DATA-MEDIA-PROFILES",
+    "B-POSTGIS-COLLATION-PARITY",
+    "B-POSTGIS-COMPOSITE-FIDS",
+    "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+    "D-MULTI-BACKEND-EDIT-RECOVERY"
+  ],
+  "overallComplete": false,
+  "verification": {
+    "status": "SCOPED_POSTGIS_PRIMARY_KEY_DEV_VERIFIED",
+    "assessment": "ASSESS-STORE-001",
+    "baselineCommit": "57e1847273ab6280547e7967bed1dc25a28f7a03",
+    "version": "0.2.31",
+    "contracts": 15,
+    "nativeSha256": "81747d8f998558492ee0cc10baeda8b70545fad60c9725c0b781e6df391da057",
+    "debug": 42,
+    "release": 42,
+    "debugProfile": "C database32 successful library cases + failed Unicode case resumed alone on ICU und + discovery1/edit7/fixture1. C Unicode assertion failure remains preserved.",
+    "releaseProfile": "ICU library33 + C isolated discovery1/edit7/fixture1. Separate owned databases; not a universal collation claim.",
+    "clippy": true,
+    "format": true,
+    "releaseBuild": true,
+    "referenceWfsRequests": 13,
+    "owsAliasDifference": 1,
+    "referenceSetup": 4,
+    "nativeReferenceEqualPairs": 6,
+    "nativeAnonymousDenied": 1,
+    "adminTestsReused": 380,
+    "adminBuildId": "t9fRDDEw8gaO6KL46ASzc",
+    "wholeNativeRequalification": false,
+    "wholeProductComplete": false,
+    "packageInstallDeployment": false
+  }
+}

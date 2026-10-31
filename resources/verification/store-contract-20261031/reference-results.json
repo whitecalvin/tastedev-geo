@@ -1,0 +1,134 @@
+{
+  "pass": true,
+  "reference": "3.1.0-SNAPSHOT/43aad8a source; fbf8bbc9 stock core runtime",
+  "applicationRole": "non-superuser store_app",
+  "cases": [
+    {
+      "setup": "/rest/workspaces",
+      "status": 201
+    },
+    {
+      "setup": "/rest/workspaces/qa/datastores",
+      "status": 201
+    },
+    {
+      "publish": "included",
+      "status": 201
+    },
+    {
+      "case": "included-1.0.0-all",
+      "status": 200,
+      "ids": [
+        "included.7",
+        "included.8"
+      ],
+      "sha256": "07d553af1b9889803b669ce53765b342a7c0870c7288830a95c4e9be5030e56a"
+    },
+    {
+      "case": "included-1.0.0-fid",
+      "status": 200,
+      "ids": [
+        "included.7"
+      ],
+      "sha256": "31266ad297339847061ed175a70ca724a7b5542595e665837ae9bffaa5b9a622"
+    },
+    {
+      "case": "included-1.1.0-all",
+      "status": 200,
+      "ids": [
+        "included.7",
+        "included.8"
+      ],
+      "sha256": "4b164a663bc466be0bdd4a35ec5c9108122b3a1b6694affd5f2055825003d3f7"
+    },
+    {
+      "case": "included-1.1.0-fid",
+      "status": 200,
+      "ids": [
+        "included.7"
+      ],
+      "sha256": "44347768d06c5224460875548c8398d9d36896a749728d698778bcdd31676aae"
+    },
+    {
+      "case": "included-2.0.0-all",
+      "status": 200,
+      "ids": [
+        "included.7",
+        "included.8"
+      ],
+      "sha256": "4ffa3d75996bf3adf5ee0caf8f53bd6735e8e40a01ffbb8ba03270c8adf0f362"
+    },
+    {
+      "case": "included-2.0.0-fid",
+      "status": 200,
+      "ids": [
+        "included.7"
+      ],
+      "sha256": "f33b715d26e56f3561e8d33d9b24f7049a7babce2df784c9833ca28f01c8684e"
+    },
+    {
+      "publish": "aaa_composite",
+      "status": 201
+    },
+    {
+      "case": "aaa_composite-1.0.0-all",
+      "status": 200,
+      "ids": [
+        "aaa_composite.1.1",
+        "aaa_composite.1.2"
+      ],
+      "sha256": "ac429418b9f67403b7da514ad665da15c1c4a414f6e3c7cdc5652ecce0972ed0"
+    },
+    {
+      "case": "aaa_composite-1.0.0-fid",
+      "status": 200,
+      "ids": [
+        "aaa_composite.1.2"
+      ],
+      "sha256": "3ca7e76080dbf5ad168169e967024d2dd95410f1b1f771d737a880842996bdbe"
+    },
+    {
+      "case": "aaa_composite-1.1.0-all",
+      "status": 200,
+      "ids": [
+        "aaa_composite.1.1",
+        "aaa_composite.1.2"
+      ],
+      "sha256": "36cff3df2cbf5cb57ecdbe8289370ac65e4513bc68124c72049049644db92148"
+    },
+    {
+      "case": "aaa_composite-1.1.0-fid",
+      "status": 200,
+      "ids": [
+        "aaa_composite.1.2"
+      ],
+      "sha256": "a36bce12e754ae8d6815e49dc8df275dfd2cb1bf2a044aa70b98127a0a6aed7b"
+    },
+    {
+      "case": "aaa_composite-2.0.0-all",
+      "status": 200,
+      "ids": [
+        "aaa_composite.1.1",
+        "aaa_composite.1.2"
+      ],
+      "sha256": "b9bd58d60d7960b3085cb34a7922d834132a20812278410bfd417cb1d2ba00d6"
+    },
+    {
+      "case": "aaa_composite-2.0.0-fid",
+      "status": 200,
+      "ids": [
+        "aaa_composite.1.2"
+      ],
+      "sha256": "27f329ac700ea8fd83c032f0a50ca12556bee6bad9246ae0cfc6101d72798fcf"
+    },
+    {
+      "case": "included-2.0.0-resourceid",
+      "status": 200,
+      "ids": [
+        "included.7"
+      ],
+      "sha256": "bcae84eee763f69da99ff3e917731facc5fddc87f8268694e76daa90f2b1061d"
+    }
+  ],
+  "boundary": "INCLUDE is not part of FID; GeoServer composite FIDs are supported, current Native single-key profile rejects them explicitly."
+}

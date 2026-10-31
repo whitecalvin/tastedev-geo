@@ -1,0 +1,53 @@
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 38.87s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_store_postgis-31941bc3d0b00aeb.exe)
+
+running 33 tests
+test edit_receipts::recovery_tests::never_accepts_missing_untrusted_or_changed_snapshot ... ok
+test edit_receipts::recovery_tests::requires_rotation_verification_and_external_generation ... ok
+test recovery_manifest::tests::identifiers_are_quoted_without_changing_target ... ok
+test tests::classifies_retryable_transaction_conflicts_without_backend_text ... ok
+test tests::geometry_ewkb_decode_contract_is_compatible ... ok
+test tests::insert_plan_materializes_required_string_primary_key_from_public_feature_id ... ok
+test tests::insert_plan_omits_generated_and_defaulted_columns_and_returns_native_id ... ok
+test tests::integration_discovers_and_streams_postgis_without_writes ... ok
+test tests::integration_postgis_classifies_deadlock_and_cancels_mid_statement ... ok
+test tests::integration_postgis_generated_insert_returns_id_and_rolls_back ... ok
+test tests::integration_postgis_streams_through_wfs_formats_without_persisting ... ok
+test tests::integration_postgis_transaction_updates_then_rolls_back ... ok
+test tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile ...
+thread 'tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile' (179092) panicked at crates\tastegeo-store-postgis\src\lib.rs:3817:9:
+assertion `left == right` failed
+  left: "한글abcÄÖÜ"
+ right: "한글abcäöü"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test tests::join_planner_qualifies_every_identifier_and_binds_paging ... ok
+test tests::maps_postgis_geometry_types_to_precise_gml_schema_hints ... ok
+test tests::mutation_plans_bind_temporal_text_before_database_casts ... ok
+test tests::mutation_plans_bind_values_and_require_filtered_unpaged_queries ... ok
+test tests::planner_allowlists_string_functions_and_binds_comparison_values ... ok
+test tests::planner_binds_arithmetic_operands_and_targets ... ok
+test tests::planner_binds_spatial_geometry_and_srid_separately ... ok
+test tests::planner_handles_geography_projection_bbox_and_spatial_bindings ... ok
+test tests::planner_lowers_bounded_patterns_ranges_nulls_and_constants ... ok
+test tests::planner_parameterizes_distance_and_converts_geography_units ... ok
+test tests::planner_quotes_identifiers_and_binds_every_runtime_value ... ok
+test tests::planner_uses_typed_temporal_comparison_and_bound_values ... ok
+test tests::rejects_unsafe_relation_identifiers ... ok
+test tests::resource_id_uses_the_primary_key_and_a_bind_parameter ... ok
+test tests::spatial_self_join_uses_distinct_safe_aliases_for_one_relation ... ok
+test view::tests::fills_placeholders_from_the_request_or_defaults ... ok
+test view::tests::parses_view_parameters ... ok
+test view::tests::plans_queries_over_the_view_sql_and_refuses_writes ... ok
+test view::tests::refuses_unsafe_definitions ... ok
+test view::tests::refuses_values_outside_the_validator ... ok
+
+failures:
+
+failures:
+    tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile
+
+test result: FAILED. 32 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.60s
+
+error: test failed, to rerun pass `-p tastegeo-store-postgis --lib`

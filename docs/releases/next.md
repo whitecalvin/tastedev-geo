@@ -6,6 +6,8 @@
 
 ## 이번 판에서 달라진 것
 
+- PostGIS 기본키 탐색에서 INCLUDE 열을 올바르게 구분하고, 자동 탐색에서 복합키 일부를 피처 ID로 사용하는 문제를 막았습니다.
+
 - 서버 트리와 연결 요약에서 연결을 삭제할 수 있습니다. 최신 설정을 확인하고 삭제하며 서버 데이터와 기존 초안은 보존합니다.
 
 - 기본·구버전·XML 요청의 OWS 오류 형식을 개선하고, 본문과 URL이 충돌할 때 잘못된 쓰기 실행을 차단했습니다.
@@ -15,6 +17,8 @@
 - 복구 저장의 최초 응답과 재시도 결과를 일치시켰습니다. 기존 키 보호를 위해 복구 저장·조회는 쓰기 백엔드가 하나일 때 지원합니다.
 
 ## What's new [en]
+
+- PostGIS primary key discovery now ignores INCLUDE columns and prevents automatic discovery from using part of a composite key as a feature ID.
 
 - Delete connections from the server tree or connection summary after reviewing current settings. Server data and existing drafts are preserved.
 
@@ -26,6 +30,8 @@
 
 ## What's new [ja]
 
+- PostGISの主キー検出でINCLUDE列を正しく除外し、自動検出で複合キーの一部がフィーチャIDに使われる問題を防ぎました。
+
 - サーバーツリーや接続概要から最新設定を確認して接続を削除できます。サーバーデータと既存の下書きは保持されます。
 
 - 既定・旧バージョン・XMLのOWSエラーを改善し、本文とURLの競合による意図しない書き込みを防止しました。
@@ -35,6 +41,8 @@
 - 復旧可能な保存の初回応答と再試行結果を一致させました。既存キーを保護するため、復旧保存と結果照会には書き込みバックエンドが1つ必要です。
 
 ## What's new [zh]
+
+- PostGIS 主键识别现已正确排除 INCLUDE 列，并防止自动发现将复合键的一部分用作要素 ID。
 
 - 可从服务器树或连接摘要确认最新设置后删除连接，保留服务器数据和现有草稿。
 
@@ -46,6 +54,8 @@
 
 ## What's new [zh-hant]
 
+- PostGIS 主鍵識別現已正確排除 INCLUDE 欄位，並防止自動探索將複合鍵的一部分用作圖徵 ID。
+
 - 可從伺服器樹或連線摘要確認最新設定後刪除連線，保留伺服器資料與既有草稿。
 
 - 改善預設版本、舊版本及XML的OWS錯誤，防止本文與URL衝突時意外寫入。
@@ -55,6 +65,8 @@
 - 可復原儲存的首次回應與重試結果保持一致。為保護現有索引鍵，可復原執行與結果查詢要求只有一個可寫入後端。
 
 ## What's new [de]
+
+- Die PostGIS-Primärschlüsselerkennung schließt INCLUDE-Spalten korrekt aus und verhindert, dass die automatische Erkennung einen Teil eines zusammengesetzten Schlüssels als Feature-ID verwendet.
 
 - Verbindungen lassen sich nach Prüfung der aktuellen Einstellungen im Serverbaum oder in der Übersicht löschen. Serverdaten und Entwürfe bleiben erhalten.
 
@@ -66,6 +78,8 @@
 
 ## What's new [fr]
 
+- La détection des clés primaires PostGIS exclut correctement les colonnes INCLUDE et empêche la détection automatique d’utiliser une partie d’une clé composée comme identifiant d’entité.
+
 - Supprimez les connexions depuis l’arborescence ou le résumé après vérification des paramètres actuels. Les données du serveur et les brouillons sont conservés.
 
 - Erreurs OWS améliorées pour les requêtes par défaut, anciennes et XML ; écritures involontaires bloquées en cas de conflit entre corps et URL.
@@ -75,6 +89,8 @@
 - Les sauvegardes récupérables donnent des résultats cohérents au premier appel et aux tentatives suivantes. Pour protéger les clés existantes, leur exécution et leur consultation exigent un seul backend accessible en écriture.
 
 ## What's new [es]
+
+- La detección de claves primarias de PostGIS excluye correctamente las columnas INCLUDE y evita usar parte de una clave compuesta como ID de entidad en la detección automática.
 
 - Elimine conexiones desde el árbol de servidores o el resumen tras revisar la configuración actual. Se conservan los datos del servidor y los borradores.
 
@@ -86,6 +102,8 @@
 
 ## What's new [it]
 
+- Il rilevamento delle chiavi primarie PostGIS esclude correttamente le colonne INCLUDE e impedisce al rilevamento automatico di usare parte di una chiave composta come ID della geometria.
+
 - Elimina connessioni dall’albero dei server o dal riepilogo dopo aver verificato le impostazioni attuali. Dati del server e bozze vengono conservati.
 
 - Migliorati gli errori OWS predefiniti, precedenti e XML; bloccate scritture involontarie nei conflitti tra corpo e URL.
@@ -95,6 +113,8 @@
 - I salvataggi recuperabili restituiscono risultati coerenti al primo tentativo e ai successivi. Per proteggere le chiavi esistenti, esecuzione e consultazione richiedono un solo backend scrivibile.
 
 ## What's new [pt]
+
+- A descoberta de chaves primárias do PostGIS agora exclui corretamente as colunas INCLUDE e impede o uso de parte de uma chave composta como ID de feição na descoberta automática.
 
 - Exclua conexões pela árvore de servidores ou pelo resumo após conferir as configurações atuais. Dados do servidor e rascunhos são preservados.
 
@@ -106,6 +126,8 @@
 
 ## What's new [nl]
 
+- PostGIS sluit INCLUDE-kolommen nu correct uit bij het herkennen van primaire sleutels en voorkomt dat automatische detectie een deel van een samengestelde sleutel als object-ID gebruikt.
+
 - Verwijder verbindingen via de serverboom of het overzicht na controle van de actuele instellingen. Servergegevens en concepten blijven behouden.
 
 - Verbeterde standaard-, oudere en XML-OWS-fouten; onbedoelde schrijfbewerkingen bij conflicten tussen inhoud en URL geblokkeerd.
@@ -115,6 +137,8 @@
 - Herstelbare opslagacties geven bij de eerste poging en herhaling consistente resultaten. Om bestaande sleutels te beschermen vereisen uitvoering en opvragen één schrijfbare backend.
 
 ## What's new [sv]
+
+- Identifiering av primärnycklar i PostGIS utesluter nu INCLUDE-kolumner korrekt och hindrar automatisk identifiering från att använda en del av en sammansatt nyckel som objekt-ID.
 
 - Ta bort anslutningar i serverträdet eller översikten efter kontroll av aktuella inställningar. Serverdata och utkast bevaras.
 
@@ -126,6 +150,8 @@
 
 ## What's new [da]
 
+- PostGIS udelader nu INCLUDE-kolonner korrekt ved registrering af primærnøgler og forhindrer automatisk registrering i at bruge en del af en sammensat nøgle som objekt-ID.
+
 - Slet forbindelser fra servertræet eller oversigten efter kontrol af aktuelle indstillinger. Serverdata og kladder bevares.
 
 - Forbedrede standard-, ældre og XML-OWS-fejl; utilsigtede skrivninger ved konflikt mellem indhold og URL blokeres.
@@ -135,6 +161,8 @@
 - Gendannelige gemninger giver ensartede resultater ved første forsøg og gentagelse. For at beskytte eksisterende nøgler kræver udførelse og opslag én skrivbar backend.
 
 ## What's new [nb]
+
+- PostGIS utelater nå INCLUDE-kolonner korrekt ved gjenkjenning av primærnøkler og hindrer automatisk gjenkjenning i å bruke en del av en sammensatt nøkkel som objekt-ID.
 
 - Slett forbindelser fra servertreet eller oversikten etter kontroll av gjeldende innstillinger. Serverdata og utkast bevares.
 
@@ -146,6 +174,8 @@
 
 ## What's new [fi]
 
+- PostGIS jättää INCLUDE-sarakkeet oikein pois pääavaimen tunnistuksesta ja estää automaattista tunnistusta käyttämästä yhdistelmäavaimen osaa kohteen tunnisteena.
+
 - Poista yhteyksiä palvelinpuusta tai yhteenvedosta nykyisten asetusten tarkistuksen jälkeen. Palvelintiedot ja luonnokset säilyvät.
 
 - Parannetut oletus-, vanhojen ja XML-pyyntöjen OWS-virheet; sisällön ja URL:n ristiriidat eivät aiheuta tahattomia kirjoituksia.
@@ -155,6 +185,8 @@
 - Palautettavat tallennukset antavat yhtenäisen tuloksen ensi- ja uusintayrityksillä. Nykyisten avainten suojaamiseksi suoritus ja tuloksen haku edellyttävät yhtä kirjoitettavaa taustajärjestelmää.
 
 ## What's new [pl]
+
+- Wykrywanie kluczy głównych PostGIS prawidłowo pomija kolumny INCLUDE i zapobiega używaniu części klucza złożonego jako identyfikatora obiektu podczas automatycznego wykrywania.
 
 - Usuwaj połączenia z drzewa serwerów lub podsumowania po sprawdzeniu aktualnych ustawień. Dane serwera i szkice pozostają zachowane.
 
@@ -166,6 +198,8 @@
 
 ## What's new [cs]
 
+- Vyhledávání primárních klíčů PostGIS nyní správně vylučuje sloupce INCLUDE a brání automatickému použití části složeného klíče jako ID prvku.
+
 - Odstraňujte připojení ze stromu serverů nebo přehledu po kontrole aktuálních nastavení. Data serveru a koncepty zůstanou zachovány.
 
 - Vylepšeny výchozí, starší a XML chyby OWS; rozpor těla a URL nespustí nechtěný zápis.
@@ -175,6 +209,8 @@
 - Obnovitelné ukládání vrací shodné výsledky při prvním pokusu i opakování. Kvůli ochraně stávajících klíčů vyžaduje provedení a vyhledání výsledku jeden zapisovatelný backend.
 
 ## What's new [hu]
+
+- A PostGIS elsődlegeskulcs-felismerése helyesen kizárja az INCLUDE oszlopokat, és megakadályozza, hogy az automatikus felismerés egy összetett kulcs részét használja elemAzonosítóként.
 
 - A kapcsolatok a kiszolgálófából vagy az összegzésből törölhetők az aktuális beállítások ellenőrzése után. Az adatok és piszkozatok megmaradnak.
 
@@ -186,6 +222,8 @@
 
 ## What's new [ro]
 
+- Detectarea cheilor primare PostGIS exclude corect coloanele INCLUDE și împiedică folosirea automată a unei părți dintr-o cheie compusă ca ID de obiect.
+
 - Ștergeți conexiunile din arborele serverelor sau din rezumat după verificarea setărilor actuale. Datele serverului și ciornele sunt păstrate.
 
 - Erori OWS implicite, vechi și XML îmbunătățite; scrieri neintenționate blocate la conflicte între corp și URL.
@@ -195,6 +233,8 @@
 - Salvările recuperabile returnează rezultate consecvente la prima încercare și la repetare. Pentru protejarea cheilor existente, executarea și consultarea rezultatului necesită un singur backend cu drept de scriere.
 
 ## What's new [el]
+
+- Ο εντοπισμός πρωτεύοντος κλειδιού PostGIS εξαιρεί σωστά τις στήλες INCLUDE και εμποδίζει την αυτόματη χρήση μέρους σύνθετου κλειδιού ως αναγνωριστικού στοιχείου.
 
 - Διαγράψτε συνδέσεις από το δέντρο διακομιστών ή τη σύνοψη αφού ελέγξετε τις τρέχουσες ρυθμίσεις. Τα δεδομένα και τα πρόχειρα διατηρούνται.
 
@@ -206,6 +246,8 @@
 
 ## What's new [ru]
 
+- Определение первичных ключей PostGIS корректно исключает столбцы INCLUDE и не позволяет автоматически использовать часть составного ключа как идентификатор объекта.
+
 - Удаляйте подключения из дерева серверов или сводки после проверки текущих настроек. Данные сервера и черновики сохраняются.
 
 - Улучшены ошибки OWS по умолчанию, старых версий и XML; конфликт тела с URL не вызывает непреднамеренную запись.
@@ -215,6 +257,8 @@
 - Восстанавливаемые сохранения возвращают согласованные результаты первого и повторных запросов. Для защиты существующих ключей выполнение и получение результата требуют одного доступного для записи бэкенда.
 
 ## What's new [uk]
+
+- Визначення первинних ключів PostGIS коректно виключає стовпці INCLUDE та запобігає автоматичному використанню частини складеного ключа як ідентифікатора об’єкта.
 
 - Видаляйте підключення з дерева серверів або зведення після перевірки поточних налаштувань. Дані сервера та чернетки зберігаються.
 
@@ -226,6 +270,8 @@
 
 ## What's new [tr]
 
+- PostGIS birincil anahtar keşfi artık INCLUDE sütunlarını doğru biçimde dışlar ve otomatik keşifte bileşik anahtarın bir bölümünün unsur kimliği olarak kullanılmasını önler.
+
 - Güncel ayarları kontrol ettikten sonra sunucu ağacından veya bağlantı özetinden bağlantıları silin. Sunucu verileri ve taslaklar korunur.
 
 - Varsayılan, eski ve XML OWS hataları iyileştirildi; gövde ile URL çeliştiğinde istenmeyen yazmalar engellendi.
@@ -236,6 +282,8 @@
 
 ## What's new [id]
 
+- Penemuan kunci utama PostGIS kini mengecualikan kolom INCLUDE dengan benar dan mencegah penemuan otomatis memakai sebagian kunci gabungan sebagai ID fitur.
+
 - Hapus koneksi dari pohon server atau ringkasan setelah memeriksa pengaturan terbaru. Data server dan draf tetap tersimpan.
 
 - Kesalahan OWS bawaan, lama, dan XML diperbaiki; penulisan tidak disengaja diblokir saat isi bertentangan dengan URL.
@@ -245,6 +293,8 @@
 - Penyimpanan yang dapat dipulihkan memberikan hasil awal dan percobaan ulang yang konsisten. Untuk melindungi kunci yang ada, eksekusi dan pencarian hasil memerlukan satu backend yang dapat ditulis.
 
 ## What's new [vi]
+
+- Việc nhận diện khóa chính PostGIS hiện loại trừ đúng các cột INCLUDE và ngăn tự động dùng một phần khóa tổng hợp làm ID đối tượng.
 
 - Xóa kết nối từ cây máy chủ hoặc phần tóm tắt sau khi kiểm tra thiết lập hiện tại. Dữ liệu máy chủ và bản nháp được giữ lại.
 

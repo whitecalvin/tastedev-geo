@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "c56fe57672dcfdeffceb3a22203aef266ad80f67",
+  "baselineCommit": "57e1847273ab6280547e7967bed1dc25a28f7a03",
   "files": {
     "Cargo.lock": "7f138b722fa0b5fd41a6786f673297548b085d67b2fc7cee53851d8e12bb5adf",
     "Cargo.toml": "d7134b029dae3b4e8c5bc70545d3ab5674a83567586bedec9a313b97090f1598",
@@ -823,10 +823,11 @@
     "crates/tastegeo-store-postgis/Cargo.toml": "9e6ed16e7b8d77a4126912c0985cc62f8fd6f4a94f28b20881eaa416ee73d05b",
     "crates/tastegeo-store-postgis/src/bin/postgis-fixture.rs": "5c53263065e03f7350e12a0cf084ab51cc00386570c2cfc34904da73b41f00be",
     "crates/tastegeo-store-postgis/src/edit_receipts.rs": "4f2f1658fdf9b06e96f8df7f40b3377fe276bbce3c5ccb71d361d6ff85efd3d9",
-    "crates/tastegeo-store-postgis/src/lib.rs": "7ba46dfefb8ef036a275ca6402d657924ff2410d5d2fe28bca9b3e42bf4a050d",
+    "crates/tastegeo-store-postgis/src/lib.rs": "70ad1f66df08c62f85200c1a16b84a69fe73a2e207e63de029d89850c77dd684",
     "crates/tastegeo-store-postgis/src/recovery_manifest.rs": "7e034b73dc3ebee83a716f700ce51f596efafbae6949646b58966784e6ab22ac",
     "crates/tastegeo-store-postgis/src/recovery_sets.rs": "c518140a585bbc62ef7048cb479b3df8f9e8b78de4475ba66f7286f58782e11e",
     "crates/tastegeo-store-postgis/src/view.rs": "808ec3cdf4cf8b295844705ca4aecadabd04ed7f1f90c60650cda5c8964c94a6",
+    "crates/tastegeo-store-postgis/tests/isolated_discovery.rs": "404e931abc6f23fd98623f7423afa3e16ccde2350825a6ddd69cc6f4d3940e6a",
     "crates/tastegeo-store-postgis/tests/isolated_edit.rs": "018ff82b801904360ade12875afc643708e27c3733dad73382217d1aa3243b80",
     "crates/tastegeo-store-shapefile/Cargo.toml": "e148ba4a67b8278da52110820632dc29e20d9bfcca95cc610b896e790ff6bb5e",
     "crates/tastegeo-store-shapefile/src/lib.rs": "807cb75e8c41630ed5b7ad5790d30a379e559e8dd5785ba9588ded48b7393a67",

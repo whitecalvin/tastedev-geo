@@ -220,12 +220,12 @@ impl PostgisStore {
     /// # Errors
     ///
     /// Returns a stable backend or not-found error without exposing discovered names or connection
-    /// details.
+    /// details. Only single-key relations are eligible; index INCLUDE columns are not key columns.
     pub async fn connect_first_compatible(connection_url: &str) -> Result<Self, StoreError> {
         let (client, transport_policy) = connect_client(connection_url).await?;
         let candidates = client
             .query(
-                "SELECT g.f_table_schema, g.f_table_name, a.attname FROM (SELECT f_table_schema, f_table_name FROM public.geometry_columns UNION SELECT f_table_schema, f_table_name FROM public.geography_columns) g JOIN pg_catalog.pg_namespace n ON n.nspname = g.f_table_schema JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = g.f_table_name JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey) WHERE c.relkind IN ('r','p','v','m') ORDER BY g.f_table_schema, g.f_table_name, a.attnum",
+                "SELECT g.f_table_schema, g.f_table_name, a.attname FROM (SELECT f_table_schema, f_table_name FROM public.geometry_columns UNION SELECT f_table_schema, f_table_name FROM public.geography_columns) g JOIN pg_catalog.pg_namespace n ON n.nspname = g.f_table_schema JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = g.f_table_name JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary AND i.indnkeyatts = 1 JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0] WHERE c.relkind IN ('r','p','v','m') ORDER BY g.f_table_schema, g.f_table_name, a.attnum",
                 &[],
             )
             .await
@@ -339,7 +339,7 @@ async fn discover_named_relation(
     validate_identifier(table)?;
     let rows = client
         .query(
-            "SELECT a.attname FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey) WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r','p') ORDER BY array_position(i.indkey, a.attnum)",
+            "SELECT a.attname FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary AND i.indnkeyatts = 1 JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0] WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r','p') ORDER BY array_position(i.indkey, a.attnum)",
             &[&schema, &table],
         )
         .await

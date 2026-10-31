@@ -1,0 +1,11 @@
+{
+  "initialLocale": "C",
+  "initialDebug": {
+    "passed": 32,
+    "failed": 1,
+    "failure": "Unicode function parity expects non-ASCII case mapping; C lower preserves uppercase diacritics"
+  },
+  "resume": "Only failed Unicode test runs against a separate ICU und database; prior32 success inputs unchanged. Remaining integration binaries run once. No collation alteration of any existing database.",
+  "productionChange": false,
+  "newGap": "B-POSTGIS-COLLATION-PARITY"
+}

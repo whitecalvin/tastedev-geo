@@ -438,3 +438,8 @@ hs_err_pid*.log
 !/resources/verification/connection-delete-qualified-20261031/
 !/resources/verification/connection-delete-qualified-20261031/**
 /resources/verification/connection-delete-qualified-20261031/*/
+
+# Public PostGIS assessment and scoped verification; owned runtime stays ignored.
+!/resources/verification/store-contract-20261031/
+!/resources/verification/store-contract-20261031/**
+/resources/verification/store-contract-20261031/*/

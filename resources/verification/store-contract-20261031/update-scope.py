@@ -1,0 +1,17 @@
+from pathlib import Path
+import hashlib,json
+R=Path.cwd();E=Path(__file__).resolve().parent;p=R/'docs/compatibility/product-scope.json';s=json.loads(p.read_text(encoding='utf-8'));record=json.loads((E/'assess-store-001-review.json').read_text(encoding='utf-8'))
+items=[
+ ('A-POSTGIS-PRIMARY-KEY-DISCOVERY','A',0,'implemented-scoped',['A-CATALOG-SECURITY-BOUNDARY'],'Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison.', ['crates/tastegeo-store-postgis/src/lib.rs','crates/tastegeo-store-postgis/tests/isolated_discovery.rs']),
+ ('A-POSTGIS-CONNECTION-LIFECYCLE','A',1,'verification_pending',['A-POSTGIS-PRIMARY-KEY-DISCOVERY'],'Verify bounded discovery/connect/statement cancellation and dedicated connection lifecycle under DB outage/restart, trust failure/private CA and certificate rotation. Preserve existing non-downgradable TLS and explicit secret mapping.', ['crates/tastegeo-postgis-transport/src/lib.rs','crates/tastegeo-store-postgis/src/lib.rs']),
+ ('B-POSTGIS-COMPOSITE-FIDS','B',2,'not_implemented',['A-POSTGIS-PRIMARY-KEY-DISCOVERY'],'Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference.', ['crates/tastegeo-store-postgis/src/lib.rs']),
+ ('B-POSTGIS-COLLATION-PARITY','B',3,'verification_pending',['A-POSTGIS-PRIMARY-KEY-DISCOVERY'],'Specify and differentially verify locale-dependent lower/upper/sort/filter semantics for C and ICU databases and shared in-memory evaluation. The initial C Unicode assertion failure remains evidence, not a product-wide pass.', ['crates/tastegeo-store-postgis/src/lib.rs','crates/tastegeo-datastore-api/src/lib.rs']),
+ ('B-POSTGIS-TYPE-DISCOVERY-PROFILES','B',3,'partial',['A-POSTGIS-PRIMARY-KEY-DISCOVERY'],'Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility.', ['crates/tastegeo-store-postgis/src/lib.rs','crates/tastegeo-store-postgis/src/view.rs'])]
+for ident,stage,risk,status,deps,summary,paths in items:
+ assert not any(f['id']==ident for f in s['findings'])
+ f={'id':ident,'stage':stage,'risk':risk,'features':['STORE-001'],'dependsOn':deps,'status':status,'summary':summary,'paths':paths,'acceptance':['Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product.']}
+ if ident=='A-POSTGIS-PRIMARY-KEY-DISCOVERY':f.update(receipt=E.relative_to(R).as_posix()+'/a-postgis-primary-key-discovery-receipt.json',requiredGates=['postgis-debug','postgis-release','postgis-clippy','native-release-build'])
+ s['findings'].append(f)
+name=E/'assess-store-001-review.json';s['assessments'].append({'id':'ASSESS-STORE-001','path':name.relative_to(R).as_posix(),'sha256':hashlib.sha256(name.read_bytes()).hexdigest(),'findingIds':record['findingIds'],'remainingFindings':record['remainingFindings']})
+p.write_text(json.dumps(s,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print('STORE-001 assessment plus one scoped repair and four dependency backlog units registered.')

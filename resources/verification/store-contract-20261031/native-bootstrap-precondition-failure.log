@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\store-contract-20261031\native-verify.py", line 19, in <module>
+    assert child.poll() is None,'owned Native exited'
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: owned Native exited

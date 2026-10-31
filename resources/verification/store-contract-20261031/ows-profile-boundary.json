@@ -1,0 +1,8 @@
+{
+  "case": "WFS2 GetFeature FEATUREID alias",
+  "reference": 200,
+  "native": 400,
+  "nativeLocator": "FEATUREID",
+  "nextFinding": "B-OWS-DATA-MEDIA-PROFILES",
+  "action": "Preserve original response difference. Isolate supported primary-key comparison using standard RESOURCEID on both sides; five previous successful response pairs reused."
+}

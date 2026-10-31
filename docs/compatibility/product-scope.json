@@ -847,9 +847,115 @@
         "Cancellation/reopening, duplicate submits, null-body204/205/304, deleted-target no fallback and original draft preservation."
       ],
       "receipt": "resources/verification/connection-delete-qualified-20261031/c-admin-connection-delete-receipt.json"
+    },
+    {
+      "id": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+      "stage": "A",
+      "risk": 0,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_discovery.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "receipt": "resources/verification/store-contract-20261031/a-postgis-primary-key-discovery-receipt.json",
+      "requiredGates": [
+        "postgis-debug",
+        "postgis-release",
+        "postgis-clippy",
+        "native-release-build"
+      ]
+    },
+    {
+      "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
+      "stage": "A",
+      "risk": 1,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "verification_pending",
+      "summary": "Verify bounded discovery/connect/statement cancellation and dedicated connection lifecycle under DB outage/restart, trust failure/private CA and certificate rotation. Preserve existing non-downgradable TLS and explicit secret mapping.",
+      "paths": [
+        "crates/tastegeo-postgis-transport/src/lib.rs",
+        "crates/tastegeo-store-postgis/src/lib.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ]
+    },
+    {
+      "id": "B-POSTGIS-COMPOSITE-FIDS",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "not_implemented",
+      "summary": "Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ]
+    },
+    {
+      "id": "B-POSTGIS-COLLATION-PARITY",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "verification_pending",
+      "summary": "Specify and differentially verify locale-dependent lower/upper/sort/filter semantics for C and ICU databases and shared in-memory evaluation. The initial C Unicode assertion failure remains evidence, not a product-wide pass.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ]
+    },
+    {
+      "id": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "partial",
+      "summary": "Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/src/view.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ]
     }
   ],
-  "candidateBaselineCommit": "c56fe57672dcfdeffceb3a22203aef266ad80f67",
+  "candidateBaselineCommit": "57e1847273ab6280547e7967bed1dc25a28f7a03",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",
@@ -915,6 +1021,22 @@
         "B-WFS-LEGACY-PAYLOAD-PARITY",
         "D-MULTI-BACKEND-EDIT-RECOVERY",
         "B-OWS-DATA-MEDIA-PROFILES"
+      ]
+    },
+    {
+      "id": "ASSESS-STORE-001",
+      "path": "resources/verification/store-contract-20261031/assess-store-001-review.json",
+      "sha256": "90d653cabe12046ed5b50ed90d0bf598323279897a024068306271c346003fd8",
+      "findingIds": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "remainingFindings": [
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "B-OWS-DATA-MEDIA-PROFILES",
+        "B-POSTGIS-COLLATION-PARITY",
+        "B-POSTGIS-COMPOSITE-FIDS",
+        "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
       ]
     }
   ],

@@ -1,0 +1,59 @@
+{
+  "pass": true,
+  "artifactSha256": "81747d8f998558492ee0cc10baeda8b70545fad60c9725c0b781e6df391da057",
+  "cases": [
+    {
+      "case": "included-1.0.0-all",
+      "status": 200,
+      "equal": true,
+      "features": 2,
+      "nativeSha256": "716e7b8ea26495c11e164267e771b95777472948222f8b3544f42901024172dc",
+      "referenceSha256": "07d553af1b9889803b669ce53765b342a7c0870c7288830a95c4e9be5030e56a"
+    },
+    {
+      "case": "included-1.0.0-fid",
+      "status": 200,
+      "equal": true,
+      "features": 1,
+      "nativeSha256": "6dd41fbc76794144d7fe6f7999ddaa76003b2bcb0b6c6000b3abfc4e93f4d11f",
+      "referenceSha256": "31266ad297339847061ed175a70ca724a7b5542595e665837ae9bffaa5b9a622"
+    },
+    {
+      "case": "included-1.1.0-all",
+      "status": 200,
+      "equal": true,
+      "features": 2,
+      "nativeSha256": "ad8af0ef8aca8b01a1c724380d9d95433eb32af241bf13def41783743bc1bc1a",
+      "referenceSha256": "4b164a663bc466be0bdd4a35ec5c9108122b3a1b6694affd5f2055825003d3f7"
+    },
+    {
+      "case": "included-1.1.0-fid",
+      "status": 200,
+      "equal": true,
+      "features": 1,
+      "nativeSha256": "c7dd77bdcdfbb2254014594f36c904112627501bb1104187728bec7cb3f7e6fc",
+      "referenceSha256": "44347768d06c5224460875548c8398d9d36896a749728d698778bcdd31676aae"
+    },
+    {
+      "case": "included-2.0.0-all",
+      "status": 200,
+      "equal": true,
+      "features": 2,
+      "nativeSha256": "631a4ebeca26b0850a596537c485a34422ca20b14ef879d9a4a9a0291113432e",
+      "referenceSha256": "4ffa3d75996bf3adf5ee0caf8f53bd6735e8e40a01ffbb8ba03270c8adf0f362"
+    },
+    {
+      "case": "included-2.0.0-fid",
+      "status": 200,
+      "equal": true,
+      "features": 1,
+      "nativeSha256": "e5019fca1279de59acf7e2a54f65c771717e56eb6f84043b81432493837c7345",
+      "referenceSha256": "bcae84eee763f69da99ff3e917731facc5fddc87f8268694e76daa90f2b1061d"
+    },
+    {
+      "case": "anonymous-denied",
+      "status": 401
+    }
+  ],
+  "referenceReuse": "Five verified Native/reference response pairs reused unchanged; sixth pair uses standard WFS2 RESOURCEID. FEATUREID alias400/200 remains a separately recorded OWS difference. Composite support remains partial."
+}
