@@ -1,0 +1,9 @@
+    Blocking waiting for file lock on build directory
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.22s
+     Running tests\isolated_discovery.rs (target\release-gate\debug\deps\isolated_discovery-ca37a945659678ec.exe)
+
+running 1 test
+test isolated_primary_key_include_and_composite_safety ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s

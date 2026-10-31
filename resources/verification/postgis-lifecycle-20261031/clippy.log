@@ -1,0 +1,10 @@
+    Checking tastegeo-geometry v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-geometry)
+    Checking tastegeo-postgis-transport v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-postgis-transport)
+    Checking tastegeo-crs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-crs)
+    Checking tastegeo-ogc-common v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-ogc-common)
+    Checking tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+    Checking tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+    Checking tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+    Checking tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+    Checking tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.93s

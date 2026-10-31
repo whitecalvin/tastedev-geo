@@ -1,0 +1,919 @@
+Compiled from "PostgisNGDataStoreFactory.java"
+public class org.geotools.data.postgis.PostgisNGDataStoreFactory extends org.geotools.jdbc.JDBCDataStoreFactory {
+  static final java.util.logging.Logger LOGGER;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param DBTYPE;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param LOOSEBBOX;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param ESTIMATED_EXTENTS;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param PORT;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param SCHEMA;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param CREATE_DB_IF_MISSING;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param CREATE_PARAMS;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param PREPARED_STATEMENTS;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param ENCODE_FUNCTIONS;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param SIMPLIFY;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param SIMPLIFICATION_METHOD;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param SSL_MODE;
+
+  public static final org.geotools.api.data.DataAccessFactory$Param REWRITE_BATCHED_INSERTS;
+
+  public org.geotools.data.postgis.PostgisNGDataStoreFactory();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method org/geotools/jdbc/JDBCDataStoreFactory."<init>":()V
+       4: return
+
+  protected org.geotools.jdbc.SQLDialect createSQLDialect(org.geotools.jdbc.JDBCDataStore, java.util.Map<java.lang.String, ?>);
+    Code:
+       0: new           #7                  // class org/geotools/data/postgis/PostGISDialect
+       3: dup
+       4: aload_1
+       5: invokespecial #9                  // Method org/geotools/data/postgis/PostGISDialect."<init>":(Lorg/geotools/jdbc/JDBCDataStore;)V
+       8: astore_3
+       9: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      12: getstatic     #18                 // Field PREPARED_STATEMENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+      15: aload_2
+      16: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      19: invokevirtual #30                 // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+      22: ifeq          35
+      25: new           #34                 // class org/geotools/data/postgis/PostGISPSDialect
+      28: dup
+      29: aload_1
+      30: aload_3
+      31: invokespecial #36                 // Method org/geotools/data/postgis/PostGISPSDialect."<init>":(Lorg/geotools/jdbc/JDBCDataStore;Lorg/geotools/data/postgis/PostGISDialect;)V
+      34: areturn
+      35: goto          65
+      38: astore        4
+      40: getstatic     #41                 // Field LOGGER:Ljava/util/logging/Logger;
+      43: getstatic     #45                 // Field java/util/logging/Level.FINE:Ljava/util/logging/Level;
+      46: invokevirtual #51                 // Method java/util/logging/Logger.isLoggable:(Ljava/util/logging/Level;)Z
+      49: ifeq          65
+      52: getstatic     #41                 // Field LOGGER:Ljava/util/logging/Logger;
+      55: getstatic     #45                 // Field java/util/logging/Level.FINE:Ljava/util/logging/Level;
+      58: ldc           #57                 // String Failed to lookup prepared statement parameter, continuing with non prepared dialect
+      60: aload         4
+      62: invokevirtual #59                 // Method java/util/logging/Logger.log:(Ljava/util/logging/Level;Ljava/lang/String;Ljava/lang/Throwable;)V
+      65: aload_3
+      66: areturn
+    Exception table:
+       from    to  target type
+           9    34    38   Class java/io/IOException
+
+  protected org.geotools.jdbc.SQLDialect createSQLDialect(org.geotools.jdbc.JDBCDataStore);
+    Code:
+       0: new           #7                  // class org/geotools/data/postgis/PostGISDialect
+       3: dup
+       4: aload_1
+       5: invokespecial #9                  // Method org/geotools/data/postgis/PostGISDialect."<init>":(Lorg/geotools/jdbc/JDBCDataStore;)V
+       8: areturn
+
+  protected java.lang.String getDatabaseID();
+    Code:
+       0: getstatic     #63                 // Field DBTYPE:Lorg/geotools/api/data/DataAccessFactory$Param;
+       3: getfield      #66                 // Field org/geotools/api/data/DataAccessFactory$Param.sample:Ljava/lang/Object;
+       6: checkcast     #70                 // class java/lang/String
+       9: areturn
+
+  public java.lang.String getDisplayName();
+    Code:
+       0: ldc           #72                 // String PostGIS
+       2: areturn
+
+  public java.lang.String getDescription();
+    Code:
+       0: ldc           #74                 // String PostGIS Database
+       2: areturn
+
+  protected java.lang.String getDriverClassName();
+    Code:
+       0: ldc           #76                 // String org.postgresql.Driver
+       2: areturn
+
+  protected boolean checkDBType(java.util.Map<java.lang.String, ?>);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokespecial #78                 // Method org/geotools/jdbc/JDBCDataStoreFactory.checkDBType:(Ljava/util/Map;)Z
+       5: ifeq          19
+       8: ldc           #82                 // String org.geotools.data.postgis.PostgisDataStoreFactory
+      10: invokestatic  #84                 // Method java/lang/Class.forName:(Ljava/lang/String;)Ljava/lang/Class;
+      13: pop
+      14: iconst_0
+      15: ireturn
+      16: astore_2
+      17: iconst_1
+      18: ireturn
+      19: aload_0
+      20: aload_1
+      21: ldc           #92                 // String postgisng
+      23: invokevirtual #94                 // Method checkDBType:(Ljava/util/Map;Ljava/lang/String;)Z
+      26: ireturn
+    Exception table:
+       from    to  target type
+           8    15    16   Class java/lang/ClassNotFoundException
+
+  protected org.geotools.jdbc.JDBCDataStore createDataStoreInternal(org.geotools.jdbc.JDBCDataStore, java.util.Map<java.lang.String, ?>) throws java.io.IOException;
+    Code:
+       0: aload_1
+       1: invokevirtual #97                 // Method org/geotools/jdbc/JDBCDataStore.getSQLDialect:()Lorg/geotools/jdbc/SQLDialect;
+       4: astore_3
+       5: aload_3
+       6: instanceof    #34                 // class org/geotools/data/postgis/PostGISPSDialect
+       9: ifeq          28
+      12: aload_3
+      13: checkcast     #34                 // class org/geotools/data/postgis/PostGISPSDialect
+      16: astore        5
+      18: aload         5
+      20: invokevirtual #103                // Method org/geotools/data/postgis/PostGISPSDialect.getDelegate:()Lorg/geotools/data/postgis/PostGISDialect;
+      23: astore        4
+      25: goto          37
+      28: aload_1
+      29: invokevirtual #97                 // Method org/geotools/jdbc/JDBCDataStore.getSQLDialect:()Lorg/geotools/jdbc/SQLDialect;
+      32: checkcast     #7                  // class org/geotools/data/postgis/PostGISDialect
+      35: astore        4
+      37: getstatic     #107                // Field LOOSEBBOX:Lorg/geotools/api/data/DataAccessFactory$Param;
+      40: aload_2
+      41: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      44: checkcast     #13                 // class java/lang/Boolean
+      47: astore        5
+      49: aload         4
+      51: aload         5
+      53: ifnull        67
+      56: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      59: aload         5
+      61: invokevirtual #30                 // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+      64: ifeq          71
+      67: iconst_1
+      68: goto          72
+      71: iconst_0
+      72: invokevirtual #110                // Method org/geotools/data/postgis/PostGISDialect.setLooseBBOXEnabled:(Z)V
+      75: getstatic     #114                // Field ESTIMATED_EXTENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+      78: aload_2
+      79: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      82: checkcast     #13                 // class java/lang/Boolean
+      85: astore        6
+      87: aload         4
+      89: aload         6
+      91: ifnull        105
+      94: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      97: aload         6
+      99: invokevirtual #30                 // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+     102: ifeq          109
+     105: iconst_1
+     106: goto          110
+     109: iconst_0
+     110: invokevirtual #117                // Method org/geotools/data/postgis/PostGISDialect.setEstimatedExtentsEnabled:(Z)V
+     113: getstatic     #120                // Field ENCODE_FUNCTIONS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     116: aload_2
+     117: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     120: checkcast     #13                 // class java/lang/Boolean
+     123: astore        7
+     125: aload         4
+     127: aload         7
+     129: ifnull        140
+     132: aload         7
+     134: invokevirtual #123                // Method java/lang/Boolean.booleanValue:()Z
+     137: ifeq          144
+     140: iconst_1
+     141: goto          145
+     144: iconst_0
+     145: invokevirtual #127                // Method org/geotools/data/postgis/PostGISDialect.setFunctionEncodingEnabled:(Z)V
+     148: getstatic     #18                 // Field PREPARED_STATEMENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     151: aload_2
+     152: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     155: checkcast     #13                 // class java/lang/Boolean
+     158: astore        8
+     160: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     163: aload         8
+     165: invokevirtual #30                 // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+     168: ifeq          185
+     171: aload_1
+     172: new           #34                 // class org/geotools/data/postgis/PostGISPSDialect
+     175: dup
+     176: aload_1
+     177: aload         4
+     179: invokespecial #36                 // Method org/geotools/data/postgis/PostGISPSDialect."<init>":(Lorg/geotools/jdbc/JDBCDataStore;Lorg/geotools/data/postgis/PostGISDialect;)V
+     182: invokevirtual #130                // Method org/geotools/jdbc/JDBCDataStore.setSQLDialect:(Lorg/geotools/jdbc/SQLDialect;)V
+     185: getstatic     #134                // Field SIMPLIFY:Lorg/geotools/api/data/DataAccessFactory$Param;
+     188: aload_2
+     189: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     192: checkcast     #13                 // class java/lang/Boolean
+     195: astore        9
+     197: aload         4
+     199: aload         9
+     201: ifnull        212
+     204: aload         9
+     206: invokevirtual #123                // Method java/lang/Boolean.booleanValue:()Z
+     209: ifeq          216
+     212: iconst_1
+     213: goto          217
+     216: iconst_0
+     217: invokevirtual #137                // Method org/geotools/data/postgis/PostGISDialect.setSimplifyEnabled:(Z)V
+     220: getstatic     #140                // Field SIMPLIFICATION_METHOD:Lorg/geotools/api/data/DataAccessFactory$Param;
+     223: aload_2
+     224: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     227: checkcast     #143                // class org/geotools/data/postgis/SimplificationMethod
+     230: astore        10
+     232: aload         4
+     234: getstatic     #145                // Field org/geotools/data/postgis/SimplificationMethod.PRESERVETOPOLOGY:Lorg/geotools/data/postgis/SimplificationMethod;
+     237: aload         10
+     239: invokevirtual #149                // Method org/geotools/data/postgis/SimplificationMethod.equals:(Ljava/lang/Object;)Z
+     242: invokevirtual #150                // Method org/geotools/data/postgis/PostGISDialect.setTopologyPreserved:(Z)V
+     245: iconst_0
+     246: invokestatic  #153                // Method java/lang/Boolean.valueOf:(Z)Ljava/lang/Boolean;
+     249: astore        11
+     251: ldc           #157                // String org.geotools.data.postgis.largeGeometriesOptimize
+     253: invokestatic  #159                // Method java/lang/System.getProperty:(Ljava/lang/String;)Ljava/lang/String;
+     256: astore        12
+     258: aload         12
+     260: ifnull        278
+     263: aload         12
+     265: invokevirtual #165                // Method java/lang/String.toLowerCase:()Ljava/lang/String;
+     268: ldc           #169                // String true
+     270: invokevirtual #171                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     273: invokestatic  #153                // Method java/lang/Boolean.valueOf:(Z)Ljava/lang/Boolean;
+     276: astore        11
+     278: aload         4
+     280: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     283: aload         11
+     285: invokevirtual #30                 // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+     288: invokevirtual #172                // Method org/geotools/data/postgis/PostGISDialect.setEncodeBBOXFilterAsEnvelope:(Z)V
+     291: aload_1
+     292: getstatic     #175                // Field org/geotools/api/data/Transaction.AUTO_COMMIT:Lorg/geotools/api/data/Transaction;
+     295: invokevirtual #181                // Method org/geotools/jdbc/JDBCDataStore.getConnection:(Lorg/geotools/api/data/Transaction;)Ljava/sql/Connection;
+     298: astore        13
+     300: getstatic     #41                 // Field LOGGER:Ljava/util/logging/Logger;
+     303: aload         4
+     305: invokevirtual #185                // Method org/geotools/data/postgis/PostGISDialect.isEscapeBackslash:()Z
+     308: invokedynamic #188,  0            // InvokeDynamic #0:makeConcatWithConstants:(Z)Ljava/lang/String;
+     313: invokevirtual #192                // Method java/util/logging/Logger.finest:(Ljava/lang/String;)V
+     316: aload_1
+     317: aload         13
+     319: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     322: goto          336
+     325: astore        14
+     327: aload_1
+     328: aload         13
+     330: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     333: aload         14
+     335: athrow
+     336: aload_1
+     337: areturn
+    Exception table:
+       from    to  target type
+         300   316   325   any
+         325   327   325   any
+
+  protected void setupParameters(java.util.Map<java.lang.String, java.lang.Object>);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokespecial #200                // Method org/geotools/jdbc/JDBCDataStoreFactory.setupParameters:(Ljava/util/Map;)V
+       5: aload_1
+       6: getstatic     #63                 // Field DBTYPE:Lorg/geotools/api/data/DataAccessFactory$Param;
+       9: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+      12: getstatic     #63                 // Field DBTYPE:Lorg/geotools/api/data/DataAccessFactory$Param;
+      15: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      20: pop
+      21: aload_1
+      22: getstatic     #214                // Field SCHEMA:Lorg/geotools/api/data/DataAccessFactory$Param;
+      25: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+      28: getstatic     #214                // Field SCHEMA:Lorg/geotools/api/data/DataAccessFactory$Param;
+      31: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      36: pop
+      37: aload_1
+      38: getstatic     #107                // Field LOOSEBBOX:Lorg/geotools/api/data/DataAccessFactory$Param;
+      41: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+      44: getstatic     #107                // Field LOOSEBBOX:Lorg/geotools/api/data/DataAccessFactory$Param;
+      47: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      52: pop
+      53: aload_1
+      54: getstatic     #114                // Field ESTIMATED_EXTENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+      57: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+      60: getstatic     #114                // Field ESTIMATED_EXTENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+      63: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      68: pop
+      69: aload_1
+      70: getstatic     #217                // Field PORT:Lorg/geotools/api/data/DataAccessFactory$Param;
+      73: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+      76: getstatic     #217                // Field PORT:Lorg/geotools/api/data/DataAccessFactory$Param;
+      79: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      84: pop
+      85: aload_1
+      86: getstatic     #220                // Field SSL_MODE:Lorg/geotools/api/data/DataAccessFactory$Param;
+      89: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+      92: getstatic     #220                // Field SSL_MODE:Lorg/geotools/api/data/DataAccessFactory$Param;
+      95: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     100: pop
+     101: aload_1
+     102: getstatic     #18                 // Field PREPARED_STATEMENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     105: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     108: getstatic     #18                 // Field PREPARED_STATEMENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     111: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     116: pop
+     117: aload_1
+     118: getstatic     #223                // Field MAX_OPEN_PREPARED_STATEMENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     121: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     124: getstatic     #223                // Field MAX_OPEN_PREPARED_STATEMENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     127: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     132: pop
+     133: aload_1
+     134: getstatic     #120                // Field ENCODE_FUNCTIONS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     137: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     140: getstatic     #120                // Field ENCODE_FUNCTIONS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     143: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     148: pop
+     149: aload_1
+     150: getstatic     #134                // Field SIMPLIFY:Lorg/geotools/api/data/DataAccessFactory$Param;
+     153: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     156: getstatic     #134                // Field SIMPLIFY:Lorg/geotools/api/data/DataAccessFactory$Param;
+     159: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     164: pop
+     165: aload_1
+     166: getstatic     #140                // Field SIMPLIFICATION_METHOD:Lorg/geotools/api/data/DataAccessFactory$Param;
+     169: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     172: getstatic     #140                // Field SIMPLIFICATION_METHOD:Lorg/geotools/api/data/DataAccessFactory$Param;
+     175: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     180: pop
+     181: aload_1
+     182: getstatic     #226                // Field CREATE_DB_IF_MISSING:Lorg/geotools/api/data/DataAccessFactory$Param;
+     185: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     188: getstatic     #226                // Field CREATE_DB_IF_MISSING:Lorg/geotools/api/data/DataAccessFactory$Param;
+     191: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     196: pop
+     197: aload_1
+     198: getstatic     #229                // Field CREATE_PARAMS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     201: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     204: getstatic     #229                // Field CREATE_PARAMS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     207: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     212: pop
+     213: aload_1
+     214: getstatic     #232                // Field REWRITE_BATCHED_INSERTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     217: getfield      #204                // Field org/geotools/api/data/DataAccessFactory$Param.key:Ljava/lang/String;
+     220: getstatic     #232                // Field REWRITE_BATCHED_INSERTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     223: invokeinterface #208,  3          // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     228: pop
+     229: return
+
+  protected java.lang.String getValidationQuery();
+    Code:
+       0: ldc           #235                // String select now()
+       2: areturn
+
+  protected java.lang.String getJDBCUrl(java.util.Map<java.lang.String, ?>) throws java.io.IOException;
+    Code:
+       0: getstatic     #237                // Field HOST:Lorg/geotools/api/data/DataAccessFactory$Param;
+       3: aload_1
+       4: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+       7: checkcast     #70                 // class java/lang/String
+      10: astore_2
+      11: getstatic     #240                // Field DATABASE:Lorg/geotools/api/data/DataAccessFactory$Param;
+      14: aload_1
+      15: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      18: checkcast     #70                 // class java/lang/String
+      21: astore_3
+      22: getstatic     #217                // Field PORT:Lorg/geotools/api/data/DataAccessFactory$Param;
+      25: aload_1
+      26: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      29: checkcast     #243                // class java/lang/Integer
+      32: invokevirtual #245                // Method java/lang/Integer.intValue:()I
+      35: istore        4
+      37: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      40: getstatic     #232                // Field REWRITE_BATCHED_INSERTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+      43: aload_1
+      44: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      47: invokevirtual #30                 // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+      50: istore        5
+      52: aload_2
+      53: iload         4
+      55: aload_3
+      56: iload         5
+      58: invokedynamic #249,  0            // InvokeDynamic #1:makeConcatWithConstants:(Ljava/lang/String;ILjava/lang/String;Z)Ljava/lang/String;
+      63: astore        6
+      65: getstatic     #220                // Field SSL_MODE:Lorg/geotools/api/data/DataAccessFactory$Param;
+      68: aload_1
+      69: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      72: checkcast     #252                // class org/postgresql/jdbc/SslMode
+      75: astore        7
+      77: aload         7
+      79: ifnull        96
+      82: aload         6
+      84: aload         7
+      86: getfield      #254                // Field org/postgresql/jdbc/SslMode.value:Ljava/lang/String;
+      89: invokedynamic #257,  0            // InvokeDynamic #2:makeConcatWithConstants:(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+      94: astore        6
+      96: aload         6
+      98: areturn
+
+  protected javax.sql.DataSource createDataSource(java.util.Map<java.lang.String, ?>, org.geotools.jdbc.SQLDialect) throws java.io.IOException;
+    Code:
+       0: aload_0
+       1: aload_1
+       2: aload_2
+       3: invokespecial #260                // Method org/geotools/jdbc/JDBCDataStoreFactory.createDataSource:(Ljava/util/Map;Lorg/geotools/jdbc/SQLDialect;)Ljavax/sql/DataSource;
+       6: astore_3
+       7: new           #98                 // class org/geotools/jdbc/JDBCDataStore
+      10: dup
+      11: invokespecial #264                // Method org/geotools/jdbc/JDBCDataStore."<init>":()V
+      14: astore        4
+      16: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      19: getstatic     #226                // Field CREATE_DB_IF_MISSING:Lorg/geotools/api/data/DataAccessFactory$Param;
+      22: aload_1
+      23: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      26: invokevirtual #30                 // Method java/lang/Boolean.equals:(Ljava/lang/Object;)Z
+      29: ifeq          432
+      32: aconst_null
+      33: astore        5
+      35: iconst_1
+      36: istore        6
+      38: aload_3
+      39: invokeinterface #265,  1          // InterfaceMethod javax/sql/DataSource.getConnection:()Ljava/sql/Connection;
+      44: astore        5
+      46: aload         4
+      48: aload         5
+      50: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+      53: goto          83
+      56: astore        7
+      58: iconst_0
+      59: istore        6
+      61: aload         4
+      63: aload         5
+      65: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+      68: goto          83
+      71: astore        8
+      73: aload         4
+      75: aload         5
+      77: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+      80: aload         8
+      82: athrow
+      83: iload         6
+      85: ifne          432
+      88: getstatic     #237                // Field HOST:Lorg/geotools/api/data/DataAccessFactory$Param;
+      91: aload_1
+      92: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      95: checkcast     #70                 // class java/lang/String
+      98: astore        7
+     100: getstatic     #217                // Field PORT:Lorg/geotools/api/data/DataAccessFactory$Param;
+     103: aload_1
+     104: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     107: checkcast     #243                // class java/lang/Integer
+     110: invokevirtual #245                // Method java/lang/Integer.intValue:()I
+     113: istore        8
+     115: getstatic     #240                // Field DATABASE:Lorg/geotools/api/data/DataAccessFactory$Param;
+     118: aload_1
+     119: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     122: checkcast     #70                 // class java/lang/String
+     125: astore        9
+     127: getstatic     #272                // Field USER:Lorg/geotools/api/data/DataAccessFactory$Param;
+     130: aload_1
+     131: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     134: checkcast     #70                 // class java/lang/String
+     137: astore        10
+     139: getstatic     #275                // Field PASSWD:Lorg/geotools/api/data/DataAccessFactory$Param;
+     142: aload_1
+     143: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     146: checkcast     #70                 // class java/lang/String
+     149: astore        11
+     151: aconst_null
+     152: astore        12
+     154: aload         7
+     156: iload         8
+     158: invokedynamic #278,  0            // InvokeDynamic #3:makeConcatWithConstants:(Ljava/lang/String;I)Ljava/lang/String;
+     163: astore        13
+     165: aload_0
+     166: aload         10
+     168: aload         11
+     170: aload         13
+     172: invokevirtual #281                // Method getConnection:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/sql/Connection;
+     175: astore        5
+     177: getstatic     #229                // Field CREATE_PARAMS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     180: aload_1
+     181: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+     184: checkcast     #70                 // class java/lang/String
+     187: astore        14
+     189: aload         9
+     191: aload         14
+     193: ifnonnull     202
+     196: ldc_w         #284                // String
+     199: goto          204
+     202: aload         14
+     204: invokedynamic #286,  0            // InvokeDynamic #4:makeConcatWithConstants:(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+     209: astore        15
+     211: aload         5
+     213: invokeinterface #287,  1          // InterfaceMethod java/sql/Connection.createStatement:()Ljava/sql/Statement;
+     218: astore        12
+     220: aload         12
+     222: aload         15
+     224: invokeinterface #293,  2          // InterfaceMethod java/sql/Statement.execute:(Ljava/lang/String;)Z
+     229: pop
+     230: aload         4
+     232: aload         12
+     234: invokevirtual #299                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Statement;)V
+     237: aload         4
+     239: aload         5
+     241: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     244: goto          281
+     247: astore        13
+     249: new           #39                 // class java/io/IOException
+     252: dup
+     253: ldc_w         #302                // String Failed to create the target database
+     256: aload         13
+     258: invokespecial #304                // Method java/io/IOException."<init>":(Ljava/lang/String;Ljava/lang/Throwable;)V
+     261: athrow
+     262: astore        16
+     264: aload         4
+     266: aload         12
+     268: invokevirtual #299                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Statement;)V
+     271: aload         4
+     273: aload         5
+     275: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     278: aload         16
+     280: athrow
+     281: aconst_null
+     282: astore        13
+     284: aload         7
+     286: iload         8
+     288: aload         9
+     290: invokedynamic #307,  0            // InvokeDynamic #5:makeConcatWithConstants:(Ljava/lang/String;ILjava/lang/String;)Ljava/lang/String;
+     295: astore        14
+     297: aload         14
+     299: aload         10
+     301: aload         11
+     303: invokestatic  #310                // Method java/sql/DriverManager.getConnection:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/sql/Connection;
+     306: astore        5
+     308: aload         5
+     310: invokeinterface #287,  1          // InterfaceMethod java/sql/Connection.createStatement:()Ljava/sql/Statement;
+     315: astore        12
+     317: aload         12
+     319: ldc_w         #313                // String select PostGIS_version()
+     322: invokeinterface #315,  2          // InterfaceMethod java/sql/Statement.executeQuery:(Ljava/lang/String;)Ljava/sql/ResultSet;
+     327: astore        13
+     329: aload         4
+     331: aload         13
+     333: invokevirtual #319                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/ResultSet;)V
+     336: goto          374
+     339: astore        15
+     341: aload         12
+     343: ldc_w         #322                // String create extension postgis
+     346: invokeinterface #293,  2          // InterfaceMethod java/sql/Statement.execute:(Ljava/lang/String;)Z
+     351: pop
+     352: aload         4
+     354: aload         13
+     356: invokevirtual #319                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/ResultSet;)V
+     359: goto          374
+     362: astore        17
+     364: aload         4
+     366: aload         13
+     368: invokevirtual #319                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/ResultSet;)V
+     371: aload         17
+     373: athrow
+     374: aload         4
+     376: aload         12
+     378: invokevirtual #299                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Statement;)V
+     381: aload         4
+     383: aload         5
+     385: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     388: goto          425
+     391: astore        14
+     393: new           #39                 // class java/io/IOException
+     396: dup
+     397: ldc_w         #302                // String Failed to create the target database
+     400: aload         14
+     402: invokespecial #304                // Method java/io/IOException."<init>":(Ljava/lang/String;Ljava/lang/Throwable;)V
+     405: athrow
+     406: astore        18
+     408: aload         4
+     410: aload         12
+     412: invokevirtual #299                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Statement;)V
+     415: aload         4
+     417: aload         5
+     419: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     422: aload         18
+     424: athrow
+     425: aload_0
+     426: aload_1
+     427: aload_2
+     428: invokespecial #260                // Method org/geotools/jdbc/JDBCDataStoreFactory.createDataSource:(Ljava/util/Map;Lorg/geotools/jdbc/SQLDialect;)Ljavax/sql/DataSource;
+     431: astore_3
+     432: aload_3
+     433: areturn
+    Exception table:
+       from    to  target type
+          38    46    56   Class java/sql/SQLException
+          38    46    71   any
+          56    61    71   any
+          71    73    71   any
+         154   230   247   Class java/sql/SQLException
+         154   230   262   any
+         247   264   262   any
+         317   329   339   Class java/sql/SQLException
+         317   329   362   any
+         339   352   362   any
+         362   364   362   any
+         284   374   391   Class java/sql/SQLException
+         284   374   406   any
+         391   408   406   any
+
+  private java.sql.Connection getConnection(java.lang.String, java.lang.String, java.lang.String) throws java.sql.SQLException;
+    Code:
+       0: aload_1
+       1: ifnull        15
+       4: aload_3
+       5: aload_1
+       6: aload_2
+       7: invokestatic  #310                // Method java/sql/DriverManager.getConnection:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/sql/Connection;
+      10: astore        4
+      12: goto          21
+      15: aload_3
+      16: invokestatic  #324                // Method java/sql/DriverManager.getConnection:(Ljava/lang/String;)Ljava/sql/Connection;
+      19: astore        4
+      21: aload         4
+      23: areturn
+
+  public void dropDatabase(java.util.Map<java.lang.String, java.lang.Object>) throws java.io.IOException;
+    Code:
+       0: new           #98                 // class org/geotools/jdbc/JDBCDataStore
+       3: dup
+       4: invokespecial #264                // Method org/geotools/jdbc/JDBCDataStore."<init>":()V
+       7: astore_2
+       8: getstatic     #237                // Field HOST:Lorg/geotools/api/data/DataAccessFactory$Param;
+      11: aload_1
+      12: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      15: checkcast     #70                 // class java/lang/String
+      18: astore_3
+      19: getstatic     #217                // Field PORT:Lorg/geotools/api/data/DataAccessFactory$Param;
+      22: aload_1
+      23: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      26: checkcast     #243                // class java/lang/Integer
+      29: invokevirtual #245                // Method java/lang/Integer.intValue:()I
+      32: istore        4
+      34: getstatic     #240                // Field DATABASE:Lorg/geotools/api/data/DataAccessFactory$Param;
+      37: aload_1
+      38: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      41: checkcast     #70                 // class java/lang/String
+      44: astore        5
+      46: getstatic     #272                // Field USER:Lorg/geotools/api/data/DataAccessFactory$Param;
+      49: aload_1
+      50: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      53: checkcast     #70                 // class java/lang/String
+      56: astore        6
+      58: getstatic     #275                // Field PASSWD:Lorg/geotools/api/data/DataAccessFactory$Param;
+      61: aload_1
+      62: invokevirtual #24                 // Method org/geotools/api/data/DataAccessFactory$Param.lookUp:(Ljava/util/Map;)Ljava/lang/Object;
+      65: checkcast     #70                 // class java/lang/String
+      68: astore        7
+      70: aconst_null
+      71: astore        8
+      73: aconst_null
+      74: astore        9
+      76: aload_3
+      77: iload         4
+      79: invokedynamic #278,  0            // InvokeDynamic #3:makeConcatWithConstants:(Ljava/lang/String;I)Ljava/lang/String;
+      84: astore        10
+      86: aload_0
+      87: aload         6
+      89: aload         7
+      91: aload         10
+      93: invokevirtual #281                // Method getConnection:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/sql/Connection;
+      96: astore        8
+      98: aload         5
+     100: invokedynamic #327,  0            // InvokeDynamic #6:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+     105: astore        11
+     107: aload         8
+     109: invokeinterface #287,  1          // InterfaceMethod java/sql/Connection.createStatement:()Ljava/sql/Statement;
+     114: astore        9
+     116: aload         9
+     118: aload         11
+     120: invokeinterface #293,  2          // InterfaceMethod java/sql/Statement.execute:(Ljava/lang/String;)Z
+     125: pop
+     126: aload_2
+     127: aload         9
+     129: invokevirtual #299                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Statement;)V
+     132: aload_2
+     133: aload         8
+     135: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     138: goto          173
+     141: astore        10
+     143: new           #39                 // class java/io/IOException
+     146: dup
+     147: ldc_w         #329                // String Failed to drop the target database
+     150: aload         10
+     152: invokespecial #304                // Method java/io/IOException."<init>":(Ljava/lang/String;Ljava/lang/Throwable;)V
+     155: athrow
+     156: astore        12
+     158: aload_2
+     159: aload         9
+     161: invokevirtual #299                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Statement;)V
+     164: aload_2
+     165: aload         8
+     167: invokevirtual #196                // Method org/geotools/jdbc/JDBCDataStore.closeSafe:(Ljava/sql/Connection;)V
+     170: aload         12
+     172: athrow
+     173: return
+    Exception table:
+       from    to  target type
+          76   126   141   Class java/sql/SQLException
+          76   126   156   any
+         141   158   156   any
+
+  static {};
+    Code:
+       0: ldc           #19                 // class org/geotools/data/postgis/PostgisNGDataStoreFactory
+       2: invokestatic  #331                // Method org/geotools/util/logging/Logging.getLogger:(Ljava/lang/Class;)Ljava/util/logging/Logger;
+       5: putstatic     #41                 // Field LOGGER:Ljava/util/logging/Logger;
+       8: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+      11: dup
+      12: ldc_w         #337                // String dbtype
+      15: ldc           #70                 // class java/lang/String
+      17: ldc_w         #339                // String Type
+      20: iconst_1
+      21: ldc_w         #341                // String postgis
+      24: ldc_w         #345                // String level
+      27: ldc_w         #347                // String program
+      30: invokestatic  #349                // Method java/util/Collections.singletonMap:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Map;
+      33: invokespecial #355                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;Ljava/util/Map;)V
+      36: putstatic     #63                 // Field DBTYPE:Lorg/geotools/api/data/DataAccessFactory$Param;
+      39: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+      42: dup
+      43: ldc_w         #358                // String Loose bbox
+      46: ldc           #13                 // class java/lang/Boolean
+      48: ldc_w         #360                // String Perform only primary filter on bbox
+      51: iconst_0
+      52: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      55: invokespecial #362                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;)V
+      58: putstatic     #107                // Field LOOSEBBOX:Lorg/geotools/api/data/DataAccessFactory$Param;
+      61: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+      64: dup
+      65: ldc_w         #365                // String Estimated extends
+      68: ldc           #13                 // class java/lang/Boolean
+      70: ldc_w         #367                // String Use the spatial index information to quickly get an estimate of the data bounds
+      73: iconst_0
+      74: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      77: invokespecial #362                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;)V
+      80: putstatic     #114                // Field ESTIMATED_EXTENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+      83: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+      86: dup
+      87: ldc_w         #369                // String port
+      90: ldc           #243                // class java/lang/Integer
+      92: ldc_w         #371                // String Port
+      95: iconst_1
+      96: sipush        5432
+      99: invokestatic  #373                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     102: invokespecial #362                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;)V
+     105: putstatic     #217                // Field PORT:Lorg/geotools/api/data/DataAccessFactory$Param;
+     108: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     111: dup
+     112: ldc_w         #376                // String schema
+     115: ldc           #70                 // class java/lang/String
+     117: ldc_w         #378                // String Schema
+     120: iconst_0
+     121: ldc_w         #380                // String public
+     124: invokespecial #362                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;)V
+     127: putstatic     #214                // Field SCHEMA:Lorg/geotools/api/data/DataAccessFactory$Param;
+     130: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     133: dup
+     134: ldc_w         #382                // String create database
+     137: ldc           #13                 // class java/lang/Boolean
+     139: ldc_w         #384                // String Creates the database if it does not exist yet
+     142: iconst_0
+     143: iconst_0
+     144: invokestatic  #153                // Method java/lang/Boolean.valueOf:(Z)Ljava/lang/Boolean;
+     147: iconst_2
+     148: anewarray     #386                // class java/lang/Object
+     151: dup
+     152: iconst_0
+     153: ldc_w         #345                // String level
+     156: aastore
+     157: dup
+     158: iconst_1
+     159: ldc_w         #388                // String advanced
+     162: aastore
+     163: invokespecial #390                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;[Ljava/lang/Object;)V
+     166: putstatic     #226                // Field CREATE_DB_IF_MISSING:Lorg/geotools/api/data/DataAccessFactory$Param;
+     169: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     172: dup
+     173: ldc_w         #393                // String create database params
+     176: ldc           #70                 // class java/lang/String
+     178: ldc_w         #395                // String Extra specifications appended to the CREATE DATABASE command
+     181: iconst_0
+     182: ldc_w         #284                // String
+     185: iconst_2
+     186: anewarray     #386                // class java/lang/Object
+     189: dup
+     190: iconst_0
+     191: ldc_w         #345                // String level
+     194: aastore
+     195: dup
+     196: iconst_1
+     197: ldc_w         #388                // String advanced
+     200: aastore
+     201: invokespecial #390                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;[Ljava/lang/Object;)V
+     204: putstatic     #229                // Field CREATE_PARAMS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     207: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     210: dup
+     211: ldc_w         #397                // String preparedStatements
+     214: ldc           #13                 // class java/lang/Boolean
+     216: ldc_w         #399                // String Use prepared statements
+     219: iconst_0
+     220: getstatic     #401                // Field java/lang/Boolean.FALSE:Ljava/lang/Boolean;
+     223: invokespecial #362                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;)V
+     226: putstatic     #18                 // Field PREPARED_STATEMENTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     229: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     232: dup
+     233: ldc_w         #404                // String encode functions
+     236: ldc           #13                 // class java/lang/Boolean
+     238: ldc_w         #406                // String set to true to have a set of filter functions be translated directly in SQL. Due to differences in the type systems the result might not be the same as evaluating them in memory, including the SQL failing with errors while the in memory version works fine. However this allows to push more of the filter into the database, increasing performance.the postgis table.
+     241: iconst_0
+     242: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     245: new           #408                // class org/geotools/util/KVP
+     248: dup
+     249: iconst_2
+     250: anewarray     #386                // class java/lang/Object
+     253: dup
+     254: iconst_0
+     255: ldc_w         #345                // String level
+     258: aastore
+     259: dup
+     260: iconst_1
+     261: ldc_w         #388                // String advanced
+     264: aastore
+     265: invokespecial #410                // Method org/geotools/util/KVP."<init>":([Ljava/lang/Object;)V
+     268: invokespecial #355                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;Ljava/util/Map;)V
+     271: putstatic     #120                // Field ENCODE_FUNCTIONS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     274: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     277: dup
+     278: ldc_w         #413                // String Support on the fly geometry simplification
+     281: ldc           #13                 // class java/lang/Boolean
+     283: ldc_w         #415                // String When enabled, operations such as map rendering will pass a hint that will enable the usage of a simplification function
+     286: iconst_0
+     287: getstatic     #12                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+     290: invokespecial #362                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;)V
+     293: putstatic     #134                // Field SIMPLIFY:Lorg/geotools/api/data/DataAccessFactory$Param;
+     296: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     299: dup
+     300: ldc_w         #417                // String Method used to simplify geometries
+     303: ldc           #143                // class org/geotools/data/postgis/SimplificationMethod
+     305: ldc_w         #419                // String Allows choosing the PostGIS simplification function to use, between ST_Simplify and ST_SimplifyPreserveTopology
+     308: iconst_0
+     309: getstatic     #421                // Field org/geotools/data/postgis/SimplificationMethod.FAST:Lorg/geotools/data/postgis/SimplificationMethod;
+     312: new           #408                // class org/geotools/util/KVP
+     315: dup
+     316: iconst_2
+     317: anewarray     #386                // class java/lang/Object
+     320: dup
+     321: iconst_0
+     322: ldc_w         #424                // String options
+     325: aastore
+     326: dup
+     327: iconst_1
+     328: invokestatic  #426                // Method org/geotools/data/postgis/SimplificationMethod.values:()[Lorg/geotools/data/postgis/SimplificationMethod;
+     331: invokestatic  #430                // Method java/util/Arrays.asList:([Ljava/lang/Object;)Ljava/util/List;
+     334: aastore
+     335: invokespecial #410                // Method org/geotools/util/KVP."<init>":([Ljava/lang/Object;)V
+     338: invokespecial #355                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;Ljava/util/Map;)V
+     341: putstatic     #140                // Field SIMPLIFICATION_METHOD:Lorg/geotools/api/data/DataAccessFactory$Param;
+     344: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     347: dup
+     348: ldc_w         #436                // String SSL mode
+     351: ldc           #252                // class org/postgresql/jdbc/SslMode
+     353: ldc_w         #438                // String The connection SSL mode
+     356: iconst_0
+     357: getstatic     #440                // Field org/postgresql/jdbc/SslMode.DISABLE:Lorg/postgresql/jdbc/SslMode;
+     360: new           #408                // class org/geotools/util/KVP
+     363: dup
+     364: iconst_2
+     365: anewarray     #386                // class java/lang/Object
+     368: dup
+     369: iconst_0
+     370: ldc_w         #424                // String options
+     373: aastore
+     374: dup
+     375: iconst_1
+     376: invokestatic  #444                // Method org/postgresql/jdbc/SslMode.values:()[Lorg/postgresql/jdbc/SslMode;
+     379: invokestatic  #430                // Method java/util/Arrays.asList:([Ljava/lang/Object;)Ljava/util/List;
+     382: aastore
+     383: invokespecial #410                // Method org/geotools/util/KVP."<init>":([Ljava/lang/Object;)V
+     386: invokespecial #355                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;Ljava/util/Map;)V
+     389: putstatic     #220                // Field SSL_MODE:Lorg/geotools/api/data/DataAccessFactory$Param;
+     392: new           #25                 // class org/geotools/api/data/DataAccessFactory$Param
+     395: dup
+     396: ldc_w         #447                // String reWriteBatchedInserts
+     399: ldc           #13                 // class java/lang/Boolean
+     401: ldc_w         #449                // String This will change batch inserts from INSERT INTO foo (col1, col2, col3) VALUES (1, 2, 3) to INSERT INTO foo (col1, col2, col3) VALUES (1, 2, 3), (4, 5, 6) . When setting this parameter to true, you should also set the parameter BATCH_INSERT_SIZE = 1000. Enabling this parameter and setting BATCH_INSERT_SIZE too low may result in decreased insert performance.
+     404: iconst_0
+     405: getstatic     #401                // Field java/lang/Boolean.FALSE:Ljava/lang/Boolean;
+     408: invokespecial #362                // Method org/geotools/api/data/DataAccessFactory$Param."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/String;ZLjava/lang/Object;)V
+     411: putstatic     #232                // Field REWRITE_BATCHED_INSERTS:Lorg/geotools/api/data/DataAccessFactory$Param;
+     414: return
+}

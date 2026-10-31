@@ -1,0 +1,11 @@
+{
+  "status": "SCOPED_POSTGIS_LIFECYCLE_DEV_VERIFIED",
+  "finding": "A-POSTGIS-CONNECTION-LIFECYCLE",
+  "summary": "summary.json",
+  "source": "compiled-inputs.json",
+  "artifact": "artifact.json",
+  "next": "A-REFERENCE3-REVALIDATION",
+  "overallComplete": false,
+  "packageInstallDeployment": false,
+  "nextReason": "New transport/store candidate and concurrent version-only release metadata invalidate broad historical receipts; no new common-contract failure asserted."
+}

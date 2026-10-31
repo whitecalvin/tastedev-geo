@@ -1,0 +1,62 @@
+{
+  "status": "SCOPED_POSTGIS_LIFECYCLE_DEV_VERIFIED",
+  "findingId": "A-POSTGIS-CONNECTION-LIFECYCLE",
+  "startedAtCommit": "e33a5a7",
+  "concurrentReleaseCommit": "0134543acd3b5e9c2d7c3def98c9afbfea55002c",
+  "version": "0.2.32",
+  "artifact": {
+    "path": "artifacts/build/postgis-lifecycle-20261031/tastegeo-server.exe",
+    "sha256": "5f130f7cb926f6ad2d840f3a0e4907d1f8262383b95c31404c573275e9083589",
+    "sourceBinding": "compiled-inputs.json",
+    "sourceBindingSha256": "8178fdc2b7c9b0dec77485fd774fd77f1138aa0022493e89b36eee4c8fcb1502",
+    "sourceStableThroughoutCandidateChecks": true,
+    "version": "0.2.32",
+    "package": false
+  },
+  "tests": {
+    "debug": {
+      "transport-debug-final": 6,
+      "postgis-debug": 28,
+      "postgis-db-debug": 6,
+      "edit-debug": 7,
+      "lifecycle-debug-final": 2,
+      "discovery-debug": 1
+    },
+    "release": {
+      "transport-release": 6,
+      "postgis-release": 28,
+      "postgis-db-release": 6,
+      "edit-release": 7,
+      "lifecycle-release-final": 2,
+      "discovery-release": 1
+    }
+  },
+  "debugPassed": 50,
+  "releasePassed": 50,
+  "tlsNativeJdbcPairs": 8,
+  "jdbcSilentDeadlines": 2,
+  "actualHttpChecks": 25,
+  "adminTestsReused": 380,
+  "adminBuildId": "Jra2X8n7RyXMt9HfjrTeo",
+  "defectsFixed": [
+    "Whole transport connection deadline includes TLS/authentication",
+    "Request cancellation while acquiring/initializing connections and BEGIN",
+    "Schema subtype hints survive startup-session termination"
+  ],
+  "referenceDifferences": [
+    "GeoTools Connection timeout is pool wait; Native uses finite whole connection and initialization bounds",
+    "Native disconnect cancelled blocked SQL before lock release; reference did not within observed window",
+    "DB outage WFS error status/envelope differences retained",
+    "Native require retains verified trust+hostname; compared to reference VERIFY_FULL, not unverified JDBC require",
+    "Reference reload explicitly disposes pool after trust changes; Native reads CA for each new dedicated connection"
+  ],
+  "excluded": [
+    "Connection pool implementation and sizing equivalence",
+    "DDL auto-rediscovery",
+    "Full current-candidate common/WFS write/recovery/UI qualification",
+    "Whole product and official acceptance",
+    "Package/install/operating deployment"
+  ],
+  "operatingDataTouched": false,
+  "allOwnedProcessesStopped": true
+}

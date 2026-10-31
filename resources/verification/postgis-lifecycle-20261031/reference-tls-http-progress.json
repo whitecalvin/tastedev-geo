@@ -1,0 +1,49 @@
+[
+  {
+    "case": "tls-trusted",
+    "success": true,
+    "sha256": "c275065f1638c529835ca9908cafef3db967adfaea7cfc1f0c35b67e1d8a9ccd",
+    "statusNotRetainedBeforeHarnessCheckpoint": true,
+    "nativeFeaturesEqual": true
+  },
+  {
+    "case": "tls-hostname-mismatch",
+    "success": false,
+    "sha256": "1f80204f1c68ec2e30c7c0de3452e3261c045153af22bec16089e9f89e555ecb",
+    "statusNotRetainedBeforeHarnessCheckpoint": true,
+    "actualTlsFailure": true,
+    "cause": "PgjdbcHostnameVerifier; localized diagnostic matched after correcting English-only harness check"
+  },
+  {
+    "case": "tls-untrusted-ca",
+    "success": false,
+    "status": 500,
+    "elapsedMs": 148,
+    "sha256": "039610f0458766c9ba41f1909f54f8b3d9b99e19c3be654ae0293d668015180c",
+    "actualTlsFailure": true
+  },
+  {
+    "case": "tls-restored-ca",
+    "success": true,
+    "status": 200,
+    "elapsedMs": 503,
+    "sha256": "53e8d57d08adfe9aa6c9fa75fc6f5a68e0eac1fbef4866499f58a50013a36623",
+    "nativeFeaturesEqual": true
+  },
+  {
+    "case": "tls-rotated-old-ca",
+    "success": false,
+    "status": 500,
+    "elapsedMs": 152,
+    "sha256": "039610f0458766c9ba41f1909f54f8b3d9b99e19c3be654ae0293d668015180c",
+    "actualTlsFailure": true
+  },
+  {
+    "case": "tls-rotated-overlap",
+    "success": true,
+    "status": 200,
+    "elapsedMs": 268,
+    "sha256": "583fc40cdf91b7711d3b9a5230cc9d8f656630d62cacc32e4ea4cee6ed3280f8",
+    "nativeFeaturesEqual": true
+  }
+]

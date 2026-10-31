@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running tests\isolated_lifecycle.rs (target\release-gate\debug\deps\isolated_lifecycle-fd6452ec2ebb329a.exe)
+
+running 2 tests
+test isolated_cancel_interrupts_connection_acquisition ... ok
+test isolated_metadata_snapshot_survives_connection_loss ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s

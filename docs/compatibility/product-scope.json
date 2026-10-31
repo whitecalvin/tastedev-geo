@@ -897,15 +897,27 @@
       "dependsOn": [
         "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
       ],
-      "status": "verification_pending",
-      "summary": "Verify bounded discovery/connect/statement cancellation and dedicated connection lifecycle under DB outage/restart, trust failure/private CA and certificate rotation. Preserve existing non-downgradable TLS and explicit secret mapping.",
+      "status": "implemented-scoped",
+      "summary": "Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit.",
       "paths": [
         "crates/tastegeo-postgis-transport/src/lib.rs",
-        "crates/tastegeo-store-postgis/src/lib.rs"
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_lifecycle.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_tls.rs"
       ],
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
-      ]
+      ],
+      "receipt": "resources/verification/postgis-lifecycle-20261031/a-postgis-connection-lifecycle-receipt.json",
+      "requiredGates": [
+        "postgis-debug",
+        "postgis-release",
+        "postgis-clippy",
+        "native-release-build",
+        "postgis-tls",
+        "reference3-lifecycle"
+      ],
+      "qualificationScope": "Debug50/Release50, Native/JDBC TLS8 pairs, silent JDBC2 and actual HTTP25; no whole STORE-001 or complete GeoServer pooling/exception equivalence."
     },
     {
       "id": "B-POSTGIS-COMPOSITE-FIDS",
@@ -967,7 +979,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "2e14c0b9cefd9e1851841fd88a36762d436a2f5f",
+  "candidateBaselineCommit": "0134543acd3b5e9c2d7c3def98c9afbfea55002c",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

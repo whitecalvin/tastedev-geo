@@ -1,5 +1,15 @@
 # TASTEGEO 전체 제품 완성 실행 계약
 
+## PostGIS 연결 생명주기 — 2026-10-31
+
+**SCOPED_POSTGIS_LIFECYCLE_DEV_VERIFIED · A-POSTGIS-CONNECTION-LIFECYCLE**. e33a5a7에서 시작했고 다른 세션의 출시 준비0134543/0.2.32를 보존했습니다. 새 Native5f130f7c와 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9를 구분해 검증했습니다. TCP만 제한하던 경로의 TLS·인증 전체 제한, 연결 획득/세션 준비/BEGIN의 요청 취소, 최초 세션 종료 후 직접 저장소 스키마 힌트 실패를 수정했습니다. 프로세스 전용 CA 파일과 검증을 유지한 인증서 교체를 지원합니다. 실제 WFS는 이전에도 상위 스키마 캐시로 복구됐으므로 이 부분은 새 HTTP 결함 수정으로 계산하지 않습니다.
+
+적용 구성 전체 Debug50·Release50, Native/고정 JDBC TLS8쌍·무응답 JDBC2조건, 실제 DB 중단/재시작·요청 종료/재조회14·Native TLS5·GeoServer TLS6을 확인했습니다. Clippy/Format·개발 Release Server 빌드 통과. Admin380/린트는 버전 외 의미·의존성/산출물 해시를 검증해 재사용했고 버전 입력이 바뀐 Admin production-equivalent 빌드는 별도 갱신했습니다. 현재 문서·receipt는 resources/verification/postgis-lifecycle-20261031에 연결했습니다.
+
+GeoTools 풀 대기 제한과 Native 전체 연결 제한, HTTP 연결 종료 뒤 SQL 취소 시점 및 DB 장애 예외 응답은 동등하다고 주장하지 않습니다. Native는 잠금 대기 SQL을 약113ms에 취소했고 GeoServer는 관찰한 약5.7초 동안 유지했습니다. 인증서 오류·호스트 불일치는 실제 TLS 원인으로 거부됨을 확인했습니다. 운영 데이터·원본·복구 키·과거505개 정본·캐시를 보존했고 소유 프로세스만 종료했습니다. 이전 후보의 공통/WFS 쓰기/복구 근거는 역사적 기록이며 현재 후보 전체의 합격으로 재연결하지 않습니다. 전체 STORE-001/A단계/제품/공식 QA 완료가 아니며 패키지·설치·운영 배포는 이번 세션에서 실행하지 않았습니다.
+
+생성된 로드맵의 다음 실행 단위는 A-REFERENCE3-REVALIDATION입니다. 새 전송/저장소 소스와 동시 세션의 버전 변경으로 기존 후보 receipt가 무효화된 상태이며, 확인된 새 공통 회귀 실패를 의미하지 않습니다. 이번 생명주기 receipt만 현재 후보에 연결합니다.
+
 ## 새 Native의 GeoServer3.x 공통 계약 재검증 — 2026-10-31
 
 **SCOPED_REFERENCE3_COMMON_REVALIDATED · A-REFERENCE3-REVALIDATION**. 기준 커밋 `2e14c0b`, 버전0.2.31과 Native `81747d8f998558492ee0cc10baeda8b70545fad60c9725c0b781e6df391da057`를 보존했습니다. 소스 입력과 실행 파일 해시가 유지돼 개발 Release 실행 파일을 재빌드하지 않았습니다. GeoServer3.1.0-SNAPSHOT/43aad8a와 WAR fbf8bbc9의297 JAR·코어 트리·런처 바이트를 재확인하고 새 격리 사본에서 비교했습니다. extension/community와 원본 전체의 호환성은 확대하지 않았습니다.

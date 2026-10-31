@@ -1,0 +1,5 @@
+{
+  "initialFailure": "pg_ctl start omitted original command-line port; stopped and restarted only the identified owned data_directory after checking its marker.",
+  "fix": "Persist random loopback port/listen address in the owned configuration; rerun lifecycle sequence with this corrected environment. No operating database was stopped or changed.",
+  "failedAttemptPreserved": "baseline-*.bin and baseline-shutdown.json"
+}

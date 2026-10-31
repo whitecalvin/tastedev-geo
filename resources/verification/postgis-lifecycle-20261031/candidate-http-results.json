@@ -1,0 +1,275 @@
+{
+  "cases": [
+    {
+      "phase": "before",
+      "product": "native",
+      "operation": "GetFeature",
+      "status": 200,
+      "ms": 226,
+      "sha256": "d411b78b499b95b214d485ad512718bd872b7e6fefc92fb5728e5f0affc5a6d3",
+      "success": true,
+      "features": [
+        {
+          "id": "points.1",
+          "properties": {
+            "id": 1,
+            "name": "seed"
+          },
+          "geometry": {
+            "coordinates": [
+              127.0,
+              37.0
+            ],
+            "type": "Point"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "before",
+      "product": "reference",
+      "operation": "GetFeature",
+      "status": 200,
+      "ms": 538,
+      "sha256": "d4fce30ed47101f67fa34941e5509db5a421faa21ef01ed5d1f0096b94e2150f",
+      "success": true,
+      "features": [
+        {
+          "id": "points.1",
+          "properties": {
+            "id": 1,
+            "name": "seed"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "phase": "before",
+      "product": "native",
+      "operation": "DescribeFeatureType",
+      "status": 200,
+      "ms": 5,
+      "sha256": "eee40f553bcca70b52f31b5455c9cecb75d71f5e293a9e9421a802eea0d8d822",
+      "success": true,
+      "geometryTypes": [
+        "gml:PointPropertyType"
+      ],
+      "errorCodes": []
+    },
+    {
+      "phase": "before",
+      "product": "reference",
+      "operation": "DescribeFeatureType",
+      "status": 200,
+      "ms": 97,
+      "sha256": "a3e8f6da3ea12016ce55dfdb57a910010013ccb8dbc8f24b8cf5c2487d5f88b3",
+      "success": true,
+      "geometryTypes": [
+        "gml:PointPropertyType"
+      ],
+      "errorCodes": []
+    },
+    {
+      "phase": "down",
+      "product": "native",
+      "operation": "GetFeature",
+      "status": 400,
+      "ms": 1025,
+      "sha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40",
+      "success": false,
+      "geometryTypes": [],
+      "errorCodes": [
+        "OperationProcessingFailed"
+      ]
+    },
+    {
+      "phase": "down",
+      "product": "reference",
+      "operation": "GetFeature",
+      "status": 400,
+      "ms": 92,
+      "sha256": "1201fd47039fee467fa3a7a99acf2e03f5ebcc6b0585009a29e7d05586334598",
+      "success": false,
+      "geometryTypes": [],
+      "errorCodes": [
+        "NoApplicableCode"
+      ]
+    },
+    {
+      "phase": "down",
+      "product": "native",
+      "operation": "DescribeFeatureType",
+      "status": 200,
+      "ms": 7,
+      "sha256": "eee40f553bcca70b52f31b5455c9cecb75d71f5e293a9e9421a802eea0d8d822",
+      "success": true,
+      "geometryTypes": [
+        "gml:PointPropertyType"
+      ],
+      "errorCodes": []
+    },
+    {
+      "phase": "down",
+      "product": "reference",
+      "operation": "DescribeFeatureType",
+      "status": 200,
+      "ms": 38,
+      "sha256": "a3e8f6da3ea12016ce55dfdb57a910010013ccb8dbc8f24b8cf5c2487d5f88b3",
+      "success": true,
+      "geometryTypes": [
+        "gml:PointPropertyType"
+      ],
+      "errorCodes": []
+    },
+    {
+      "phase": "restarted",
+      "product": "native",
+      "operation": "GetFeature",
+      "status": 200,
+      "ms": 186,
+      "sha256": "09442c7db1207028dc5bc883f29d3e4452ff65524f3811c835873d6f39c1f09f",
+      "success": true,
+      "features": [
+        {
+          "id": "points.1",
+          "properties": {
+            "id": 1,
+            "name": "seed"
+          },
+          "geometry": {
+            "coordinates": [
+              127.0,
+              37.0
+            ],
+            "type": "Point"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "restarted",
+      "product": "reference",
+      "operation": "GetFeature",
+      "status": 200,
+      "ms": 109,
+      "sha256": "8d2da5c38ac8181311ee0a4a49fd38f0f99b140bf141b027459abf3714cfb338",
+      "success": true,
+      "features": [
+        {
+          "id": "points.1",
+          "properties": {
+            "id": 1,
+            "name": "seed"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "phase": "restarted",
+      "product": "native",
+      "operation": "DescribeFeatureType",
+      "status": 200,
+      "ms": 7,
+      "sha256": "eee40f553bcca70b52f31b5455c9cecb75d71f5e293a9e9421a802eea0d8d822",
+      "success": true,
+      "geometryTypes": [
+        "gml:PointPropertyType"
+      ],
+      "errorCodes": []
+    },
+    {
+      "phase": "restarted",
+      "product": "reference",
+      "operation": "DescribeFeatureType",
+      "status": 200,
+      "ms": 33,
+      "sha256": "a3e8f6da3ea12016ce55dfdb57a910010013ccb8dbc8f24b8cf5c2487d5f88b3",
+      "success": true,
+      "geometryTypes": [
+        "gml:PointPropertyType"
+      ],
+      "errorCodes": []
+    },
+    {
+      "phase": "after-disconnect",
+      "product": "native",
+      "operation": "GetFeature",
+      "status": 200,
+      "ms": 221,
+      "sha256": "571e1d15591f017412d9f8429cc93258e251202b10586984df2e0fa8b2e18648",
+      "success": true,
+      "features": [
+        {
+          "id": "points.1",
+          "properties": {
+            "id": 1,
+            "name": "seed"
+          },
+          "geometry": {
+            "coordinates": [
+              127.0,
+              37.0
+            ],
+            "type": "Point"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "after-disconnect",
+      "product": "reference",
+      "operation": "GetFeature",
+      "status": 200,
+      "ms": 32,
+      "sha256": "9e7c9ed2ba4f136e991e84aac8ef8cf6e43d1e4649cb402c5ac3bad26f2bb94b",
+      "success": true,
+      "features": [
+        {
+          "id": "points.1",
+          "properties": {
+            "id": 1,
+            "name": "seed"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "count": 14,
+  "disconnects": [
+    {
+      "product": "native",
+      "cancelledBeforeLockRelease": true,
+      "ms": 113
+    },
+    {
+      "product": "reference",
+      "cancelledBeforeLockRelease": false,
+      "ms": 5724
+    }
+  ],
+  "dataUnchanged": true,
+  "oldMetadataDefectObserved": false,
+  "nativeSha256": "5f130f7cb926f6ad2d840f3a0e4907d1f8262383b95c31404c573275e9083589",
+  "scope": "Actual WFS read and cached schema under an owned DB stop/restart. Backend error HTTP envelope differences retained."
+}

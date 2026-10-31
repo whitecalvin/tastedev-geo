@@ -6,6 +6,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use futures_core::Stream;
@@ -38,6 +39,7 @@ pub use view::{
 const VIEW_ROW_ID: &str = "__tastegeo_row";
 
 const STATEMENT_TIMEOUT_MS: u32 = 30_000;
+const INITIALIZE_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Relation {
@@ -151,6 +153,7 @@ pub struct PostgisStore {
     dedicated_read_connections: bool,
     relation: Relation,
     schema: FeatureType,
+    type_hints: SchemaTypeHints,
 }
 
 impl PostgisStore {
@@ -163,16 +166,23 @@ impl PostgisStore {
     ///
     /// Returns a stable backend or schema error without the URL, credentials, or server message.
     pub async fn connect(connection_url: &str, relation: Relation) -> Result<Self, StoreError> {
-        let (client, transport_policy) = connect_client(connection_url).await?;
-        let schema = discover_schema(&client, &relation).await?;
-        Ok(Self {
-            client,
-            connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
-            transport_policy,
-            dedicated_read_connections: true,
-            relation,
-            schema,
-        })
+        let initialize = async {
+            let (client, transport_policy) = connect_client(connection_url).await?;
+            let schema = discover_schema(&client, &relation).await?;
+            let type_hints = discover_schema_type_hints(&client, &relation).await?;
+            Ok(Self {
+                client,
+                connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
+                transport_policy,
+                dedicated_read_connections: true,
+                relation,
+                schema,
+                type_hints,
+            })
+        };
+        tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
+            .await
+            .map_err(|_| StoreError::Backend)?
     }
 
     /// Connects to an explicitly named relation after discovering its primary-key column.
@@ -190,16 +200,23 @@ impl PostgisStore {
         schema: &str,
         table: &str,
     ) -> Result<Self, StoreError> {
-        let (client, transport_policy) = connect_client(connection_url).await?;
-        let (relation, discovered) = discover_named_relation(&client, schema, table).await?;
-        Ok(Self {
-            client,
-            connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
-            transport_policy,
-            dedicated_read_connections: true,
-            relation,
-            schema: discovered,
-        })
+        let initialize = async {
+            let (client, transport_policy) = connect_client(connection_url).await?;
+            let (relation, discovered) = discover_named_relation(&client, schema, table).await?;
+            let type_hints = discover_schema_type_hints(&client, &relation).await?;
+            Ok(Self {
+                client,
+                connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
+                transport_policy,
+                dedicated_read_connections: true,
+                relation,
+                schema: discovered,
+                type_hints,
+            })
+        };
+        tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
+            .await
+            .map_err(|_| StoreError::Backend)?
     }
 
     #[must_use]
@@ -222,34 +239,43 @@ impl PostgisStore {
     /// Returns a stable backend or not-found error without exposing discovered names or connection
     /// details. Only single-key relations are eligible; index INCLUDE columns are not key columns.
     pub async fn connect_first_compatible(connection_url: &str) -> Result<Self, StoreError> {
-        let (client, transport_policy) = connect_client(connection_url).await?;
-        let candidates = client
+        let initialize = async {
+            let (client, transport_policy) = connect_client(connection_url).await?;
+            let candidates = client
             .query(
                 "SELECT g.f_table_schema, g.f_table_name, a.attname FROM (SELECT f_table_schema, f_table_name FROM public.geometry_columns UNION SELECT f_table_schema, f_table_name FROM public.geography_columns) g JOIN pg_catalog.pg_namespace n ON n.nspname = g.f_table_schema JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = g.f_table_name JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary AND i.indnkeyatts = 1 JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0] WHERE c.relkind IN ('r','p','v','m') ORDER BY g.f_table_schema, g.f_table_name, a.attnum",
                 &[],
             )
             .await
             .map_err(|_| StoreError::Backend)?;
-        for row in candidates {
-            let schema: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
-            let table: String = row.try_get(1).map_err(|_| StoreError::Backend)?;
-            let id: String = row.try_get(2).map_err(|_| StoreError::Backend)?;
-            let Ok(relation) = Relation::new(&schema, &table, &id) else {
-                continue;
-            };
-            let Ok(discovered) = discover_schema(&client, &relation).await else {
-                continue;
-            };
-            return Ok(Self {
-                client,
-                connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
-                transport_policy,
-                dedicated_read_connections: true,
-                relation,
-                schema: discovered,
-            });
-        }
-        Err(StoreError::TypeNotFound)
+            for row in candidates {
+                let schema: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
+                let table: String = row.try_get(1).map_err(|_| StoreError::Backend)?;
+                let id: String = row.try_get(2).map_err(|_| StoreError::Backend)?;
+                let Ok(relation) = Relation::new(&schema, &table, &id) else {
+                    continue;
+                };
+                let Ok(discovered) = discover_schema(&client, &relation).await else {
+                    continue;
+                };
+                let Ok(type_hints) = discover_schema_type_hints(&client, &relation).await else {
+                    continue;
+                };
+                return Ok(Self {
+                    client,
+                    connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
+                    transport_policy,
+                    dedicated_read_connections: true,
+                    relation,
+                    schema: discovered,
+                    type_hints,
+                });
+            }
+            Err(StoreError::TypeNotFound)
+        };
+        tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
+            .await
+            .map_err(|_| StoreError::Backend)?
     }
 }
 
@@ -258,10 +284,10 @@ impl PostgisStore {
 /// Queries dispatch by native type name and every transaction opens one database connection that
 /// can atomically mutate any relation in this fixed, validated map.
 pub struct PostgisCatalogStore {
-    client: Arc<Client>,
     connection_url: Arc<Zeroizing<String>>,
     transport_policy: TransportPolicy,
     relations: BTreeMap<String, (Relation, FeatureType)>,
+    type_hints: BTreeMap<String, SchemaTypeHints>,
 }
 
 impl PostgisCatalogStore {
@@ -292,41 +318,52 @@ impl PostgisCatalogStore {
         tables: &[String],
         views: &[SqlView],
     ) -> Result<Self, StoreError> {
-        const MAX_RELATIONS: usize = 256;
-        let count = tables.len() + views.len();
-        if count == 0 || count > MAX_RELATIONS {
-            return Err(StoreError::InvalidSchema);
-        }
-        validate_identifier(schema)?;
-        let (client, transport_policy) = connect_client(connection_url).await?;
-        let mut relations = BTreeMap::new();
-        for table in tables {
-            if relations.contains_key(table) {
-                continue;
-            }
-            let (relation, discovered) = discover_named_relation(&client, schema, table).await?;
-            if relations
-                .insert(discovered.name.clone(), (relation, discovered))
-                .is_some()
-            {
+        let initialize = async {
+            const MAX_RELATIONS: usize = 256;
+            let count = tables.len() + views.len();
+            if count == 0 || count > MAX_RELATIONS {
                 return Err(StoreError::InvalidSchema);
             }
-        }
-        for view in views {
-            let (relation, discovered) = discover_sql_view(&client, schema, view).await?;
-            if relations
-                .insert(discovered.name.clone(), (relation, discovered))
-                .is_some()
-            {
-                return Err(StoreError::InvalidSchema);
+            validate_identifier(schema)?;
+            let (client, transport_policy) = connect_client(connection_url).await?;
+            let mut relations = BTreeMap::new();
+            let mut type_hints = BTreeMap::new();
+            for table in tables {
+                if relations.contains_key(table) {
+                    continue;
+                }
+                let (relation, discovered) =
+                    discover_named_relation(&client, schema, table).await?;
+                type_hints.insert(
+                    discovered.name.clone(),
+                    discover_schema_type_hints(&client, &relation).await?,
+                );
+                if relations
+                    .insert(discovered.name.clone(), (relation, discovered))
+                    .is_some()
+                {
+                    return Err(StoreError::InvalidSchema);
+                }
             }
-        }
-        Ok(Self {
-            client,
-            connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
-            transport_policy,
-            relations,
-        })
+            for view in views {
+                let (relation, discovered) = discover_sql_view(&client, schema, view).await?;
+                if relations
+                    .insert(discovered.name.clone(), (relation, discovered))
+                    .is_some()
+                {
+                    return Err(StoreError::InvalidSchema);
+                }
+            }
+            Ok(Self {
+                connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
+                transport_policy,
+                relations,
+                type_hints,
+            })
+        };
+        tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
+            .await
+            .map_err(|_| StoreError::Backend)?
     }
 }
 
@@ -1904,7 +1941,9 @@ impl VectorStore for PostgisStore {
         if type_name != self.schema.name {
             return Err(StoreError::TypeNotFound);
         }
-        discover_schema_type_hints(&self.client, &self.relation).await
+        // The subtype hints belong to the same immutable discovery snapshot as `schema`.
+        // A database restart must not leave DescribeFeatureType bound to a dead startup session.
+        Ok(self.type_hints.clone())
     }
 
     async fn query(
@@ -1914,7 +1953,8 @@ impl VectorStore for PostgisStore {
     ) -> Result<FeatureStream, StoreError> {
         if self.dedicated_read_connections {
             let (client, transport_policy) =
-                connect_stream_client(self.connection_url.as_str(), self.transport_policy).await?;
+                connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
+                    .await?;
             execute_query(
                 &client,
                 transport_policy,
@@ -1944,15 +1984,18 @@ impl VectorStore for PostgisStore {
     ) -> Result<Box<dyn Transaction>, StoreError> {
         check_cancelled(context)?;
         let (client, transport_policy) =
-            connect_transaction_client(self.connection_url.as_str()).await?;
+            connect_transaction_client(context, self.connection_url.as_str()).await?;
         let begin = match mode {
             TransactionMode::ReadOnly => "BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY",
             TransactionMode::ReadWrite => "BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE",
         };
-        client
-            .batch_execute(begin)
-            .await
-            .map_err(|_| StoreError::TransactionFailed)?;
+        tokio::select! {
+            biased;
+            () = context.cancellation.cancelled() => return Err(StoreError::Cancelled),
+            result = tokio::time::timeout(INITIALIZE_TIMEOUT, client.batch_execute(begin)) => {
+                result.map_err(|_| StoreError::TransactionFailed)?.map_err(|_| StoreError::TransactionFailed)?;
+            }
+        }
         if mode == TransactionMode::ReadWrite
             && let Some(expected) = &context.recovery_generation
         {
@@ -2020,7 +2063,10 @@ impl VectorStore for PostgisCatalogStore {
             }
             return Ok(hints);
         }
-        discover_schema_type_hints(&self.client, relation).await
+        self.type_hints
+            .get(type_name)
+            .cloned()
+            .ok_or(StoreError::TypeNotFound)
     }
 
     async fn query(
@@ -2033,7 +2079,8 @@ impl VectorStore for PostgisCatalogStore {
             .get(&query.type_name)
             .ok_or(StoreError::TypeNotFound)?;
         let (client, transport_policy) =
-            connect_stream_client(self.connection_url.as_str(), self.transport_policy).await?;
+            connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
+                .await?;
         execute_query(&client, transport_policy, relation, schema, context, query).await
     }
 
@@ -2043,7 +2090,8 @@ impl VectorStore for PostgisCatalogStore {
         query: JoinQuery,
     ) -> Result<JoinStream, StoreError> {
         let (client, transport_policy) =
-            connect_stream_client(self.connection_url.as_str(), self.transport_policy).await?;
+            connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
+                .await?;
         execute_join_query(&client, transport_policy, &self.relations, context, query).await
     }
 
@@ -2054,15 +2102,18 @@ impl VectorStore for PostgisCatalogStore {
     ) -> Result<Box<dyn Transaction>, StoreError> {
         check_cancelled(context)?;
         let (client, transport_policy) =
-            connect_transaction_client(self.connection_url.as_str()).await?;
+            connect_transaction_client(context, self.connection_url.as_str()).await?;
         let begin = match mode {
             TransactionMode::ReadOnly => "BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY",
             TransactionMode::ReadWrite => "BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE",
         };
-        client
-            .batch_execute(begin)
-            .await
-            .map_err(|_| StoreError::TransactionFailed)?;
+        tokio::select! {
+            biased;
+            () = context.cancellation.cancelled() => return Err(StoreError::Cancelled),
+            result = tokio::time::timeout(INITIALIZE_TIMEOUT, client.batch_execute(begin)) => {
+                result.map_err(|_| StoreError::TransactionFailed)?.map_err(|_| StoreError::TransactionFailed)?;
+            }
+        }
         if mode == TransactionMode::ReadWrite
             && let Some(expected) = &context.recovery_generation
         {
@@ -2086,33 +2137,51 @@ fn check_cancelled(context: &QueryContext) -> Result<(), StoreError> {
 }
 
 async fn connect_transaction_client(
+    context: &QueryContext,
     connection_url: &str,
 ) -> Result<(Client, TransportPolicy), StoreError> {
-    let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
-        .await
-        .map_err(|_| StoreError::TransactionFailed)?;
-    client
-        .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
-        .await
-        .map_err(|_| StoreError::TransactionFailed)?;
-    Ok((client, transport_policy))
+    check_cancelled(context)?;
+    let acquire = async {
+        let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
+            .await
+            .map_err(|_| StoreError::TransactionFailed)?;
+        client
+            .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
+            .await
+            .map_err(|_| StoreError::TransactionFailed)?;
+        Ok((client, transport_policy))
+    };
+    tokio::select! {
+        biased;
+        () = context.cancellation.cancelled() => Err(StoreError::Cancelled),
+        result = tokio::time::timeout(INITIALIZE_TIMEOUT, acquire) => result.map_err(|_| StoreError::Backend)?,
+    }
 }
 
 async fn connect_stream_client(
+    context: &QueryContext,
     connection_url: &str,
     expected_policy: TransportPolicy,
 ) -> Result<(Client, TransportPolicy), StoreError> {
-    let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
-        .await
-        .map_err(|_| StoreError::Backend)?;
-    if transport_policy != expected_policy {
-        return Err(StoreError::Backend);
+    check_cancelled(context)?;
+    let acquire = async {
+        let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
+            .await
+            .map_err(|_| StoreError::Backend)?;
+        if transport_policy != expected_policy {
+            return Err(StoreError::Backend);
+        }
+        client
+            .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
+            .await
+            .map_err(|_| StoreError::Backend)?;
+        Ok((client, transport_policy))
+    };
+    tokio::select! {
+        biased;
+        () = context.cancellation.cancelled() => Err(StoreError::Cancelled),
+        result = tokio::time::timeout(INITIALIZE_TIMEOUT, acquire) => result.map_err(|_| StoreError::Backend)?,
     }
-    client
-        .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
-        .await
-        .map_err(|_| StoreError::Backend)?;
-    Ok((client, transport_policy))
 }
 
 #[cfg(test)]
@@ -3870,6 +3939,9 @@ mod tests {
             .get(0);
         let relation = Relation::new(&temporary_schema, "geoserver_rs_wfs_contract", "id").unwrap();
         let schema = discover_schema(&client, &relation).await.unwrap();
+        let type_hints = discover_schema_type_hints(&client, &relation)
+            .await
+            .unwrap();
         let store = PostgisStore {
             client: Arc::new(client),
             connection_url: Arc::new(Zeroizing::new(url)),
@@ -3877,6 +3949,7 @@ mod tests {
             dedicated_read_connections: false,
             relation,
             schema,
+            type_hints,
         };
         let context = QueryContext::new("postgis-wfs-integration", 2);
         for (output_format, content_type, marker) in [

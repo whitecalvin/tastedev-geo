@@ -448,3 +448,8 @@ hs_err_pid*.log
 !/resources/verification/reference3-common-20261031/
 !/resources/verification/reference3-common-20261031/**
 /resources/verification/reference3-common-20261031/*/
+
+# Public lifecycle evidence only; owned DB, TLS keys and runtime fixtures stay ignored.
+!/resources/verification/postgis-lifecycle-20261031/
+!/resources/verification/postgis-lifecycle-20261031/**
+/resources/verification/postgis-lifecycle-20261031/*/
