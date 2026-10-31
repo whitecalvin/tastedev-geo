@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "product": "reference",
+      "level": "BASIC",
+      "status": 500,
+      "dataUnchanged": true,
+      "mechanism": "BASIC guard before DML"
+    },
+    {
+      "product": "reference",
+      "level": "TRANSACTIONAL",
+      "status": 500,
+      "dataUnchanged": true,
+      "mechanism": "Valid update then valid-shaped insert rejected by a real PostgreSQL CHECK constraint"
+    },
+    {
+      "product": "reference",
+      "level": "COMPLETE",
+      "status": 500,
+      "dataUnchanged": true,
+      "mechanism": "Valid update then valid-shaped insert rejected by a real PostgreSQL CHECK constraint"
+    },
+    {
+      "product": "native",
+      "level": "BASIC",
+      "status": 500,
+      "dataUnchanged": true,
+      "mechanism": "BASIC guard before DML"
+    },
+    {
+      "product": "native",
+      "level": "TRANSACTIONAL",
+      "status": 400,
+      "dataUnchanged": true,
+      "mechanism": "Valid update then valid-shaped insert rejected by a real PostgreSQL CHECK constraint"
+    },
+    {
+      "product": "native",
+      "level": "COMPLETE",
+      "status": 400,
+      "dataUnchanged": true,
+      "mechanism": "Valid update then valid-shaped insert rejected by a real PostgreSQL CHECK constraint"
+    }
+  ],
+  "realCheckFailureSeenInOwnedPgLog": true,
+  "nativeReferenceBusinessRowsEqual": true,
+  "lockFeaturesAndMutationPermitsReleased": true,
+  "finalRowSnapshot": [
+    {
+      "id": 1,
+      "name": "seed",
+      "geom": "POINT(127 37)"
+    },
+    {
+      "id": 11,
+      "name": "TRANSACTIONAL-admin-workflow",
+      "geom": "POINT(127 37)"
+    },
+    {
+      "id": 12,
+      "name": "COMPLETE-admin-workflow",
+      "geom": "POINT(127 37)"
+    }
+  ]
+}

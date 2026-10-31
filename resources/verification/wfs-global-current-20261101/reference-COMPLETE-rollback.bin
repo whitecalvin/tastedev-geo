@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?><ows:ExceptionReport xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.0.0" xsi:schemaLocation="http://www.opengis.net/ows/1.1 http://127.0.0.1:61679/geoserver/schemas/ows/1.1.0/owsAll.xsd">
+  <ows:Exception exceptionCode="OperationProcessingFailed" locator="Transaction">
+    <ows:ExceptionText>org.geoserver.wfs.WFSTransactionException: Insert error: Error inserting features
+Insert error: Error inserting features
+Error inserting features
+ERROR: new row for relation &amp;quot;points&amp;quot; violates check constraint &amp;quot;points_name_check&amp;quot;
+  세부 정보: Failing row contains (14, reject_marker_policy, 0101000020E61000000000000000C05F400000000000804240).</ows:ExceptionText>
+  </ows:Exception>
+</ows:ExceptionReport>

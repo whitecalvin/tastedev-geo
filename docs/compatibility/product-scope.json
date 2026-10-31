@@ -681,14 +681,14 @@
         "Implement one explicit service-level policy without breaking editing, role checks, feature-save idempotency or recovery; validate minimum-role and configuration/restart changes.",
         "Keep workspace setting282 measured decisions and existing general contracts; do not treat source analysis as a reproduced backend bypass."
       ],
-      "qualificationScope": "WFS2 bounded supported profile; not full WFS1.x operations, mixed backend transactions, zero-limit semantics or whole-response parity.",
+      "qualificationScope": "Current0.2.32 single writable backend: minimum-role96 per product, rollback6, canonical XML6, restart/concurrent60.68 selected pairs equal/28 permission/locator differences; mixed REST formats/enum error profiles remain pending.",
       "requiredGates": [
         "native-debug",
         "native-clippy",
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-global-service-levels-receipt.json"
+      "receipt": "resources/verification/wfs-global-current-20261101/a-wfs-global-service-levels-receipt.json"
     },
     {
       "id": "A-WFS-LEGACY-WRITE-PROFILES",
@@ -825,7 +825,8 @@
       "acceptance": [
         "Measure exact normal Content-Type/charset, XML namespaces/schema, resource names and returned values across default/legacy/current versions and virtual endpoints against frozen3.x.",
         "Separate normal successes, Java reader binding failures, Native strict namespace rejection and preserved WMTS alias extension; never remove a working profile to imitate missing reference adapters.",
-        "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields."
+        "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields.",
+        "Include global service settings mixed suffix/input media and invalid XML enum error profiles measured in resources/verification/wfs-global-current-20261101/followup-profiles.json; do not silently promote them from canonical-path success."
       ]
     },
     {
@@ -980,7 +981,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "3e7f5f0914dfeff5bc0b2da54d45387c85977897",
+  "candidateBaselineCommit": "77ef642138b78185f0a764a1788ce46955d7a308",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

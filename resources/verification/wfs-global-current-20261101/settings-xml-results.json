@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "product": "reference",
+      "level": "BASIC",
+      "xmlSettingReadback": true,
+      "partialUpdatePreservedLevel": true,
+      "invalidXmlRefused": 500,
+      "invalidInputPreservedSettings": true
+    },
+    {
+      "product": "reference",
+      "level": "TRANSACTIONAL",
+      "xmlSettingReadback": true,
+      "partialUpdatePreservedLevel": true,
+      "invalidXmlRefused": 500,
+      "invalidInputPreservedSettings": true
+    },
+    {
+      "product": "reference",
+      "level": "COMPLETE",
+      "xmlSettingReadback": true,
+      "partialUpdatePreservedLevel": true,
+      "invalidXmlRefused": 500,
+      "invalidInputPreservedSettings": true
+    },
+    {
+      "product": "native",
+      "level": "BASIC",
+      "xmlSettingReadback": true,
+      "partialUpdatePreservedLevel": true,
+      "invalidXmlRefused": 400,
+      "invalidInputPreservedSettings": true
+    },
+    {
+      "product": "native",
+      "level": "TRANSACTIONAL",
+      "xmlSettingReadback": true,
+      "partialUpdatePreservedLevel": true,
+      "invalidXmlRefused": 400,
+      "invalidInputPreservedSettings": true
+    },
+    {
+      "product": "native",
+      "level": "COMPLETE",
+      "xmlSettingReadback": true,
+      "partialUpdatePreservedLevel": true,
+      "invalidXmlRefused": 400,
+      "invalidInputPreservedSettings": true
+    }
+  ],
+  "scope": "Three global levels per product: XML input, JSON readback, partial-update preservation and invalid-input no-change."
+}

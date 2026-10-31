@@ -463,3 +463,8 @@ hs_err_pid*.log
 !/resources/verification/postgis-primary-current-20261101/
 !/resources/verification/postgis-primary-current-20261101/**
 /resources/verification/postgis-primary-current-20261101/*/
+
+# Current writable WFS global-level verification; fixture DB/auth state stays private.
+!/resources/verification/wfs-global-current-20261101/
+!/resources/verification/wfs-global-current-20261101/**
+/resources/verification/wfs-global-current-20261101/*/

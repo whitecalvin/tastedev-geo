@@ -1,0 +1,8 @@
+{
+  "actualCheckFailuresBySchema": {
+    "native": 2,
+    "reference": 2
+  },
+  "bothProductsReachedRealSqlConstraint": true,
+  "originalPgLogRetainedPrivately": true
+}

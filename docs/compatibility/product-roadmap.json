@@ -5118,7 +5118,8 @@
         "A-REFERENCE3-REVALIDATION",
         "A-OWS-CONFIGURED-VERSIONS",
         "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-WORKSPACE-SERVICES"
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
       "historicalClaims": "unit,differential,conformance; ; dedicated core capabilities comparison requires the same service and negotiated version, exact resource identifiers, every required core operation and no candidate-only operation while allowing reference-only optional/write operations; five unit cases and four stored authenticated WMS/WFS reader/admin capture pairs pass, and the current DIFF-015 contract requires eight WMS/WFS/WMTS/WCS structural decisions while a fresh clean immutable live run remains required; default/legacy/XML OWS exception profiles measured on frozen GeoServer3.x; reader metadata and executable service identity are separate from exception envelope selection; virtual resource errors, namespace aliases and auth boundaries are tested; selected HTTP/MIME/XML fields only, not complete normal payload/schema equality (resources/verification/ows-exception-profiles-qualified-20261031/RESULT.ko.md)",
       "currentVerification": "not_attested",
@@ -7327,7 +7328,8 @@
         "A-CATALOG-VISIBILITY-MODES",
         "A-REQUEST-RESOURCE-BOUNDS",
         "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-REFERENCE3-REVALIDATION"
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
       "historicalClaims": "unit,integration,matrix,security; default-deny OGC/REST authorization, constant-time zeroizing reader/administrator bearer, bounded local user/role store with Argon2id PHC import, Basic lockout/timing equalization, non-browser REST/admin CSRF and deny-CORS boundary, bounded per-resolved-client request rate, exact ADMIN reload write grant, audit outcomes, bounded trusted-proxy RFC 7239 Forwarded/X-Forwarded-For client address resolution, exact project .env import allowlists, inherited GEOSERVER_RS_* reset for all owned candidate tool processes and non-disclosing live differential runner failures verified; Basic requires protected transport, while OIDC/mTLS/rotation, distributed edge limiting and durable audit export remain pending; environment administrator bearer identities carry additive administrator and reader roles, preserving OGC reads while retaining least-privilege REST grants; bounded Basic/Bearer reference authorization and distinct candidate reader/admin capture contracts plus real reference/candidate HTTP role probes are verified with distinct configured identities across six live cases; DIFF-015 now requires reader/admin WMS, WFS, WMTS and WCS GetCapabilities plus REST authorization for ten decisions and eight fail-closed capabilities structural comparisons; the earlier six-case live PASS is historical and a fresh clean immutable 10-case run remains required; DIFF-015 matrix details now bind ordered identities and five service/operation/version/structural request profiles; the live runner validates its manifest against that contract before network access, and same-identity component evidence materializes the exact contract, execution case, structural count and matrix execution digest with malformed-detail rejection self-test; a new signed live component remains required; exact-commit hosted evidence executes one signed saved OCI archive as non-root/read-only/network-none on two independent runners, signs each bounded node record, verifies distinct environment/runner identities and common source/image/archive in a signed aggregate, and reproduces canonical UTF-8/LF aggregate bytes cross-platform; production edge/IDP/shared-state/registry/mount/rollback controls remain pending; hosted fuzz release evidence requires three bounded campaign summaries signed after success and bound to the exact source/main workflow; exact-commit hosted push/manual runs and the downloaded three-target artifact pass, the independent verifier requires the canonical Cosign 3.0.6 bundle media type and rejects the legacy spelling, and six checksum-verified Sigstore bundles pass independent verify-blob, resolving FUZZ-002 while production distributed and native/FFI external checks remain pending; a dedicated production distributed gate now binds exact deployment, identity, edge and rollback digests to distinct nodes/failure domains and fail-closed safe-read, identity, edge-limit, shared-state, node-failure, partition and automatic immutable rollback observations; verifier tests pass but actual production observations and signed component evidence remain pending; production distributed schema 2 distinguishes not-observed identity/shared-state controls, not-injected failure/partition recovery and not-triggered rollback from observed regressions, so the checked-in zero-observation operator template deterministically returns HOLD without materializing a report while performed bypass, failed recovery and manual rollback remain FAIL; DIST-004 passes and actual DIST-001 production observations remain pending; a dedicated native/FFI semantic-audit gate binds exact source, image, Cargo.lock and inventory to an independent auditor statement/signature and four fixed review scopes, rejects builder self-review and unresolved high/critical findings, persists PASS only, and keeps the checked-in operator template on HOLD; FFI-003 passes while actual external signed FFI-001 evidence remains pending; signed component assembly now requires a live Sigstore verify-blob success over exact PASS evidence, rehashes evidence/bundle/verifier/policy/trust-root snapshots, binds non-disclosing certificate identity/issuer digests and emits structured final fragment/result bytes; self-tests pass while actual external component signatures remain pending; immutable final bundle assembly now derives the exact logical artifact set from bounded common documents and nine PASS fragments, copies stable bytes into deterministic portable paths, reparses cross-bound signature results and emits only a schema-3 input ready for independent final verification; actual complete external bundle remains pending; final component evidence now uses a compiled and checked-in exact nine-component check policy, hashes one distinct bounded artifact per required check, rejects incomplete/extra/aliased/mutated inventories, persists PASS only, and requires the signature verifier to repeat the exact fixed check set; automated supply-chain case SUPPLY-009 passes while actual external component observations and signatures remain pending; final acceptance schema 4 materializes the exact common component policy and reparses all nine signed component reports against its actual digest, source/image/decision and fixed check sets before and after deterministic 67-artifact assembly; SUPPLY-010 passes while actual external package inputs remain pending; a workflow-dispatch hosted-build component job revalidates exact build/runtime/SBOM bytes and job identity into four distinct fixed-policy checks, persists only the component gate PASS report, and signs it with pinned Cosign; SUPPLY-011 and prior-artifact input-shape diagnostics pass; current exact-commit hosted-build report, fuzz and two-node/aggregate manifests pass local Cosign 3.0.6 verification, fixed-policy report and aggregate bytes reproduce exactly, while production controls and the remaining signed final components remain pending; hosted-build fixed checks now materialize the complete strict-validated network build evidence and 28-subject SBOM manifest, then compare both nested documents exactly to accepted snapshots before publication instead of signing only aggregate digests and subject count; the hosted-build writer self-test now executes the actual generic component gate against the four materialized artifacts and sends the exact PASS report through the independent signature-input verifier, while the production workflow retains a separate explicit gate and signer step; the shared environment preflight now loads and requires all six core plus four authenticated-role settings through one bounded dotenv lookup, reports only name presence and distinct reader/admin booleans, and is protected by a Phase-0 static disclosure-policy regression; license-review component evidence binds strict hosted source/image, GPL/NOTICE/workspace identity, pinned cargo-deny, 357 dependency license records and a 528-entry exact corresponding-source archive into four distinct fixed-policy checks; local report and duplicate/splice/overwrite rejection pass, while the new pinned-Cosign workflow job must still produce and preserve the signed exact-source artifact; cost-bounded hosted CI restricts automatic pull-request and main-push events to the fast Rust/OGC gate, cancels obsolete same-PR runs, schedules read-only dependency audit and unsigned fuzz weekly without OIDC permission, and reserves SBOM generation, network-isolated OCI, OIDC signing, component and hosted-node evidence for explicit exact-main workflow dispatch; SUPPLY-012 mutation tests enforce this separation without waiving release evidence; current local revision 4e9aee6535ec revalidated the complete automated live differential matrix with 17 runners, 72 requests and zero pending cases, including distinct reader/administrator identity, reference-backed PostGIS result parity, backend lock-wait/disconnect cancellation/follow-up recovery and WMTS REST tile parity; this local evidence closes the live differential dependency only and does not replace exact-source hosted, production distributed, independent native/FFI, manual endurance or final immutable-bundle evidence; exact-main aefdd5f revalidated all ten environment names, distinct reference/candidate reader-admin identities, reference HTTP and PostGIS reachability, then passed the complete 17-case 76-request release differential matrix with zero pending; a clean isolated checkout generated a non-sensitive 4-reference/2-PostGIS/4-runner identity and a bounded 28.69 MiB release Candidate, while absent Docker/hosted image identity keeps component assembly and signing HOLD; the same exact-main checkpoint passes the complete Phase 0 aggregate with 13 contracts, 15 sanitized fixtures, PostGIS rehearsal, Clippy, workspace unit/doc tests and PHASE0_GATE=PASS; ignored environment-specific tests remain explicitly gated rather than counted as executed; differential release evidence now uses a strict machine-readable known-difference policy and a clean-source producer that binds the exact source/image/reference environment/PostGIS fixture/runner identities, complete 17-case/72-request live matrix and separate PostGIS result parity into the five fixed component checks; synthetic policy/assembler/independent-verifier compatibility passes, while a new actual live report and cryptographic signature remain HOLD; differential fixed checks now materialize complete sorted matrix case contracts and per-case request observations, repeat the exact DIFF-016 cancellation contract and execution, and preserve complete approved/pending/resolved known-difference records, with exact nested comparison to accepted immutable inputs before publication; DIFF-016 evidence now binds both reference and candidate lock-wait, disconnect-cancellation, follow-up-recovery and exact bounded early status/failure/category observations; the runner rejects early-outcome drift and the component self-test rejects mismatched observations before artifact creation; authorized release publication rebased the two net-new DIST intake and CI-cost commits onto current main while preserving the previously verified source tree byte-for-byte, published revision 794cdc1cce0a, and merged PR 3 as exact-main revision e2b12baf63a3; feature push produced zero runs, while the single PR run and single merge-push run each passed only the fast test job with eight release-only jobs skipped, leaving manual dispatch at zero and DIST-001, FFI-001 and a valid 86,400-second summary absent; the explicitly approved exact-main manual run 32545776531 executed exactly once and all nine release jobs succeeded; twelve retained artifacts with 64 files passed independent Cosign verification for six subject manifests and two component reports, 37 signed-subject byte bindings, exact hosted-build and two-node aggregate reproduction, 570-entry license source-content reproduction, and automated security 49 plus hosted fuzz FUZZ-002, while DIST-001, FFI-001, the remaining seven production components and the operator-owned 86,400-second summary remain HOLD; the explicitly approved PR 4 exact-main manual run 32599271128 executed exactly once at full source 78bf98e8f568cccff738ad8efd4960e1f60dd9c4 with nine successful release jobs, one designed scheduled-only skip and twelve retained artifacts containing 64 logical files; isolated pinned Cosign 3.0.6 verification passed for six subject manifests and two component reports, all 37 signed subjects, exact hosted-build six-file and distributed two-file reproduction, retained license policy-report reproduction and 638-entry corresponding-source content reproduction; automated security 80 and hosted fuzz FUZZ-002 pass while actual DIST-001 and FFI-001 remain pending, and the Node 20-targeted pinned v4 Actions forced onto Node 24 are tracked as a non-blocking maintenance update; hosted build-trace policy verification now treats the workflow line ending independently from the required trailing shell continuation, with explicit LF and CRLF self-tests; the Windows security matrix therefore executes all 49 automated cases without weakening the network-none, read-only-source, locked/offline, trace or CA-binding policy; security external evidence intake now strictly validates paired production-distributed and independent native/FFI PASS-only reports against one source/image, exact schemas, cardinalities, verified-auditor independence, four reviewed scopes and aggregate counters; a clean-source producer snapshots complete hosted fuzz and external inputs, requires all 49 automated plus three external cases with zero pending, and assembles exactly the five fixed security component checks, while actual DIST-001/FFI-001 reports and cryptographic signature remain HOLD; security fixed checks now materialize the complete sorted attack matrix and supply-chain subset, portable path/size/digest inventories for hosted fuzz evidence and attestation trees, and complete strict-validated production distributed and native/FFI reports, with exact nested comparison to immutable accepted inputs before publication; one clean-source production handoff preparer binds the same source/image identities into OGC, distributed, OCI, rollout and migration templates, proves all typed inputs remain HOLD with no report, emits a deterministic non-release manifest only outside the source tree and rejects overwrite; schema 2 now adds a source/image-bound OGC runner statement support file and a separate strict verifier rechecks the exact seven-file inventory, every manifest digest, duplicate-free UTF-8 JSON, identity/HOLD semantics, exact statement-to-manifest report binding and verification-time mutation, enforced as SUPPLY-013 without dispatching Actions or endurance work; the earlier exact-main 78bf98e six-file HOLD handoff is preserved as historical evidence but is superseded for current source and does not promote any external gate; production handoff negative supply-chain regressions reject input-byte mutation, duplicate manifest keys, an unexpected seventh file and source identity drift even after recomputing both input and manifest digests; ADR 0444 additionally validates the public final output path before staging and rejects every existing entry, closing the gap between the internal writer guard and operator-facing command; clean local source b98e652 passes exactly one restricted local OCI execution whose schema-2 evidence binds the exact source, candidate image and saved runtime archive; one source/image-consistent seven-file production handoff passes independent exact inventory, digest, identity, OGC runner-statement and six-record HOLD/no-report verification; both remain release-ineligible local evidence, and local commit 5605958 suppresses Docker build stdout and stderr while a static regression requires the non-disclosing call site; local commit 5014b21 preserves seven distinct official OGC CITE suite reports across four service cases and derives every TEAM Engine and ETS version/commit from the checked-in ogc-cite-suite-policy bytes; manifest, signed execution statement, four external component artifacts and HOLD handoff all bind the recomputed policy SHA-256, and consistent policy drift, suite-version drift, relabel, missing report and provenance mutation fail closed under SUPPLY-046; internal OGC 10 and automated security 83 pass while seven real external reports, runner signature and signed component remain HOLD; native/FFI audit schema 2 replaces the ambiguous generic inventory binding with independently rehashed Cargo.lock, unsafe/FFI inventory and native-source inventory bytes; a clean-source preparer emits only a create-new HOLD-safe auditor handoff and the strict release intake rejects schema-1 or source-inventory drift, while the actual external audit and verified signature remain required; local commit ecc80da restores the runbook-referenced shadow/canary launcher under a failure-first policy: one bounded Candidate starts two owned isolated processes, four WMS/WFS/WMTS/WCS safe reads advance shadow and canary, injected canary process loss yields rollback, a process-local stable route preserves all four reads, create-new output and cleanup pass, and the categorical result remains explicitly non-release evidence rather than production traffic-controller observation; local commit 4d2c8e5 closes the standalone release-runbook source inventory by importing twelve parent-only executable references and three helpers with only nine repository-root path adaptations; a derived policy resolves all 34 active references, helper and dependency closure, PowerShell parsing, exact mechanical comparison, container policy and automated security 90/90 pass, while three actual external cases remain pending and no operational or revision-4 runner was executed; local commit 4bbb2ea connects the 34-reference source-closure policy directly to the bounded pull-request fast job; a failure-first CI-cost mutation policy requires the exact network-free step while release-only jobs remain manual or scheduled, and the complete local fast sequence passes fmt, all-target/all-feature Clippy warnings denied, workspace all-feature unit/doc tests, internal OGC matrix and runbook closure without dispatching hosted work; local branch 4b1ce96 binds its actual local OCI image, clean 4-reference/2-PostGIS/4-runner identity and bounded Candidate into a five-check differential component PASS, then passes fmt, all-target/all-feature Clippy warnings denied and workspace unit/doc tests; it is unpublished, unsigned and release-ineligible and therefore does not satisfy hosted or exact-main component gates; a reusable local OCI diagnostic gate builds the full locked release workspace with a pinned builder under network-none/read-only-source isolation, then runs the runtime-only image with fixed non-root identity, read-only root, network none, all capabilities dropped, no-new-privileges, bounded tmpfs, health and graceful SIGTERM checks; exact local revision 4e9aee6535ec passed a fresh execution, but its machine-readable evidence is explicitly release-ineligible until an exact-main commit produces independently retained and verified hosted artifacts; a second local production-mount rehearsal applies CPU, memory, PID and init limits to two fresh restricted runtime instances, mounts data read-only plus dedicated writable cache/state, executes authenticated core safe reads and five bounded GeoTIFF catalog mutations, materializes a real WMTS PNG cache entry, then proves exact durable-state recovery and byte-identical tile/cache reuse without source-data drift in the replacement instance and leaves zero owned containers; registry-backed volumes, previous-image/matched-state rollback and clean hosted repetition remain pending; a local immutable image/state rollback rehearsal resolves distinct previous/current image IDs and runs previous-current-previous restricted instances against matched data/cache/state, proving identical WMTS tile, cache, durable state and source bytes with graceful cleanup; it is explicitly operator-directed and release-ineligible, so production traffic-controller automatic rollback, registry signing and clean hosted binding remain pending; exact local commit 983f766 passes a pinned-builder network-none read-only-source locked/offline full-workspace OCI build and a fixed non-root, read-only-root, network-disabled, capability-dropped, no-new-privileges runtime health and graceful SIGTERM gate with a saved archive; the evidence is explicitly release-ineligible and does not replace hosted artifact identity, attestation or registry verification; exact local commit 983f766 revalidates all 80 automated security cases and three 30-second sanitizer-backed local fuzz targets for geometry parsers, GeoTIFF open and service parsers; hosted fuzz attestation, DIST-001 and independent FFI-001 remain the three external pending cases; the regenerated fuzz-specific Cargo.lock is authoritative: local campaigns require pinned-nightly locked metadata, offline resolution and an unchanged pre/post lock digest, while hosted enforcement repeats locked metadata validation and rejects any tracked lock diff; a fresh 30-second campaign for each of the three targets passes these controls, but hosted FUZZ-002 summary and OIDC attestation remain pending; exact local commit 983f766 passes a fresh two-instance restricted production-mount rehearsal with 10 safe reads, five authorized catalog writes, two authorized state reads, real WMTS cache materialization, restart-stable tile/cache/state bytes and unchanged source data; the evidence remains explicitly release-ineligible and does not replace production traffic, registry identity or a signed OCI component; exact PR head 090c3d6 has one authorized pull-request fast-gate run 32578838278 whose sole executing job passes formatting, Linux all-target/all-feature Clippy with warnings denied, workspace all-feature unit and documentation tests and the internal OGC profile matrix; eight release-only jobs are intentionally skipped, so hosted OCI, fuzz, distributed and component evidence remain pending; PR 4 merges as exact main commit 78bf98e after a Ready transition that creates no workflow, and exactly one automatic push run 32596189046 passes the same hosted fast gate with one successful job, eight skipped release-only jobs, no other result and no active workflow; manual release, signing and endurance remain unexecuted; exact local revision 5679ebb0a274 passes a pinned network-none read-only-source restricted OCI runtime gate but remains release-ineligible; an observed non-disclosing environment identity binds four authenticated reference probes, two PostGIS fixture probes and four runner/toolchain observations to a local unsigned differential component whose five checks, 17 cases, 76 requests, one-feature-type PostGIS exact result, four cancellation requests and zero pending known differences pass independently, while hosted signature, external CITE, DIST-001, FFI-001 and manual endurance remain required; exact local revision 73482fec755a rejects foreign-host differential candidate bytes before live environment setup by requiring a bounded complete PE signature on Windows or ELF magic on Linux; SUPPLY-045 and ADR 0448 fix the ordering, automated security 82/82 passes, and a fresh current-source release-ineligible OCI run plus unsigned environment-bound differential component independently pass five checks, 17 cases, 76 requests, one PostGIS type and four cancellation requests with zero pending or sensitive materialization, while external CITE, production DIST-001, independent FFI-001, signatures and manual endurance remain required; the embedded-schema workspace custom-build target is now the 55th exact locked inventory entry: it validates 66 bounded XSD inputs, emits one binary blob and a deterministic path-offset table, and has no process, network or build-entry include surface; unsafe/FFI inventory and mutation self-tests, automated security 90, fmt, all-target/all-feature Clippy, workspace unit and documentation tests pass, while hosted fuzz, production DIST-001 and independent FFI-001 remain three external pending cases; current branch publication preflight classifies 167 tracked files including 72 official schemas and 42 ADRs with zero binary diff, forbidden runtime/target path or detected credential pattern; the single active workflow admits only the bounded fast Rust/OGC job on pull requests while release, OCI, hosted fuzz and distributed jobs remain schedule/manual-only, and the CI cost-policy gate passes without creating a PR, push or workflow run; exact head 400e61b was published with one authorized push and one draft PR, producing exactly one automatic pull-request run whose sole executing fast job passed fmt, all-target/all-feature Clippy warnings denied, workspace unit/doc tests and the internal OGC matrix in 9m56s while eight release-only jobs skipped; the draft remains unmerged and hosted OCI, fuzz, production distributed/FFI, exact-main signing and revision 4 remain HOLD; PR 5 merge preflight reports the open draft MERGEABLE/CLEAN with exact local/remote head 400e61b and main base 78bf98e, one successful fast check, eight release-only skips, zero reviews, zero duplicate runs and zero active Actions; the sole main-only commit is the earlier merge commit, so no synchronization push or additional runner spend is required before separately approved Ready/merge; merge-strategy preflight selects one merge commit for PR 5 to match the two-parent PR 4 precedent and preserve all 37 exact-source commits instead of rewriting evidence through squash/rebase; Ready transition has no matching automatic workflow type, merge should produce one main-push fast gate, branch auto-delete is disabled and no GitHub state changed during the audit; PR 5 Ready transition occurred once with no extra run, then exact base 78bf98e and verified head 400e61b were joined by one two-parent exact-main merge commit 9fdb6b8; exactly one automatic main-push fast run passed fmt, all-target/all-feature Clippy warnings denied, workspace unit/doc tests and internal OGC in 10m01s while eight release-only jobs skipped, exact-main manual runs and active Actions remained zero and revision 4 was not started; exact-main 9fdb6b8 manual-release preflight passed from a clean detached worktree: CI cost, binary provenance, hosted-build component, hosted distributed, network-isolated build, hosted runtime and component-signature verifier policy/self-tests passed with pinned Cosign 3.0.6, a writable isolated evidence area and sufficient disk; manual dispatch cardinality and active Actions remained zero and revision 4 was not started; continuation audit reread all governing documents, found all ten required environment names present, preserved distinct reference/candidate identities, confirmed source/project/data access, target/source version equality and reference/PostGIS reachability without materializing values; revision 4 remained idle with no future trigger or established endurance/candidate process, exact-main manual runs and active Actions remained zero, and absent signed production and 86,400-second evidence stayed HOLD; exact-main manual-release graph audit found eight expected manual job families and eleven unique upload declarations expanding to twelve retained artifacts through the two-node matrix, with all 35 external Action uses immutable-SHA pinned and Cosign 3.0.6 pinned across signing paths; hosted-fuzz evidence and component-signature self-tests passed, but manual cardinality remained zero so hosted evidence stayed HOLD; after three consecutive continuation audits, exact-main remained unchanged, manual and active workflow counts and established endurance worker count remained zero, revision 4 stayed idle without a future trigger, and the next dependency gate was retained as HOLD pending explicit authorization for one paid remote manual release dispatch; authorized exact-main 9fdb6b8 manual run 32792374316 executed exactly once and is preserved as failure: test, hosted fuzz, network-isolated runtime, two nodes and aggregate succeeded, while supply-chain exposed untracked-parent security tooling and skipped hosted-build/license components; eight partial artifacts passed repository runtime/binary/fuzz/distributed verification, pinned Cosign 3.0.6 verified five manifests and 9/9 signed subjects, but four release artifacts remained absent; local commits baa1b13 and 6af413d make the helper and eight WFS qualification tools repository-local, and a clean detached checkout passes focused policies plus automated security 90/90, but these commits are unpushed and no second workflow or revision 4 run occurred; repair publication preflight found exact main unchanged, no intended remote branch or matching PR, zero active Actions and the single failed manual run preserved; local head 6af413d is two commits ahead with a main-relative 13-text-file diff comprising 12 PowerShell tools and one ADR, no Rust/binary/runtime/sensitive-literal diff, and clean-checkout CI cost policy plus mutation self-test passed; no remote mutation or revision 4 action occurred; exact repair head 6af413d was published to codex/hosted-security-self-contained with one authorized push and one draft PR 6 against main; the push produced zero runs and the single pull-request run 32798026233 passed only the bounded fast test while eight release-only jobs skipped, leaving the PR open/draft with zero active or branch-manual runs and no merge, manual release or revision 4 execution; PR 6 read-only merge preflight confirms exact main/base and 6af413d head binding, MERGEABLE/CLEAN state, the expected ordered two commits and 13 text-only files with local/remote set equality, clean diff and zero runtime/binary/credential-literal scope; all ten environment names, distinct identities, paths, target/source binding and PostGIS pass, while the reference endpoint is connection-refused with no owned process, active workflow, endurance worker or candidate process, so Ready/merge, live differential, manual release and revision 4 remain separately gated; a second authorization/external audit leaves PR 6 unchanged and finds the reference endpoint connection-refused with zero listener/Java process, one stopped manual-start service and no future task trigger; actual production-distributed PASS, native/FFI PASS, qualified 86,400-second zero-error summary, completed component PASS and final-bundle PASS counts are all zero, so no external gate is promoted and no Ready/merge, service start, workflow or revision 4 action is inferred; after a third consecutive identical audit, PR 6 remains an exact MERGEABLE/CLEAN open draft with zero active Actions and the reference remains connection-refused with no matching process while PostGIS is reachable and revision 4 has no trigger or worker; the goal is therefore blocked pending explicit Ready/merge authority plus operator reference start, without extending that authority to manual release or revision 4; explicit approval transitioned PR 6 Ready once and merged it once as exact two-parent main aefdd5f from base 9fdb6b8 and repair 6af413d; the single automatic exact-main run 32802209734 passed only the bounded fast test while eight release-only jobs skipped, with zero exact-head manual runs, active Actions or endurance workers; the revision 4 manual runbook now supports a separate Windows host through exact source/binary/qualification transfer or requalification, secret-free environment recreation and one-task/no-resume evidence return without starting manual release or endurance work; exact-main aefdd5f executes the repaired repository-local security matrix at automated 90/90 PASS with three real external cases pending; the separate-host 86,400-second binding probe is fail-closed as source/manifest identity mismatch with unchanged checkpoint/summary and zero listener, and none of three retained final qualification sets matches the current Candidate digest, requiring full exact-main WMS 10000, WCS 10000, mixed 4000 and paired 300-second requalification before any remote revision 4 start; clean exact-main aefdd5f passes local manual-release readiness for CI cost/mutation policy, binary provenance, hosted-build component, hosted distributed, container source, hosted runtime artifact and hosted fuzz evidence in addition to security 90/90; this produces no hosted artifact or signature and exact-head manual cardinality remains zero pending a specific dispatch authorization, with revision 4 separately remote/manual; local branch codex/hosted-security-self-contained was created at verified head 6af413d with no upstream or remote-tracking branch, exactly the two expected repair commits, the audited 13-file scope and zero tracked dirt; untracked runtime evidence and derby.log were preserved and no push, PR, Action or revision 4 work occurred; after three consecutive continuations at the same remote-publication authorization boundary, local branch and head remained exact and tracked-clean without upstream while intended remote branch, matching PR and active Actions remained absent; all safe local work was complete and the objective stayed HOLD pending explicit one-push/draft-PR fast-gate authority; current local OGC runner-signature hardening requires policy-bound pinned Cosign 3.0.6 verify-blob over the exact schema-2 statement, rejects verifier/trust/identity/version drift, and adds a create-new schema-3 finalizer that accepts only the preserved awaiting-signature non-release request, rehashes seven reports, runs strict intake and publishes atomically; unsigned input creates no output, automated security 94/94 and internal OGC 10/10 pass, while the real independent signature and signed component remain HOLD; the OGC runner verification-policy preparer reads certificate identity and issuer only from process environment, pins actual Cosign 3.0.6 and trust-root bytes, persists only four SHA-256 bindings in a create-new directory, reparses its output and rejects raw identity materialization or overwrite; SUPPLY-058, runbook closure 38 and automated security 95/95 pass, while the two signature-only variables, approved trust root and real signature remain external HOLD inputs; three consecutive external-input audits retain zero returned runner signature/result, production DIST-001 report, independent FFI-001 report, qualified completed 86400-second summary and final-bundle READY artifact, with no running task/process/container/Action; all safe local producer/verifier/finalizer paths pass and the clean branch has no upstream, so the goal is blocked without promoting release state until approved signer/trust inputs, real production observations, explicit hosted authority or operator-manual endurance evidence arrives",
       "currentVerification": "not_attested",
@@ -7855,7 +7857,8 @@
         "failure-injection"
       ],
       "observedContractIds": [
-        "A-CREDENTIAL-INTEGRITY"
+        "A-CREDENTIAL-INTEGRITY",
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
       "historicalClaims": "integration,differential,concurrency,failure-injection; bounded schema-aware WFS 2.0 Insert/Update/Delete, multi-query/type LockFeature ALL/SOME/refresh, and bounded multi-query GetFeatureWithLock ALL/SOME/GML 3.2 XML profiles, authorized handlers, cross-type atomic executor, direct PostGIS mutations, opt-in durable leases, and fail-closed Rustls transport policy verified; production assembly delegates and advertises Transaction for any non-empty route set sharing one complete atomic PostGIS datastore backend, advertises locking operations only with an explicit backend plus vector store, and rejects unavailable operations before parsing; Transaction and LockFeature advertise XML POST only; GetFeatureWithLock additionally accepts a bounded KVP query set with a GML token response; Transaction GML 3.2 plus releaseAction ALL/SOME, GetFeatureWithLock GML 3.2 plus lockAction ALL/SOME, and LockFeature lockAction ALL/SOME without unsupported KVP or release modes; LockFeature resolves all bounded multi-query candidate IDs, acquires ALL/SOME, then re-runs the same queries and requires an identical aggregate ID set or cleans the whole token without a partial response; GetFeatureWithLock reads bounded candidate IDs, atomically leases all of them, then re-runs the same bounded query and returns only the lease-protected current GML snapshot; changed attributes use their current values while any changed ID set releases the token and fails without a partial response; Transaction lockId is bounded and authenticated-owner-bound, Update/Delete targets are resolved inside the datastore transaction before mutation, and an atomic bounded mutation permit reserves all targets across datastore commit so another cooperating writer or LockFeature cannot enter after authorization; process-local reservations share the lease mutex and PostGIS reservations use operator-migrated durable rows under the advisory serialization boundary; active leases block tokenless writes, ALL releases the complete covering token, and SOME atomically releases only resolved mutation keys while retaining unused leases and token metadata; failed post-commit token, subset, or permit cleanup keeps the successful public result while fail-closed expiry and separate non-disclosing counters provide recovery and observation; checked token, subset, and mutation-permit cleanup distinguish success from operational backend failures and retry only failures at most three times, including PostGIS DB failure propagation; live connection-local PostGIS lock tables additionally verify ALL/SOME acquisition, subset release, multi-type keys, authorization, mutation reservation, refresh, release and expiry while advisory deadlock classification/cancellation pass; immediate durable release-intent reconciliation, LockFeature/GetFeatureWithLock insert-phantom or external-writer distributed coordination, non-GML, join, custom-stored-query and active-resolve GetFeatureWithLock profiles, shared persistent-table multi-process/restart/live-TLS evidence, non-cooperating external writer coordination, cross-datastore coordination, live multi-relation routed write and reference differential remain pending; GetFeatureWithLock SOME validates a complete disjoint acquisition partition, re-runs the bounded query, and returns only currently matching features held by the new token while preserving conflicting owner leases; authorized GetFeatureWithLock XML query shaping supports bounded count/startIndex, schema-checked projection and unique-property ascending/descending sort, applies the identical shaped query before and after acquisition, and serializes only the projected revalidated page without double-applying its offset; bounded GetFeatureWithLock multi-query applies root paging once across query-order results, rejects aggregate over-limit and cross-query duplicate keys, atomically leases selected cross-type IDs, revalidates ALL equality or SOME inclusion, and emits one multi-namespace GML FeatureCollection and token; bounded GetFeatureWithLock KVP supports WFS 2.0 type/filter/bbox/projection/sort/paging, positive second-based expiry and ALL/SOME while rejecting non-GML or hits responses, and the authenticated HTTP boundary denies cross-origin browser mutation requests before acquiring a lease; current routed write profile: target-scoped transactions on one instantiated atomic backend remain available in mixed read-only catalogs; explicit PostGIS secretReference mapping prevents ambiguous default endpoint collapse; same-backend multi-store commit/rollback and independent-backend preflight rejection verified on frozen GeoServer3.x with198 cases per product, FID18 plus HTTP reads18, ownership33 and recoverable safety18; recoverable edits require one unique writable backend to preserve the existing key namespace, initial/retry results match; distributed recovery and complete XML/error parity remain pending (resources/verification/wfs-routed-write-qualified-20261031/RESULT.ko.md); GetFeatureWithLock KVP uses the same bounded RESOURCEID inference and normalization before atomic lease acquisition; GetFeatureWithLock XML extracts only bounded namespace and direct Query type identity before write authorization, canonicalizes every QName by namespace URI plus local name, reuses that identity for planning and lock acquisition, and rejects spoofed XML bindings or forged KVP XMLNS before acquiring a lease; query-bearing LockFeature applies the same bounded namespace-aware canonical identity to conjunctive write authorization and the authorized query planner before lease acquisition; alternate prefixes use canonical grants while spoofed XML bindings and forged KVP XMLNS fail without a lease; Transaction extracts only bounded Update/Delete typeName and direct Insert feature QNames before authorization, resolves every operation to canonical public layers conjunctively, preserves raw Insert element QNames for the authorized parser, and rejects spoofed XML bindings or forged KVP XMLNS before property, geometry, filter, or datastore processing; token-only LockFeature refresh and ReleaseLock resolve bounded active feature keys through an authenticated-owner-bound non-refreshing backend lookup, validate exact published catalog types, and require conjunctive write grants before changing leases; missing, expired, foreign, oversized, unknown-type, and backend-failed tokens fail closed without public distinction; a Transaction carrying lockId validates owner and operation-layer membership before semantic parsing; releaseAction SOME authorizes only mutation layers and retains other leases, while omitted/ALL conjunctively authorizes the bounded union of mutation and every token layer before whole-token release; GetFeatureWithLock KVP accepts 1..32 ordered one-type parenthesized query groups with GeoServer querySet alignment for projection/filter/sort/SRS values, applies root paging once, canonicalizes every authorization layer, and reuses the XML multi-query atomic lease, revalidation, duplicate-key, scan ceiling, and one-token GML 3.2 response path; GetFeatureWithLock KVP and XML accept passive resolve=none, reject local/active traversal plus depth/timeout before datastore or lease work, and advertise only the implemented none value; active association traversal remains pending; GetFeatureWithLock KVP and XML reject every STOREDQUERY_ID with InvalidParameterValue before datastore or lease work, matching two live reference cases without a waiver; ordinary GetFeature fixed GetFeatureById and Query-based GetFeatureWithLock remain supported; explicit environment administrator identities receive WFS write grants required by Transaction and lock operations while reader identities remain denied by default; current bounded legacy profile: WFS1.0/1.1 Insert/Update/Delete, direct LockId, XML/KVP locks, minute expiry, default GML2/GML3.1 and strict EPSG axis handling verified against frozen GeoServer3.x on isolated minimum-role PostGIS; 108 workflows plus24 extra and10 FID/reprojection cases per product, selected legacy responses60 equal/48 intentional permission-envelope differences, capabilities12 equal; WFS2-only recoverable-save API rejects legacy before mutation; shared-backend routing, full schema/format/error parity remain partial (resources/verification/wfs-legacy-write-qualified-20261031/RESULT.ko.md)",
       "currentVerification": "not_attested",
@@ -13458,19 +13461,36 @@
   ],
   "backlog": [
     {
-      "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
+      "id": "A-WFS-LEGACY-WRITE-PROFILES",
       "stage": "A",
       "risk": 3,
       "kind": "confirmed-finding",
       "dependsOn": [
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION"
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
-      "action": "Supported WFS2 global BASIC/TRANSACTIONAL/COMPLETE now persists, imports and gates actual DML; minimum-role PostGIS workflows96 and restart/concurrency pass. Global explicit locking follows measured3.x behavior independently of advertised level. Legacy profiles, routed atomic backend limits and error-envelope differences remain separate open contracts.",
+      "action": "Bounded legacy1.0/1.1 CRUD, XML/KVP locks and default GML profiles measured on minimum-role writable PostGIS;108+24+10 cases per product, capabilities12 equal. Permission envelopes/account-bound ownership intentionally retained; full payload and error profiles remain separate.",
       "acceptance": [
-        "Measure global and inherited virtual WFS BASIC/TRANSACTIONAL/COMPLETE, reported settings and advertised/executed operations against pinned3.x with an isolated writable backend.",
-        "Implement one explicit service-level policy without breaking editing, role checks, feature-save idempotency or recovery; validate minimum-role and configuration/restart changes.",
-        "Keep workspace setting282 measured decisions and existing general contracts; do not treat source analysis as a reproduced backend bypass."
+        "Implement and measure legacy transaction/lock XML, responses and advertised profiles as one contract; do not merely advertise unsupported writes.",
+        "Preserve WFS2 service-level/role/lock ownership, atomicity and recovery contracts; test actual writable backend."
+      ],
+      "status": "invalidated",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "A-WFS-ROUTED-WRITE-PROFILES",
+      "stage": "A",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
+      ],
+      "action": "One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys.",
+      "acceptance": [
+        "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
+        "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
       ],
       "status": "invalidated",
       "blockedBy": [],
@@ -13489,7 +13509,8 @@
       "acceptance": [
         "Measure exact normal Content-Type/charset, XML namespaces/schema, resource names and returned values across default/legacy/current versions and virtual endpoints against frozen3.x.",
         "Separate normal successes, Java reader binding failures, Native strict namespace rejection and preserved WMTS alias extension; never remove a working profile to imitate missing reference adapters.",
-        "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields."
+        "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields.",
+        "Include global service settings mixed suffix/input media and invalid XML enum error profiles measured in resources/verification/wfs-global-current-20261101/followup-profiles.json; do not silently promote them from canonical-path success."
       ],
       "status": "pending",
       "blockedBy": [],
@@ -13613,7 +13634,6 @@
       },
       "status": "invalidated",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13666,7 +13686,6 @@
       },
       "status": "invalidated",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13722,7 +13741,6 @@
       },
       "status": "invalidated",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13755,7 +13773,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13788,7 +13805,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13821,7 +13837,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13854,7 +13869,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13887,7 +13901,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13920,7 +13933,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13953,7 +13965,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -13986,7 +13997,6 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
@@ -14019,49 +14029,8 @@
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "A-WFS-LEGACY-WRITE-PROFILES",
-      "stage": "A",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-GLOBAL-SERVICE-LEVELS"
-      ],
-      "action": "Bounded legacy1.0/1.1 CRUD, XML/KVP locks and default GML profiles measured on minimum-role writable PostGIS;108+24+10 cases per product, capabilities12 equal. Permission envelopes/account-bound ownership intentionally retained; full payload and error profiles remain separate.",
-      "acceptance": [
-        "Implement and measure legacy transaction/lock XML, responses and advertised profiles as one contract; do not merely advertise unsupported writes.",
-        "Preserve WFS2 service-level/role/lock ownership, atomicity and recovery contracts; test actual writable backend."
-      ],
-      "status": "invalidated",
-      "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS"
-      ],
-      "executable": false
-    },
-    {
-      "id": "A-WFS-ROUTED-WRITE-PROFILES",
-      "stage": "A",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-GLOBAL-SERVICE-LEVELS"
-      ],
-      "action": "One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys.",
-      "acceptance": [
-        "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
-        "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
-      ],
-      "status": "invalidated",
-      "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
       "executable": false
     },
@@ -14106,7 +14075,6 @@
       "status": "pending",
       "action": "Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate.",
       "blockedBy": [
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES",
         "ASSESS-CAT-001",
@@ -20448,6 +20416,24 @@
       "executable": false
     },
     {
+      "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
+      "stage": "A",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-OWS-WORKSPACE-SERVICES"
+      ],
+      "action": "Supported WFS2 global BASIC/TRANSACTIONAL/COMPLETE now persists, imports and gates actual DML; minimum-role PostGIS workflows96 and restart/concurrency pass. Global explicit locking follows measured3.x behavior independently of advertised level. Legacy profiles, routed atomic backend limits and error-envelope differences remain separate open contracts.",
+      "acceptance": [
+        "Measure global and inherited virtual WFS BASIC/TRANSACTIONAL/COMPLETE, reported settings and advertised/executed operations against pinned3.x with an isolated writable backend.",
+        "Implement one explicit service-level policy without breaking editing, role checks, feature-save idempotency or recovery; validate minimum-role and configuration/restart changes.",
+        "Keep workspace setting282 measured decisions and existing general contracts; do not treat source analysis as a reproduced backend bypass."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
       "id": "A-OWS-CONFIGURED-VERSIONS",
       "stage": "A",
       "risk": 4,
@@ -20624,23 +20610,9 @@
       "receipt": "resources/verification/reference3-current-20261031/a-ows-workspace-services-receipt.json"
     },
     "A-WFS-GLOBAL-SERVICE-LEVELS": {
-      "status": "invalidated",
-      "changed": [
-        "Cargo.lock",
-        "Cargo.toml",
-        "apps/admin/package-lock.json",
-        "apps/admin/package.json",
-        "crates/tastegeo-postgis-transport/src/lib.rs",
-        "crates/tastegeo-store-postgis/src/lib.rs",
-        "docs/releases/next.md",
-        "tools/generate-feature-inventory.ps1",
-        "docs/compatibility/feature-inventory.csv",
-        "IMPLEMENTATION_STATUS.md",
-        "IMPLEMENTATION_PLAN.md",
-        "RELEASE_READINESS.md",
-        "docs/PRODUCT_COMPLETION_PLAN.md"
-      ],
-      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-global-service-levels-receipt.json"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/wfs-global-current-20261101/a-wfs-global-service-levels-receipt.json"
     },
     "A-WFS-LEGACY-WRITE-PROFILES": {
       "status": "invalidated",
@@ -21472,13 +21444,13 @@
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
     "docs/compatibility/feature-inventory.csv": "f0e450543b1a7c824eadd8ff3560c2f7df67c2836e09e3a35bf4155b78e387fe",
-    "docs/compatibility/product-scope.json": "c58253a22bc66e0cbbdfd0d057350743718ee2c0c483cbe8ba8a8f6ce4ec2e5c",
+    "docs/compatibility/product-scope.json": "bd902f9415244589593e97a987bb87729420818d8db2f124b211190ec525d282",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
     "tools/product_roadmap.py": "f3c400bbc4a3642cde0556ba36ef59fbd2e02f676e8526299c7528efddab365f"
   },
   "candidate": {
-    "baselineCommit": "3e7f5f0914dfeff5bc0b2da54d45387c85977897",
-    "sourceSnapshotSha256": "c278175b6de1b8702553507b754427c39b9a52864217a75e7eff46e7bde4d7e1",
+    "baselineCommit": "77ef642138b78185f0a764a1788ce46955d7a308",
+    "sourceSnapshotSha256": "ef3d17037f39a62b09b5241d9016518d2ce36b1d6a094b4d3685123918bb6654",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
     "files": 1116,
     "samples": 242

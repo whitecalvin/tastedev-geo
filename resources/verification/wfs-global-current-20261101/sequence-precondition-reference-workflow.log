@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\wfs-global-current-20261101\workflow.py", line 46, in <module>
+    d,_=rec(value+'-insert-'+who,call('/wfs','POST',tx(insert),auth));after=db();changed=after!=before;d['dbChanged']=changed;assert changed==(value!='BASIC' and who=='admin'),d
+                                                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 500, 'error': 'OperationProcessingFailed', 'locator': 'Transaction', 'dbChanged': False}

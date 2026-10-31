@@ -1,0 +1,6 @@
+{
+  "failedGate": "reference workflow at TRANSACTIONAL admin insert",
+  "cause": "ALTER TABLE OWNER also transfers serial sequence ownership; an earlier grant to its then-owner did not remain as a grant to the application after ownership transfer.",
+  "fixed": "Grant sequence USAGE/SELECT after all ownership transfers, still no DDL or superuser.",
+  "reuse": "Other passed preparation gates retained. The failed workflow gate is rerun under the corrected writable-role environment; Native workflow had not yet run."
+}

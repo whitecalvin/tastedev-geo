@@ -1,0 +1,7 @@
+{
+  "status": 404,
+  "oldPath": "/rest/security/usergroup/default/users",
+  "fixedPath": "/rest/security/usergroup/service/default/users",
+  "source": "GeoServer3.1.0-SNAPSHOT43aad8a UsersRestController annotations",
+  "resumption": "Workspace/namespace/store/featuretype POSTs had passed; resume only reader creation. A failed login must not count as a valid read-only user."
+}
