@@ -1,0 +1,9 @@
+{
+  "buildId": "SFQGD4HL28NExXSWz-svq",
+  "dist": "apps\\admin\\.runtime\\configured-versions-20261031",
+  "sourceConfigRestored": true,
+  "buildTsconfigSha256": "5b413fd9588d1482eac53701348bb6d007c431e07693aa11e8279b683a986876",
+  "buildNextEnvSha256": "4facc3dd9f5d7fef7bf8bf6287055888a30b89d058d251fd06776a5773100f46",
+  "serverSha256": "80d437bc7f9cb5fe37d2ba1bd0380048e478a23adf2198470c923c3e62c70ef9",
+  "package": false
+}

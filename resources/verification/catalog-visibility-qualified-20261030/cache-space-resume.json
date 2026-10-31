@@ -1,0 +1,22 @@
+{
+  "removed": [
+    {
+      "reason": "Superseded session of the same incremental unit; no active compiler and exclusive lock acquired.",
+      "bytes": 891629396.0,
+      "retained": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\release-gate\\debug\\incremental\\tastegeo_server-0hmqr1jacrtvx\\s-hnolj1z3he-0r1h0gc-d1maovuy63p39xflirpp0owkt"
+      ],
+      "path": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\release-gate\\debug\\incremental\\tastegeo_server-0hmqr1jacrtvx\\s-hnoknw6266-0ikw5dh-08toqvugi3jbugaluk6upqn7j"
+    },
+    {
+      "reason": "Superseded session of the same incremental unit; no active compiler and exclusive lock acquired.",
+      "bytes": 645327911.0,
+      "retained": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\release-gate\\debug\\incremental\\tastegeo_server-0ad6bkk9zrqpp\\s-hnolj0qlrn-04lxhv2-cs7bq9jv30kvulilfm21j852x"
+      ],
+      "path": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\release-gate\\debug\\incremental\\tastegeo_server-0ad6bkk9zrqpp\\s-hnoli4g16s-0d84uou-bvbfxmnz4e7h3hc1dyccvc1af"
+    }
+  ],
+  "freeBytes": 1581350912,
+  "executablesSymbolsEvidencePreserved": true
+}

@@ -1,3 +1,4 @@
+import { copyDownloadHeaders } from '@/lib/servers/server-response-version';
 import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { featureDownload } from '@/lib/tastegeo/feature-download';
@@ -22,9 +23,10 @@ export async function GET(request: Request) {
     return Response.json({ status: 400, code: 'INVALID_FORMAT', message: t('모르는 내려받기 형식입니다.'), details: [] }, { status: 400 });
   }
   try {
-    const response = await tasteGeoRequest('/wfs', { headers: { accept: '*/*' } }, download.query);
+    const response = await tasteGeoRequest('/wfs', { signal: request.signal, headers: { accept: '*/*' } }, download.query, undefined, 'download');
     const headers = new Headers({ 'content-type': response.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': 'no-store' });
     if (response.ok) headers.set('content-disposition', response.headers.get('content-disposition') ?? `attachment; filename=${download.filename}`);
+    copyDownloadHeaders(response, headers);
     return new Response(response.body, { status: response.status, headers });
   } catch (error) { return apiErrorResponse(error); }
 }

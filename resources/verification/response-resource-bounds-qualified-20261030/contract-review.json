@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "assessmentIds": [
+    "ASSESS-CAT-001",
+    "ASSESS-SEC-001"
+  ],
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "2.27.1",
+    "commit": "c7e6e87c478a56427c5720a3493497759c0f53df",
+    "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
+    "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
+  },
+  "priorReview": {
+    "path": "resources/verification/request-resource-bounds-qualified-20261030/contract-review.json",
+    "sha256": "1d5512d8dde9cd2d886cdc36a56afbb11f95024c40864491b906817480669461"
+  },
+  "contract": {
+    "documentMaxBytes": 16777216,
+    "downloadMaxBytes": 536870912,
+    "downloadLeases": 4,
+    "responseBeforeExposure": "actual decoded bytes, deadline, declared length consistency, then target EOF fence",
+    "browserErrorMaxBytes": 65536,
+    "upstreamErrorDiagnosticMaxBytes": 4096,
+    "spoolPrivacy": "0700 directory, exclusive0600 file, immediate unlink and directory removal before data writes"
+  },
+  "verification": {
+    "adminUniqueTests": 375,
+    "fullGeneral": 371,
+    "fullServer": 4,
+    "finalHelperRechecks": 16,
+    "httpTotal": 74,
+    "httpMain": 63,
+    "normalBrowser": 11,
+    "injectedBrowser": 3,
+    "processKill": 1,
+    "nativeReuseInputs": 472,
+    "preservedPriorEvidence": 67
+  },
+  "findings": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS",
+    "A-RESPONSE-RESOURCE-BOUNDS"
+  ],
+  "remaining": [],
+  "limitations": [
+    "Scoped developer verification only; A-F and whole-product acceptance remain pending.",
+    "Metadata16MiB; approved downloads512MiB;4 process-wide download leases,30s default receive/consumer idle; existing connection timeout can be stricter.",
+    "Downloads stage decoded bytes in an immediately unlinked private file. EOF and target validation precede body exposure; target is rechecked during delivery. A delivered prefix cannot be recalled after a later target change; output fails rather than completing.",
+    "Windows process-kill test proves no named private data. Linux unlink behavior is source-reviewed, not a newly executed Linux test.",
+    "The browser fetch guard caps explicit Blob-download paths at512MiB; no aggregate browser memory or whole-system concurrency SLO is claimed.",
+    "An oversized write response can follow a committed write. No automatic retry, rollback or new idempotency guarantee is claimed.",
+    "No new GeoServer process: unchanged472 Native source/sample/toolchain inputs and executable/PDB2 qualify prior Native gates and GeoServer126 only in that unchanged scope.",
+    "Full Admin375 and lint passed before the final409 preservation fix; changed server helper16 and changed-file lint passed after it. Final production HTTP and browser results use one build.",
+    "Existing standalone source-tracing warning reproduces in two previous candidates; remains open and is not fixed or introduced by this work unit.",
+    "Strict i18n baseline missing188 most locales/185 English and placeholders0 remains open; no new UI strings.",
+    "No package/install/deploy/QA/version/tag/commit gate was run."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "requestedVersion": "24.22.2",
+  "sourceOnly": true,
+  "inputs": {
+    "scripts/package-linux-release.sh": "0b579e954d5eb77a75b6d7ed7e8ef2ef232afdfd02f9aead0e8f2b9127970411",
+    "scripts/packaged-node-linux.sh": "7aa0095fbcafaaa4a7407913fb622c67edd4540d208b6915582ebb5e7872b5a7",
+    "scripts/packaged-node-windows.ps1": "cf0de908d1295b408289e5b4862063ba37dacc289df4e07e1b8e837e809e7ec3",
+    "packaging/linux/install-tastegeo.sh": "67e82826845f3d0552477aa0abffa2f868677def37bf7049052537882502846b",
+    "packaging/linux/README-LINUX.txt": "f6b99fbb994a0dd68d75aca744991b8394e80dacfd4ae91c789dd5778abb11cb",
+    "release.desktop.json": "860d60f13063813ae601f7f240cca9785bac51de7062079f2a7eaf92383d282b"
+  },
+  "windows": "Existing pinned ZIP/executable SHA and embedded LICENSE/VERSION contract preserved; PowerShell AST and actual Node version checked.",
+  "macOS": "Existing24.22.2 pin preserved. No macOS runtime execution.",
+  "linux": "Verified cached24.22.2 ELF and shell syntax; DEB/tar.gz/AppImage payload includes node/bin/node, LICENSE, VERSION; tar installer verifies exact version before mutation.",
+  "packageGenerated": false,
+  "installerExecuted": false,
+  "deployment": false,
+  "acceptance": "User-owned actual package and installation acceptance pending."
+}

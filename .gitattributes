@@ -15,3 +15,30 @@ resources/guides/node-security-20261029/** -text whitespace=blank-at-eol,blank-a
 resources/guides/product-completion-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 resources/guides/catalog-security-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/catalog-visibility-qualified-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+scripts/package-linux-release.sh text eol=lf
+packaging/linux/install-tastegeo.sh text eol=lf
+resources/verification/request-resource-bounds-qualified-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/response-resource-bounds-qualified-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/ows-common-qualified-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/reference3-alignment-qualified-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/reference3-runtime-qualified-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/ows-exceptions-qualified-20261030/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/ows-configured-versions-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/guides/ows-configured-versions-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/ows-workspace-services-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/guides/ows-workspace-services-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/wfs-global-levels-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/guides/wfs-global-levels-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/wfs-legacy-write-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/guides/wfs-legacy-write-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

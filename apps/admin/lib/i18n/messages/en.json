@@ -1762,5 +1762,18 @@
   "편집 잠금을 얻지 못했습니다. 다른 편집이 끝난 뒤 다시 시도하거나 서버의 WFS 잠금 설정을 확인하세요.": "Could not obtain an edit lock. Retry after other edits finish, or check the server's WFS locking configuration.",
   "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "Connection credentials could not be verified. The request was stopped. Ask an operator to check the session secret configuration and connection file.",
   "허용된 화면의 조회 기능만 사용하며 데이터를 변경하지 못합니다.": "Uses read-only features on permitted screens and cannot change data.",
-  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "In addition to editing, manages connections, server control, backup and restore, security settings and operator accounts."
+  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "In addition to editing, manages connections, server control, backup and restore, security settings and operator accounts.",
+  "카탈로그 공개 모드": "Catalog visibility mode",
+  "목록과 직접 조회에서 권한 없는 레이어를 숨깁니다.": "Hide unauthorized layers from listings and direct lookup.",
+  "목록에서는 숨기고 직접 요청에는 인증이나 권한을 요구합니다.": "Hide layers from listings; require authentication or permission for direct requests.",
+  "목록과 메타데이터를 공개하고 데이터 요청에는 인증이나 권한을 요구합니다.": "Expose listings and metadata; require authentication or permission for data requests.",
+  "워크스페이스 WMS · 서비스 설정": "Workspace WMS · Service settings",
+  "워크스페이스 WMS · 설정 저장": "Workspace WMS · Save settings",
+  "워크스페이스 WMS · 삭제": "Workspace WMS · Delete",
+  "워크스페이스 WFS · 서비스 설정": "Workspace WFS · Service settings",
+  "워크스페이스 WFS · 설정 저장": "Workspace WFS · Save settings",
+  "워크스페이스 WFS · 삭제": "Workspace WFS · Delete",
+  "워크스페이스 WCS · 서비스 설정": "Workspace WCS · Service settings",
+  "워크스페이스 WCS · 설정 저장": "Workspace WCS · Save settings",
+  "워크스페이스 WCS · 삭제": "Workspace WCS · Delete"
 }

@@ -1,0 +1,160 @@
+{
+  "status": "SCOPED_WORKSPACE_SERVICES_DEV_VERIFIED",
+  "finding": "A-OWS-WORKSPACE-SERVICES",
+  "baseline": "6dea4c2",
+  "reference": "3.1.0-SNAPSHOT/43aad8a",
+  "referenceRuntime": "fbf8bbc9 scoped core source equivalence; previous proof preserved",
+  "referenceLiveExec": null,
+  "referenceState": "reference-live; stop via own stop file when done",
+  "referenceCaptured": 237,
+  "referenceOracle": "reference-valid.json",
+  "invalidInitialCapture": "reference.json lacks new service name -> GeoServer NPE; diagnostic only",
+  "debugRunning": null,
+  "debugLog": "debug-resume.log",
+  "debugInvalidatedBy": "Later source serviceLevel COMPLETE support for existing valid ne/wfs.xml and workspace validation; restart only affected components after current run",
+  "implementedSoFar": [
+    "Catalog additive workspace_services map with ServiceSettings alias reused by Runtime global settings; schema1 legacy empty default",
+    "Workspace global XML import bounded exact paths; enabled/disabled/title/max/level",
+    "REST settings GET404 vs execution fallback; PUT/delete atomic snapshot generation/persist",
+    "Trusted RequestContext.workspace only assigned by virtual route; per-call immutable handler override; dispatch scoped disabled version + enabled gate",
+    "Virtual WMS/WFS/WCS/OWS routes and scope listing/data boundary"
+  ],
+  "remaining": [
+    "A-WFS-GLOBAL-SERVICE-LEVELS",
+    "A-OWS-EXCEPTION-PROFILES",
+    "Full A-F and external acceptance"
+  ],
+  "nativeSha256": "fcd924bdea12b9003620127f14dab405b49f068eb2fc3a3c92f4dceccfa1b019",
+  "adminBuildId": "A-fnb3o5y1O-xV_ei7m4z",
+  "gates": {
+    "status": "SCOPED_WORKSPACE_SERVICES_DEV_VERIFIED",
+    "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+    "worktreeDirty": true,
+    "nativeSha256": "fcd924bdea12b9003620127f14dab405b49f068eb2fc3a3c92f4dceccfa1b019",
+    "adminBuildId": "A-fnb3o5y1O-xV_ei7m4z",
+    "runtime": "24.22.2",
+    "runtimeSha256": "1c331340fa6cac5e4294725959070a143fa0507195a78ad77eed7943f719aac9",
+    "runtimeChecks": {
+      "workspaceBase": 237,
+      "independentDefaults": 42,
+      "advertisedLinks": 3,
+      "workspaceTotal": 282,
+      "sourceXmlDefaults": 3,
+      "global": 117,
+      "baseline": 168,
+      "different": 0,
+      "modes": 126,
+      "lifecycle": 6,
+      "http": 63,
+      "responseInjectedBrowser": 3,
+      "browser": 26,
+      "browserReusedSamePair": 0,
+      "parallelRequests": 40,
+      "extraGroups": 10
+    },
+    "debug": {
+      "serverFinal": {
+        "passed": 291,
+        "ignored": 8
+      },
+      "catalogAndRestFinal": {
+        "passed": 56,
+        "ignored": 3
+      },
+      "wcsFinal": {
+        "passed": 10,
+        "ignored": 0
+      },
+      "reuse": "OGC15/WMS70 input bytes unchanged since their full success in debug-resume.log. Final Catalog27+sample1/REST28/WCS10/Server291 are recorded separately; no blended whole-workspace or phase completion count."
+    },
+    "lint": "Full workspace clippy-final.log then final changed Catalog/REST, WCS and Server checks: clippy-defaults-final.log/clippy-wcs-resume.log/clippy-links-final.log. All PASS with retained baseline vendor/cache warnings.",
+    "release": {
+      "productionBuild": "release-build-links-final.log PASS; final-candidate",
+      "relatedTests": {
+        "release-scope-final.log": {
+          "passed": 5,
+          "ignored": 0
+        },
+        "release-negotiation-final.log": {
+          "passed": 7,
+          "ignored": 0
+        },
+        "release-api-r2.log": {
+          "passed": 2,
+          "ignored": 0
+        },
+        "release-import-r2.log": {
+          "passed": 2,
+          "ignored": 0
+        },
+        "release-common.log": {
+          "passed": 15,
+          "ignored": 0
+        },
+        "release-wcs.log": {
+          "passed": 1,
+          "ignored": 0
+        }
+      },
+      "reuse": "Common15 input/dependency bytes unchanged. Earlier Native builds were superseded; final runtime always uses fcd924."
+    },
+    "admin": {
+      "tests": 378,
+      "general": 374,
+      "server": 4,
+      "resume": "373 general passed initially; localhost1 resumed outside restriction; server4 pass. SourceSha-only metadata updates reuse those tests/lint.",
+      "lint": "PASS",
+      "build": "admin-build-links-final.log PASS with TypeScript; generated TS inputs restored.",
+      "artifacts": "huk/jeM intermediate standalone outputs moved into artifacts with complete pre/post hash manifests; same dist cache reused. Latest A-fnb is the runtime-qualified candidate."
+    },
+    "format": {
+      "changed15RustFiles": "PASS",
+      "workspace": "Existing unchanged catalog_visibility.rs failure remains; no full workspace fmt pass claim."
+    },
+    "fixtureResumes": [
+      "Missing dispatch args and valid COMPLETE import rejection fixed.",
+      "Initial237 GeoServer fixture without name caused NPE; diagnostic only.",
+      "Default30 request-body aliasing was a capture metadata bug; final30 deep-copies requests; added12 independent conditions.",
+      "Native create wrongly cloned global values; corrected observed false/null/0 defaults and abstrct aliases.",
+      "That exposed12 WCS empty-description differences; fixed optional validation and preserved title validation.",
+      "Global delegation and virtual advertised endpoints corrected, then final full Server Debug and all runtime conditions rerun.",
+      "Clippy wildcard/borrow/test-field/assertion failures fixed; no weakened tests.",
+      "Admin sandbox connection/CSS worker failures resumed only at failed gates.",
+      "Earlier browser checkbox ambiguity reused17 for intermediate pair only; final26 all ran fresh. HTTP fixture SHA missing failed before launch then corrected."
+    ],
+    "pending": [
+      "A-WFS-GLOBAL-SERVICE-LEVELS: source-level gap; writable-backend runtime assessment required, not a reproduced bypass",
+      "A-OWS-EXCEPTION-PROFILES",
+      "Full virtual data/alias/WMTS/GWC contracts",
+      "Strict i18n188/185 baseline, standalone tracing warning, whole A-F and external acceptance"
+    ],
+    "packageInstallDeployVersionTagCommit": false
+  },
+  "canonical": "resources/verification/ows-workspace-services-qualified-20261031",
+  "confirmedDefect": "First local PUT with omitted fields clones global settings; GeoServer creates independent defaults. Existing237 all-field writes stay historical valid but are not final candidate qualification.",
+  "activeExec": 0,
+  "activeExecPurpose": "Clippy server/full final Debug/Release final candidate; do not launch another Cargo command until completion",
+  "confirmedFixes": [
+    "REST new-service defaults false/empty, WFS null level and0 limit; measured42",
+    "GeoServer abstrct JSON/XML input alias",
+    "WCS optional empty abstract accepted; current regression12 being requalified",
+    "No local override delegates existing global behavior; do not synthesize a restrictive level"
+  ],
+  "nativeArtifact": "artifacts/build/ows-workspace-services-20261031/final-candidate",
+  "runtime": {
+    "workspace": 237,
+    "newDefaults": 42,
+    "links": 3,
+    "sourceDefaults": 3,
+    "global": 117,
+    "baseline": 168,
+    "mode": 126,
+    "lifecycle": 6,
+    "browser": 26,
+    "http": 63,
+    "injectedBrowser": 3,
+    "different": 0
+  },
+  "finalAudit": "resources/verification/ows-workspace-services-20261031/final-audit.json",
+  "roadmap": "FINAL_GENERATION_AND_SOURCE_BINDING_PASS"
+}

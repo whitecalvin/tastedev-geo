@@ -1,0 +1,18 @@
+{
+  "files": {
+    "Cargo.toml": "7842c9625d9a548fd8d83c4620ca56279a29c6e47258b59d88b3cf5beb4c0d45",
+    "Cargo.lock": "093c3d00e1ced48a7241092ebc0407538460a30f323a150fbedee0eb62203e35",
+    "rust-toolchain.toml": "c3d3106ada5617d9c99e2a9a10e5c60945823352441822a30ddfacf0e422e82b",
+    "crates/tastegeo-server/src/lib.rs": "3ef218e3fd715ea0549bfd466711ca403f1a8097021e68812e5d7568fd17af01",
+    "crates/tastegeo-server/src/capabilities_negotiation.rs": "b98d3b4df9499c904e37f51a4a204ea9b0f4b7cc5e34aee5a2e3b03e2c076140",
+    "crates/tastegeo-server/src/dispatch_exceptions.rs": "c70e4014c39cc3c4a8205e5e4fd5c005c27926a9dbd288c43394492457c845bc",
+    "crates/tastegeo-server/src/catalog_visibility.rs": "b68cd7d1d5f477cdfc245983c31720ea7be19c671325c9c0f845d32938e0075b"
+  },
+  "nativeSha256": "d1276c0eb6def272fe236994edc01089ebaa6571dca57311921f1032267ae1be",
+  "sourceChanges": [
+    "lib.rs",
+    "capabilities_negotiation.rs",
+    "dispatch_exceptions.rs"
+  ],
+  "unchangedComponents": "Prior receipt and reuse-before.json verify all other1101 inputs and preserved outputs"
+}

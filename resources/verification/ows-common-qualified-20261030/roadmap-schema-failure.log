@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\product_roadmap.py", line 375, in <module>
+    main()
+    ~~~~^^
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\product_roadmap.py", line 352, in main
+    report = build_report(ROOT, rows, scope, reference_snapshot(args.source, scope))
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\product_roadmap.py", line 259, in build_report
+    "dependsOn": f["dependsOn"], "action": f["summary"], "acceptance": f["acceptance"],
+                                                                       ~^^^^^^^^^^^^^^
+KeyError: 'acceptance'

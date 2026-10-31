@@ -1011,6 +1011,7 @@ async fn wms_image(
         Some(query),
         axum::body::Bytes::new(),
         Some(tastegeo_ogc_common::Service::Wms),
+        None,
     ))
     .await;
     let status = response.status();

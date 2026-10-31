@@ -1,5 +1,160 @@
 # TasteGeo release readiness
 
+## WFS 1.0·1.1 쓰기·잠금 — 2026-10-31
+
+**SCOPED_WFS_LEGACY_WRITE_DEV_VERIFIED · A-WFS-LEGACY-WRITE-PROFILES**. main `6dea4c2` 위 기존 변경을 보존한 미커밋 후보입니다. 고정 GeoServer **3.1.0-SNAPSHOT/43aad8a81dec0d5376ad58f7929b3cac60a7dbbb** 코어와 비교했으며 WAR의 fbf8bbc9 리비전·JAR297·호스트15 입력을 재확인했습니다. Native SHA256 `6501a32a923ccf032f94180a748b565bdfcfda03d600cf1c03fb6894febccf77`, Admin build `AUCS_TvrxYrHDIE168ahR`입니다. extension/community 동등성으로 확대하지 않습니다.
+
+지원하는 단일 원자적 쓰기 백엔드에서 1.0·1.1 Insert·Update·Delete, XML/KVP LockFeature·GetFeatureWithLock, 직접 LockId, 분 단위 expiry, 기본 GML2/GML3.1 응답과 서비스 수준별 광고를 구현했습니다. 1.0 실행 실패는 롤백 후 FAILED, 1.1은 OWS 예외를 반환합니다. 1.1의 엄격한 EPSG URN 입력과 GML 출력 축 순서를 수정했습니다. 기존 WFS2 복구 저장 API는 1.x를 실행 전400으로 거부해 기존 복구 키와 결과 형식을 보존합니다.
+
+최소 권한 PostGIS 역할에서 Native/기준 각각 업무108·추가24·FID/재투영10조건이 통과했습니다. Capabilities의 전역/피처 작업·GET/POST 바인딩·MIME12조건은 일치합니다. 기본 일반/잠금 GML8, 복구 API 버전 경계3, 기존 WFS2 업무96, 재시작/동시 설정60을 확인했습니다. legacy 선택 응답60일치/48차이, WFS2는68일치/28차이입니다. legacy48건은 기존 Native401/403 인증·권한 경계와 기준의 HTTP200 예외 차이이며, 기준의 타 쓰기 사용자 토큰 해제 허용도 따라 하지 않았습니다. 전체 XML/메시지/스키마가 같은 것으로 계산하지 않습니다.
+
+회귀는 워크스페이스282·공통OWS168·설정버전117·모드126+생명주기6·동일 Native/Admin HTTP63+응답 주입 브라우저3이 통과했습니다. Debug WFS117·Server294(ignored8), 관련 Release125·적용 Clippy·변경 파일 Format·Release 개발 빌드·Admin 새 생산 설정 빌드·도움말6이 통과했습니다. 소켓 제한으로 실패한 Debug3건만 외부 권한에서 재개했고 나머지 통과 구간을 재사용했습니다. Admin 기존378검사/린트는 코드·설정·의존성 동일 해시 범위로 재사용했습니다. 과거 UI26은 현재 후보의 실제 UI 인수라고 주장하지 않습니다.
+
+다음은 **A-WFS-ROUTED-WRITE-PROFILES**, 이후 **A-OWS-EXCEPTION-PROFILES**입니다. legacy의 전체 GML 스키마·예약 속성 이름·추가 형식/ID 생성 모드는 **B-WFS-LEGACY-PAYLOAD-PARITY**로 남깁니다. 혼합/다중 백엔드 원자성, 완전한 오류·페이로드 동등성 및 외부 인수는 미완료입니다. WFS-004·A단계·전체 제품 완료가 아닙니다.
+
+과거 정본 409파일·샘플242·원본 구성·기존 변경·운영 데이터·초안/복구 키/캐시를 보존했습니다. 소유한 격리 서비스만 종료했고 DB/자료는 유지했습니다. 패키지·설치 시험·운영 배포·버전/태그·커푸는 수행하지 않았습니다. 정본: `resources/verification/wfs-legacy-write-qualified-20261031/RESULT.ko.md`. 아래 이전 섹션은 각 당시 후보의 역사적 기록입니다.
+
+## 전역 WFS 서비스 수준 — 2026-10-31
+
+**SCOPED_WFS2_GLOBAL_LEVELS_DEV_VERIFIED · A-WFS-GLOBAL-SERVICE-LEVELS**. 고정 GeoServer **3.1.0-SNAPSHOT/43aad8a81dec0d5376ad58f7929b3cac60a7dbbb**와 동일 코어 런타임을 사용했습니다. 원본 WAR의 fbf8bbc9 리비전과 JAR297·호스트 입력을 재해시했으며 extension/community 동등성으로 승격하지 않습니다. main `6dea4c2` 위 기존 변경을 포함한 미커밋 후보입니다. Native SHA256 `3bb3bbf9d0c28be868e1bc635d1c88d03fc1ff5067a1873fdff9a9b247ba217b`, Admin build `F7Z6kVSEUNWxyz9FAFZ4K`를 동결했습니다.
+
+기존에는 전역 WFS가 BASIC을 반환/수락하면서 지원 백엔드에서 실제 WFS2 추가를 실행했고 TRANSACTIONAL·COMPLETE 설정을 거부했습니다. 이를 새 격리 PostGIS에서 재현하고, 원본 wfs.xml 가져오기·REST JSON/XML·영속 상태·Capabilities·실제 DML이 같은 수준을 사용하도록 수정했습니다. 잘못된 수준은 저장 전에 거부하고 부분 갱신·재시작 시 수준을 보존합니다. BASIC 가드는 복구 저장 가로채기 이전에도 적용됩니다. 워크스페이스 재정의가 없으면 전역 정책, 있으면 기존 로컬 계약을 사용합니다.
+
+기준3.x의 전역 정책은 낮은 수준에서도 명시적 LockFeature와 GetFeatureWithLock XML 호출을 처리하므로, 잠금 광고와 실제 호출을 분리했습니다. 백엔드 잠금 지원·인증·쓰기 권한·토큰 소유권은 유지합니다. Capabilities에 잠금이 보이지 않는 것만으로 접근 차단을 판단하지 않습니다. 미지원 백엔드나 여러 독립 백엔드의 원자적 쓰기를 새로 허용하지 않습니다. 기존 저장 BASIC이 실제 편집을 차단하므로 쓰기를 의도한 관리자는 권한·백엔드를 확인하고 수준을 명시적으로 변경해야 합니다.
+
+**최소 권한 PostGIS에서 두 제품 각각 업무96조건 통과**: 세 수준 설정/조회, 세 버전 Capabilities, WFS2 추가·수정·삭제, 관리자·조회 전용·익명, 실제 두 잠금 방식·토큰 없는 쓰기 거부·반환, 권한 없는 설정 변경의 DB 보존을 확인했습니다. 별도 수준별 재시작/잘못된 입력/설정 권한/가상 경로 대체와 동시60요청을 통과했습니다. 공개 응답의 선택 필드 비교는 **64일치·32차이**입니다. 24건은 Native 인증 우선401/403과 기준의 WFS 권한 예외 형식, 4건은 잠금 오류 locator, 4건은 기존 WFS1.0/1.1 쓰기·잠금 비지원 광고입니다. 96건 통과를 전체 응답 동등성으로 표시하지 않습니다.
+
+새 후보에서 기존 워크스페이스282/282·공통168/168·전역 버전117/117·모드126/수명주기6을 재검증했습니다. 같은 Native·Admin 쌍의 HTTP63·응답 주입 브라우저3도 통과했습니다. 기존 UI26은 당시 후보의 역사적 근거이며 새 후보에서 전체 화면26을 재실행했다고 주장하지 않습니다. Native 단독 쓰기 카탈로그가 업무 검증 대상이고, 읽기 전용 샘플 혼합 카탈로그에서는 공통 백엔드 원자성 제한이 남아 있습니다.
+
+영향받는 Debug는 Server276 lib(기존 기대값 실패1만 수정/재개)+17 bin=293/제외8, Catalog28 lib+sample1=29/제외3입니다. 구성 요소 전체 Clippy, 최적화 Native 빌드, 관련 Release11을 통과했습니다. 마지막 소스 수정은 기존 테스트 기대값3개뿐이며 Release 런타임 생산 코드는 변경하지 않았습니다. 최종 Release 테스트는 수정된 현재 소스로 실행했습니다. Admin은 TS 코드/경로 목록 불변과 sourceSha 메타데이터만 변경된 경계를 확인해 기존378/lint를 재사용하고 도움말6과 최종 production build/TypeScript를 확인했습니다. 전체 Rust Release/설치/공식 인수 완료가 아닙니다. 기존 vendor/cache 경고, 전체 fmt의 catalog_visibility.rs·strict i18n188/185·standalone 추적 경고는 보존합니다.
+
+다음은 **A-WFS-LEGACY-WRITE-PROFILES**, **A-WFS-ROUTED-WRITE-PROFILES**, 이후 **A-OWS-EXCEPTION-PROFILES**입니다. 미구현1.x 작업을 광고하거나 혼합 백엔드 원자성 검사를 해제하는 방식으로 차이를 숨기지 않았습니다. 권한·locator28건의 응답 차이와 기준 KVP 변환 오류, 0 피처 한도의 원본 스트림 실패를 별도 제한으로 남겼습니다. 지원 WFS2 전역 수준의 범위 검증이며 WFS-004·A단계·전체 제품 완료가 아닙니다.
+
+기존 변경·샘플242·과거 정본·원본 GeoServer·운영 데이터·초안/복구 키/캐시를 보존했습니다. 이번 작업이 시작한 모든 격리 서비스를 종료하고 자료는 유지했습니다. 패키지·설치 시험·운영 배포·버전/태그·커푸는 수행하지 않았습니다. 정본: `resources/verification/wfs-global-levels-qualified-20261031/RESULT.ko.md`. 아래는 역사적 후보 기록입니다.
+
+
+## 워크스페이스 서비스 설정 — 2026-10-31
+
+**SCOPED_WORKSPACE_SERVICES_DEV_VERIFIED · A-OWS-WORKSPACE-SERVICES**. 고정 GeoServer **3.1.0-SNAPSHOT/43aad8a81dec0d5376ad58f7929b3cac60a7dbbb** 기준입니다. WAR의 fbf8bbc9 리비전은 보존하고 코어 소스/JAR297/호스트 동등성만 재사용합니다. 현재 main `6dea4c2` 위 기존 변경을 포함한 미커밋 후보입니다. 최종 Native SHA256 `fcd924bdea12b9003620127f14dab405b49f068eb2fc3a3c92f4dceccfa1b019`, Admin build `A-fnb3o5y1O-xV_ei7m4z`를 동결했습니다.
+
+전역과 독립된 WMS·WFS·WCS 워크스페이스 enabled·disabledVersions·제목/설명 및 WFS 한도·수준을 원본 XML/REST JSON·XML/원자적 runtime 저장으로 연결했습니다. 로컬 REST 설정 부재는404, OWS 실행은 기존 전역 실행으로 위임합니다. 빈 비활성 목록은 별도 재정의이며 DELETE가 전역 대체를 복구합니다. 잘못된 대상에 대한 설정 쓰기는 전역 쓰기로 바뀌지 않습니다. 기존 schema1의 필드 누락은 빈 재정의로 읽고, 백업·복원·재시작은 catalog.workspace_services를 함께 보호합니다.
+
+신규 부분 생성에 전역 차단 값을 복사하던 결함을 수정했습니다. 실제 GeoServer 역직렬화/파일 재로딩은 enabled=false·빈 비활성 목록·WFS 미지정 수준/한도0이며 생성자 선언값을 그대로 쓰지 않습니다. 설명의 abstrct 입력 별칭, NULL 수준 출력, 기존 정상 COMPLETE 가져오기와 WCS 선택적 설명 검증도 수정했습니다. 요청별 불변 설정과 신뢰한 경로 스코프를 사용하며 질의 WORKSPACE로 대상을 바꾸지 못합니다. 로컬 수준 제한은 피처 저장 가로채기 이전에도 검사하고, 재정의가 없으면 합성된 수준으로 기존 전역 기능을 제한하지 않습니다. Capabilities 작업 주소도 공개 접두 경로와 워크스페이스를 유지합니다.
+
+**282조건 통과**: 기본237(REST57·OWS180), 신규 생성 기본값42, 광고된 주소 추적3. 별도로 원본 XML 누락 필드 재로딩/Native 가져오기3을 확인했습니다. 기존 전역117/117·공통168/168·모드126/수명주기6을 보존했습니다. 최종 동일 Native·Admin 쌍에서 브라우저26/오류0, HTTP63/응답 주입3, 병렬40·권한 거부·잘못된 XML·재시작·삭제 후 대체도 통과했습니다. 브라우저는 실제 두 제품의 연결을 사용했으며 새 UI 흐름은 WMS 도움말 저장/조회/삭제/404 조회입니다. WFS/WCS는 실제 HTTP와 유형별 샘플 테스트로 검증했습니다. 전체 XML/JSON·오류 원문·지도 RGB·전체 가상 서비스 데이터 동등성 판정은 아닙니다.
+
+최종 Server 전체 Debug291/제외8, Catalog28/제외3·REST28·WCS10을 통과했고 변경 없는 OGC15·WMS70을 유효한 범위에서 재사용했습니다. 전체 workspace Clippy 후 변경 구성 요소 재검사, 최종 Release 빌드·관련 Release32, Admin378 고유 테스트/lint/최종 production build를 확인했습니다. 중간 후보/오류/산출물은 보존하고 신규 기본값·WCS12차이·전역 위임·주소 수정으로 무효화된 게이트만 재개했습니다. 전체 fmt의 기존 catalog_visibility.rs 실패·strict i18n188/185·standalone 추적 경고는 남습니다.
+
+**다음은 A-WFS-GLOBAL-SERVICE-LEVELS**입니다. 전역 WFS가 BASIC을 보고/수락하지만 실행은 별도 쓰기·잠금 플래그를 사용하는 소스 격차를 발견했습니다. 쓰기 가능한 격리 백엔드에서 실제 정책을 측정해야 하며 현재 데이터 우회 재현으로 주장하지 않습니다. 이후 A-OWS-EXCEPTION-PROFILES의 기본/구버전/XML/가상 오류·별칭을 진행합니다. WMTS/GWC 워크스페이스 정책과 전체 가상 데이터 동등성도 미완료입니다. OWS-001·A단계·A~F·전체 제품 완료가 아닙니다.
+
+과거 정본600개·샘플242·기존 변경/운영 데이터·초안/복구 키/캐시를 보존했습니다. 패키지·설치·운영 배포·버전/태그·커푸는 수행하지 않았습니다. 정본: `resources/verification/ows-workspace-services-qualified-20261031/RESULT.ko.md`. 사용 안내: `resources/guides/ows-workspace-services-20261031/README.ko.md`. 아래는 역사적 후보 기록입니다.
+
+## 전역 서비스 비활성 버전 계약 — 2026-10-31
+
+**A-OWS-CONFIGURED-VERSIONS · 전역 범위 개발 검증 완료**. 기준은 GeoServer **3.1.0-SNAPSHOT/43aad8a81dec0d5376ad58f7929b3cac60a7dbbb**이며, 원본 WAR의 fbf8bbc9 리비전은 그대로 보존하고 코어 소스·JAR297·호스트 입력의 동등성만 적용합니다. 현재 소스는 main `6dea4c2` 위 기존 변경을 포함한 미커밋 후보입니다. Native SHA256 `2e7b02614e0a70dbe7ceacea750848eca2a7c4b2fd43b16da7e6df7c68d1d999`, Admin build `l7UzGMvvnU9FlmMIjM9IE`에 실행 근거를 연결했습니다.
+
+WMS·WFS·WCS의 전역 `disabledVersions`를 원본 XML에서 가져오고 REST JSON/XML로 읽기·부분 갱신·초기화하며 재시작 후 유지합니다. 기존 schema1의 필드 누락은 빈 목록으로 읽습니다. 잘못된 제어 XML·JSON은 거부하고, 제목 누락으로 서비스 차단 설정이 사라지지 않게 했습니다. KVP 협상과 XML 명시 버전 오류를 측정된 GeoServer 계약에 맞췄습니다. 확장자 없는 설정 PUT의 XML Content-Type 처리 결함도 수정했습니다. Admin 서비스·대시보드는 실제 협상 버전과 HTTP200 오류 문서를 구분합니다.
+
+새 비교 **117/117**(KVP72·XML16·REST 상태/목록29), 기존 **168/168**, 공개 모드126·수명주기6, HTTP63·응답 주입 브라우저3, **실제 Native·GeoServer 두 연결 브라우저18**, 원본 설정 가져오기5 및 권한·비정상 입력·재시작 확인을 통과했습니다. 비교 범위는 HTTP/Content-Type/XML 루트·버전/예외 code·locator와 설정 목록이며 전체 문서·메시지 원문·지도 RGB 동등성 판정은 아닙니다. 잘못된 참조 XML 객체 모양으로 얻은 최초101건은 진단 기록으로만 보존하고 올바른 객체 모양으로 다시 측정했습니다.
+
+Debug·Clippy·Release 빌드·관련 Release12 및 Admin377개 고유 테스트·lint·최종 production build를 변경 범위와 입력 유효성에 따라 검증·재사용했습니다. 상세 실행·재사용 경계는 정본 `gates-final.json`에 기록합니다. 전체 rustfmt의 기존 catalog_visibility.rs 실패는 남고 변경7파일은 통과했습니다. strict i18n188/185·standalone 추적 경고도 남습니다.
+
+**다음: A-OWS-WORKSPACE-SERVICES** — 원본의 워크스페이스별 서비스·버전 정책과 전역 대체 동작을 실제 측정하고 구현해야 합니다. 현재는 전역만 지원하며 WMTS/GWC의 비활성 버전 설정은 지원으로 간주하지 않습니다. 관측된 WFS/WCS XML의 VERSION 생략 동작은 버전 비활성 목록을 따르지 않을 수 있으므로 접근 차단에는 서비스 enabled·인증·레이어 권한을 사용해야 합니다. 이후 A-OWS-EXCEPTION-PROFILES의 미측정 기본/구버전/XML 예외를 진행합니다. OWS-001·A단계·A~F·제품 전체 완료가 아닙니다.
+
+기존 변경·샘플242·원본 구성/WAR·과거 정본471개·운영 데이터·초안·복구 키를 보존했습니다. 패키지·설치 시험·운영 배포·버전/태그 변경·커푸는 수행하지 않았습니다. 정본: `resources/verification/ows-configured-versions-qualified-20261031/RESULT.ko.md`. 아래는 당시 후보의 역사적 기록입니다.
+
+## GeoServer3 공통 예외 계약 — 2026-10-30
+
+**SCOPED_REFERENCE3_EXCEPTION_CONTRACT_DEV_VERIFIED · A-OWS-EXCEPTION-CONTRACT · 3.1.0-SNAPSHOT/43aad8a · Native d1276c0eb6de**. 서비스 선택 전 SERVICE·REQUEST·VERSION·WMTVER 중복은 HTTP200/OWS1.0/소문자 locator로 반환합니다. WFS2의 ACCEPTVERSIONS·UPDATESEQUENCE 중복은 서비스 읽기 단계의 HTTP400/OWS1.1 보고서2.0/대문자 locator로 구분합니다. WMS1.3·WFS2·WCS2·WMTS의 REQUEST 누락과 알 수 없는 작업에 대한 상태·Content-Type·네임스페이스·보고서 버전·locator를 실제3.x 계약에 맞췄습니다. WCS2 알 수 없는 작업은501이며 실행 권한 확인 뒤 진단합니다.
+
+기존3.x136조건의125성공을 보존하고11차이를 해소했습니다. 동일한 검증된 런타임 입력·JAR297·컨테이너·호스트 클래스 해시를 확인해 기존 응답을 재사용했고, 추가 GET/폼 POST32조건을 새 격리 GeoServer에서 측정했습니다. 최종 단일 Native에서 **168/168일치**, 공개 모드126/수명주기6, Admin HTTP63·응답 주입 브라우저3·일반 브라우저11 및 익명 실행 차단을 확인했습니다. 비교는 HTTP/Content-Type/XML 루트·버전/예외 code·locator이며 메시지 원문·전체 XML·RGB 동등성 합격이 아닙니다. 일반 브라우저는 두 Native 연결을 사용했고 GeoServer 비교는 별도 HTTP입니다.
+
+전체 Server Debug283/제외8·전체 workspace Clippy와 마지막 Server Clippy·Release 빌드·관련 Release7을 검증했습니다. 변경 없는 다른 Rust 구성 요소와 Admin375/마지막16/lint/build/순수HTTP11은 입력·산출물 해시로 재사용했습니다. 중간 테스트의 이전 기대값·잘못된 WMTS 테스트 경로·실행 중 테스트 EXE 링크 잠금 실패를 보존하고 수정/종료 후 해당 게이트부터 재개했습니다. 전체 rustfmt의 기존 catalog_visibility.rs 실패는 남아 있으며 변경3파일 검사만 통과했습니다. strict i18n188/185·standalone 추적 경고도 미해결입니다.
+
+다음은 **A-OWS-CONFIGURED-VERSIONS**입니다. 구성·기본/구버전 조합·XML 협상 및 나머지 예외 프로필을 실제3.x 기준으로 검토해야 합니다. OWS-001·A단계·A~F·제품 전체는 미완료입니다. 기존 변경·샘플242·원본 WAR·과거 근거·운영 데이터·초안·복구 키를 보존했습니다. 패키지·설치 시험·운영 배포·버전/태그·커푸는 수행하지 않았습니다.
+
+정본: `resources/verification/ows-exceptions-qualified-20261030`. 아래 내용은 당시 후보의 역사적 기록입니다.
+
+## GeoServer 3.x 코어 재검증・버전 협상 — 2026-10-30
+
+**REFERENCE3_CORE_REQUALIFIED_VERSION_PROFILE_DEV_VERIFIED · 기준3.1.0-SNAPSHOT/43aad8a · Native 2a4c494fdcc6**. 원본 WAR의 내장 커밋fbf8bbc9는 보존했습니다. 현재43aad8a와의 전체 변경8개 및 루트 의존성 변경을 대조하고, 변경된 모듈·의존성이 WAR에 없으며 코어 입력이 같음을 확인한 범위에서만 재사용합니다. extension/community 및 전체 제품 동등성은 판정하지 않습니다.
+
+실제3.x 응답으로 HTTP KVP GetCapabilities의 VERSION·ACCEPTVERSIONS·WMTVER 선택, WFS 두 단계 협상, WMTS 게이트웨이 동작, WCS2 갱신 순서(같으면 빈 Capabilities, 미래·잘못된 값은 오류)를 구현했습니다. XML·데이터 요청의 기존 읽기 경로와 명시적으로 활성화한 Native WFS2.0.2 확장은 보존했습니다.
+
+기존118조건은65일치/53차이에서107일치/11차이로 개선했고, 새 판별18조건을 포함한136조건은125일치/11차이입니다. 비교는 HTTP·Content-Type·XML 루트/버전·예외 코드/locator 및 갱신 순서의 빈 결과 여부입니다. 전체 Capabilities 리소스·RGB·데이터 값·설정별 버전 목록·XML 협상·공식 적합성 합격이 아닙니다. 카탈로그 공개 모드126조건·수명주기6, 실제 Admin HTTP와 Chromium 검증은 동일한 최종 Native 후보에 결합했습니다.
+
+현재 서버 Debug280건과 마지막 MIME 경계1건, 전체 Clippy·Release 빌드 및 관련 Release 테스트를 검증했습니다. 변경 없는 타 crate와 Admin375/마지막16/lint/build/순수HTTP11은 입력·산출물 해시 확인 후 유효 범위에서 재사용했습니다. 샌드박스 파일 교체/소켓 거부 실패와 실패한 중간 후보는 보존했습니다. 전체 rustfmt의 기존 catalog_visibility.rs 실패는 보존하며 변경 파일 검사만 통과했습니다.
+
+다음은 **A-OWS-EXCEPTION-CONTRACT**의 실제3.x 예외11차이입니다. 구성별 서비스 버전·XML 협상은 별도 미검증 계약이며 기본 프로필 검증으로 완료 처리하지 않습니다. 기존2.27.1 수치는 역사적 비교로만 보존합니다. A~F 및 제품 전체는 미완료입니다. 패키지·설치 시험·운영 배포·버전/태그·커푸는 수행하지 않았습니다.
+
+정본: `resources/verification/reference3-runtime-qualified-20261030`. 아래 내용은 당시 기준의 역사적 기록입니다.
+
+## GeoServer 3.x reference correction — 2026-10-30
+
+**REFERENCE_SOURCE_ALIGNED_RUNTIME_REVALIDATION_PENDING · active GeoServer3.1.0-SNAPSHOT / 43aad8a81dec0d5376ad58f7929b3cac60a7dbbb**. 사용자 정정과 원본 프로젝트 TARGET_VERSION, 현재 src/pom.xml 및 Git blob을 대조했습니다. TASTEGEO는 GeoServer3.x 기반입니다. 앞서2.27.1/c7e6e87을 제품의 현재 호환 기준으로 고정한 판단을 정정합니다. 현재 소스 기준은3.1.0-SNAPSHOT/43aad8a이며 원본 checkout은 변경하지 않았습니다.
+
+기존2.27.1 비교의60조건40일치·버전9/예외11 차이와251/48/29 등의 과거 성공 수치는 당시 비교 기록으로 보존합니다. 이 숫자들을3.x 성공 또는 현재 결함 수로 사용하지 않습니다. Native 구현·단위/컴파일·Admin 동작 근거와 특정 GeoServer 버전의 동등성 근거를 분리합니다. 기존 구현은 되돌리지 않으며3.x 계약에 맞는지 다시 확인해야 합니다.
+
+로드맵 생성기는 review의 참조 버전과 커밋까지 활성 기준과 대조하도록 수정했습니다. 로컬 개발 게이트가 유효하더라도 참조가 다르면 **reference_revalidation_required**이며 현재3.x 호환성 합격이 아닙니다. 같은 SNAPSHOT 버전명에 다른 커밋도 통과시키지 않습니다. 기존 CAT/SEC/OWS 검토는3.x 재검증 대상입니다.
+
+기존 원본 경로의 WAR는3.1.0-SNAPSHOT이지만 내장 Git-Revision은fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3입니다. 활성43aad8a와 달라 matching reference로 채택하지 않았습니다. 실제3.x 동등성 검증은 아직 실행하지 않았습니다. 다음 선행 작업은 **A-REFERENCE3-REVALIDATION**: 소스 커밋에 맞는 격리3.x 런타임을 결합하고 CAT/SEC/OWS의 실제 응답을 재확보한 뒤 버전 협상·예외 수정을 재개합니다.
+
+이번 정정은 도구·문서·근거 메타데이터 변경입니다. 제품 Native/Admin 코드·실행 파일·샘플·운영 데이터·기존 검증 원본을 변경하지 않았고 Rust/Admin 재컴파일·패키지 생성·설치·운영 배포·버전/태그·커푸는0입니다. 사용자용 동작 변경이 없어 docs/releases/next.md에 내부 기준 정정 항목을 추가하지 않았습니다. 전체 A~F 및 제품 완료는 미완료입니다.
+
+정본: `resources/verification/reference3-alignment-qualified-20261030/source-binding.json`, `RESULT.ko.md`, `checkpoint.json`. 아래는 당시 기준의 역사적 기록입니다.
+
+## OWS common contract assessment and fixes — 2026-10-30
+
+**SCOPED_DEV_VERIFIED_WITH_BASELINE_FORMAT_FAILURE · ASSESS-OWS-001 · baseline6dea4c2 / 0.2.30 / Rust1.99.1 / Node24.22.2**. OWS KVP·디스패치·버전 협상·예외·전송·권한 계약을 Java 원본, Native 경로, Admin 연계와 검증 방법으로 분해했습니다. 기준은 GeoServer2.27.1/c7e6e87입니다. 원본 checkout의 현재 HEAD43aad8a가 다른 점을 확인해 고정 커밋의 Dispatcher·KvpUtils·RequestUtils·WCS RequestUtils blob을 추출하고 실제2.27.1 런타임의 JAR 해시·응답에 결합했습니다. 기준 버전을 현재 HEAD로 바꾸지 않았습니다.
+
+Java String.trim 범위로 SERVICE·REQUEST·VERSION 앞뒤 공백을 처리하고 비공통 레이어/필터 원문과 중복 거부를 보존했습니다. WMTS 게이트웨이 REQUEST 공백의 별도 동작은 실측대로 유지합니다. WCS2의 빈/공백/소문자 SERVICE가 성공하던 결함은 권한 승인 뒤 검증하고 OWS2.0 네임스페이스·보고서 버전·locator·HTTP400으로 거부합니다. 검증 과정에서 발견한 익명401보다400이 먼저 나오던 순서 결함도 수정해 익명401·정책 거부403·허가된 진단400을 분리했습니다.
+
+새 격리 GeoServer의 동일60조건에서 상태·Content-Type·루트 네임스페이스/버전·예외 code/locator 일치는 **23→40**, 확인된 차이17개를 해소했고 이전 일치23개의 회귀는0입니다. 부가7검사(실제 HTTP6+상태 해시1)에서 읽기·폼 POST·쓰기 거부·익명 거부와 데이터 보존을 확인했습니다. 최종 Native에서 기존 공개 모드126+수명주기6, Native/Admin HTTP63+응답 주입 브라우저3, 두 연결 실제 브라우저11을 재검증했습니다. 순수 Admin HTTP11은 변경 없는 입력/production 산출물 해시를 확인해 재사용하므로 기존 HTTP74의 현재 범위는 fresh63+reuse11입니다. 서로 다른 Native 후보 결과를 합친 전체 합격이 아닙니다.
+
+공통 변경 뒤 전체 Rust Debug1134/제외28·전체 Clippy·workspace Release 빌드가 통과했습니다. 마지막 권한 순서 수정은 Server 전체 Debug275/제외8·Server Clippy·Release 빌드·관련 Release2로 재검증했고, 변경 없는 공통 crate Release15는 재사용했습니다. 다른 crate는 Server crate에 의존하지 않습니다. 변경 파일 포맷은 통과했지만 전체 rustfmt는 시작 때와 바이트가 같은 catalog_visibility.rs의 기존 서식 차이로 실패했습니다. 이를 전체 포맷 합격으로 표시하지 않습니다. Admin375·마지막 helper16·lint/production은 컴파일 입력과 실제 산출물 해시 확인 후 재사용했으며 Admin 재컴파일은0입니다.
+
+남은 실측 차이는 **버전 협상9·예외 응답11, 총20개**입니다. 다음 공통 실행 단위는 **A-OWS-VERSION-NEGOTIATION**, 다음은 A-OWS-EXCEPTION-CONTRACT입니다. 짧은 버전·VERSION/ACCEPTVERSIONS/WMTVER 우선순위·WMTS 협상과 서비스별 파싱/실행 단계의 오류 봉투를 원본대로 맞춰야 합니다. XML/query+body 우선순위, 모든 OGC 버전·중복 변형·잘못된 escape, Capabilities 전체 자원/작업 목록·RGB·값 조회·성능·공식 적합성은 이번60조건의 합격 범위가 아닙니다. OWS-001 전체·A단계·A~F·제품 전체는 미완료입니다.
+
+기존 변경·샘플242·이전 정본·실행 파일/심볼·초안·복구 키를 보존했습니다. .env 부재를 기록하고 이번에는 명시적인 격리 런타임·샘플·localhost 입력만 사용했습니다. 운영 endpoint·운영 DB·103서버를 접촉하지 않았습니다. 기존 i18n188/185·standalone 추적 경고는 미해결입니다. 패키지·설치·배포·QA·버전/태그·커푸는 수행하지 않았습니다.
+
+정본: `resources/verification/ows-common-qualified-20261030/RESULT.ko.md`, `contract-review.json`, `differences.json`, `checkpoint.json`. 아래는 당시 후보의 역사적 기록입니다.
+
+## Admin response resource bounds — 2026-10-30
+
+**SCOPED_DEV_VERIFIED · A-RESPONSE-RESOURCE-BOUNDS · baseline6dea4c2 / 0.2.30 / Node24.22.2**. 일반 성공 응답은 실제 압축 해제 바이트16MiB와 연결의 수신 시간 한도를 적용합니다. 지정된 인쇄·피처 다운로드·추출·타일 패키지 경로만512MiB까지 허용하며 임시 파일에 저장한 뒤 EOF와 연결 버전을 확인합니다. MIME/첨부 헤더로 한도를 높일 수 없습니다. 다운로드는 프로세스 공통4개 슬롯과 소비자 유휴30초 한도를 적용하고 취소·오류·정상 종료 때 파일과 슬롯을 반환합니다. 비밀 데이터를 쓰기 전에 열린 파일을 unlink하고 빈 디렉터리를 제거합니다. 원래409 충돌이 임시 저장의 I/O502로 바뀌던 결함도 수정했습니다.
+
+전체 Admin375(일반371+server4)·전체 lint가 통과했고, 마지막 충돌 수정은 관련16건·변경 파일 lint로 재검증했습니다. 마지막 단일 production build에서 실제 HTTP74(이전 보안·입력57+응답17), 두 격리 Native 연결 브라우저11+응답 주입 브라우저3이 통과했습니다. 20MiB SHA·206 범위 헤더·압축 해제 한도·느린/잘린 응답·위조 다운로드 헤더·다른 경로 간 슬롯·취소·전송 중 연결 변경을 확인했습니다. Windows 자체 프로세스 강제 종료 후 이름 있는 데이터 파일0도 검증했습니다.
+
+Native472 입력·실행 파일/PDB2 및 이전 정본을 해시로 확인해 해당 범위의 Native/GeoServer126 근거를 재사용합니다. Rust 재컴파일·새 GeoServer 실행은 없습니다. 샘플242·운영 데이터·기존 변경·초안·복구 키는 보존합니다. strict i18n 기존 누락188/185와 standalone 소스 추적의 기존 경고는 미해결로 남습니다. 이 경고는 앞선 두 후보에도 동일하게 존재합니다.
+
+전송 후 연결 변경은 이미 전달된 접두부를 회수할 수 없어 스트림을 실패시킵니다. 큰 저장 응답의 거부는 이미 커밋된 쓰기를 롤백하지 않으며 자동 재시도하지 않습니다. 브라우저 Blob 다운로드의512MiB 한도는 전체 메모리 SLO가 아닙니다. Linux 파일 정리는 소스 검토 범위이며 이번 Windows 실행 증거와 구분합니다. CAT/SEC 전체·A단계·A~F·제품 전체는 미완료입니다. 다음 실행 순서는 생성된 백로그의 **ASSESS-OWS-001**입니다. 패키지·설치·배포·외부 QA·버전/태그·커푸는 수행하지 않았습니다.
+
+정본: `resources/verification/response-resource-bounds-qualified-20261030/RESULT.ko.md`, `contract-review.json`, `checkpoint.json`. 아래는 당시 후보의 역사적 기록입니다.
+
+## Admin request resource bounds — 2026-10-30
+
+**SCOPED_DEV_VERIFIED · A-REQUEST-RESOURCE-BOUNDS · baseline 6dea4c2 / 0.2.30 / Node24.22.2**. 인증·역할·계정·연결 확인 뒤 실제 스트림 바이트 수와30초 읽기 시간을 제한합니다. 일반 관리/복원16MiB, 로그인·비밀번호8KiB, 인쇄16KiB, REST 샘플4KiB, 발행 요청8KiB이며 Native 복원 기본 한도1MiB는 유지합니다. 최대16MiB 허용은 로컬 연결 선택에서 검증했으며 Native 복원 용량 확대가 아닙니다. 감사용 clone/tee와 인증 전 본문 읽기를 제거하고 조각 수에 비례하는 배열/대기 콜백 누적 없이 단일 제한 버퍼와 전체 읽기1회 deadline으로 읽고 본문을 NextRequest로 재생합니다. 거부·초과·중단·지연 요청은 upstream 전달/데이터 변경 전에 끝나며, 감사에는 초과·불완전 JSON을 남기지 않습니다. 감사 생략 표시의 재처리 오류와 취소/reader 오류 도착 순서 경합도 수정했습니다. upstream 오류 진단은4KiB만 읽고 입력408과 gateway504/503을 구분합니다.
+
+Admin 고유361(전체 일반356·추가 조각 입력1·기존 server2·신규 server2), 전체 lint와 후속 변경 파일 lint, production/TypeScript를 검증했습니다. 마지막 변경의 본문9·timeout1·감사12·도움말17 재검사는 고유 사례 수에 더하지 않습니다. 최종 단일 production build에서 실제 Native/Admin HTTP57(기존 보안36+입력 경계21) 및 실제 브라우저11이 통과했습니다. 관측 프록시는 요청 도착 즉시 계수하며 차단14조건의 upstream 시도0·Native 상태 해시 불변, 인증/권한401/403 선행·초과413·지연408·정상 최대 경계·multipart·접속 중단·비밀 접두부 미기록을 확인했습니다. 브라우저는 두 격리 Native 연결을 사용했고 이번에 새 GeoServer 프로세스를 실행하지 않았습니다.
+
+Native 소스·샘플·툴체인472 입력과 기존 실행 파일/PDB2가 같음을 확인해 Native/GeoServer126 성공 근거를 해당 범위에서 재사용했습니다. Rust 재컴파일/재검사0, 이전 근거77 불변, 샘플242·운영 데이터·기존 변경·초안·복구 키를 보존했습니다. strict i18n 기존 누락188(대부분)·185(영어), placeholder0은 그대로 남습니다. 실패한 EPERM·TypeScript·검증기303/307 기대값·감사 표시·취소 순서 기록은 보존하고 실패 또는 변경으로 무효화된 단계만 재개했습니다.
+
+현재 완료는 요청 입력 경계의 개발 검증입니다. 정상 upstream 응답을 목표 재검증 전에 arrayBuffer로 전부 모으는 별도 소스 격차를 **A-RESPONSE-RESOURCE-BOUNDS**에 등록했으며 이것이 다음 공통 실행 단위입니다. 성공 응답/대용량 스트리밍/전체 동시성·메모리 SLO나 CAT/SEC·A단계·A~F·제품 전체 완료를 주장하지 않습니다. 패키지·설치 시험·운영 배포·외부 QA·버전/태그·커푸는 수행하지 않았습니다.
+
+정본: `resources/verification/request-resource-bounds-qualified-20261030/RESULT.ko.md`, `contract-review.json`, `checkpoint.json`. 아래는 당시 후보의 역사적 기록입니다.
+
+## Catalog visibility modes and embedded Node — 2026-10-30
+
+**SCOPED_DEV_VERIFIED · A-CATALOG-VISIBILITY-MODES · baseline 6dea4c2 / 0.2.30 / Rust1.99.1 / Node24.22.2**. 새 런타임은 HIDE를 저장하고, 모드 없는 기존 보안 상태·백업은 CHALLENGE로 읽습니다. HIDE·CHALLENGE·MIXED의 목록/메타데이터/실제 데이터 접근을 분리하며 모드는 영속 저장 성공 후에만 적용합니다. 전역 레이어 REST 조회, 연결·버전에 고정된 Admin 공개 모드 변경·저장 후 재조회와 관리자 전용 도움말 샘플을 추가했습니다. 탭의 도움말이 전역 선택 연결을 대신 사용하던 결함, 보안 관리 별칭·인코딩 경로의 권한 우회, HIDE DescribeFeatureType 예외 항목 및 HTTP200 XML 범례 오류 처리를 수정했습니다.
+
+기준 GeoServer2.27.1/c7e6e87은 그대로 고정했습니다. 최종 Native 동일 조건126과 재시작·XML·기존 백업 등6, 실제 두 연결 브라우저11, 기존 공통 보안 계약36을 현재 후보로 검증했습니다. 비교 범위는 HTTP/인증 challenge/예외 코드·locator/목록 식별자/REST 주요 필드/피처 ID/PNG·TIFF 서명입니다. 전체 RGB·알파나 모든 OGC 버전의 동등성 판정은 아닙니다. Native Debug290의 범위 결과와 마지막 수정 관련4 재검사, 관련 Release 검사, Clippy·Release 빌드가 통과했습니다. Admin 고유350은 전체 검사에서349 통과와 부하 시간 초과 lease1의 단독 통과로 확인했으며, 전체 lint·production/TypeScript 및 로드맵16 검사가 통과했습니다. 별도 검사의 재시도를 고유 사례 수에 더하지 않았습니다.
+
+Windows·macOS의 기존 Node24.22.2 pin을 보존하고 Linux tar.gz·AppImage 입력의 누락을 수정했습니다. 모든 Linux 페이로드에 동일 런타임·LICENSE·VERSION을 포함하고 tar 설치는 시스템 Node 대신 내장24.22.2를 확인해 사용합니다. shell 문법·pin·기존 실행 파일 버전/해시를 확인한 소스 검증이며 패키지·설치 결과를 생성하거나 합격 처리하지 않았습니다.
+
+이전 근거74와 샘플·운영 데이터·복구 키·기존 변경은 보존했습니다. 디스크 부족으로 실패한 링크는 대체된 동일 컴파일 단위 캐시2만 독점 잠금 확인 후 정리하고 재개했습니다. 실행 파일·심볼·검증 근거는 보존했습니다. strict i18n 기존 누락(대부분188, 영어185)은 남아 있고 새 모드 문구는24개 번역에 추가했습니다. 공통 upstream 자격 증명을 사용하는 연결의 사용자별 투명 위임, 모든 카탈로그·보안 기능이나 A단계 전체 완료를 주장하지 않습니다. A~F 및 전체 제품 완료는 미완료입니다. 다음 실행 단위는 **A-REQUEST-RESOURCE-BOUNDS**, 이후 OWS 계약 검토입니다. 패키지·설치 시험·운영 배포·버전/태그 변경·커푸는 수행하지 않았습니다.
+
+근거: `resources/verification/catalog-visibility-qualified-20261030/RESULT.ko.md`, `contract-review.json`, `checkpoint.json`. 아래는 당시 후보의 역사적 기록입니다.
+
 ## Catalog/security common contracts — 2026-10-30
 
 **DEV_VERIFIED_SCOPED_COMMON_CONTRACTS** · ASSESS-CAT-001·ASSESS-SEC-001 공통 경계를 검토하고 4개 실제 결함을 수정했습니다. 중복 dryRun 옵션을 통한 편집자의 실제 복원, 조회자의 비밀번호 해시 포함 백업 조회, 공유 upstream 관리자 인증을 이용한 편집자의 보안 API 실행을 차단했습니다. 저장된 관리자 자격 증명 파일이 손상·읽기 실패 상태이면 초기 비밀번호로 돌아가지 않고 인증을 거부하며 파일을 보존합니다.

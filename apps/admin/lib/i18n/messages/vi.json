@@ -1759,5 +1759,18 @@
   "XYZ 주소": "Địa chỉ XYZ",
   "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "Không thể xác minh thông tin xác thực kết nối. Đã dừng yêu cầu. Quản trị viên cần kiểm tra bí mật phiên và tệp kết nối.",
   "허용된 화면의 조회 기능만 사용하며 데이터를 변경하지 못합니다.": "Chỉ dùng chức năng đọc trên các màn hình được phép và không thể thay đổi dữ liệu.",
-  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "Ngoài chỉnh sửa, quản lý kết nối, máy chủ, sao lưu và khôi phục, bảo mật và tài khoản vận hành."
+  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "Ngoài chỉnh sửa, quản lý kết nối, máy chủ, sao lưu và khôi phục, bảo mật và tài khoản vận hành.",
+  "카탈로그 공개 모드": "Chế độ hiển thị danh mục",
+  "목록과 직접 조회에서 권한 없는 레이어를 숨깁니다.": "Ẩn các lớp không được phép khỏi danh sách và truy vấn trực tiếp.",
+  "목록에서는 숨기고 직접 요청에는 인증이나 권한을 요구합니다.": "Ẩn lớp khỏi danh sách; yêu cầu xác thực hoặc quyền cho truy cập trực tiếp.",
+  "목록과 메타데이터를 공개하고 데이터 요청에는 인증이나 권한을 요구합니다.": "Hiển thị danh sách và siêu dữ liệu; yêu cầu xác thực hoặc quyền cho dữ liệu.",
+  "워크스페이스 WMS · 서비스 설정": "Không gian làm việc WMS · Cài đặt dịch vụ",
+  "워크스페이스 WMS · 설정 저장": "Không gian làm việc WMS · Lưu cài đặt",
+  "워크스페이스 WMS · 삭제": "Không gian làm việc WMS · Xóa",
+  "워크스페이스 WFS · 서비스 설정": "Không gian làm việc WFS · Cài đặt dịch vụ",
+  "워크스페이스 WFS · 설정 저장": "Không gian làm việc WFS · Lưu cài đặt",
+  "워크스페이스 WFS · 삭제": "Không gian làm việc WFS · Xóa",
+  "워크스페이스 WCS · 서비스 설정": "Không gian làm việc WCS · Cài đặt dịch vụ",
+  "워크스페이스 WCS · 설정 저장": "Không gian làm việc WCS · Lưu cài đặt",
+  "워크스페이스 WCS · 삭제": "Không gian làm việc WCS · Xóa"
 }

@@ -1,0 +1,40 @@
+{
+  "cases": [
+    "two-real-connections-read-current-mode",
+    "two-product-targets-ui-save-readback-isolated",
+    "light-dark-control-screenshots",
+    "delayed-former-connection-response-not-mixed",
+    "viewer-and-editor-read-write-denied",
+    "invalid-mode-400-no-change",
+    "admin-help-readonly-catalog-mode-sample",
+    "sample-mismatched-target-409",
+    "sample-stale-target-version-409",
+    "stale-target-version-409-no-change",
+    "tastegeo-settings-save-negotiates-and-displays111",
+    "tastegeo-all-disabled-keeps-settings-and-warns",
+    "dashboard-error200-is-not-healthy",
+    "tastegeo-clear-policy-restores-preview",
+    "geoserver-settings-save-negotiates-and-displays111",
+    "geoserver-all-disabled-keeps-settings-and-warns",
+    "geoserver-clear-policy-restores-preview",
+    "tastegeo-workspace-help-disable-200",
+    "tastegeo-workspace-help-read-200",
+    "tastegeo-workspace-help-inherit-200",
+    "tastegeo-workspace-help-read-404",
+    "geoserver-workspace-help-disable-200",
+    "geoserver-workspace-help-read-200",
+    "geoserver-workspace-help-inherit-200",
+    "geoserver-workspace-help-read-404",
+    "expired-session-mode-access-401"
+  ],
+  "pageErrors": [],
+  "pass": true,
+  "modeRequests": [],
+  "reusedFrom": {
+    "path": "browser-final/failure.json",
+    "sha256": "6fdb4a3648ac41c58e297b23db6179c955b9fbb62081d622fa4deae8d53c40af",
+    "reason": "17 completed cases; fixture checkbox ambiguity before first new mutation. Native/Admin artifacts unchanged."
+  },
+  "nativeSha256": "86396433e927327da687e6be55facd3a524743a69534d00286a3ae408bbc4080",
+  "adminBuildId": "hukMafOdQWyKn4PrYbrq8"
+}

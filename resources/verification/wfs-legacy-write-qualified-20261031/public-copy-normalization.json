@@ -1,0 +1,42 @@
+{
+  "admin-build-final-resume.log": {
+    "rawSha256": "514a46eef87d140b8a61a8e2fcb98b94b88e6b6b0308772619788c452f8467d0",
+    "publicSha256": "f68dce1b6f55745c8a6a762b7f1f8a2ae73e70843b2c3d4c605b9d7a9ffeed2e"
+  },
+  "admin-build-final.log": {
+    "rawSha256": "6c113bc6922b0212f6b4545f366eb727fd46020701a20a81265399d5db09cbe0",
+    "publicSha256": "efabdac9a18809a083b19e3673ebad3f17ec96a17f13c03d1288e1f1c089b772"
+  },
+  "debug-server-axes-final.log": {
+    "rawSha256": "f5f2718b21c81dc0a0ff636dbfb09560add032d2224e723a5466aeebf8526827",
+    "publicSha256": "fc0393d1a808a431012722da0e5a2565d02cbf4d5bc53a756e0007090dc20748"
+  },
+  "defaults-enabled-regression.log": {
+    "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publicSha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+  },
+  "defaults-regression.log": {
+    "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publicSha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+  },
+  "fixture.log": {
+    "rawSha256": "51f2efaf27ce3fc90d1787a590444c3fe802cdfddf93293688805f9c2765df1c",
+    "publicSha256": "2d73cc68147f17e61b25298bfbb8d473c0647c3be7cef75f400beee84a549b20"
+  },
+  "format-final.log": {
+    "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publicSha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+  },
+  "intermediate-admin-build-final.log": {
+    "rawSha256": "6c113bc6922b0212f6b4545f366eb727fd46020701a20a81265399d5db09cbe0",
+    "publicSha256": "efabdac9a18809a083b19e3673ebad3f17ec96a17f13c03d1288e1f1c089b772"
+  },
+  "links-regression.log": {
+    "rawSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publicSha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+  },
+  "postgres.log": {
+    "rawSha256": "64b9db4c3a10cfea353664686ce6e880755513527c291595ba9a31d92fd857e3",
+    "publicSha256": "caf0847d3ebb0cc0e2245c533e19fced174c0ffa25b673ff6827503ed1de6f48"
+  }
+}

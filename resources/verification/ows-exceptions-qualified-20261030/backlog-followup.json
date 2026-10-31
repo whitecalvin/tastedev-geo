@@ -1,0 +1,5 @@
+{
+  "id": "A-OWS-EXCEPTION-PROFILES",
+  "reason": "Explicitly track the unqualified exception scope already listed in current review limitations; not a confirmed defect or product implementation.",
+  "nextUnchanged": "A-OWS-CONFIGURED-VERSIONS"
+}

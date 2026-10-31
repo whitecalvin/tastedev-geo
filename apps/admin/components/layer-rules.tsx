@@ -11,6 +11,7 @@ import { activeServer, useServers } from '@/components/servers/server-store';
 import { k } from '@/lib/i18n/format';
 import { useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
+import { CatalogVisibility } from '@/components/catalog-visibility';
 
 // 데이터 접근 규칙 — 고른 연결의 /rest/security/acl/layers(GeoServer · 새 TASTEGEO)를 보고 고친다(app/api/tastegeo/security/layer-rules).
 // 규칙 이름은 워크스페이스.레이어.모드(r 읽기 · w 쓰기 · a 관리), * 는 모두. TASTEGEO 는 서비스 권한이 허락한 것을 규칙으로 좁히기만 한다.
@@ -81,6 +82,7 @@ export function LayerRules() {
         : t('레이어마다 쓸 수 있는 역할을 정합니다(워크스페이스.레이어.모드). GeoServer 의 데이터 보안 규칙과 같습니다.')}
     >
       <div className="flex flex-col gap-4">
+        <CatalogVisibility key={`${servers.activeId}:${activeServer(servers)?.targetVersion ?? ''}`} />
         {error ? <Notice tone="danger" onClose={() => setError(null)}>{t(error)}</Notice> : null}
         {notice ? <Notice tone="ok" onClose={() => setNotice(null)}>{notice}</Notice> : null}
         {missing ? <Notice tone="warning">{t('이 서버는 데이터 접근 규칙 API 가 없습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.')}</Notice> : null}

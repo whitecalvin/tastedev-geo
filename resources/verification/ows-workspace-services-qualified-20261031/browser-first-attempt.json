@@ -1,0 +1,54 @@
+{
+  "cases": [
+    "two-real-connections-read-current-mode",
+    "two-product-targets-ui-save-readback-isolated",
+    "light-dark-control-screenshots",
+    "delayed-former-connection-response-not-mixed",
+    "viewer-and-editor-read-write-denied",
+    "invalid-mode-400-no-change",
+    "admin-help-readonly-catalog-mode-sample",
+    "sample-mismatched-target-409",
+    "sample-stale-target-version-409",
+    "stale-target-version-409-no-change",
+    "tastegeo-settings-save-negotiates-and-displays111",
+    "tastegeo-all-disabled-keeps-settings-and-warns",
+    "dashboard-error200-is-not-healthy",
+    "tastegeo-clear-policy-restores-preview",
+    "geoserver-settings-save-negotiates-and-displays111",
+    "geoserver-all-disabled-keeps-settings-and-warns",
+    "geoserver-clear-policy-restores-preview"
+  ],
+  "pageErrors": [],
+  "pass": false,
+  "modeRequests": [
+    {
+      "status": 200,
+      "mode": "HIDE"
+    },
+    {
+      "status": 200,
+      "mode": "HIDE"
+    },
+    {
+      "status": 200
+    },
+    {
+      "status": 200,
+      "mode": "MIXED"
+    },
+    {
+      "status": 200
+    },
+    {
+      "status": 200,
+      "mode": "CHALLENGE"
+    },
+    {
+      "status": 200,
+      "mode": "CHALLENGE"
+    }
+  ],
+  "actualGeoServer": true,
+  "failure": "Error: locator.check: Error: strict mode violation: getByRole('checkbox').visible() resolved to 2 elements:\n    1) <input disabled type=\"checkbox\" aria-label=\"발행 변경 확인\"/> aka getByRole('checkbox', { name: '발행 변경 확인' })\n    2) <input type=\"checkbox\"/> aka getByRole('checkbox', { name: '이 연결에 실제 생성·이름 변경·삭제가 적용됨을 확인했습니다' })\n\nCall log:\n\u001b[2m  - waiting for getByRole('checkbox').visible()\u001b[22m\n",
+  "controls": []
+}

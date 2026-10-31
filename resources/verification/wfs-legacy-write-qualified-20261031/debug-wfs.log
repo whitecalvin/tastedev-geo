@@ -1,0 +1,97 @@
+   Compiling zerocopy v0.8.56
+   Compiling libsqlite3-sys v0.30.1
+   Compiling tokio-util v0.7.19
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_crs-1c8p2htc8gwgv\s-hngmjoidq3-0322de0-working`
+
+warning: `tastegeo-crs` (lib) generated 1 warning
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.8.9
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+   Compiling tempfile v3.27.0
+   Compiling flate2 v1.1.9
+   Compiling tastegeo-ogc-common v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-ogc-common)
+   Compiling tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+   Compiling ahash v0.8.12
+   Compiling hashbrown v0.14.5
+   Compiling hashlink v0.9.1
+   Compiling rusqlite v0.32.1
+   Compiling tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+error[E0061]: this function takes 3 arguments but 2 arguments were supplied
+     --> crates\tastegeo-wfs\src\lib.rs:19172:21
+      |
+19172 |             let c = request_context_from_xml("legacy".into(), xml.as_bytes()).unwrap();
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^--------------------------------- argument #3 of type `usize` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-wfs\src\lib.rs:4572:8
+      |
+ 4572 | pub fn request_context_from_xml(
+      |        ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 4575 |     max_input_bytes: usize,
+      |     ----------------------
+help: provide the argument
+      |
+19172 |             let c = request_context_from_xml("legacy".into(), xml.as_bytes(), /* usize */).unwrap();
+      |                                                                             +++++++++++++
+
+error[E0061]: this function takes 3 arguments but 2 arguments were supplied
+     --> crates\tastegeo-wfs\src\lib.rs:19214:21
+      |
+19214 |             let c = request_context_from_xml("lock".into(), lock.as_bytes()).unwrap();
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^-------------------------------- argument #3 of type `usize` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-wfs\src\lib.rs:4572:8
+      |
+ 4572 | pub fn request_context_from_xml(
+      |        ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 4575 |     max_input_bytes: usize,
+      |     ----------------------
+help: provide the argument
+      |
+19214 |             let c = request_context_from_xml("lock".into(), lock.as_bytes(), /* usize */).unwrap();
+      |                                                                            +++++++++++++
+
+error[E0061]: this function takes 3 arguments but 2 arguments were supplied
+     --> crates\tastegeo-wfs\src\lib.rs:19232:21
+      |
+19232 |             let c = request_context_from_xml("release".into(), release.as_bytes()).unwrap();
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^-------------------------------------- argument #3 of type `usize` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-wfs\src\lib.rs:4572:8
+      |
+ 4572 | pub fn request_context_from_xml(
+      |        ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 4575 |     max_input_bytes: usize,
+      |     ----------------------
+help: provide the argument
+      |
+19232 |             let c = request_context_from_xml("release".into(), release.as_bytes(), /* usize */).unwrap();
+      |                                                                                  +++++++++++++
+
+error[E0061]: this function takes 3 arguments but 2 arguments were supplied
+     --> crates\tastegeo-wfs\src\lib.rs:19247:21
+      |
+19247 |             assert!(request_context_from_xml("duplicate".into(), duplicate.as_bytes()).is_err());
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^------------------------------------------ argument #3 of type `usize` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-wfs\src\lib.rs:4572:8
+      |
+ 4572 | pub fn request_context_from_xml(
+      |        ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 4575 |     max_input_bytes: usize,
+      |     ----------------------
+help: provide the argument
+      |
+19247 |             assert!(request_context_from_xml("duplicate".into(), duplicate.as_bytes(), /* usize */).is_err());
+      |                                                                                      +++++++++++++
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `tastegeo-wfs` (lib test) due to 4 previous errors
+warning: build failed, waiting for other jobs to finish...

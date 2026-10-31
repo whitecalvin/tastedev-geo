@@ -1,0 +1,180 @@
+{
+  "phase": "after",
+  "cases": [
+    "editor-duplicate-query-restore-denied",
+    "viewer-backup-secret-denied",
+    "editor-jwt-delete-denied",
+    "viewer GET /api/tastegeo/security/directory 403-no-upstream",
+    "editor GET /api/tastegeo/security/jwt 403-no-upstream",
+    "editor PUT /api/tastegeo/security/jwt 403-no-upstream",
+    "editor POST /api/tastegeo/security/jwt/test 403-no-upstream",
+    "viewer POST /api/tastegeo/state?dryRun=true 403-no-upstream",
+    "viewer POST /api/tastegeo/catalog/workspaces 403-no-upstream",
+    "editor-canonical-dry-run-no-mutation",
+    "admin-ambiguous-and-invalid-query-400-no-upstream",
+    "viewer-catalog-read-preserved",
+    "admin-explicit-restore-applied",
+    "admin-backup-export-preserved",
+    "admin-jwt-management-preserved",
+    "native-catalog-concurrent-one-winner-200-412",
+    "native-stale-delete-412",
+    "native-reader-restore-denied",
+    "native-dangling-catalog-graph-400-no-mutation",
+    "native-auth-before-version-401",
+    "former-account-draft-owner-409-no-upstream",
+    "existing-session-role-downgrade-403",
+    "existing-session-disabled-account-401",
+    "invalid-session-401-no-upstream",
+    "native-restart-old-catalog-version-412",
+    "bounds-unauth-before-body-401",
+    "bounds-viewer-before-body-403",
+    "bounds-declared-overflow-413",
+    "bounds-chunked-overflow-413",
+    "bounds-UTF8-overflow-before-parse-413",
+    "bounds-exact16MiB-local-selection-preserves-NextRequest",
+    "bounds-wire-fragmented-selection-accepted",
+    "bounds-local-selection-one-byte-over-413",
+    "bounds-Native1MiB-dryrun-accepted-no-mutation",
+    "bounds-login-exact8192-urlencoded-accepted",
+    "bounds-login-chunked8193-413",
+    "bounds-login-exact8192-multipart-accepted",
+    "bounds-password-before-body-401",
+    "bounds-password-chunked8193-413",
+    "bounds-readonly-print-stream-413",
+    "bounds-rest-sample4097-413",
+    "bounds-publication65537-413",
+    "bounds-publication8193-boundary-413",
+    "bounds-stalled-authorized-body-408",
+    "bounds-abort-no-upstream-no-partial-audit-secret",
+    "bounds-audited-mode-save-three-modes-preserved",
+    "output-declared16MiB-plus1-before-read",
+    "output-chunked16MiB-plus1",
+    "output-attachment-cannot-widen-document-policy",
+    "output-gzip-decoded-size-ceiling",
+    "output-truncated-declaration-no-success",
+    "output-gzip-valid-decoding-preserved",
+    "output-exact16MiB-preserved",
+    "output-slow-success-504",
+    "output-large-error-still-bounded403",
+    "output-download20MiB-byte-identical",
+    "output-range206-length-preserved",
+    "output-download512MiB-plus1-declared",
+    "output-four-download-quota-across-routes",
+    "output-client-cancel-releases-capacity",
+    "output-staged-target-change409-before-exposure",
+    "output-target-change-mid-delivery-interrupts",
+    "output-oversized-write-reply-does-not-claim-rollback",
+    "browser-delivery-oversize502-not-old-data",
+    "browser-error-body-bounded-before-log-clone",
+    "browser-held-delivery-old-target409"
+  ],
+  "observations": {
+    "duplicateQuery": {
+      "status": 403,
+      "applied": false,
+      "primaryChanged": false
+    },
+    "backupExposure": {
+      "status": 403,
+      "containsPasswordHash": false
+    },
+    "editorJwtDelete": {
+      "status": 403
+    },
+    "resourceBounds": [
+      {
+        "label": "bounds-unauth-before-body-401",
+        "status": 401,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-viewer-before-body-403",
+        "status": 403,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-declared-overflow-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-chunked-overflow-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-UTF8-overflow-before-parse-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-local-selection-one-byte-over-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-login-chunked8193-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-password-before-body-401",
+        "status": 401,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-password-chunked8193-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-readonly-print-stream-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-rest-sample4097-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-publication65537-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-publication8193-boundary-413",
+        "status": 413,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      },
+      {
+        "label": "bounds-stalled-authorized-body-408",
+        "status": 408,
+        "upstreamAttempts": 0,
+        "dataUnchanged": true
+      }
+    ],
+    "outputSpool": {
+      "namedDataFiles": 0,
+      "bytesPerDocument": 16777216,
+      "downloadBytesCompared": 20971520,
+      "concurrentDownloadLimit": 4
+    }
+  },
+  "pass": true,
+  "nativeSha256": "6501a32a923ccf032f94180a748b565bdfcfda03d600cf1c03fb6894febccf77",
+  "adminBuildId": "AUCS_TvrxYrHDIE168ahR"
+}

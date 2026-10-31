@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { revalidateResponse } from '../lib/servers/response-version';
+import { browserResponseLimit, revalidateResponse, ResponseReadError } from '../lib/servers/response-version';
 test('target validation runs after the final response byte and rejects an old body', async () => {
  let stream!: ReadableStreamDefaultController<Uint8Array>, checked = false, changed = false;
  const response = new Response(new ReadableStream({ start(controller) { stream = controller; controller.enqueue(new TextEncoder().encode('{"old":')); } }));
@@ -8,6 +8,17 @@ test('target validation runs after the final response byte and rejects an old bo
  await new Promise(resolve => setTimeout(resolve, 10)); assert.equal(checked, false);
  changed = true; stream.enqueue(new TextEncoder().encode('true}')); stream.close();
  const actual = await result; assert.equal(actual.status,409); assert.deepEqual(await actual.json(),{code:'CONNECTION_VERSION_CHANGED'});
+});
+
+test('browser limits are tied to explicit local download paths, not MIME or upstream headers', () => {
+ for (const path of ['/api/tastegeo/print','/api/tastegeo/features/download?format=shape-zip','/api/tastegeo/extract/task1','/api/tastegeo/tilepackages/a.mbtiles']) assert.equal(browserResponseLimit(path),512*1024*1024);
+ for (const path of ['/api/tastegeo/catalog/layers','/api/tastegeo/tilepackages/jobs','/api/servers']) assert.equal(browserResponseLimit(path),16*1024*1024);
+});
+
+test('browser error capture is bounded before cloning diagnostic data', async () => {
+ await assert.rejects(revalidateResponse(new Response('too large',{status:403}),async()=>null,{includeErrors:true,maxBytes:3}), (error: unknown)=>error instanceof ResponseReadError&&error.code==='UPSTREAM_RESPONSE_TOO_LARGE');
+ const response=await revalidateResponse(new Response('{"code":"denied"}',{status:403}),async()=>null,{includeErrors:true});
+ assert.equal(response.status,403);assert.deepEqual(await response.json(),{code:'denied'});
 });
 test('accepted bodies preserve bytes status headers and null-body semantics', async () => {
  const actual=await revalidateResponse(new Response('kept',{status:201,headers:{etag:'"v1"'}}),async()=>null);

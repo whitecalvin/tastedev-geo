@@ -1,0 +1,7 @@
+{
+  "receipt": "resources\\verification\\ows-configured-versions-qualified-20261031\\a-ows-configured-versions-receipt.json",
+  "receiptSha256": "5d32428b7ba1a1b37c1fe3dcf711dbe83a35e92741ecffdf0b475fd42fdcfb3d",
+  "inputs": 1107,
+  "outputs": 7030,
+  "historicalFiles": 600
+}

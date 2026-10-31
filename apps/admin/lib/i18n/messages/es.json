@@ -1759,5 +1759,18 @@
   "XYZ 주소": "Dirección XYZ",
   "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "No se pudieron verificar las credenciales de conexión. Se detuvo la solicitud. Un operador debe revisar el secreto de sesión y el archivo de conexiones.",
   "허용된 화면의 조회 기능만 사용하며 데이터를 변경하지 못합니다.": "Solo usa funciones de consulta en las pantallas permitidas y no puede cambiar datos.",
-  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "Además de editar, administra conexiones, control del servidor, copias y restauración, seguridad y cuentas de operadores."
+  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "Además de editar, administra conexiones, control del servidor, copias y restauración, seguridad y cuentas de operadores.",
+  "카탈로그 공개 모드": "Visibilidad del catálogo",
+  "목록과 직접 조회에서 권한 없는 레이어를 숨깁니다.": "Ocultar capas no autorizadas en listas y consultas directas.",
+  "목록에서는 숨기고 직접 요청에는 인증이나 권한을 요구합니다.": "Ocultar capas en listas; exigir autenticación o permisos para solicitudes directas.",
+  "목록과 메타데이터를 공개하고 데이터 요청에는 인증이나 권한을 요구합니다.": "Mostrar listas y metadatos; exigir autenticación o permisos para datos.",
+  "워크스페이스 WMS · 서비스 설정": "Espacio de trabajo WMS · Configuración de servicios",
+  "워크스페이스 WMS · 설정 저장": "Espacio de trabajo WMS · Guardar configuración",
+  "워크스페이스 WMS · 삭제": "Espacio de trabajo WMS · Eliminar",
+  "워크스페이스 WFS · 서비스 설정": "Espacio de trabajo WFS · Configuración de servicios",
+  "워크스페이스 WFS · 설정 저장": "Espacio de trabajo WFS · Guardar configuración",
+  "워크스페이스 WFS · 삭제": "Espacio de trabajo WFS · Eliminar",
+  "워크스페이스 WCS · 서비스 설정": "Espacio de trabajo WCS · Configuración de servicios",
+  "워크스페이스 WCS · 설정 저장": "Espacio de trabajo WCS · Guardar configuración",
+  "워크스페이스 WCS · 삭제": "Espacio de trabajo WCS · Eliminar"
 }

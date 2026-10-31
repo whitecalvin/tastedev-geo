@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\wfs-legacy-write-20261031\legacy-roundtrip.py", line 38, in <module>
+    status,b=call('/wfs','POST',xml);d,_=record(version+'-'+case+'-insert',(status,b));root=ET.fromstring(b);ids=[e.get('fid') for e in root.iter() if e.tag.split('}')[-1]=='FeatureId'];assert len(ids)==1 and ids[0]!='none',d
+                                                                                                                                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 400, 'root': '{http://www.opengis.net/ows}ExceptionReport', 'error': 'InvalidValue', 'locator': None, 'message': 'WFS query or feature stream is invalid'}

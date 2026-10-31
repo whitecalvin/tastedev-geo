@@ -1,0 +1,396 @@
+   Compiling tastegeo-catalog v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-catalog)
+   Compiling tastegeo-ogc-common v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-ogc-common)
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:132:5
+    |
+128 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+132 |     pub finalizer: FT_Generic_Finalizer,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+    = note: `#[warn(unpredictable_function_pointer_comparisons)]` on by default
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:804:5
+    |
+795 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+804 |     pub read: FT_Stream_IoFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:805:5
+    |
+795 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+805 |     pub close: FT_Stream_CloseFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:817:5
+    |
+813 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+817 |     pub alloc: FT_Alloc_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:818:5
+    |
+813 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+818 |     pub free: FT_Free_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:819:5
+    |
+813 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+819 |     pub realloc: FT_Realloc_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:881:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+880 | pub struct FT_Outline_Funcs {
+881 |     pub move_to: FT_Outline_MoveToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:882:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+...
+882 |     pub line_to: FT_Outline_LineToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:883:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+...
+883 |     pub conic_to: FT_Outline_ConicToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:884:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+...
+884 |     pub cubic_to: FT_Outline_CubicToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:896:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+896 |     pub gray_spans: FT_SpanFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:897:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+897 |     pub black_spans: FT_SpanFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:898:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+898 |     pub bit_test: FT_Raster_BitTest_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:899:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+899 |     pub bit_set: FT_Raster_BitSet_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: `freetype-sys` (lib) generated 14 warnings
+   Compiling tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+   Compiling tastegeo-wmts v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wmts)
+   Compiling tastegeo-wcs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wcs)
+   Compiling tastegeo-wms v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wms)
+   Compiling tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+   Compiling tastegeo-external-services v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-external-services)
+   Compiling tastegeo-server v0.2.30 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-server)
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+     --> crates\tastegeo-server\src\classify.rs:184:29
+      |
+  184 |       let response = Box::pin(dispatch_ows(
+      |  _____________________________^^^^^^^^^^^^-
+  185 | |         state.clone(),
+  186 | |         client_ip,
+  187 | |         headers.clone(),
+...     |
+  190 | |         Some(tastegeo_ogc_common::Service::Wfs),
+  191 | |     ))
+      | |_____- argument #7 of type `std::option::Option<std::string::String>` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-server\src\lib.rs:26297:10
+      |
+26297 | async fn dispatch_ows(
+      |          ^^^^^^^^^^^^
+...
+26304 |     workspace: Option<String>,
+      |     -------------------------
+help: provide the argument
+      |
+  184 |     let response = Box::pin(dispatch_ows(
+  ...
+  190 |         Some(tastegeo_ogc_common::Service::Wfs),
+  191 ~         /* Option<String> */,
+  192 ~     ))
+      |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+     --> crates\tastegeo-server\src\ogc_features.rs:118:29
+      |
+  118 |       let response = Box::pin(dispatch_ows(
+      |  _____________________________^^^^^^^^^^^^-
+  119 | |         state.clone(),
+  120 | |         client_ip,
+  121 | |         headers.clone(),
+...     |
+  124 | |         Some(service),
+  125 | |     ))
+      | |_____- argument #7 of type `std::option::Option<std::string::String>` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-server\src\lib.rs:26297:10
+      |
+26297 | async fn dispatch_ows(
+      |          ^^^^^^^^^^^^
+...
+26304 |     workspace: Option<String>,
+      |     -------------------------
+help: provide the argument
+      |
+  118 |     let response = Box::pin(dispatch_ows(
+  ...
+  124 |         Some(service),
+  125 ~         /* Option<String> */,
+  126 ~     ))
+      |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+     --> crates\tastegeo-server\src\print.rs:1007:29
+      |
+ 1007 |       let response = Box::pin(dispatch_ows(
+      |  _____________________________^^^^^^^^^^^^-
+ 1008 | |         state.clone(),
+ 1009 | |         client_ip,
+ 1010 | |         headers.clone(),
+...     |
+ 1013 | |         Some(tastegeo_ogc_common::Service::Wms),
+ 1014 | |     ))
+      | |_____- argument #7 of type `std::option::Option<std::string::String>` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-server\src\lib.rs:26297:10
+      |
+26297 | async fn dispatch_ows(
+      |          ^^^^^^^^^^^^
+...
+26304 |     workspace: Option<String>,
+      |     -------------------------
+help: provide the argument
+      |
+ 1007 |     let response = Box::pin(dispatch_ows(
+  ...
+ 1013 |         Some(tastegeo_ogc_common::Service::Wms),
+ 1014 ~         /* Option<String> */,
+ 1015 ~     ))
+      |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+     --> crates\tastegeo-server\src\wps_download.rs:88:29
+      |
+   88 |       let response = Box::pin(dispatch_ows(
+      |  _____________________________^^^^^^^^^^^^-
+   89 | |         state.clone(),
+   90 | |         client_ip,
+   91 | |         headers.clone(),
+...     |
+   94 | |         Some(tastegeo_ogc_common::Service::Wfs),
+   95 | |     ))
+      | |_____- argument #7 of type `std::option::Option<std::string::String>` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-server\src\lib.rs:26297:10
+      |
+26297 | async fn dispatch_ows(
+      |          ^^^^^^^^^^^^
+...
+26304 |     workspace: Option<String>,
+      |     -------------------------
+help: provide the argument
+      |
+   88 |     let response = Box::pin(dispatch_ows(
+  ...
+   94 |         Some(tastegeo_ogc_common::Service::Wfs),
+   95 ~         /* Option<String> */,
+   96 ~     ))
+      |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+     --> crates\tastegeo-server\src\edit_operations.rs:90:9
+      |
+   90 |           dispatch_ows(
+      |  _________^^^^^^^^^^^^-
+   91 | |             state,
+   92 | |             client_ip,
+   93 | |             headers,
+...     |
+   96 | |             Some(tastegeo_ogc_common::Service::Wfs),
+   97 | |         ),
+      | |_________- argument #7 of type `std::option::Option<std::string::String>` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-server\src\lib.rs:26297:10
+      |
+26297 | async fn dispatch_ows(
+      |          ^^^^^^^^^^^^
+...
+26304 |     workspace: Option<String>,
+      |     -------------------------
+help: provide the argument
+      |
+   90 |         dispatch_ows(
+  ...
+   96 |             Some(tastegeo_ogc_common::Service::Wfs),
+   97 ~             /* Option<String> */,
+   98 ~         ),
+      |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+     --> crates\tastegeo-server\src\lib.rs:25808:5
+      |
+25808 |     dispatch_ows(state, client_ip, headers, query, body, None).await
+      |     ^^^^^^^^^^^^---------------------------------------------- argument #7 of type `std::option::Option<std::string::String>` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-server\src\lib.rs:26297:10
+      |
+26297 | async fn dispatch_ows(
+      |          ^^^^^^^^^^^^
+...
+26304 |     workspace: Option<String>,
+      |     -------------------------
+help: provide the argument
+      |
+25808 |     dispatch_ows(state, client_ip, headers, query, body, None, /* Option<String> */).await
+      |                                                              ++++++++++++++++++++++
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+     --> crates\tastegeo-server\src\lib.rs:25994:29
+      |
+25994 |       let response = Box::pin(dispatch_ows(
+      |  _____________________________^^^^^^^^^^^^-
+25995 | |         state.clone(),
+25996 | |         client_ip,
+25997 | |         headers.clone(),
+...     |
+26000 | |         Some(tastegeo_ogc_common::Service::Wfs),
+26001 | |     ))
+      | |_____- argument #7 of type `std::option::Option<std::string::String>` is missing
+      |
+note: function defined here
+     --> crates\tastegeo-server\src\lib.rs:26297:10
+      |
+26297 | async fn dispatch_ows(
+      |          ^^^^^^^^^^^^
+...
+26304 |     workspace: Option<String>,
+      |     -------------------------
+help: provide the argument
+      |
+25994 |     let response = Box::pin(dispatch_ows(
+  ...
+26000 |         Some(tastegeo_ogc_common::Service::Wfs),
+26001 ~         /* Option<String> */,
+26002 ~     ))
+      |
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `tastegeo-server` (lib) due to 7 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `tastegeo-server` (lib test) due to 7 previous errors

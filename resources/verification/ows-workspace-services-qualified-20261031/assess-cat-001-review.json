@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "assessmentId": "ASSESS-CAT-001",
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "provenance": "resources/verification/reference3-runtime-qualified-20261030/core-equivalence.json",
+    "binding": "resources/verification/ows-workspace-services-qualified-20261031/core-equivalence.json",
+    "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+    "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+    "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+  },
+  "historicalReview": {
+    "path": "resources/verification/ows-configured-versions-qualified-20261031/assess-cat-001-review.json",
+    "sha256": "22757fa5868ce7e496f94ee488a00690afca695c0d3ed14b273353588640374e"
+  },
+  "findingIds": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS",
+    "A-RESPONSE-RESOURCE-BOUNDS",
+    "A-OWS-WORKSPACE-SERVICES"
+  ],
+  "remainingFindings": [],
+  "verification": {
+    "status": "SCOPED_WORKSPACE_SERVICES_DEV_VERIFIED",
+    "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+    "worktreeDirty": true,
+    "nativeSha256": "fcd924bdea12b9003620127f14dab405b49f068eb2fc3a3c92f4dceccfa1b019",
+    "adminBuildId": "A-fnb3o5y1O-xV_ei7m4z",
+    "workspaceBase": 237,
+    "independentDefaults": 42,
+    "advertisedLinks": 3,
+    "workspaceTotal": 282,
+    "sourceXmlDefaults": 3,
+    "global": 117,
+    "baseline": 168,
+    "different": 0,
+    "modes": 126,
+    "lifecycle": 6,
+    "http": 63,
+    "responseInjectedBrowser": 3,
+    "browser": 26,
+    "browserReusedSamePair": 0,
+    "parallelRequests": 40,
+    "extraGroups": 10,
+    "overallComplete": false,
+    "next": "A-WFS-GLOBAL-SERVICE-LEVELS",
+    "limits": [
+      "Scoped WMS/WFS/WCS enabled/disabled versions/title/abstract/WFS max/level, storage and fallback; not all ServiceInfo fields, global WFS policy or WMTS/GWC.",
+      "282=237 REST57/OWS180 selected decisions plus independent-default42 and advertised endpoint follow3. Source XML defaults3 separately measured. No full document/message/RGB or all virtual data/alias parity claim.",
+      "Initial237 without name triggered stock NPE; reference.json is diagnostic only. reference-valid.json is base oracle. Use reference-defaults-final.json and reference-defaults-enabled-global.json; earlier30 metadata had aliasing and are superseded.",
+      "REST and XML omissions were measured false/empty, WFS null-level/zero-limit; portable creation supplies name/title and explicitly enables/configures the desired policy. Native legacy abstract input remains, GeoServer abstrct is accepted; ambiguous aliases rejected.",
+      "Only absent whole local settings inherit global execution. Empty local version list is an override. Global inherited execution is delegated without synthetic restrictions; local level enforcement cannot grant unsupported backend writes/locks.",
+      "Advertised addresses retain workspace and configured public prefix; follow tested with capabilities rather than map pixels/data. External proxy must forward virtual service paths.",
+      "Final26 browser cases all run on actual Native/GeoServer with final Native fcd924/Admin A-fnb. WMS help is the new UI scenario; WFS/WCS use real HTTP and typed sample tests.",
+      "Global WFS reports/accepts BASIC but uses separate backend flags: source-level gap A-WFS-GLOBAL-SERVICE-LEVELS; no live writable-backend bypass claim. Remaining default/legacy/XML/error/alias profiles remain separate.",
+      "Frozen3.1.0-SNAPSHOT active43aad8a vs WARfbf8bbc9 core equivalence only; no2.27/extension/community/whole-product promotion.",
+      "Final affected-component Debug/Clippy/Release,32 related Release and Admin378/lint/build bound with scoped unchanged gate reuse; no full Release/phase/official acceptance claim.",
+      "Existing workspace fmt/i18n/standalone warnings retained;600 old canonical files,242 samples, operational data, drafts/recovery keys/cache preserved. No package/install/deploy/version/tag/commit."
+    ]
+  },
+  "limitations": [
+    "Scoped WMS/WFS/WCS enabled/disabled versions/title/abstract/WFS max/level, storage and fallback; not all ServiceInfo fields, global WFS policy or WMTS/GWC.",
+    "282=237 REST57/OWS180 selected decisions plus independent-default42 and advertised endpoint follow3. Source XML defaults3 separately measured. No full document/message/RGB or all virtual data/alias parity claim.",
+    "Initial237 without name triggered stock NPE; reference.json is diagnostic only. reference-valid.json is base oracle. Use reference-defaults-final.json and reference-defaults-enabled-global.json; earlier30 metadata had aliasing and are superseded.",
+    "REST and XML omissions were measured false/empty, WFS null-level/zero-limit; portable creation supplies name/title and explicitly enables/configures the desired policy. Native legacy abstract input remains, GeoServer abstrct is accepted; ambiguous aliases rejected.",
+    "Only absent whole local settings inherit global execution. Empty local version list is an override. Global inherited execution is delegated without synthetic restrictions; local level enforcement cannot grant unsupported backend writes/locks.",
+    "Advertised addresses retain workspace and configured public prefix; follow tested with capabilities rather than map pixels/data. External proxy must forward virtual service paths.",
+    "Final26 browser cases all run on actual Native/GeoServer with final Native fcd924/Admin A-fnb. WMS help is the new UI scenario; WFS/WCS use real HTTP and typed sample tests.",
+    "Global WFS reports/accepts BASIC but uses separate backend flags: source-level gap A-WFS-GLOBAL-SERVICE-LEVELS; no live writable-backend bypass claim. Remaining default/legacy/XML/error/alias profiles remain separate.",
+    "Frozen3.1.0-SNAPSHOT active43aad8a vs WARfbf8bbc9 core equivalence only; no2.27/extension/community/whole-product promotion.",
+    "Final affected-component Debug/Clippy/Release,32 related Release and Admin378/lint/build bound with scoped unchanged gate reuse; no full Release/phase/official acceptance claim.",
+    "Existing workspace fmt/i18n/standalone warnings retained;600 old canonical files,242 samples, operational data, drafts/recovery keys/cache preserved. No package/install/deploy/version/tag/commit."
+  ],
+  "currentContractReview": "Workspace282/source3 and final same-pair UI/HTTP verified; prior global117/common168 retained. Global WFS level source finding and exception profiles remain. Partial feature/phase review."
+}

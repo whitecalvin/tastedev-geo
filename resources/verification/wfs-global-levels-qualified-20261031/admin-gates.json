@@ -1,0 +1,14 @@
+{
+  "gates": [
+    {
+      "name": "admin-build-final",
+      "command": [
+        "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\node-security-20261029\\node.exe",
+        "node_modules/next/dist/bin/next",
+        "build"
+      ],
+      "cwd": "apps/admin",
+      "exit": 0
+    }
+  ]
+}

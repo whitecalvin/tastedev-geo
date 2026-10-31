@@ -1,0 +1,221 @@
+{
+  "cases": [
+    {
+      "case": "1.0.0-second-writer-authorized",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "dbChanged": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-LockFeature-kvp-lock-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_LockFeatureResponse",
+        "lockedCount": 1,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "1.0.0-LockFeature-kvp-release",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true
+      }
+    },
+    {
+      "case": "1.0.0-GetFeatureWithLock-kvp-lock-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}FeatureCollection",
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "1.0.0-GetFeatureWithLock-kvp-release",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true
+      }
+    },
+    {
+      "case": "1.0.0-ownership-lock-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_LockFeatureResponse",
+        "lockedCount": 1,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "1.0.0-foreign-release-denied",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "1.0.0-after2s-lock-still-blocks-other-writer",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "tokenPresent": false,
+        "dbChanged": true,
+        "functionalPass": false
+      }
+    },
+    {
+      "case": "1.0.0-original-owner-release",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": "InvalidParameterValue",
+        "locator": null,
+        "message": "Attempting to use a lockID that does not exist, it has either expired or was entered wrong."
+      }
+    },
+    {
+      "case": "1.0.0-atomic-rollback-second-insert-fails",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "dbChanged": false,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-foreign-namespace-denied",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "error": "InvalidParameterValue",
+        "locator": null,
+        "message": "Feature type 'points' is not available",
+        "dbChanged": false,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-second-writer-authorized",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "dbChanged": true,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-LockFeature-kvp-lock-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}LockFeatureResponse",
+        "lockedCount": 1,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "1.1.0-LockFeature-kvp-release",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "1.1.0-GetFeatureWithLock-kvp-lock-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}FeatureCollection",
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "1.1.0-GetFeatureWithLock-kvp-release",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "1.1.0-ownership-lock-admin",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}LockFeatureResponse",
+        "lockedCount": 1,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "1.1.0-foreign-release-denied",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "1.1.0-after2s-lock-still-blocks-other-writer",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "tokenPresent": false,
+        "dbChanged": true,
+        "functionalPass": false
+      }
+    },
+    {
+      "case": "1.1.0-original-owner-release",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "locator": null,
+        "message": "Attempting to use a lockID that does not exist, it has either expired or was entered wrong."
+      }
+    },
+    {
+      "case": "1.1.0-atomic-rollback-second-insert-fails",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "locator": null,
+        "message": "Insert error: Error inserting features",
+        "dbChanged": false,
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-foreign-namespace-denied",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "error": "InvalidParameterValue",
+        "locator": null,
+        "message": "Feature type 'points' is not available"
+      }
+    }
+  ]
+}

@@ -30,6 +30,7 @@ const ADMIN_ONLY: Array<[RegExp, RegExp]> = [
   // A state export contains authentication hashes as well as catalog data.
   [/^.*$/, /^\/api\/tastegeo\/state$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/system\/[^/]+$/],
+  [/^.*$/, /^\/api\/tastegeo\/system\/(?:security|roles)$/],
   [/^.*$/, /^\/api\/tastegeo\/security(?:\/|$)/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/samples$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/cluster$/],
@@ -46,6 +47,9 @@ const READ_POSTS: RegExp[] = [/^\/api\/servers\/select$/, /^\/api\/tastegeo\/mig
  * 복원 검사(POST /api/tastegeo/state?dryRun=true)는 관리자 목록에 걸리지만 바꾸지 않으므로 편집자로 내린다.
  */
 export function requiredRole(method: string, path: string, search = ''): Role {
+  // Next decodes route parameters; authorization must use the same path identity.
+  // An invalid escape must never fall through to an ordinary read/write role.
+  try { path = decodeURIComponent(path); } catch { return 'admin'; }
   const upper = method.toUpperCase();
   for (const [methods, paths] of ADMIN_ONLY) {
     if (methods.test(upper) && paths.test(path)) {

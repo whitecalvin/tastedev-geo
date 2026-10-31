@@ -1,0 +1,1 @@
+{"equal": 117, "different": 0, "differences": [], "extra": ["authentication-before-disabled-version", "reader-config-write-denied-no-state-change", "invalid-settings-three-cases-preserve-runtime", "partial-update-preserves-disabled-versions", "restart-retains-disabled-policy", "explicit-empty-list-reenables-version"]}

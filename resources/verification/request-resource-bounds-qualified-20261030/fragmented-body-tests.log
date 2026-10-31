@@ -1,0 +1,17 @@
+✔ declared oversized bodies are cancelled without pulling or trusting unsafe numeric headers (3.4002ms)
+✔ streaming byte limit accepts the exact UTF8 boundary and rejects one extra byte regardless of declared size (4.4239ms)
+✔ malformed length never disables streaming bounds (1.1221ms)
+✔ empty and highly fragmented frames preserve bytes without a per-frame body accumulator (289.1864ms)
+✔ stalled reads time out without waiting for a malicious cancellation promise (21.2606ms)
+✔ abort cancels a pending read and an already aborted request is never pulled (1.9794ms)
+✔ broken transport fails closed while bounded diagnostic prefixes cancel excess data (0.6242ms)
+✔ one bounded read can replay a NextRequest with its URL cookies headers and bytes intact (9.1712ms)
+✔ audit refuses oversized and partial JSON rather than exposing unredacted secret prefixes (2.4253ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 787.4384

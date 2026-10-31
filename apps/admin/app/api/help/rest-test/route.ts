@@ -1,6 +1,7 @@
+import { BodyReadError, readBodyBytes } from '@/lib/http/bounded-body';
 import { requireApiUser, apiErrorResponse, auditRequest } from '@/lib/tastegeo/auth';
 import { getAdminSession } from '@/lib/auth/session';
-import { selectedServerId } from '@/lib/servers/active';
+import { activeConnection } from '@/lib/servers/active';
 import { tasteGeoRequest, TasteGeoClientError } from '@/lib/tastegeo/client';
 import { prepareRestSample, safeSampleText, type SampleInput } from '@/lib/help/rest-api';
 
@@ -8,28 +9,19 @@ export const dynamic = 'force-dynamic';
 const LIMIT = 65_536;
 
 async function boundedText(response: Response | Request, limit: number): Promise<{ text: string; truncated: boolean }> {
-  const reader = response.body?.getReader();
-  if (!reader) return { text: '', truncated: false };
-  const chunks: Uint8Array[] = []; let size = 0, truncated = false;
-  try {
-    while (true) {
-      const { done, value } = await reader.read(); if (done) break;
-      const remaining = limit - size;
-      chunks.push(value.subarray(0, remaining)); size += Math.min(value.length, remaining);
-      if (value.length > remaining) { truncated = true; await reader.cancel(); break; }
-    }
-  } finally { reader.releaseLock(); }
-  const bytes = new Uint8Array(size); let offset = 0;
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-  return { text: new TextDecoder().decode(bytes), truncated };
+  const request = response instanceof Request;
+  const bytes = await readBodyBytes(response, request ? limit : limit + 1, { truncate: !request, signal: request ? response.signal : undefined });
+  return { text: new TextDecoder().decode(bytes.subarray(0, limit)), truncated: bytes.byteLength > limit };
 }
 
 async function run(request: Request, transport: 'GET' | 'POST'): Promise<Response> {
   const denied = await requireApiUser(request);
   if (denied) { if (transport === 'POST') auditRequest(request, await getAdminSession(), denied.status); return denied; }
   const user = await getAdminSession(); if (!user) return Response.json({ message: '로그인이 필요합니다.' }, { status: 401 });
-  const serverId = await selectedServerId();
-  if (!serverId || request.headers.get('x-tastegeo-server-id') !== serverId) return Response.json({ message: '선택한 연결이 바뀌었습니다. 연결을 확인해 주세요.' }, { status: 409 });
+  let target: Awaited<ReturnType<typeof activeConnection>>;
+  try { target = await activeConnection(); } catch (error) { return apiErrorResponse(error); }
+  if (!target || request.headers.get('x-tastegeo-server-id') !== target.id) return Response.json({ message: '선택한 연결이 바뀌었습니다. 연결을 확인해 주세요.' }, { status: 409 });
+  const serverId = target.id;
   if (transport === 'POST' && !request.headers.has('x-tastegeo-draft-owner')) return Response.json({ message: '로그인 상태를 확인한 뒤 실행해 주세요.' }, { status: 400 });
   let prepared: ReturnType<typeof prepareRestSample>;
   try {
@@ -46,13 +38,13 @@ async function run(request: Request, transport: 'GET' | 'POST'): Promise<Respons
     prepared = prepareRestSample(input, user.role, transport);
   } catch (error) {
     const message = error instanceof Error ? error.message : '요청이 올바르지 않습니다.';
-    const status = message === 'FORBIDDEN_ROLE' ? 403 : 400;
+    const status = error instanceof BodyReadError ? error.status : message === 'FORBIDDEN_ROLE' ? 403 : 400;
     if (transport === 'POST') auditRequest(request, user, status);
     return Response.json({ message }, { status });
   }
   const started = performance.now();
   try {
-    const response = await tasteGeoRequest(prepared.path, { method: prepared.method, headers: { accept: 'application/json', ...(prepared.body ? { 'content-type': 'application/json' } : {}) }, body: prepared.body });
+    const response = await tasteGeoRequest(prepared.path, { method: prepared.method, headers: { accept: 'application/json', ...(prepared.body ? { 'content-type': 'application/json' } : {}) }, body: prepared.body }, undefined, target);
     const body = await boundedText(response, LIMIT);
     const headers: Record<string, string> = {};
     for (const key of ['content-type', 'x-request-id', 'x-catalog-generation']) { const value = response.headers.get(key); if (value) headers[key] = value; }

@@ -1,0 +1,29 @@
+{
+  "command": [
+    "C:/Users/whitecalvin/.jdks/jdk-21.0.2/bin/javac.exe",
+    "-cp",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-http\\12.1.12\\jetty-http-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-io\\12.1.12\\jetty-io-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-jndi\\12.1.12\\jetty-jndi-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-plus\\12.1.12\\jetty-plus-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-security\\12.1.12\\jetty-security-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-server\\12.1.12\\jetty-server-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-session\\12.1.12\\jetty-session-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-util\\12.1.12\\jetty-util-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-xml\\12.1.12\\jetty-xml-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee10\\jetty-ee10-servlet\\12.1.12\\jetty-ee10-servlet-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee10\\jetty-ee10-webapp\\12.1.12\\jetty-ee10-webapp-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee\\jetty-ee-webapp\\12.1.12\\jetty-ee-webapp-12.1.12.jar;C:\\Users\\whitecalvin\\.m2\\repository\\jakarta\\servlet\\jakarta.servlet-api\\6.1.0\\jakarta.servlet-api-6.1.0.jar;C:\\Users\\whitecalvin\\.m2\\repository\\org\\slf4j\\slf4j-api\\2.0.18\\slf4j-api-2.0.18.jar",
+    "-d",
+    "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-runtime-20261030\\launcher",
+    "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-runtime-20261030\\ReferenceServer.java"
+  ],
+  "inputs": {
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-http\\12.1.12\\jetty-http-12.1.12.jar": "5476e16ef7e28883dba3669ee06491021e4a9aeba9a76f901a3f5c2bb5252a3e",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-io\\12.1.12\\jetty-io-12.1.12.jar": "a809a6a534adccfaa08bca94aa54328e3ac858973ccddbda770f7e9e0f5099fc",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-jndi\\12.1.12\\jetty-jndi-12.1.12.jar": "a701368f9810433103836f0f2c0c0f6a2ca49f951d25d155e4e507821cb54b43",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-plus\\12.1.12\\jetty-plus-12.1.12.jar": "0e29a87abf5b651f77e5c3e7c726f0ecef30a9bc57a5e0aa5aa3f784cfc0a7bd",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-security\\12.1.12\\jetty-security-12.1.12.jar": "fcc0206c1ac66b632ef29a59ccf76c3f3737a62ef54694b1d111eeb2e6efe804",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-server\\12.1.12\\jetty-server-12.1.12.jar": "9ba04bb8d011444a10873a51b1cb8297c04f70db55c8a8d9efcc3a9b97896787",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-session\\12.1.12\\jetty-session-12.1.12.jar": "73aea4cdd91f2027da1a09cd5953b661625017971d53d8e1ff342f8547752b06",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-util\\12.1.12\\jetty-util-12.1.12.jar": "f6fbfa61cfcca032ff82ad8ff3b66a14374047f15486521dbc89a6c0df19ccf2",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-xml\\12.1.12\\jetty-xml-12.1.12.jar": "1c7b6320e3ad4ccca861ecfd1347f10ac6130ca2c2eb788a6b5dff3ab0c0f532",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee10\\jetty-ee10-servlet\\12.1.12\\jetty-ee10-servlet-12.1.12.jar": "021375ea80d84b5f9d46260916fc0450dc4fae5a95ce80f8289e87a0db07de47",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee10\\jetty-ee10-webapp\\12.1.12\\jetty-ee10-webapp-12.1.12.jar": "84de1014bb79f957f0fc66d3db9b2bc7eec19f01c8ace4e250b4707af0eed0f3",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee\\jetty-ee-webapp\\12.1.12\\jetty-ee-webapp-12.1.12.jar": "f70d9b30fdfd970e8bbc462b9d6b4cb85f850428d8640529fcc1f1912b2941b4",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\jakarta\\servlet\\jakarta.servlet-api\\6.1.0\\jakarta.servlet-api-6.1.0.jar": "8a31f465f3593bf2351531a5c952014eb839da96a605b5825b93dd54714c48c4",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\slf4j\\slf4j-api\\2.0.18\\slf4j-api-2.0.18.jar": "44508fd1576500688c790b190acdd16fec4f8c79a3e0b900afd70503cf055f55",
+    "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-runtime-20261030\\ReferenceServer.java": "18ed8b16e2313877546546fcdda2c39c154bfbff9d9e411ed7d9cdff171116ae"
+  },
+  "classSha256": "c23ec130a9abf874ca5820d0f41a990303fc1b37b02bd89190806ff50256698b",
+  "reason": "Previous source-file launch had no reusable class output; compile the fixture host once for subsequent isolated runs"
+}

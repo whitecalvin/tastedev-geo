@@ -1,0 +1,1031 @@
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+======================================================================
+ERROR: test_assessment_rejects_unknown_findings (test_product_roadmap.RoadmapTests.test_assessment_rejects_unknown_findings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpz6rixw6z\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpz6rixw6z\\docs'
+
+======================================================================
+ERROR: test_assessment_rejects_unknown_findings (test_product_roadmap.RoadmapTests.test_assessment_rejects_unknown_findings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpz6rixw6z'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpz6rixw6z'
+
+======================================================================
+ERROR: test_bounded_assessment_preserves_open_gaps_and_stage_acceptance (test_product_roadmap.RoadmapTests.test_bounded_assessment_preserves_open_gaps_and_stage_acceptance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpl2v_pttt\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpl2v_pttt\\docs'
+
+======================================================================
+ERROR: test_bounded_assessment_preserves_open_gaps_and_stage_acceptance (test_product_roadmap.RoadmapTests.test_bounded_assessment_preserves_open_gaps_and_stage_acceptance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpl2v_pttt'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpl2v_pttt'
+
+======================================================================
+ERROR: test_duplicate_legacy_ids_and_unknown_finding_targets_fail (test_product_roadmap.RoadmapTests.test_duplicate_legacy_ids_and_unknown_finding_targets_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpvahnhofn\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpvahnhofn\\docs'
+
+======================================================================
+ERROR: test_duplicate_legacy_ids_and_unknown_finding_targets_fail (test_product_roadmap.RoadmapTests.test_duplicate_legacy_ids_and_unknown_finding_targets_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpvahnhofn'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpvahnhofn'
+
+======================================================================
+ERROR: test_every_legacy_id_survives_including_unbound_community (test_product_roadmap.RoadmapTests.test_every_legacy_id_survives_including_unbound_community)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmptxdvytye\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmptxdvytye\\docs'
+
+======================================================================
+ERROR: test_every_legacy_id_survives_including_unbound_community (test_product_roadmap.RoadmapTests.test_every_legacy_id_survives_including_unbound_community)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmptxdvytye'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmptxdvytye'
+
+======================================================================
+ERROR: test_evidence_cannot_read_outside_project (test_product_roadmap.RoadmapTests.test_evidence_cannot_read_outside_project)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpaw006cly\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpaw006cly\\docs'
+
+======================================================================
+ERROR: test_evidence_cannot_read_outside_project (test_product_roadmap.RoadmapTests.test_evidence_cannot_read_outside_project)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpaw006cly'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpaw006cly'
+
+======================================================================
+ERROR: test_historical_verified_and_source_presence_never_attest_current_behavior (test_product_roadmap.RoadmapTests.test_historical_verified_and_source_presence_never_attest_current_behavior)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpbd9zi6cw\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpbd9zi6cw\\docs'
+
+======================================================================
+ERROR: test_historical_verified_and_source_presence_never_attest_current_behavior (test_product_roadmap.RoadmapTests.test_historical_verified_and_source_presence_never_attest_current_behavior)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpbd9zi6cw'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpbd9zi6cw'
+
+======================================================================
+ERROR: test_mapping_candidates_keep_arrays_nested_calls_and_empty_annotations (test_product_roadmap.RoadmapTests.test_mapping_candidates_keep_arrays_nested_calls_and_empty_annotations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp44euc17t\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp44euc17t\\docs'
+
+======================================================================
+ERROR: test_mapping_candidates_keep_arrays_nested_calls_and_empty_annotations (test_product_roadmap.RoadmapTests.test_mapping_candidates_keep_arrays_nested_calls_and_empty_annotations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp44euc17t'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp44euc17t'
+
+======================================================================
+ERROR: test_missing_java_and_rust_are_visible_not_success (test_product_roadmap.RoadmapTests.test_missing_java_and_rust_are_visible_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpmxpjlc5r\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpmxpjlc5r\\docs'
+
+======================================================================
+ERROR: test_missing_java_and_rust_are_visible_not_success (test_product_roadmap.RoadmapTests.test_missing_java_and_rust_are_visible_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpmxpjlc5r'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpmxpjlc5r'
+
+======================================================================
+ERROR: test_mutually_dependent_foundations_are_explicit (test_product_roadmap.RoadmapTests.test_mutually_dependent_foundations_are_explicit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpe7ir0hjl\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpe7ir0hjl\\docs'
+
+======================================================================
+ERROR: test_mutually_dependent_foundations_are_explicit (test_product_roadmap.RoadmapTests.test_mutually_dependent_foundations_are_explicit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpe7ir0hjl'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpe7ir0hjl'
+
+======================================================================
+ERROR: test_native_crate_ownership_gaps_are_executable_backlog (test_product_roadmap.RoadmapTests.test_native_crate_ownership_gaps_are_executable_backlog)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmphz_hfd0y\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmphz_hfd0y\\docs'
+
+======================================================================
+ERROR: test_native_crate_ownership_gaps_are_executable_backlog (test_product_roadmap.RoadmapTests.test_native_crate_ownership_gaps_are_executable_backlog)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmphz_hfd0y'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmphz_hfd0y'
+
+======================================================================
+ERROR: test_native_finding_cannot_be_qualified_by_admin_gates_alone (test_product_roadmap.RoadmapTests.test_native_finding_cannot_be_qualified_by_admin_gates_alone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp49boyzyo\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp49boyzyo\\docs'
+
+======================================================================
+ERROR: test_native_finding_cannot_be_qualified_by_admin_gates_alone (test_product_roadmap.RoadmapTests.test_native_finding_cannot_be_qualified_by_admin_gates_alone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp49boyzyo'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp49boyzyo'
+
+======================================================================
+ERROR: test_new_source_discoveries_have_stable_path_ids (test_product_roadmap.RoadmapTests.test_new_source_discoveries_have_stable_path_ids)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpas6wx2n9\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpas6wx2n9\\docs'
+
+======================================================================
+ERROR: test_new_source_discoveries_have_stable_path_ids (test_product_roadmap.RoadmapTests.test_new_source_discoveries_have_stable_path_ids)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpas6wx2n9'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpas6wx2n9'
+
+======================================================================
+ERROR: test_old_evidence_is_only_reviewed_and_changed_inputs_are_named (test_product_roadmap.RoadmapTests.test_old_evidence_is_only_reviewed_and_changed_inputs_are_named)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpq2fg7dnd\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpq2fg7dnd\\docs'
+
+======================================================================
+ERROR: test_old_evidence_is_only_reviewed_and_changed_inputs_are_named (test_product_roadmap.RoadmapTests.test_old_evidence_is_only_reviewed_and_changed_inputs_are_named)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpq2fg7dnd'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpq2fg7dnd'
+
+======================================================================
+ERROR: test_receipt_requires_all_gates_and_current_input_output_hashes (test_product_roadmap.RoadmapTests.test_receipt_requires_all_gates_and_current_input_output_hashes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpztuwg9mm\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpztuwg9mm\\docs'
+
+======================================================================
+ERROR: test_receipt_requires_all_gates_and_current_input_output_hashes (test_product_roadmap.RoadmapTests.test_receipt_requires_all_gates_and_current_input_output_hashes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpztuwg9mm'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpztuwg9mm'
+
+======================================================================
+ERROR: test_reference_prerequisite_blocks_old_assessment_and_unreviewed_work (test_product_roadmap.RoadmapTests.test_reference_prerequisite_blocks_old_assessment_and_unreviewed_work)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpdrute4mz\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpdrute4mz\\docs'
+
+======================================================================
+ERROR: test_reference_prerequisite_blocks_old_assessment_and_unreviewed_work (test_product_roadmap.RoadmapTests.test_reference_prerequisite_blocks_old_assessment_and_unreviewed_work)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpdrute4mz'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpdrute4mz'
+
+======================================================================
+ERROR: test_reference_version_or_commit_change_does_not_promote_old_local_success (test_product_roadmap.RoadmapTests.test_reference_version_or_commit_change_does_not_promote_old_local_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp85jszxes\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp85jszxes\\docs'
+
+======================================================================
+ERROR: test_reference_version_or_commit_change_does_not_promote_old_local_success (test_product_roadmap.RoadmapTests.test_reference_version_or_commit_change_does_not_promote_old_local_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp85jszxes'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp85jszxes'
+
+======================================================================
+ERROR: test_source_version_mismatch_is_rejected_without_checkout (test_product_roadmap.RoadmapTests.test_source_version_mismatch_is_rejected_without_checkout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp8uds7aru\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp8uds7aru\\docs'
+
+======================================================================
+ERROR: test_source_version_mismatch_is_rejected_without_checkout (test_product_roadmap.RoadmapTests.test_source_version_mismatch_is_rejected_without_checkout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp8uds7aru'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmp8uds7aru'
+
+======================================================================
+ERROR: test_stage_cycles_fail_and_all_backlog_dependencies_resolve (test_product_roadmap.RoadmapTests.test_stage_cycles_fail_and_all_backlog_dependencies_resolve)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [WinError 3] 지정된 경로를 찾을 수 없습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpkm55do4m\\docs\\compatibility'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\tools\test_product_roadmap.py", line 18, in setUp
+    (self.root / path).mkdir(parents=True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 726, in mkdir
+    self.parent.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\pathlib\_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpkm55do4m\\docs'
+
+======================================================================
+ERROR: test_stage_cycles_fail_and_all_backlog_dependencies_resolve (test_product_roadmap.RoadmapTests.test_stage_cycles_fail_and_all_backlog_dependencies_resolve)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 631, in _rmtree_unsafe
+    os.rmdir(path)
+    ~~~~~~~~^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpkm55do4m'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 955, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 935, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 790, in rmtree
+    return _rmtree_unsafe(path, onexc)
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.rmdir, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 907, in onexc
+    _resetperms(path)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 287, in _resetperms
+    _dont_follow_symlinks(_os.chmod, path, 0o700)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\tempfile.py", line 276, in _dont_follow_symlinks
+    func(path, *args, follow_symlinks=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\whitecalvin\\AppData\\Local\\Packages\\sandbox.{eb37295d-1310-4f82-8152-03b5eb727e7b}\\AC\\Temp\\tmpkm55do4m'
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.073s
+
+FAILED (errors=36)

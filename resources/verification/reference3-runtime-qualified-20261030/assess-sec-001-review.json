@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "assessmentId": "ASSESS-SEC-001",
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "provenance": "resources/verification/reference3-alignment-qualified-20261030/source-binding.json",
+    "binding": "resources/verification/reference3-runtime-qualified-20261030/core-equivalence.json",
+    "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+    "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+    "qualification": "Scoped core input equivalence, not commit identity or extension/community qualification"
+  },
+  "historicalReview": {
+    "path": "resources/verification/ows-common-qualified-20261030/assess-sec-001-review.json",
+    "sha256": "e9e1e84c939458610dd88b6871631bb8e0ff1d98ca861c6c75525f316d673daf"
+  },
+  "findingIds": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS",
+    "A-RESPONSE-RESOURCE-BOUNDS"
+  ],
+  "remainingFindings": [],
+  "verification": {
+    "status": "REFERENCE3_CORE_REQUALIFIED_VERSION_PROFILE_DEV_VERIFIED",
+    "reference": {
+      "version": "3.1.0-SNAPSHOT",
+      "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+      "provenance": "resources/verification/reference3-alignment-qualified-20261030/source-binding.json",
+      "binding": "resources/verification/reference3-runtime-qualified-20261030/core-equivalence.json",
+      "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+      "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+      "qualification": "Scoped core input equivalence, not commit identity or extension/community qualification"
+    },
+    "nativeSha256": "2a4c494fdcc6768e07ea660409bd5c19d4e0f4c9cead09892d655c9a813fc3f9",
+    "sourceBaseline": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+    "worktreeDirty": true,
+    "conditions": 136,
+    "equal": 125,
+    "different": 11,
+    "fixedOfOriginal118": 42,
+    "remainingExceptionCases": [
+      "WMS-missing-request",
+      "WFS-duplicate-conflict",
+      "WFS-missing-request",
+      "WFS-unknown-request",
+      "WCS-duplicate-conflict",
+      "WCS-missing-request",
+      "WCS-unknown-request",
+      "WMTS-request-space",
+      "WMTS-duplicate-conflict",
+      "WMTS-missing-request",
+      "WMTS-unknown-request"
+    ],
+    "visibilityConditions": 126,
+    "visibilityLifecycle": 6,
+    "httpCases": 63,
+    "injectedBrowserCases": 3,
+    "browserCases": 11,
+    "browserSource": "Actual Chromium; two Native endpoints exercise Admin connection controls. GeoServer differential is separate HTTP capture.",
+    "wholeProductComplete": false,
+    "next": "A-OWS-EXCEPTION-CONTRACT",
+    "packageInstallDeployCommit": false
+  },
+  "limitations": [
+    "Only measured stock HTTP contracts; extension/community, configured versions, XML and whole-product equivalence pending.",
+    "Existing rustfmt baseline, strict i18n188/185 and standalone tracing warning remain open."
+  ]
+}

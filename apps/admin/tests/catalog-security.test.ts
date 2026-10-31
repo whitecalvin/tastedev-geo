@@ -4,7 +4,7 @@ import { requiredRole, roleAtLeast } from '../lib/auth/roles';
 import { stateRestoreMode } from '../lib/tastegeo/state-restore';
 
 test('backup exports and security administration never borrow the configured upstream administrator for a lower role', () => {
-  for (const path of ['/api/tastegeo/state', '/api/tastegeo/security/jwt', '/api/tastegeo/security/jwt/test', '/api/tastegeo/security/directory', '/api/tastegeo/security/layer-rules']) {
+  for (const path of ['/api/tastegeo/state', '/api/tastegeo/security/jwt', '/api/tastegeo/security/jwt/test', '/api/tastegeo/security/directory', '/api/tastegeo/security/layer-rules', '/api/tastegeo/security/catalog-mode', '/api/tastegeo/system/security', '/api/tastegeo/system/roles']) {
     for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH']) {
       const needed = requiredRole(method, path);
       assert.equal(needed, 'admin', `${method} ${path}`);
@@ -19,6 +19,13 @@ test('execution and authorization use the same decoded and unambiguous restore m
   assert.equal(stateRestoreMode('?dryRun=false'), 'restore');
   for (const search of ['?dryRun=true', '?dryRun=%74rue', '?%64ryRun=true']) assert.equal(stateRestoreMode(search), 'check');
   for (const search of ['?dryRun=false&dryRun=true', '?dryRun=true&dryRun=false', '?dryRun=true&dryRun=true', '?dryRun=1', '?dryRun=', '?dryRun=TRUE']) assert.equal(stateRestoreMode(search), 'invalid');
+});
+
+test('encoded security aliases cannot fall through to a lower role', () => {
+  for (const path of ['/api/tastegeo/system/%73ecurity', '/api/tastegeo/system/%72oles', '/api/tastegeo/%73ecurity/catalog-mode', '/api/tastegeo/%73tate', '/api/tastegeo/system/%FF']) {
+    for (const method of ['GET', 'PUT']) assert.equal(requiredRole(method, path), 'admin');
+  }
+  assert.equal(requiredRole('GET', '/api/tastegeo/catalog/workspaces/ne%3Acountries'), 'viewer');
 });
 
 test('only one canonical POST dry-run flag may lower restore permissions', () => {

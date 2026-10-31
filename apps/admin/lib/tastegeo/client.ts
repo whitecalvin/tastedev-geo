@@ -1,4 +1,4 @@
-import { revalidateResponse } from '@/lib/servers/response-version';
+import { revalidateResponse, ResponseReadError, type ResponsePolicy } from '@/lib/servers/server-response-version';
 import { assertConnectionVersion, assertTargetUnchanged } from '@/lib/servers/request-version';
 import { connectionLease } from '@/lib/servers/lease';
 import { ConnectionConflict } from '@/lib/servers/connections';
@@ -7,6 +7,7 @@ import { buildServerUrl, defaultConnection, type ServerConnection } from '@/lib/
 import type { ApiErrorBody } from './types';
 import { k, kf } from '@/lib/i18n/format';
 import { headers as requestHeaders } from 'next/headers';
+import { BodyReadError, readBodyText } from '@/lib/http/bounded-body';
 
 // 서버 요청 — 지금 고른 연결(lib/servers/active.ts, 브라우저마다)로 간다. 연결을 넘기면 그 연결로(연결 시험 · 상태 점검).
 // 인증 머리글은 이 앱 서버에서만 붙이고 브라우저로는 보내지 않는다.
@@ -18,6 +19,15 @@ export class TasteGeoClientError extends Error {
     super(body.message);
     this.name = 'TasteGeoClientError';
   }
+}
+
+function upstreamFailure(target: ServerConnection, timeout: boolean): TasteGeoClientError {
+  return new TasteGeoClientError({
+    status: timeout ? 504 : 503,
+    code: timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNAVAILABLE',
+    message: timeout ? kf('{0} 서버 응답 시간이 초과되었습니다.', target.name) : kf('{0} 서버에 연결할 수 없습니다.', target.name),
+    details: [],
+  });
 }
 
 function authorizationHeader(connection: ServerConnection): string | undefined {
@@ -41,6 +51,7 @@ async function dispatchTasteGeoRequest(
   init: RequestInit = {},
   query?: URLSearchParams,
   connection?: ServerConnection,
+  responsePolicy: ResponsePolicy = 'document',
 ): Promise<Response> {
   const target = connection ?? await activeConnection();
   if (!target) {
@@ -59,6 +70,7 @@ async function dispatchTasteGeoRequest(
   const authorization = authorizationHeader(target);
   if (authorization) headers.set('authorization', authorization);
   if (!headers.has('accept')) headers.set('accept', 'application/json');
+  if (responsePolicy === 'download') headers.set('accept-encoding', 'identity');
 
   const timeoutSignal = AbortSignal.timeout(target.timeoutMs);
   const signal = init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
@@ -71,22 +83,23 @@ async function dispatchTasteGeoRequest(
       cache: 'no-store',
       redirect: 'manual',
     });
-    if (incoming) response = await revalidateResponse(response, async () => { assertTargetUnchanged(target); return null; });
+    response = await revalidateResponse(response, async () => { if (incoming) assertTargetUnchanged(target); return null; }, { policy: responsePolicy, signal, consumerSignal: init.signal ?? null, timeoutMs: target.timeoutMs });
   } catch (error) {
     if (error instanceof ConnectionConflict) throw error;
+    if (error instanceof ResponseReadError) throw new TasteGeoClientError({ status: error.status, code: error.code, message: k('요청을 처리하지 못했습니다.'), details: [] });
     const timeout = error instanceof DOMException && error.name === 'TimeoutError';
-    throw new TasteGeoClientError({
-      status: timeout ? 504 : 503,
-      code: timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNAVAILABLE',
-      message: timeout ? kf('{0} 서버 응답 시간이 초과되었습니다.', target.name) : kf('{0} 서버에 연결할 수 없습니다.', target.name),
-      details: [],
-    });
+    throw upstreamFailure(target, timeout);
   }
 
-  if (incoming) { try { assertTargetUnchanged(target); } catch (error) { await response.body?.cancel(); throw error; } }
+  if (incoming) { try { assertTargetUnchanged(target); } catch (error) { void response.body?.cancel().catch(() => undefined); throw error; } }
   if (!response.ok) {
     const requestId = response.headers.get('x-request-id') ?? undefined;
-    const raw = (await response.text()).slice(0, MAX_ERROR_BODY).trim();
+    let raw: string;
+    try { raw = (await readBodyText(response, MAX_ERROR_BODY, { truncate: true, signal })).trim(); }
+    catch (error) {
+      if (error instanceof BodyReadError) throw upstreamFailure(target, error.status === 408);
+      throw error;
+    }
     const safeMessage = raw && !/authorization|password|token|secret/i.test(raw)
       ? raw
       : kf('TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.', response.status);
@@ -101,14 +114,14 @@ async function dispatchTasteGeoRequest(
   return response;
 }
 
-export async function tasteGeoRequest(path: string, init: RequestInit = {}, query?: URLSearchParams, connection?: ServerConnection): Promise<Response> {
+export async function tasteGeoRequest(path: string, init: RequestInit = {}, query?: URLSearchParams, connection?: ServerConnection, responsePolicy: ResponsePolicy = 'document'): Promise<Response> {
   let incoming = false; try { await requestHeaders(); incoming = true; } catch { /* Internal/unit calls have no request context. */ }
   const target = connection ?? await activeConnection();
   try {
     if (incoming && target && !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase())) {
-      return await connectionLease(target.id, () => dispatchTasteGeoRequest(path, init, query, target));
+      return await connectionLease(target.id, () => dispatchTasteGeoRequest(path, init, query, target, responsePolicy));
     }
-    return await dispatchTasteGeoRequest(path, init, query, target ?? undefined);
+    return await dispatchTasteGeoRequest(path, init, query, target ?? undefined, responsePolicy);
   } catch (error) {
     if (error instanceof ConnectionConflict) throw new TasteGeoClientError({ status: error.status, code: error.code, message: error.message, details: [] });
     throw error;
@@ -121,6 +134,7 @@ export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: 
 }
 
 export function normalizeClientError(error: unknown): ApiErrorBody {
+  if (error instanceof BodyReadError) return { status: error.status, code: error.code, message: k(error.status === 413 ? '요청이 너무 큽니다.' : '요청이 올바르지 않습니다.'), details: [] };
   if (error instanceof TasteGeoClientError) return error.body;
   if (error instanceof ConnectionConflict) return { status: error.status, code: error.code, message: error.message, details: [] };
   return { status: 500, code: 'INTERNAL_ERROR', message: k('요청을 처리하지 못했습니다.'), details: [] };

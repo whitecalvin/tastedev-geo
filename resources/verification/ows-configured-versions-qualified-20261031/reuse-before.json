@@ -1,0 +1,7 @@
+{
+  "receipt": "resources\\verification\\ows-exceptions-qualified-20261030\\a-ows-exception-contract-receipt.json",
+  "receiptSha256": "4d31df45b81a2eb638c08851b4e36a2a24c6faed86b78f453b305265878254f9",
+  "inputs": 1104,
+  "outputs": 3050,
+  "preserved": 471
+}

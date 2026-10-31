@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "role": "wfs_app",
+  "superuser": false,
+  "createDatabase": false,
+  "createRole": false,
+  "schemaCreate": false,
+  "featureDml": true,
+  "lockDml": true,
+  "scope": "Current owned cluster role readback after live cases"
+}

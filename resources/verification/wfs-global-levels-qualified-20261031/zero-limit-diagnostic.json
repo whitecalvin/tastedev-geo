@@ -1,0 +1,6 @@
+{
+  "status": "UNQUALIFIED_REFERENCE_STREAM_FAILURE",
+  "referenceMaxFeaturesRestored": 100,
+  "nativeProbeNotReached": true,
+  "scope": "Global zero-limit semantics not qualified; no completion claim."
+}

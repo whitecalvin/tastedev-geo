@@ -22,7 +22,7 @@ async function postHandler(request: Request) {
   if (mode === 'invalid') return Response.json({ status: 400, code: 'INVALID_RESTORE_MODE', message: t('요청이 올바르지 않습니다.'), details: [] }, { status: 400, headers: { 'cache-control': 'no-store' } });
   const dryRun = mode === 'check';
   const body = await request.text();
-  if (body.length > 16 * 1024 * 1024) return Response.json({ status: 413, code: 'TOO_LARGE', message: t('백업이 너무 큽니다.'), details: [] }, { status: 413 });
+  // The audited wrapper bounds UTF-8 bytes before this decode and before upstream.
   try {
     const response = await tasteGeoRequest(`/admin/state${dryRun ? '?dryRun=true' : ''}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
     return new Response(response.body, { status: response.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });

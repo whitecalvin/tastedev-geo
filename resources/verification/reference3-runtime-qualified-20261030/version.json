@@ -1,0 +1,23 @@
+{
+  "about": {
+    "resource": [
+      {
+        "@name": "GeoServer",
+        "Build-Timestamp": "12-8\uc6d4-2026 19:24",
+        "Version": "3.1.0-SNAPSHOT",
+        "Git-Revision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3"
+      },
+      {
+        "@name": "GeoTools",
+        "Build-Timestamp": "11-Aug-2026 03:28",
+        "Version": "36-SNAPSHOT",
+        "Git-Revision": "4a0f1f34dd7d20f8c05e7bcb94e9e5d9d64ef3f5"
+      },
+      {
+        "@name": "GeoWebCache",
+        "Version": "2.1-SNAPSHOT",
+        "Git-Revision": "origin/main/0724b1cab8877d6392a883860d6f522ca821e6e1"
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "assessmentId": "ASSESS-SEC-001",
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "provenance": "resources/verification/reference3-runtime-qualified-20261030/core-equivalence.json",
+    "binding": "resources/verification/ows-exceptions-qualified-20261030/core-equivalence.json",
+    "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+    "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+    "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+  },
+  "historicalReview": {
+    "path": "resources/verification/reference3-runtime-qualified-20261030/assess-sec-001-review.json",
+    "sha256": "3f0f3cfe0410c77081ec0432eebaccec7b78247e1d86805c8370c513fe35ed15"
+  },
+  "findingIds": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS",
+    "A-RESPONSE-RESOURCE-BOUNDS"
+  ],
+  "remainingFindings": [],
+  "verification": {
+    "status": "SCOPED_REFERENCE3_EXCEPTION_CONTRACT_DEV_VERIFIED",
+    "reference": {
+      "version": "3.1.0-SNAPSHOT",
+      "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+      "provenance": "resources/verification/reference3-runtime-qualified-20261030/core-equivalence.json",
+      "binding": "resources/verification/ows-exceptions-qualified-20261030/core-equivalence.json",
+      "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+      "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+      "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+    },
+    "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+    "nativeSha256": "d1276c0eb6def272fe236994edc01089ebaa6571dca57311921f1032267ae1be",
+    "worktreeDirty": true,
+    "reusedReferenceConditions": 136,
+    "newGetFormConditions": 32,
+    "totalConditions": 168,
+    "equal": 168,
+    "different": 0,
+    "previouslyEqualPreserved": 125,
+    "previousDifferencesFixed": 11,
+    "visibilityConditions": 126,
+    "visibilityLifecycle": 6,
+    "http": 63,
+    "injectedBrowser": 3,
+    "normalBrowser": 11,
+    "browserScope": "Actual Chromium controls on two isolated Native endpoints; actual GeoServer differential is separate HTTP.",
+    "debugServer": 283,
+    "debugIgnored": 8,
+    "relatedRelease": 7,
+    "wholeProductComplete": false,
+    "next": "A-OWS-CONFIGURED-VERSIONS",
+    "packageInstallDeployCommit": false
+  },
+  "limitations": [
+    "HTTP KVP fixed profiles only. Decisions compare status, Content-Type, XML root/namespace/version, exception code/locator; not exact message text, XML bytes, RGB or whole capabilities content.",
+    "136 reference requests reuse verified3.x inputs/artifacts;32 GET/form requests freshly measured against that same qualified core runtime.2.27.1 historical results are not expectations.",
+    "Configured/default/legacy version combinations, XML/query precedence and arbitrary exception matrices remain unqualified; OWS-001, phaseA and whole A-F are incomplete.",
+    "No new generic resource authorization bypass. Early duplicate syntax errors remain error documents; recognized execution requests still authenticate and authorize before handlers.",
+    "Actual Admin two-connection Chromium uses two Native endpoints. GeoServer stock runtime responses are independently compared by HTTP; this is not a two-product GUI rendering claim.",
+    "Unchanged Admin375/last16/lint/production/auth-onlyHTTP11 and unchanged Rust components reuse input/output hash proof. Current Native-related HTTP, modes and browser checks are fresh on one candidate.",
+    "Workspace rustfmt remains failed on unchanged catalog_visibility.rs; changed3files pass scoped formatting. Strict i18n188/185 and standalone tracing warning remain open.",
+    "Original WAR/runtime revision, active source43aad8a, operational data, samples242, drafts, recovery keys and historical evidence are preserved. No package/install/deploy/QA/version/tag/commit."
+  ]
+}

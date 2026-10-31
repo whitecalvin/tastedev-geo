@@ -127,13 +127,33 @@ class RoadmapTests(unittest.TestCase):
         self.assertEqual(evidence["changed"], ["source.txt"])
         self.assertEqual(evidence["status"], "input-review-only")
 
+    def test_native_finding_cannot_be_qualified_by_admin_gates_alone(self):
+        (self.root / "input").write_text("candidate")
+        (self.root / "output").write_text("result")
+        record = {"findingId": "A-NATIVE", "inputs": {"input": hashlib.sha256(b"candidate").hexdigest()},
+                  "outputs": {"output": hashlib.sha256(b"result").hexdigest()},
+                  "gates": [{"name": name, "exit": 0} for name in ["live-http", "admin-tests", "admin-lint", "admin-production-build"]]}
+        path = self.root / "native-receipt.json"
+        path.write_text(json.dumps(record))
+        finding = {"id": "A-NATIVE", "receipt": "native-receipt.json", "requiredGates": ["native-release-tests"]}
+        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "invalidated")
+        record["gates"].append({"name": "native-release-tests", "exit": 1})
+        path.write_text(json.dumps(record))
+        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "invalidated")
+        record["gates"][-1]["exit"] = 0
+        path.write_text(json.dumps(record))
+        self.assertEqual(roadmap.verify_receipt(self.root, finding)["status"], "dev_verified_bound")
+        finding["requiredGates"] = "native-release-tests"
+        with self.assertRaisesRegex(ValueError, "Invalid required"):
+            roadmap.verify_receipt(self.root, finding)
+
     def test_evidence_cannot_read_outside_project(self):
         with self.assertRaisesRegex(ValueError, "escapes"):
             roadmap.evidence_bindings(self.root, [{"path": "../outside.json"}])
 
     def test_bounded_assessment_preserves_open_gaps_and_stage_acceptance(self):
         document = self.root / "review.json"
-        document.write_text("bounded review")
+        document.write_text(json.dumps({"reference": self.scope["reference"]}))
         self.scope["findings"] = [
             {"id": fid, "stage": "A", "risk": 1, "features": ["SEC-001"],
              "dependsOn": [], "summary": "scope", "acceptance": []} for fid in ["A-FIX", "A-GAP"]]
@@ -156,13 +176,44 @@ class RoadmapTests(unittest.TestCase):
             self.assertFalse(report["overallComplete"])
             document.write_text("changed review")
             self.assertEqual(next(t for t in self.build()["backlog"] if t["id"] == "ASSESS-SEC-001")["status"], "invalidated")
-            document.write_text("bounded review")
+            document.write_text(json.dumps({"reference": self.scope["reference"]}))
         with patch.object(roadmap, "verify_receipt", return_value={"status": "invalidated"}):
             self.assertEqual(next(t for t in self.build()["backlog"] if t["id"] == "ASSESS-SEC-001")["status"], "invalidated")
 
     def test_assessment_rejects_unknown_findings(self):
         self.scope["assessments"] = [{"id": "ASSESS-SEC-001", "findingIds": ["missing"], "remainingFindings": []}]
         with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.build()
+
+    def test_reference_version_or_commit_change_does_not_promote_old_local_success(self):
+        for evidence, current in [
+            ({"version": "2.27.1", "commit": "a" * 40}, {"version": "3.1.0-SNAPSHOT", "commit": "c" * 40}),
+            ({"version": "2.27.1", "commit": "a" * 40}, {"version": "2.27.1", "commit": "c" * 40}),
+            ({"version": "3.1.0-SNAPSHOT", "commit": "a" * 40}, {"version": "3.1.0-SNAPSHOT", "commit": "c" * 40}),
+        ]:
+            document = self.root / "reference-review.json"
+            document.write_text(json.dumps({"reference": evidence}))
+            self.scope["reference"] = current
+            self.snapshot.update(current)
+            self.scope["findings"] = [{"id": "A-FIX", "stage": "A", "risk": 1, "features": ["SEC-001"], "dependsOn": [], "summary": "scope", "acceptance": []}]
+            self.scope["assessments"] = [{"id": "ASSESS-SEC-001", "path": document.name, "sha256": hashlib.sha256(document.read_bytes()).hexdigest(), "findingIds": ["A-FIX"], "remainingFindings": []}]
+            with patch.object(roadmap, "verify_receipt", return_value={"status": "dev_verified_bound"}):
+                report = self.build()
+            task = next(t for t in report["backlog"] if t["id"] == "ASSESS-SEC-001")
+            self.assertEqual(task["status"], "reference_revalidation_required")
+            self.assertEqual(report["implementationUnits"]["A-FIX"]["status"], "dev_verified_bound")
+            self.assertEqual(report["features"][0]["referenceVerification"], "revalidation_required")
+            self.assertFalse(report["overallComplete"])
+
+    def test_reference_prerequisite_blocks_old_assessment_and_unreviewed_work(self):
+        self.scope["findings"] = [{"id": "A-REFERENCE", "stage": "A", "risk": 0, "features": ["SEC-001"], "dependsOn": [], "summary": "reference runtime", "acceptance": []}]
+        self.scope["referencePrerequisite"] = "A-REFERENCE"
+        report = self.build()
+        tasks = {t["id"]:t for t in report["backlog"]}
+        self.assertTrue(tasks["A-REFERENCE"]["executable"])
+        self.assertIn("A-REFERENCE", tasks["ASSESS-SEC-001"]["blockedBy"])
+        self.scope["referencePrerequisite"] = "MISSING"
+        with self.assertRaisesRegex(ValueError, "Unknown reference prerequisite"):
             self.build()
 
     def test_stage_cycles_fail_and_all_backlog_dependencies_resolve(self):

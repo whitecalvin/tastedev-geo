@@ -1,3 +1,4 @@
+import { bounded } from '@/lib/tastegeo/auth';
 import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest, TasteGeoClientError } from '@/lib/tastegeo/client';
 import { translatorFor } from '@/lib/i18n/server';
@@ -8,7 +9,7 @@ const NAME = /^[A-Za-z_][\w.-]{0,159}$/;
 
 // SQL 미리 실행 — 피처 타입 양식의 SQL 뷰를 저장 전에 기본값으로 실행해 컬럼과 처음 10행을 본다
 // (TASTEGEO REST POST …/datastores/{저장소}/sqlview-preview.json). DB 오류 문구는 그대로 보여 준다.
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
   const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
   const body = await request.json().catch(() => null) as { workspace?: unknown; store?: unknown; virtualTable?: unknown } | null;
@@ -34,3 +35,5 @@ export async function POST(request: Request) {
     return apiErrorResponse(error);
   }
 }
+
+export const POST = bounded(postHandler);

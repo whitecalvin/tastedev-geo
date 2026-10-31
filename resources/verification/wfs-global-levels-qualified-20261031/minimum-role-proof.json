@@ -1,0 +1,11 @@
+{
+  "role": "wfs_app",
+  "superuser": false,
+  "createDatabase": false,
+  "createRole": false,
+  "createNativeSchemaObjects": false,
+  "createReferenceSchemaObjects": false,
+  "featureUpdate": true,
+  "lockInsert": true,
+  "ownedClusterOnly": true
+}

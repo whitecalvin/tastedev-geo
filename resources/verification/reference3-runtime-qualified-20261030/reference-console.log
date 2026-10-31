@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\reference3-runtime-20261030\run-reference.py", line 19, in <module>
+    slf4j=m2/'org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar';assert slf4j.is_file()
+                                                                      ~~~~~~~~~~~~~^^
+AssertionError

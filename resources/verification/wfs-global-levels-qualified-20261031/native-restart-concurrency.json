@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "case": "BASIC-invalid-reader-no-state-change-restart-preserved",
+      "pass": true
+    },
+    {
+      "case": "BASIC-virtual-global-fallback",
+      "pass": true
+    },
+    {
+      "case": "TRANSACTIONAL-invalid-reader-no-state-change-restart-preserved",
+      "pass": true
+    },
+    {
+      "case": "TRANSACTIONAL-virtual-global-fallback",
+      "pass": true
+    },
+    {
+      "case": "COMPLETE-invalid-reader-no-state-change-restart-preserved",
+      "pass": true
+    },
+    {
+      "case": "COMPLETE-virtual-global-fallback",
+      "pass": true
+    },
+    {
+      "case": "concurrent-settings60-no-torn-operation-profile",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

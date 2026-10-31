@@ -1,3 +1,4 @@
+import { BodyReadError, readBodyBytes } from '@/lib/http/bounded-body';
 import { executionConnection } from '@/lib/servers/connections';
 import { createHmac, randomUUID } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
@@ -15,11 +16,11 @@ import { publicationRecovery } from '@/lib/help/publication-recovery';
 
 export const dynamic = 'force-dynamic';
 async function bytes(response: Request | Response, limit: number) {
-  const reader = response.body?.getReader(); if (!reader) return Buffer.alloc(0);
-  const parts: Uint8Array[] = []; let total = 0;
-  try { while (true) { const { value, done } = await reader.read(); if (done) break; total += value.length; if (total > limit) { await reader.cancel(); throw new PublicationError(413, '발행 요청 또는 응답 크기 한도를 초과했습니다.'); } parts.push(value); } }
-  finally { reader.releaseLock(); }
-  return Buffer.concat(parts);
+  try { return Buffer.from(await readBodyBytes(response, limit, { signal: response instanceof Request ? response.signal : undefined })); }
+  catch (error) {
+    if (error instanceof BodyReadError) throw new PublicationError(error.status, error.status === 413 ? '발행 요청 또는 응답 크기 한도를 초과했습니다.' : '요청이 올바르지 않습니다.');
+    throw error;
+  }
 }
 async function handle(request: Request): Promise<Response> {
   const denied = await requireApiUser(request); if (denied) return denied;

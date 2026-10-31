@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\wfs-global-levels-20261031\workflow.py", line 55, in <module>
+    if who=='admin':assert token and not d.get('error'),d
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 400, 'error': 'NoApplicableCode', 'locator': None, 'tokenPresent': False}

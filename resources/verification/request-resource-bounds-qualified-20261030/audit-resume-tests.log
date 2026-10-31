@@ -1,0 +1,26 @@
+✔ declared oversized bodies are cancelled without pulling or trusting unsafe numeric headers (4ms)
+✔ streaming byte limit accepts the exact UTF8 boundary and rejects one extra byte regardless of declared size (3.2654ms)
+✔ malformed length never disables streaming bounds (0.5707ms)
+✔ stalled reads time out without waiting for a malicious cancellation promise (33.9857ms)
+✔ abort cancels a pending read and an already aborted request is never pulled (0.9267ms)
+✔ broken transport fails closed while bounded diagnostic prefixes cancel excess data (0.5044ms)
+✔ one bounded read can replay a NextRequest with its URL cookies headers and bytes intact (6.2426ms)
+✔ audit refuses oversized and partial JSON rather than exposing unredacted secret prefixes (1.8648ms)
+▶ operator roles
+  ✔ needs viewer to read, editor to change the catalog and admin for connections, control and accounts (1.8015ms)
+✔ operator roles (2.8073ms)
+▶ operator accounts
+  ✔ stores accounts next to the credentials file and rejects clashing names (6.7845ms)
+✔ operator accounts (6.9944ms)
+▶ audit trail
+  ✔ keeps what was sent with secrets hidden and long bodies cut (0.8287ms)
+  ✔ appends JSONL, reads newest first and keeps secrets out of targets (3.3671ms)
+✔ audit trail (4.4639ms)
+ℹ tests 12
+ℹ suites 3
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 439.5278

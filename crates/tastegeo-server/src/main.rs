@@ -996,6 +996,7 @@ mod tests {
             },
         );
         state.wms = Some(tastegeo_server::RuntimeServiceSettings {
+            disabled_versions: Vec::new(),
             enabled: true,
             title: "Recovered WMS".to_owned(),
             abstract_text: "Recovered state".to_owned(),

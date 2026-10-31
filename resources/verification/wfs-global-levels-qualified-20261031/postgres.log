@@ -1,0 +1,53 @@
+2026-10-31 09:32:33.575 KST [90640] LOG:  starting PostgreSQL 18.0 on x86_64-windows, compiled by msvc-19.44.35215, 64-bit
+2026-10-31 09:32:33.577 KST [90640] LOG:  listening on IPv4 address "127.0.0.1", port 49672
+2026-10-31 09:32:33.656 KST [84864] LOG:  database system was shut down at 2026-10-31 09:32:32 KST
+2026-10-31 09:32:33.664 KST [90640] LOG:  database system is ready to accept connections
+2026-10-31 09:33:04.235 KST [46528] WARNING:  stats for "points.geom" do not exist
+2026-10-31 09:37:33.633 KST [57944] LOG:  checkpoint starting: time
+2026-10-31 09:40:03.873 KST [57944] LOG:  checkpoint complete: wrote 1308 buffers (8.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=150.177 s, sync=0.052 s, total=150.241 s; sync files=161, longest=0.001 s, average=0.001 s; distance=11227 kB, estimate=11227 kB; lsn=0/22EA240, redo lsn=0/22E7E60
+2026-10-31 09:45:36.633 KST [95048] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:45:36.633 KST [71540] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:47:08.076 KST [89792] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:47:08.076 KST [96312] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:47:33.887 KST [57944] LOG:  checkpoint starting: time
+2026-10-31 09:47:34.838 KST [57944] LOG:  checkpoint complete: wrote 9 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.931 s, sync=0.014 s, total=0.951 s; sync files=9, longest=0.012 s, average=0.002 s; distance=11 kB, estimate=10105 kB; lsn=0/22EAEA0, redo lsn=0/22EAE10
+2026-10-31 09:50:32.436 KST [98208] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:50:32.436 KST [98748] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:50:33.597 KST [94148] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:50:33.597 KST [95664] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:50:34.740 KST [97048] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:50:34.740 KST [98160] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 09:52:33.847 KST [57944] LOG:  checkpoint starting: time
+2026-10-31 09:52:34.926 KST [57944] LOG:  checkpoint complete: wrote 10 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.069 s, sync=0.005 s, total=1.080 s; sync files=10, longest=0.001 s, average=0.001 s; distance=10 kB, estimate=9096 kB; lsn=0/22ED6A0, redo lsn=0/22ED648
+2026-10-31 09:57:23.720 KST [77692] LOG:  PID 25428 in cancel request did not match any process
+2026-10-31 09:57:34.009 KST [57944] LOG:  checkpoint starting: time
+2026-10-31 09:57:38.807 KST [57944] LOG:  checkpoint complete: wrote 28 buffers (0.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=4.735 s, sync=0.028 s, total=4.799 s; sync files=20, longest=0.004 s, average=0.002 s; distance=120 kB, estimate=8198 kB; lsn=0/230BA20, redo lsn=0/230B9C8
+2026-10-31 10:00:52.098 KST [93400] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 10:00:52.106 KST [46528] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 10:00:52.731 KST [12056] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 10:00:52.731 KST [41484] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 10:00:52.798 KST [94340] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 10:00:52.798 KST [99312] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+
+2026-10-31 10:00:53.116 KST [90640] LOG:  received fast shutdown request
+2026-10-31 10:00:53.118 KST [90640] LOG:  aborting any active transactions
+2026-10-31 10:00:53.135 KST [90640] LOG:  background worker "logical replication launcher" (PID 95552) exited with exit code 1
+2026-10-31 10:00:53.136 KST [57944] LOG:  shutting down
+2026-10-31 10:00:53.138 KST [57944] LOG:  checkpoint starting: shutdown immediate
+2026-10-31 10:00:53.146 KST [57944] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.009 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=7378 kB; lsn=0/230BAD0, redo lsn=0/230BAD0
+2026-10-31 10:00:53.190 KST [90640] LOG:  database system is shut down

@@ -1,0 +1,149 @@
+{
+  "cases": [
+    {
+      "case": "wms-enabled-global-create",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "title": "DEFAULT2"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-enabled-global-read",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "DEFAULT2"
+      }
+    },
+    {
+      "case": "wms-enabled-global-capabilities",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "codes": [
+          "ServiceUnavailable"
+        ]
+      }
+    },
+    {
+      "case": "wms-enabled-global-clear",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-enabled-global-create",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "title": "DEFAULT2"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-enabled-global-read",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "DEFAULT2"
+      }
+    },
+    {
+      "case": "wfs-enabled-global-capabilities",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "codes": [
+          "ServiceUnavailable"
+        ]
+      }
+    },
+    {
+      "case": "wfs-enabled-global-clear",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-enabled-global-create",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "title": "DEFAULT2"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-enabled-global-read",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "DEFAULT2"
+      }
+    },
+    {
+      "case": "wcs-enabled-global-capabilities",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "codes": [
+          "ServiceUnavailable"
+        ]
+      }
+    },
+    {
+      "case": "wcs-enabled-global-clear",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    }
+  ],
+  "precondition": "Prior default30 reset global enabled=true; no local overrides. Tests new independent disabled state."
+}

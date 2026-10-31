@@ -1,6 +1,9 @@
 #![doc = "JSON and XML administrative API contracts and atomic catalog mutations."]
 #![forbid(unsafe_code)]
 
+mod service_versions;
+pub use service_versions::{VersionList, VersionValue};
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -664,6 +667,8 @@ pub struct WmsSettingsBody {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WmsSettingsView {
+    #[serde(rename = "disabledVersions")]
+    pub disabled_versions: VersionList,
     pub id: String,
     pub enabled: bool,
     pub name: String,
@@ -679,6 +684,8 @@ pub struct WmsSettingsInputBody {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct WmsSettingsInput {
+    #[serde(default, rename = "disabledVersions")]
+    pub disabled_versions: Option<VersionList>,
     #[serde(default)]
     pub id: Option<String>,
     #[serde(default)]
@@ -687,7 +694,7 @@ pub struct WmsSettingsInput {
     pub name: Option<String>,
     #[serde(default)]
     pub title: Option<String>,
-    #[serde(default, rename = "abstract")]
+    #[serde(default, rename = "abstract", alias = "abstrct")]
     pub abstract_text: Option<String>,
 }
 
@@ -698,14 +705,16 @@ pub struct WfsSettingsBody {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WfsSettingsView {
+    #[serde(rename = "disabledVersions")]
+    pub disabled_versions: VersionList,
     pub id: String,
     pub enabled: bool,
     pub name: String,
     pub title: String,
     #[serde(rename = "abstract")]
     pub abstract_text: String,
-    #[serde(rename = "serviceLevel")]
-    pub service_level: String,
+    #[serde(rename = "serviceLevel", skip_serializing_if = "Option::is_none")]
+    pub service_level: Option<String>,
     #[serde(rename = "maxFeatures")]
     pub max_features: u64,
 }
@@ -717,6 +726,8 @@ pub struct WfsSettingsInputBody {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct WfsSettingsInput {
+    #[serde(default, rename = "disabledVersions")]
+    pub disabled_versions: Option<VersionList>,
     #[serde(default)]
     pub id: Option<String>,
     #[serde(default)]
@@ -725,7 +736,7 @@ pub struct WfsSettingsInput {
     pub name: Option<String>,
     #[serde(default)]
     pub title: Option<String>,
-    #[serde(default, rename = "abstract")]
+    #[serde(default, rename = "abstract", alias = "abstrct")]
     pub abstract_text: Option<String>,
     #[serde(default, rename = "serviceLevel")]
     pub service_level: Option<String>,
@@ -745,6 +756,8 @@ pub struct WcsSettingsBody {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BasicServiceSettingsView {
+    #[serde(rename = "disabledVersions")]
+    pub disabled_versions: VersionList,
     pub id: String,
     pub enabled: bool,
     pub name: String,
@@ -765,6 +778,8 @@ pub struct WcsSettingsInputBody {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct BasicServiceSettingsInput {
+    #[serde(default, rename = "disabledVersions")]
+    pub disabled_versions: Option<VersionList>,
     #[serde(default)]
     pub id: Option<String>,
     #[serde(default)]
@@ -773,7 +788,7 @@ pub struct BasicServiceSettingsInput {
     pub name: Option<String>,
     #[serde(default)]
     pub title: Option<String>,
-    #[serde(default, rename = "abstract")]
+    #[serde(default, rename = "abstract", alias = "abstrct")]
     pub abstract_text: Option<String>,
 }
 
@@ -2608,6 +2623,7 @@ pub fn parse_wms_settings_xml(
         name: fields.name,
         title: fields.title,
         abstract_text: fields.abstract_text,
+        disabled_versions: fields.disabled_versions,
     })
 }
 
@@ -2635,7 +2651,7 @@ pub fn parse_wfs_settings_xml(
     input: &[u8],
     max_bytes: usize,
 ) -> Result<WfsSettingsInput, ContractError> {
-    let root = parse_bounded_xml_tree(input, max_bytes, 2, 16)?;
+    let root = parse_bounded_xml_tree(input, max_bytes, 4, 64)?;
     validate_settings_root(
         &root,
         "wfs",
@@ -2645,8 +2661,10 @@ pub fn parse_wfs_settings_xml(
             "name",
             "title",
             "abstract",
+            "abstrct",
             "serviceLevel",
             "maxFeatures",
+            "disabledVersions",
         ],
     )?;
     Ok(WfsSettingsInput {
@@ -2654,7 +2672,8 @@ pub fn parse_wfs_settings_xml(
         enabled: optional_bool_leaf(&root, "enabled")?,
         name: optional_leaf(&root, "name")?,
         title: optional_leaf(&root, "title")?,
-        abstract_text: optional_leaf(&root, "abstract")?,
+        abstract_text: optional_service_abstract(&root)?,
+        disabled_versions: service_versions::parse(&root)?,
         service_level: optional_leaf(&root, "serviceLevel")?,
         max_features: optional_leaf(&root, "maxFeatures")?
             .map(|value| value.parse().map_err(|_| ContractError::InvalidDocument))
@@ -2722,8 +2741,16 @@ fn parse_basic_settings_xml(
     root_name: &str,
     extra_fields: &[&str],
 ) -> Result<BasicServiceSettingsInput, ContractError> {
-    let root = parse_bounded_xml_tree(input, max_bytes, 2, 16)?;
-    let mut allowed = vec!["id", "enabled", "name", "title", "abstract"];
+    let root = parse_bounded_xml_tree(input, max_bytes, 4, 64)?;
+    let mut allowed = vec![
+        "id",
+        "enabled",
+        "name",
+        "title",
+        "abstract",
+        "abstrct",
+        "disabledVersions",
+    ];
     allowed.extend_from_slice(extra_fields);
     validate_settings_root(&root, root_name, &allowed)?;
     Ok(BasicServiceSettingsInput {
@@ -2731,7 +2758,8 @@ fn parse_basic_settings_xml(
         enabled: optional_bool_leaf(&root, "enabled")?,
         name: optional_leaf(&root, "name")?,
         title: optional_leaf(&root, "title")?,
-        abstract_text: optional_leaf(&root, "abstract")?,
+        abstract_text: optional_service_abstract(&root)?,
+        disabled_versions: service_versions::parse(&root)?,
     })
 }
 
@@ -2771,7 +2799,7 @@ pub fn wms_settings_xml(
         &settings.name,
         &settings.title,
         &settings.abstract_text,
-        "",
+        &settings.disabled_versions.xml(),
         max_bytes,
     )
 }
@@ -2785,9 +2813,16 @@ pub fn wfs_settings_xml(
     max_bytes: usize,
 ) -> Result<Vec<u8>, ContractError> {
     let extra = format!(
-        "<serviceLevel>{}</serviceLevel><maxFeatures>{}</maxFeatures>",
-        xml_escape(&settings.service_level),
-        settings.max_features
+        "{}<maxFeatures>{}</maxFeatures>{}",
+        settings
+            .service_level
+            .as_ref()
+            .map_or_else(String::new, |s| format!(
+                "<serviceLevel>{}</serviceLevel>",
+                xml_escape(s)
+            )),
+        settings.max_features,
+        settings.disabled_versions.xml()
     );
     basic_settings_xml(
         "wfs",
@@ -2820,7 +2855,7 @@ pub fn basic_service_settings_xml(
         &settings.name,
         &settings.title,
         &settings.abstract_text,
-        "",
+        &settings.disabled_versions.xml(),
         max_bytes,
     )
 }
@@ -4238,6 +4273,7 @@ mod tests {
         assert_eq!(xml.enabled, Some(false));
         assert_eq!(xml.title.as_deref(), Some("Maps"));
         let view = WmsSettingsView {
+            disabled_versions: crate::VersionList::default(),
             id: "wms".to_owned(),
             enabled: true,
             name: "WMS".to_owned(),
@@ -4268,12 +4304,13 @@ mod tests {
         assert_eq!(xml.service_level.as_deref(), Some("BASIC"));
         assert_eq!(xml.max_features, Some(250));
         let view = WfsSettingsView {
+            disabled_versions: crate::VersionList::default(),
             id: "wfs".to_owned(),
             enabled: true,
             name: "WFS".to_owned(),
             title: "Features".to_owned(),
             abstract_text: "Feature service".to_owned(),
-            service_level: "BASIC".to_owned(),
+            service_level: Some("BASIC".to_owned()),
             max_features: 250,
         };
         let output = String::from_utf8(wfs_settings_xml(&view, 512).unwrap()).unwrap();
@@ -4320,6 +4357,7 @@ mod tests {
             assert_eq!(rejected, Err(ContractError::InvalidDocument));
         }
         let view = BasicServiceSettingsView {
+            disabled_versions: crate::VersionList::default(),
             id: "wcs".to_owned(),
             enabled: true,
             name: "WCS".to_owned(),
@@ -4504,3 +4542,14 @@ mod tests {
         assert!(!output.contains("must-not-appear"));
     }
 }
+
+fn optional_service_abstract(root: &BoundedXmlNode) -> Result<Option<String>, ContractError> {
+    let current = optional_leaf(root, "abstract")?;
+    let legacy = optional_leaf(root, "abstrct")?;
+    if current.is_some() && legacy.is_some() {
+        return Err(ContractError::InvalidDocument);
+    }
+    Ok(current.or(legacy))
+}
+#[cfg(test)]
+mod service_settings_tests;

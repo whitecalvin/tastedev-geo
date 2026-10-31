@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { revalidateResponse } from '@/lib/servers/response-version';
+import { browserResponseLimit, revalidateResponse, ResponseReadError } from '@/lib/servers/response-version';
 import { CONNECTION_HEADER, VERSION_HEADER, bindTabRequest } from '@/lib/servers/tab-binding';
 import { tr } from '@/lib/i18n/client';
 
@@ -77,17 +77,31 @@ export function installRequestLog() {
     const update = (patch: Partial<RequestEntry>) => { entries = entries.map((one) => (one.id === entry.id ? { ...one, ...patch } : one)); emit(); };
     try {
       let response = await original(input, init);
+      // Bound error bodies too before creating a diagnostic clone.
+      if (!response.ok) {
+        try { response = await revalidateResponse(response, async () => null, { maxBytes: 65536, includeErrors: true, signal: init?.signal ?? undefined }); }
+        catch (error) {
+          if (!(error instanceof ResponseReadError)) throw error;
+          response = Response.json({ status: error.status, code: error.code, message: tr('요청을 처리하지 못했습니다.') }, { status: error.status });
+        }
+      }
       const scope = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
       const id = scope.get(CONNECTION_HEADER), version = scope.get(VERSION_HEADER);
-      if (response.ok && id && version !== null) {
+      if (response.ok) {
         // Revalidate after delivery too: a browser/network may hold an old 200 response.
-        response = await revalidateResponse(response, async () => {
+        try { response = await revalidateResponse(response, async () => {
+          if (!id || version === null) return null;
           const metadata = await original('/api/servers', { cache: 'no-store', signal: init?.signal });
-          if (!metadata.ok) return metadata;
-          const server = (await metadata.json()).servers.find((one: { id: string }) => one.id === id);
+          const checkedMetadata = await revalidateResponse(metadata, async () => null, { includeErrors: true, maxBytes: metadata.ok ? undefined : 65536, signal: init?.signal ?? undefined });
+          if (!checkedMetadata.ok) return checkedMetadata;
+          const server = (await checkedMetadata.json()).servers.find((one: { id: string }) => one.id === id);
           if (!server || server.targetVersion !== version) return Response.json({ status: 409, code: 'CONNECTION_VERSION_CHANGED', message: tr('연결 설정이 변경되었습니다. 이전 응답을 사용하지 않았습니다.') }, { status: 409 });
           return null;
-        });
+        }, { maxBytes: browserResponseLimit(path), signal: init?.signal ?? undefined }); }
+        catch (error) {
+          if (!(error instanceof ResponseReadError)) throw error;
+          response = Response.json({ status: error.status, code: error.code, message: tr('요청을 처리하지 못했습니다.') }, { status: error.status });
+        }
       }
       if (response.status === 409 || response.status === 428) {
         const body = await response.clone().json().catch(() => null);

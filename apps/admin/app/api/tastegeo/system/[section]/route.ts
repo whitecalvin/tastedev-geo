@@ -15,10 +15,10 @@ const paths = {
 
 export async function GET(_request: Request, context: { params: Promise<{ section: string }> }) {
   const t = translatorFor(_request);
-  const denied = await requireApiUser(); if (denied) return denied;
+  const denied = await requireApiUser(_request); if (denied) return denied;
   try {
     const { section } = await context.params;
-    if (!(section in paths)) return Response.json({ status: 404, code: 'NOT_FOUND', message: t('지원하지 않는 시스템 항목입니다.'), details: [] }, { status: 404 });
+    if (!Object.hasOwn(paths, section)) return Response.json({ status: 404, code: 'NOT_FOUND', message: t('지원하지 않는 시스템 항목입니다.'), details: [] }, { status: 404 });
     const response = await tasteGeoRequest(paths[section as keyof typeof paths]);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json', 'cache-control': 'no-store' } });
   } catch (error) { return apiErrorResponse(error); }

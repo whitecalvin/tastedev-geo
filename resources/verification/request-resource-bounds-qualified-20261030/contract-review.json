@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "assessmentIds": [
+    "ASSESS-CAT-001",
+    "ASSESS-SEC-001"
+  ],
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "2.27.1",
+    "commit": "c7e6e87c478a56427c5720a3493497759c0f53df",
+    "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
+    "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
+  },
+  "priorReview": {
+    "path": "resources/verification/catalog-visibility-qualified-20261030/contract-review.json",
+    "sha256": "78c95ad42a8b0538cd6ea855f5547368852b17ca6f86f55c81786e85426e0fcc"
+  },
+  "contract": {
+    "authorization": "Reject before body read; original route guards run again after replay, retaining account/connection checks.",
+    "commonBytes": 16777216,
+    "loginPasswordBytes": 8192,
+    "printBytes": 16384,
+    "restSampleBytes": 4096,
+    "publicationBytes": 8192,
+    "readTimeoutMs": 30000,
+    "audit": "No tee/clone. Parse at most8KiB after authorization; omit oversized/partial JSON and cap redacted output at8KiB UTF8.",
+    "diagnostic": "At most4096 upstream error bytes, cancel without waiting for EOF; preserve HTTP errors and gateway504/503 versus inbound408.",
+    "memory": "One growable capped buffer; one deadline race for the whole read, no per-frame arrays/listener accumulation.",
+    "cancellation": "Bound actual stream bytes independently of headers; never await hostile cancel promises; handle abort/reader-error ordering."
+  },
+  "verification": {
+    "adminUniqueTests": 361,
+    "fullGeneral": 356,
+    "newGeneralAfterFullRun": 1,
+    "fullExistingServer": 2,
+    "newServerCases": 2,
+    "finalHelperRechecks": 9,
+    "finalTimeoutRecheck": 1,
+    "auditRechecks": 12,
+    "helpRechecks": 17,
+    "productionHttp": 57,
+    "requestBoundaryCases": 21,
+    "existingSecurityCases": 36,
+    "browserCases": 11,
+    "browserTargets": "Two isolated Native servers; no new GeoServer process.",
+    "nativeReuseInputs": 472,
+    "nativeReuseArtifacts": 2,
+    "preservedPriorEvidence": 77
+  },
+  "findings": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS"
+  ],
+  "remaining": [
+    "A-RESPONSE-RESOURCE-BOUNDS"
+  ],
+  "limitations": [
+    "A-F and whole-product acceptance remain pending; no product completion percentage.",
+    "Node tests have no artificial Debug/Release duplicate; production HTTP/browser gates cover optimized Admin.",
+    "Native source/sample/toolchain inputs and frozen executable/PDB match prior receipts. No Native compile/test rerun; previous GeoServer126 and Native gates reused within that unchanged scope.",
+    "Native restore default remains1MiB. Exact16MiB was accepted by local connection selection, not advertised as Native restore capacity.",
+    "Successful upstream bodies still buffer before target revalidation. This source-reviewed gap is A-RESPONSE-RESOURCE-BOUNDS; no universal output-memory bound is claimed.",
+    "Raw binary uploads keep existing streaming/Native512MiB quota; no new upload quota, aggregate admission-control or system-wide memory SLO claim.",
+    "Strict i18n retains baseline188 missing for most locales,185 English; placeholders0. No new UI strings were introduced.",
+    "Early EPERM, a wrong fixture redirect expectation303/307, audit omission-label defect, TypeScript constraint and abort-order failure remain in raw history. Final failure-free gates are bound separately.",
+    "No PostGIS/IdP/package/install/deployment/QA/commit/tag/version gate was run."
+  ]
+}

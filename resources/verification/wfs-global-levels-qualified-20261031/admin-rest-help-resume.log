@@ -1,0 +1,18 @@
+▶ REST help contracts
+  ✔ binds every executable sample to a registered native route and method (2.3732ms)
+  ✔ allows viewer reads but refuses mutations and unsupported methods/targets (1.0586ms)
+  ✔ encodes valid resource names and rejects traversal, URL and shell injection (1.7494ms)
+  ✔ redacts nested credentials, GeoServer key/value entries and partial JSON (0.6278ms)
+  ✔ uses environment placeholders instead of any connection secret in curl (0.2055ms)
+✔ REST help contracts (7.1633ms)
+▶ workspace service samples
+  ✔ binds service and workspace, requires privileged confirmation and uses typed version objects (0.5376ms)
+✔ workspace service samples (0.6383ms)
+ℹ tests 6
+ℹ suites 2
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 636.512

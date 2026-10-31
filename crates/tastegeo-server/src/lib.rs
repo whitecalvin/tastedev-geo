@@ -1,8 +1,11 @@
 #![doc = "Bounded HTTP lifecycle and application assembly for GeoServer-Rust."]
 #![forbid(unsafe_code)]
 
+mod capabilities_negotiation;
 mod catalog_preconditions;
+mod catalog_visibility;
 mod classify;
+mod dispatch_exceptions;
 mod ogc_features;
 mod ogc_tiles;
 #[cfg(feature = "persistence-faults")]
@@ -424,14 +427,7 @@ impl std::fmt::Debug for OwsServiceResponse {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RuntimeServiceSettings {
-    pub enabled: bool,
-    pub title: String,
-    pub abstract_text: String,
-    pub service_level: Option<String>,
-    pub max_features: Option<u64>,
-}
+pub use tastegeo_catalog::ServiceSettings as RuntimeServiceSettings;
 
 const REST_STATE_SCHEMA_VERSION: u32 = 1;
 
@@ -454,7 +450,7 @@ pub struct DurableRestState {
     pub layer_rules: std::collections::BTreeMap<String, String>,
     /// Users, groups and roles managed over REST (Argon2id hashes only); absent in older files.
     #[serde(
-        default,
+        default = "tastegeo_security::SecurityDirectory::legacy",
         skip_serializing_if = "tastegeo_security::SecurityDirectory::is_empty"
     )]
     pub security: tastegeo_security::SecurityDirectory,
@@ -882,13 +878,26 @@ fn validate_runtime_service_settings(
     {
         return Err(ServiceSettingsError::Invalid);
     }
+    if settings.disabled_versions.len() > 16
+        || settings
+            .disabled_versions
+            .iter()
+            .any(|v| !valid_service_text(v, 64))
+    {
+        return Err(ServiceSettingsError::Invalid);
+    }
+    if service == tastegeo_ogc_common::Service::Wmts && !settings.disabled_versions.is_empty() {
+        return Err(ServiceSettingsError::Invalid);
+    }
     match service {
         tastegeo_ogc_common::Service::Wfs => {
             if settings
                 .service_level
                 .as_deref()
-                .is_some_and(|value| !value.eq_ignore_ascii_case("BASIC"))
-                || settings.max_features.is_some_and(|value| value == 0)
+                .is_some_and(|value| !matches!(value, "BASIC" | "TRANSACTIONAL" | "COMPLETE"))
+                || settings
+                    .max_features
+                    .is_some_and(|value| value > 2_147_483_647)
             {
                 return Err(ServiceSettingsError::Invalid);
             }
@@ -922,6 +931,24 @@ pub trait OwsHandler: Send + Sync {
         principal: Option<&Principal>,
     ) -> Result<OwsServiceResponse, OgcException>;
 
+    /// Executes with an immutable request-local service override.
+    async fn handle_with_settings(
+        &self,
+        context: &RequestContext,
+        body: &[u8],
+        principal: Option<&Principal>,
+        _settings: Option<&RuntimeServiceSettings>,
+    ) -> Result<OwsServiceResponse, OgcException> {
+        self.handle(context, body, principal).await
+    }
+    fn scoped_service_settings(
+        &self,
+        service: tastegeo_ogc_common::Service,
+        _workspace: Option<&str>,
+    ) -> Option<RuntimeServiceSettings> {
+        self.service_settings(service)
+    }
+
     /// Returns canonical public resource names for authorization when protocol parsing can carry
     /// equivalent namespace-qualified aliases that must not become distinct policy identities.
     ///
@@ -945,6 +972,12 @@ pub trait OwsHandler: Send + Sync {
 
     fn outbound_metrics(&self) -> Vec<tastegeo_outbound_http::OutboundHttpMetricsSnapshot> {
         Vec::new()
+    }
+
+    /// Preserves the explicitly enabled Native WFS 2.0.2 extension while
+    /// negotiating the default `GeoServer` 3.x WFS profile as 2.0.0.
+    fn wfs_corrigendum_202_enabled(&self) -> bool {
+        false
     }
 
     fn wfs_deferred_lock_releases(&self) -> u64 {
@@ -1730,6 +1763,7 @@ impl ReloadableOwsHandler {
         next.namespaces
             .retain(|_, namespace| namespace.workspace != name);
         next.workspaces.remove(name);
+        next.workspace_services.remove(name);
         if next.default_workspace.as_deref() == Some(name) {
             next.default_workspace = None;
         }
@@ -1768,6 +1802,10 @@ impl ReloadableOwsHandler {
         }
         let mut next = current.as_ref().clone();
         next.workspaces.remove(current_name);
+        if let Some(settings) = next.workspace_services.remove(current_name) {
+            next.workspace_services
+                .insert(requested_name.to_owned(), settings);
+        }
         if next.default_workspace.as_deref() == Some(current_name) {
             next.default_workspace = Some(requested_name.to_owned());
         }
@@ -3658,6 +3696,9 @@ mutation_unavailable!(
 
 #[async_trait]
 impl OwsHandler for ReloadableOwsHandler {
+    fn wfs_corrigendum_202_enabled(&self) -> bool {
+        self.snapshot().wfs_corrigendum_202_enabled()
+    }
     async fn handle(
         &self,
         context: &RequestContext,
@@ -3678,7 +3719,12 @@ impl OwsHandler for ReloadableOwsHandler {
             )
             .await;
         }
-        self.snapshot().handle(context, body, principal).await
+        let settings = context.workspace.as_deref().and_then(|workspace| {
+            self.workspace_service_settings(context.service, Some(workspace), false)
+        });
+        self.snapshot()
+            .handle_with_settings(context, body, principal, settings.as_ref())
+            .await
     }
 
     async fn authorization_resource_names(
@@ -3691,6 +3737,13 @@ impl OwsHandler for ReloadableOwsHandler {
             .await
     }
 
+    fn scoped_service_settings(
+        &self,
+        service: tastegeo_ogc_common::Service,
+        workspace: Option<&str>,
+    ) -> Option<RuntimeServiceSettings> {
+        self.workspace_service_settings(service, workspace, true)
+    }
     fn service_settings(
         &self,
         service: tastegeo_ogc_common::Service,
@@ -4632,9 +4685,11 @@ const MAX_OWS_AUTHORIZATION_RESOURCES: usize = 256;
 const MAX_MANAGED_STORED_QUERIES: usize = 256;
 
 struct WfsRuntimeState {
+    disabled_versions: Vec<String>,
     catalog: tastegeo_wfs::WfsCatalog,
     enabled: bool,
     max_features: u64,
+    service_level: Option<String>,
 }
 
 impl WfsOwsHandler {
@@ -4674,9 +4729,11 @@ impl WfsOwsHandler {
         });
         Self {
             settings: std::sync::RwLock::new(WfsRuntimeState {
+                disabled_versions: Vec::new(),
                 catalog,
                 enabled: true,
                 max_features,
+                service_level: Some("COMPLETE".to_owned()),
             }),
             online_resource,
             store,
@@ -4887,6 +4944,9 @@ impl WfsOwsHandler {
 
 #[async_trait]
 impl OwsHandler for WfsOwsHandler {
+    fn wfs_corrigendum_202_enabled(&self) -> bool {
+        self.corrigendum_202
+    }
     async fn authorization_resource_names(
         &self,
         context: &RequestContext,
@@ -4950,7 +5010,18 @@ impl OwsHandler for WfsOwsHandler {
         body: &[u8],
         principal: Option<&Principal>,
     ) -> Result<OwsServiceResponse, OgcException> {
-        let (enabled, catalog, max_features) = {
+        self.handle_with_settings(context, body, principal, None)
+            .await
+    }
+    #[allow(clippy::too_many_lines)]
+    async fn handle_with_settings(
+        &self,
+        context: &RequestContext,
+        body: &[u8],
+        principal: Option<&Principal>,
+        overlay: Option<&RuntimeServiceSettings>,
+    ) -> Result<OwsServiceResponse, OgcException> {
+        let (enabled, catalog, max_features, service_level) = {
             let settings = self
                 .settings
                 .read()
@@ -4959,8 +5030,18 @@ impl OwsHandler for WfsOwsHandler {
                 settings.enabled,
                 settings.catalog.clone(),
                 settings.max_features,
+                settings.service_level.clone(),
             )
         };
+        let (enabled, mut catalog, max_features) = overlay
+            .map_or((enabled, catalog.clone(), max_features), |s| {
+                (s.enabled, catalog, s.max_features.unwrap_or(max_features))
+            });
+        if let Some(s) = overlay {
+            catalog.title.clone_from(&s.title);
+            catalog.abstract_text.clone_from(&s.abstract_text);
+        }
+        let online_resource = workspace_services::online_resource(&self.online_resource, context);
         if !enabled {
             return Err(OgcException {
                 code: "OperationNotSupported",
@@ -4968,6 +5049,30 @@ impl OwsHandler for WfsOwsHandler {
                 message: "WFS service is disabled".to_owned(),
             });
         }
+        let level = overlay
+            .map_or(service_level.as_deref(), |s| s.service_level.as_deref())
+            .unwrap_or("BASIC");
+        let policy = RuntimeServiceSettings {
+            enabled,
+            disabled_versions: Vec::new(),
+            title: String::new(),
+            abstract_text: String::new(),
+            service_level: Some(level.to_owned()),
+            max_features: None,
+        };
+        let denial = if overlay.is_some() {
+            workspace_services::level_denial(context, Some(&policy))
+        } else {
+            workspace_services::global_level_denial(context, Some(&policy))
+        };
+        if let Some(exception) = denial {
+            return Err(exception);
+        }
+        let transactional = self.transactional && level != "BASIC";
+        let advertised_locking = self.locking && level == "COMPLETE";
+        // GeoServer global profiles hide locking operations without disabling explicit calls.
+        // Backend and resource authorization still apply; local overrides retain their contract.
+        let locking = self.locking && (overlay.is_none() || level == "COMPLETE");
         tastegeo_wfs::validate_common_parameters(context).map_err(|error| wfs_exception(&error))?;
         self.validate_wfs_202_profile(context)?;
         let expanded_context = if context.operation.eq_ignore_ascii_case("GetFeature") {
@@ -4982,12 +5087,12 @@ impl OwsHandler for WfsOwsHandler {
             tastegeo_wfs::get_capabilities_with_profile_and_count(
                 context,
                 &catalog,
-                &self.online_resource,
+                &online_resource,
                 self.max_output_bytes,
                 tastegeo_wfs::WfsOperationProfile {
                     corrigendum_202: self.corrigendum_202,
-                    transactional: self.transactional,
-                    locking: self.locking,
+                    transactional,
+                    locking: advertised_locking,
                     joins: tastegeo_wfs::WfsJoinProfile {
                         standard: capabilities.as_ref().is_some_and(|capabilities| {
                             capabilities.supports(tastegeo_datastore_api::Capability::StandardJoins)
@@ -5197,7 +5302,7 @@ impl OwsHandler for WfsOwsHandler {
                     &mut plan, &catalog, context,
                 )
                 .map_err(|error| wfs_exception(&error))?;
-                tastegeo_wfs::bind_get_feature_query_set_links(&mut plan, &self.online_resource)
+                tastegeo_wfs::bind_get_feature_query_set_links(&mut plan, &online_resource)
                     .map_err(|error| wfs_exception(&error))?;
                 let store = self
                     .store
@@ -5253,12 +5358,8 @@ impl OwsHandler for WfsOwsHandler {
                 .map_err(|error| wfs_exception(&error))?;
             tastegeo_wfs::bind_get_feature_namespace_with_context(&mut plan, &catalog, context)
                 .map_err(|error| wfs_exception(&error))?;
-            tastegeo_wfs::bind_get_feature_links_with_context(
-                &mut plan,
-                &self.online_resource,
-                context,
-            )
-            .map_err(|error| wfs_exception(&error))?;
+            tastegeo_wfs::bind_get_feature_links_with_context(&mut plan, &online_resource, context)
+                .map_err(|error| wfs_exception(&error))?;
             if let (Some(versions), Some(version_request)) = (
                 self.versions.as_ref(),
                 tastegeo_wfs::feature_version_request(context)
@@ -5332,7 +5433,7 @@ impl OwsHandler for WfsOwsHandler {
             .await
             .map(|response| (response.content_type, response.body))
         } else if context.operation.eq_ignore_ascii_case("GetFeatureWithLock") {
-            if !self.locking {
+            if !locking {
                 return Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidOperation));
             }
             let owner = principal
@@ -5371,7 +5472,7 @@ impl OwsHandler for WfsOwsHandler {
             .await
             .map(|response| (response.content_type, response.body))
         } else if context.operation.eq_ignore_ascii_case("Transaction") {
-            if !self.transactional {
+            if !transactional {
                 return Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidOperation));
             }
             let plan = tastegeo_wfs::parse_transaction_xml_with_context(
@@ -5410,7 +5511,7 @@ impl OwsHandler for WfsOwsHandler {
             // Opt-in Native recovery configuration also fences direct WFS transactions.
             query_context.recovery_generation =
                 std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION").ok();
-            let summary = if self.locking {
+            let summary = if locking {
                 let owner = principal
                     .map(|principal| principal.subject.as_str())
                     .filter(|owner| !owner.is_empty())
@@ -5445,8 +5546,18 @@ impl OwsHandler for WfsOwsHandler {
                 .await
             } else {
                 tastegeo_wfs::execute_transaction(store.as_ref(), &query_context, &plan).await
-            }
-            .map_err(|error| wfs_transaction_exception(&error))?;
+            };
+            let summary = match summary {
+                Ok(summary) => summary,
+                Err(error) if plan.version.major == 1 => {
+                    return wfs_legacy::failed_transaction(
+                        plan.version,
+                        &error,
+                        self.max_output_bytes,
+                    );
+                }
+                Err(error) => return Err(wfs_transaction_exception(&error)),
+            };
             if summary.lock_release_deferred {
                 increment_saturating(&self.deferred_lock_releases);
             }
@@ -5460,7 +5571,7 @@ impl OwsHandler for WfsOwsHandler {
             )
             .map(|response| (response.content_type, response.body))
         } else if context.operation.eq_ignore_ascii_case("LockFeature") {
-            if !self.locking {
+            if !locking {
                 return Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidOperation));
             }
             let owner = principal
@@ -5496,10 +5607,14 @@ impl OwsHandler for WfsOwsHandler {
             )
             .await
             .map_err(|error| wfs_exception(&error))?;
-            tastegeo_wfs::lock_feature_response(&result, self.max_output_bytes)
-                .map(|response| (response.content_type, response.body))
+            tastegeo_wfs::lock_feature_response_for_version(
+                &result,
+                plan.version,
+                self.max_output_bytes,
+            )
+            .map(|response| (response.content_type, response.body))
         } else if context.operation.eq_ignore_ascii_case("ReleaseLock") {
-            if !self.locking {
+            if !locking {
                 return Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidOperation));
             }
             let owner = principal
@@ -5518,7 +5633,11 @@ impl OwsHandler for WfsOwsHandler {
             }
             Ok(("application/xml", Vec::new()))
         } else {
-            Err(tastegeo_wfs::WfsError::InvalidOperation)
+            return Err(OgcException {
+                code: "OperationNotSupported",
+                locator: Some(context.operation.clone()),
+                message: "Unknown WFS operation".to_owned(),
+            });
         }
         .map_err(|error| wfs_exception(&error))?;
         Ok(OwsServiceResponse {
@@ -5550,10 +5669,11 @@ impl OwsHandler for WfsOwsHandler {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Some(RuntimeServiceSettings {
+            disabled_versions: settings.disabled_versions.clone(),
             enabled: settings.enabled,
             title: settings.catalog.title.clone(),
             abstract_text: settings.catalog.abstract_text.clone(),
-            service_level: Some("BASIC".to_owned()),
+            service_level: settings.service_level.clone(),
             max_features: Some(settings.max_features),
         })
     }
@@ -5575,8 +5695,10 @@ impl OwsHandler for WfsOwsHandler {
         if settings
             .service_level
             .as_deref()
-            .is_some_and(|value| !value.eq_ignore_ascii_case("BASIC"))
-            || settings.max_features.is_some_and(|value| value == 0)
+            .is_some_and(|value| !matches!(value, "BASIC" | "TRANSACTIONAL" | "COMPLETE"))
+            || settings
+                .max_features
+                .is_some_and(|value| value > 2_147_483_647)
         {
             return Err(ServiceSettingsError::Invalid);
         }
@@ -5587,6 +5709,8 @@ impl OwsHandler for WfsOwsHandler {
         current.catalog.title = settings.title;
         current.catalog.abstract_text = settings.abstract_text;
         current.enabled = settings.enabled;
+        current.disabled_versions = settings.disabled_versions;
+        current.service_level = settings.service_level;
         if let Some(max_features) = settings.max_features {
             current.max_features = max_features;
         }
@@ -5747,6 +5871,7 @@ pub struct WmsOwsHandler {
 }
 
 struct WmsRuntimeState {
+    disabled_versions: Vec<String>,
     metadata: tastegeo_wms::ServiceMetadata,
     enabled: bool,
 }
@@ -5893,6 +6018,7 @@ impl WmsOwsHandler {
         Self {
             catalog,
             settings: std::sync::RwLock::new(WmsRuntimeState {
+                disabled_versions: Vec::new(),
                 metadata,
                 enabled: true,
             }),
@@ -5941,8 +6067,19 @@ impl OwsHandler for WmsOwsHandler {
     async fn handle(
         &self,
         context: &RequestContext,
+        body: &[u8],
+        principal: Option<&Principal>,
+    ) -> Result<OwsServiceResponse, OgcException> {
+        self.handle_with_settings(context, body, principal, None)
+            .await
+    }
+    #[allow(clippy::too_many_lines)]
+    async fn handle_with_settings(
+        &self,
+        context: &RequestContext,
         _body: &[u8],
         _principal: Option<&Principal>,
+        overlay: Option<&RuntimeServiceSettings>,
     ) -> Result<OwsServiceResponse, OgcException> {
         let (enabled, metadata) = {
             let settings = self
@@ -5951,6 +6088,13 @@ impl OwsHandler for WmsOwsHandler {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             (settings.enabled, settings.metadata.clone())
         };
+        let (enabled, mut metadata) = (overlay.map_or(enabled, |s| s.enabled), metadata);
+        if let Some(s) = overlay {
+            metadata.title.clone_from(&s.title);
+            metadata.abstract_text.clone_from(&s.abstract_text);
+        }
+        metadata.online_resource =
+            workspace_services::online_resource(&metadata.online_resource, context);
         if !enabled {
             return Err(OgcException {
                 code: "OperationNotSupported",
@@ -6169,6 +6313,7 @@ impl OwsHandler for WmsOwsHandler {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Some(RuntimeServiceSettings {
+            disabled_versions: settings.disabled_versions.clone(),
             enabled: settings.enabled,
             title: settings.metadata.title.clone(),
             abstract_text: settings.metadata.abstract_text.clone(),
@@ -6199,6 +6344,7 @@ impl OwsHandler for WmsOwsHandler {
         current.metadata.abstract_text = settings.abstract_text;
         current.metadata.update_sequence = current.metadata.update_sequence.saturating_add(1);
         current.enabled = settings.enabled;
+        current.disabled_versions = settings.disabled_versions;
         Ok(())
     }
 }
@@ -6225,6 +6371,7 @@ pub struct WmtsOwsHandler {
 }
 
 struct WmtsRuntimeState {
+    disabled_versions: Vec<String>,
     service: tastegeo_wmts::ServiceMetadata,
     enabled: bool,
     update_sequence: u64,
@@ -6259,6 +6406,7 @@ pub struct WcsOwsHandler {
 }
 
 struct WcsRuntimeState {
+    disabled_versions: Vec<String>,
     service: tastegeo_wcs::ServiceMetadata,
     enabled: bool,
 }
@@ -6341,6 +6489,7 @@ impl OwsHandler for WmtsOwsHandler {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Some(RuntimeServiceSettings {
+            disabled_versions: settings.disabled_versions.clone(),
             enabled: settings.enabled,
             title: settings.service.title.clone(),
             abstract_text: settings.service.abstract_text.clone(),
@@ -6395,6 +6544,7 @@ impl OwsHandler for WmtsOwsHandler {
         current.service.title = settings.title;
         current.service.abstract_text = settings.abstract_text;
         current.enabled = settings.enabled;
+        current.disabled_versions = settings.disabled_versions;
         current.update_sequence = current.update_sequence.saturating_add(1);
         Ok(())
     }
@@ -6836,8 +6986,19 @@ impl OwsHandler for WcsOwsHandler {
     async fn handle(
         &self,
         context: &RequestContext,
+        body: &[u8],
+        principal: Option<&Principal>,
+    ) -> Result<OwsServiceResponse, OgcException> {
+        self.handle_with_settings(context, body, principal, None)
+            .await
+    }
+    #[allow(clippy::too_many_lines)]
+    async fn handle_with_settings(
+        &self,
+        context: &RequestContext,
         _body: &[u8],
         _principal: Option<&Principal>,
+        overlay: Option<&RuntimeServiceSettings>,
     ) -> Result<OwsServiceResponse, OgcException> {
         let (enabled, service) = {
             let settings = self
@@ -6846,6 +7007,13 @@ impl OwsHandler for WcsOwsHandler {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             (settings.enabled, settings.service.clone())
         };
+        let (enabled, mut service) = (overlay.map_or(enabled, |s| s.enabled), service);
+        if let Some(s) = overlay {
+            service.title.clone_from(&s.title);
+            service.abstract_text.clone_from(&s.abstract_text);
+        }
+        service.online_resource =
+            workspace_services::online_resource(&service.online_resource, context);
         if !enabled {
             return Err(OgcException {
                 code: "OperationNotSupported",
@@ -6862,7 +7030,7 @@ impl OwsHandler for WcsOwsHandler {
         if !context.operation.eq_ignore_ascii_case("GetCapabilities") {
             return Err(OgcException {
                 code: "OperationNotSupported",
-                locator: Some("REQUEST".to_owned()),
+                locator: Some(context.operation.clone()),
                 message: "WCS operation is not implemented".to_owned(),
             });
         }
@@ -6874,6 +7042,11 @@ impl OwsHandler for WcsOwsHandler {
         }
         let body = if legacy {
             capabilities.to_xml_100()
+        } else if wcs_current_update_sequence(context, capabilities.service.update_sequence)? {
+            Ok(format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:Capabilities xmlns:wcs=\"http://www.opengis.net/wcs/2.0\" version=\"2.0.1\" updateSequence=\"{}\"/>",
+                capabilities.service.update_sequence
+            ))
         } else {
             capabilities.to_xml()
         }
@@ -6903,6 +7076,7 @@ impl OwsHandler for WcsOwsHandler {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Some(RuntimeServiceSettings {
+            disabled_versions: settings.disabled_versions.clone(),
             enabled: settings.enabled,
             title: settings.service.title.clone(),
             abstract_text: settings.service.abstract_text.clone(),
@@ -6933,6 +7107,7 @@ impl OwsHandler for WcsOwsHandler {
         current.service.abstract_text = settings.abstract_text;
         current.service.update_sequence = current.service.update_sequence.saturating_add(1);
         current.enabled = settings.enabled;
+        current.disabled_versions = settings.disabled_versions;
         Ok(())
     }
 }
@@ -7184,6 +7359,26 @@ impl WcsOwsHandler {
 
 fn wcs_get_capabilities_uses_legacy_version(version: Option<tastegeo_ogc_common::Version>) -> bool {
     version.is_some_and(|version| version.major <= 1)
+}
+
+fn wcs_current_update_sequence(
+    context: &RequestContext,
+    current: u64,
+) -> Result<bool, OgcException> {
+    let Some(value) = context.parameters.first("UPDATESEQUENCE") else {
+        return Ok(false);
+    };
+    let invalid = || OgcException {
+        code: "InvalidUpdateSequence",
+        locator: Some("updateSequence".to_owned()),
+        message: "Invalid WCS update sequence".to_owned(),
+    };
+    let requested = value.parse::<i64>().map_err(|_| invalid())?;
+    match i128::from(requested).cmp(&i128::from(current)) {
+        std::cmp::Ordering::Less => Ok(false),
+        std::cmp::Ordering::Equal => Ok(true),
+        std::cmp::Ordering::Greater => Err(invalid()),
+    }
 }
 
 fn validate_wcs_legacy_update_sequence(
@@ -9609,6 +9804,9 @@ where
 
 #[async_trait]
 impl OwsHandler for CatalogOwsHandler {
+    fn wfs_corrigendum_202_enabled(&self) -> bool {
+        self.wfs.wfs_corrigendum_202_enabled()
+    }
     async fn handle(
         &self,
         context: &RequestContext,
@@ -9623,6 +9821,36 @@ impl OwsHandler for CatalogOwsHandler {
         }
     }
 
+    async fn handle_with_settings(
+        &self,
+        context: &RequestContext,
+        body: &[u8],
+        principal: Option<&Principal>,
+        settings: Option<&RuntimeServiceSettings>,
+    ) -> Result<OwsServiceResponse, OgcException> {
+        match context.service {
+            tastegeo_ogc_common::Service::Wms => {
+                self.wms
+                    .handle_with_settings(context, body, principal, settings)
+                    .await
+            }
+            tastegeo_ogc_common::Service::Wfs => {
+                self.wfs
+                    .handle_with_settings(context, body, principal, settings)
+                    .await
+            }
+            tastegeo_ogc_common::Service::Wmts => {
+                self.wmts
+                    .handle_with_settings(context, body, principal, settings)
+                    .await
+            }
+            tastegeo_ogc_common::Service::Wcs => {
+                self.wcs
+                    .handle_with_settings(context, body, principal, settings)
+                    .await
+            }
+        }
+    }
     async fn authorization_resource_names(
         &self,
         context: &RequestContext,
@@ -11037,6 +11265,38 @@ async fn build_catalog_ows_handler(
         .with_vector_stores(assembly.vector_stores)
         .with_raster_stores(assembly.raster_stores),
     );
+    if let Some(metadata) = feature_service {
+        feature_handler
+            .settings
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .service_level
+            .clone_from(&metadata.service_level);
+    }
+    feature_handler
+        .settings
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .disabled_versions = feature_service
+        .map(|v| v.disabled_versions.clone())
+        .unwrap_or_default();
+    map_handler
+        .settings
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .disabled_versions = map_service
+        .map(|v| v.disabled_versions.clone())
+        .unwrap_or_default();
+    feature_handler
+        .settings
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .enabled = feature_service.and_then(|v| v.enabled).unwrap_or(true);
+    map_handler
+        .settings
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .enabled = map_service.and_then(|v| v.enabled).unwrap_or(true);
     tile_handler.renderer = Some(Arc::clone(&map_handler));
     Ok(CatalogOwsHandler {
         wms: map_handler,
@@ -11506,6 +11766,7 @@ async fn build_raster_service_handlers(
     Ok((
         WmtsOwsHandler {
             settings: std::sync::RwLock::new(WmtsRuntimeState {
+                disabled_versions: Vec::new(),
                 service: tile_capabilities.service.clone(),
                 enabled: true,
                 update_sequence: 1,
@@ -11518,8 +11779,11 @@ async fn build_raster_service_handlers(
         },
         WcsOwsHandler {
             settings: std::sync::RwLock::new(WcsRuntimeState {
+                disabled_versions: coverage_metadata
+                    .map(|v| v.disabled_versions.clone())
+                    .unwrap_or_default(),
                 service: coverage_capabilities.service.clone(),
-                enabled: true,
+                enabled: coverage_metadata.and_then(|v| v.enabled).unwrap_or(true),
             }),
             capabilities: coverage_capabilities,
             raster_store: routes,
@@ -12838,6 +13102,76 @@ pub fn router(state: AppState) -> Router {
         .route("/health/ready", get(ready))
         .route("/metrics", get(metrics))
         .route("/schemas/{*path}", get(schema_document))
+        .route(
+            "/rest/services/wms/workspaces/{workspace}/settings",
+            get(rest_wms_settings)
+                .put(rest_update_wms_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wms/workspaces/{workspace}/settings.json",
+            get(rest_wms_settings)
+                .put(rest_update_wms_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wms/workspaces/{workspace}/settings.xml",
+            get(rest_wms_settings)
+                .put(rest_update_wms_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wfs/workspaces/{workspace}/settings",
+            get(rest_wfs_settings)
+                .put(rest_update_wfs_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wfs/workspaces/{workspace}/settings.json",
+            get(rest_wfs_settings)
+                .put(rest_update_wfs_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wfs/workspaces/{workspace}/settings.xml",
+            get(rest_wfs_settings)
+                .put(rest_update_wfs_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wcs/workspaces/{workspace}/settings",
+            get(rest_wcs_settings)
+                .put(rest_update_wcs_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wcs/workspaces/{workspace}/settings.json",
+            get(rest_wcs_settings)
+                .put(rest_update_wcs_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/rest/services/wcs/workspaces/{workspace}/settings.xml",
+            get(rest_wcs_settings)
+                .put(rest_update_wcs_settings)
+                .delete(workspace_services::delete),
+        )
+        .route(
+            "/{workspace}/wms",
+            get(workspace_services::endpoint).post(workspace_services::endpoint),
+        )
+        .route(
+            "/{workspace}/wfs",
+            get(workspace_services::endpoint).post(workspace_services::endpoint),
+        )
+        .route(
+            "/{workspace}/wcs",
+            get(workspace_services::endpoint).post(workspace_services::endpoint),
+        )
+        .route(
+            "/{workspace}/ows",
+            get(workspace_services::endpoint).post(workspace_services::endpoint),
+        )
         .route("/ows", get(ows).post(ows))
         .route("/wms", get(wms).post(wms))
         .route("/wfs", get(wfs).post(wfs))
@@ -13270,6 +13604,9 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/rest/workspaces/{workspace}/layers.json", get(rest_layers))
         .route("/rest/workspaces/{workspace}/layers.xml", get(rest_layers))
+        .route("/rest/layers.json", get(catalog_visibility::global_layers))
+        .route("/rest/layers.xml", get(catalog_visibility::global_layers))
+        .route("/rest/layers/{name}", get(catalog_visibility::global_layer))
         .route(
             "/rest/workspaces/{workspace}/layers/{name}",
             get(rest_layer)
@@ -13997,8 +14334,13 @@ async fn rest_wms_settings(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
     };
-    let Some(settings) = runtime.service_settings(tastegeo_ogc_common::Service::Wms) else {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
+    let Some(settings) = workspace_services::settings_for_uri(
+        runtime,
+        tastegeo_ogc_common::Service::Wms,
+        uri.path(),
+        false,
+    ) else {
+        return workspace_services::missing_settings_response(uri.path());
     };
     emit_rest_success(
         &state,
@@ -14008,6 +14350,7 @@ async fn rest_wms_settings(
         "wms-settings-get",
     );
     let view = tastegeo_rest_api::WmsSettingsView {
+        disabled_versions: settings.disabled_versions.into(),
         id: "wms".to_owned(),
         enabled: settings.enabled,
         name: "WMS".to_owned(),
@@ -14046,7 +14389,7 @@ async fn rest_update_wms_settings(
         Action::Write,
         authorize_rest_collection(&state, &headers, Action::Write, "wms-settings")
     );
-    let representation = service_settings_representation(uri.path());
+    let representation = service_settings_input_representation(uri.path(), &headers);
     if !rest_request_media_matches(&headers, representation) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
@@ -14075,17 +14418,31 @@ async fn rest_update_wms_settings(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
     };
-    let Some(current) = runtime.service_settings(tastegeo_ogc_common::Service::Wms) else {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
+    let Some(current) = workspace_services::settings_for_uri(
+        runtime,
+        tastegeo_ogc_common::Service::Wms,
+        uri.path(),
+        true,
+    ) else {
+        return workspace_services::missing_settings_response(uri.path());
     };
     let next = RuntimeServiceSettings {
+        disabled_versions: document
+            .disabled_versions
+            .map(tastegeo_rest_api::VersionList::into_strings)
+            .unwrap_or(current.disabled_versions),
         enabled: document.enabled.unwrap_or(current.enabled),
         title: document.title.unwrap_or(current.title),
         abstract_text: document.abstract_text.unwrap_or(current.abstract_text),
         service_level: None,
         max_features: None,
     };
-    match runtime.update_service_settings(tastegeo_ogc_common::Service::Wms, next) {
+    match workspace_services::update_for_uri(
+        runtime,
+        tastegeo_ogc_common::Service::Wms,
+        uri.path(),
+        next,
+    ) {
         Ok(generation) => {
             emit_rest_success(
                 &state,
@@ -14116,8 +14473,13 @@ async fn rest_wfs_settings(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
     };
-    let Some(settings) = runtime.service_settings(tastegeo_ogc_common::Service::Wfs) else {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
+    let Some(settings) = workspace_services::settings_for_uri(
+        runtime,
+        tastegeo_ogc_common::Service::Wfs,
+        uri.path(),
+        false,
+    ) else {
+        return workspace_services::missing_settings_response(uri.path());
     };
     emit_rest_success(
         &state,
@@ -14127,12 +14489,13 @@ async fn rest_wfs_settings(
         "wfs-settings-get",
     );
     let view = tastegeo_rest_api::WfsSettingsView {
+        disabled_versions: settings.disabled_versions.into(),
         id: "wfs".to_owned(),
         enabled: settings.enabled,
         name: "WFS".to_owned(),
         title: settings.title,
         abstract_text: settings.abstract_text,
-        service_level: settings.service_level.unwrap_or_else(|| "BASIC".to_owned()),
+        service_level: settings.service_level,
         max_features: settings.max_features.unwrap_or(1),
     };
     match representation {
@@ -14150,7 +14513,7 @@ async fn rest_wfs_settings(
             &view.title,
             &view.abstract_text,
             &[
-                ("serviceLevel", view.service_level.as_str()),
+                ("serviceLevel", view.service_level.as_deref().unwrap_or("—")),
                 ("maxFeatures", &view.max_features.to_string()),
             ],
             state.limits.max_output_bytes,
@@ -14170,7 +14533,7 @@ async fn rest_update_wfs_settings(
         Action::Write,
         authorize_rest_collection(&state, &headers, Action::Write, "wfs-settings")
     );
-    let representation = service_settings_representation(uri.path());
+    let representation = service_settings_input_representation(uri.path(), &headers);
     if !rest_request_media_matches(&headers, representation) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
@@ -14199,17 +14562,31 @@ async fn rest_update_wfs_settings(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
     };
-    let Some(current) = runtime.service_settings(tastegeo_ogc_common::Service::Wfs) else {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
+    let Some(current) = workspace_services::settings_for_uri(
+        runtime,
+        tastegeo_ogc_common::Service::Wfs,
+        uri.path(),
+        true,
+    ) else {
+        return workspace_services::missing_settings_response(uri.path());
     };
     let next = RuntimeServiceSettings {
+        disabled_versions: document
+            .disabled_versions
+            .map(tastegeo_rest_api::VersionList::into_strings)
+            .unwrap_or(current.disabled_versions),
         enabled: document.enabled.unwrap_or(current.enabled),
         title: document.title.unwrap_or(current.title),
         abstract_text: document.abstract_text.unwrap_or(current.abstract_text),
         service_level: document.service_level.or(current.service_level),
         max_features: document.max_features.or(current.max_features),
     };
-    match runtime.update_service_settings(tastegeo_ogc_common::Service::Wfs, next) {
+    match workspace_services::update_for_uri(
+        runtime,
+        tastegeo_ogc_common::Service::Wfs,
+        uri.path(),
+        next,
+    ) {
         Ok(generation) => {
             emit_rest_success(
                 &state,
@@ -14231,6 +14608,7 @@ fn basic_service_settings_view(
     settings: RuntimeServiceSettings,
 ) -> tastegeo_rest_api::BasicServiceSettingsView {
     tastegeo_rest_api::BasicServiceSettingsView {
+        disabled_versions: settings.disabled_versions.into(),
         id: id.to_owned(),
         enabled: settings.enabled,
         name: name.to_owned(),
@@ -14327,7 +14705,7 @@ async fn rest_update_wmts_settings(
         Action::Write,
         authorize_rest_collection(&state, &headers, Action::Write, "wmts-settings")
     );
-    let representation = service_settings_representation(uri.path());
+    let representation = service_settings_input_representation(uri.path(), &headers);
     if !rest_request_media_matches(&headers, representation) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
@@ -14354,6 +14732,7 @@ async fn rest_update_wmts_settings(
         return StatusCode::FORBIDDEN.into_response();
     }
     update_basic_service_settings(
+        uri.path(),
         &state,
         &headers,
         &principal,
@@ -14378,8 +14757,13 @@ async fn rest_wcs_settings(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
     };
-    let Some(settings) = runtime.service_settings(tastegeo_ogc_common::Service::Wcs) else {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
+    let Some(settings) = workspace_services::settings_for_uri(
+        runtime,
+        tastegeo_ogc_common::Service::Wcs,
+        uri.path(),
+        false,
+    ) else {
+        return workspace_services::missing_settings_response(uri.path());
     };
     emit_rest_success(
         &state,
@@ -14424,7 +14808,7 @@ async fn rest_update_wcs_settings(
         Action::Write,
         authorize_rest_collection(&state, &headers, Action::Write, "wcs-settings")
     );
-    let representation = service_settings_representation(uri.path());
+    let representation = service_settings_input_representation(uri.path(), &headers);
     if !rest_request_media_matches(&headers, representation) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
@@ -14451,6 +14835,7 @@ async fn rest_update_wcs_settings(
         return StatusCode::FORBIDDEN.into_response();
     }
     update_basic_service_settings(
+        uri.path(),
         &state,
         &headers,
         &principal,
@@ -14461,6 +14846,7 @@ async fn rest_update_wcs_settings(
 }
 
 fn update_basic_service_settings(
+    path: &str,
     state: &AppState,
     headers: &HeaderMap,
     principal: &RestAuthorization,
@@ -14471,17 +14857,21 @@ fn update_basic_service_settings(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
     };
-    let Some(current) = runtime.service_settings(service) else {
-        return StatusCode::NOT_IMPLEMENTED.into_response();
+    let Some(current) = workspace_services::settings_for_uri(runtime, service, path, true) else {
+        return workspace_services::missing_settings_response(path);
     };
     let next = RuntimeServiceSettings {
+        disabled_versions: document
+            .disabled_versions
+            .map(tastegeo_rest_api::VersionList::into_strings)
+            .unwrap_or(current.disabled_versions),
         enabled: document.enabled.unwrap_or(current.enabled),
         title: document.title.unwrap_or(current.title),
         abstract_text: document.abstract_text.unwrap_or(current.abstract_text),
         service_level: None,
         max_features: None,
     };
-    match runtime.update_service_settings(service, next) {
+    match workspace_services::update_for_uri(runtime, service, path, next) {
         Ok(generation) => {
             emit_rest_success(state, headers, principal, Action::Write, reason);
             rest_mutation_response(StatusCode::OK, generation)
@@ -14495,6 +14885,16 @@ fn update_basic_service_settings(
 enum RestRepresentation {
     Json,
     Xml,
+}
+
+fn service_settings_input_representation(path: &str, headers: &HeaderMap) -> RestRepresentation {
+    if std::path::Path::new(path).extension().is_none()
+        && rest_request_media_matches(headers, RestRepresentation::Xml)
+    {
+        RestRepresentation::Xml
+    } else {
+        service_settings_representation(path)
+    }
 }
 
 fn service_settings_representation(path: &str) -> RestRepresentation {
@@ -17928,6 +18328,10 @@ async fn rest_security_catalog_mode(
         Action::Administer,
         authorize_rest_collection(&state, &headers, Action::Administer, "catalog-mode",)
     );
+    let Some(runtime) = &state.rest_catalog else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "runtime unavailable").into_response();
+    };
+    let mode = runtime.security_directory().catalog_mode.as_str();
     let response = if std::path::Path::new(uri.path())
         .extension()
         .and_then(std::ffi::OsStr::to_str)
@@ -17936,11 +18340,11 @@ async fn rest_security_catalog_mode(
         (
             StatusCode::OK,
             [("content-type", "application/xml")],
-            "<catalog><mode>CHALLENGE</mode></catalog>",
+            format!("<catalog><mode>{mode}</mode></catalog>"),
         )
             .into_response()
     } else {
-        bounded_json(&serde_json::json!({ "mode": "CHALLENGE" }), 64 * 1024)
+        bounded_json(&serde_json::json!({ "mode": mode }), 64 * 1024)
     };
     emit_rest_success(
         &state,
@@ -17979,17 +18383,22 @@ async fn rest_update_security_catalog_mode(
     let Ok(mode) = mode else {
         return (StatusCode::BAD_REQUEST, "invalid catalog mode document").into_response();
     };
-    if mode != "CHALLENGE" {
-        return StatusCode::UNPROCESSABLE_ENTITY.into_response();
-    }
-    emit_rest_success(
+    let Some(mode) = tastegeo_security::CatalogMode::parse(&mode) else {
+        return (StatusCode::BAD_REQUEST, "invalid catalog mode").into_response();
+    };
+    let _ = principal;
+    change_directory(
         &state,
         &headers,
-        &principal,
-        Action::Administer,
-        "catalog-mode-unchanged",
-    );
-    StatusCode::OK.into_response()
+        "catalog-mode",
+        "catalog-mode-updated",
+        StatusCode::OK,
+        |directory| {
+            directory.catalog_mode = mode;
+            Ok(())
+        },
+    )
+    .await
 }
 
 // ── Managed users, groups and roles (GeoServer user/group and role REST) ─────────────────
@@ -25626,7 +26035,7 @@ async fn ows(
         ))
         .await;
     }
-    dispatch_ows(state, client_ip, headers, query, body, None).await
+    dispatch_ows(state, client_ip, headers, query, body, None, None).await
 }
 
 /// `SERVICE=WPS`, or an XML body in the WPS namespace, sent to the shared `/ows` endpoint.
@@ -25819,6 +26228,7 @@ async fn wps_layer_features(
         Some(query),
         axum::body::Bytes::new(),
         Some(tastegeo_ogc_common::Service::Wfs),
+        None,
     ))
     .await;
     let status = response.status();
@@ -25864,6 +26274,7 @@ async fn wms(
         query,
         body,
         Some(tastegeo_ogc_common::Service::Wms),
+        None,
     )
     .await
 }
@@ -25882,6 +26293,7 @@ async fn wfs(
         query,
         body,
         Some(tastegeo_ogc_common::Service::Wfs),
+        None,
     )
     .await
 }
@@ -25900,6 +26312,7 @@ async fn wmts_endpoint(
         query,
         body,
         Some(tastegeo_ogc_common::Service::Wmts),
+        None,
     )
     .await
 }
@@ -25936,6 +26349,7 @@ async fn wmts_rest_tile(
         Some(query),
         axum::body::Bytes::new(),
         Some(tastegeo_ogc_common::Service::Wmts),
+        None,
     )
     .await
 }
@@ -25962,6 +26376,7 @@ async fn wmts_rest_feature_info(
         Some(query),
         axum::body::Bytes::new(),
         Some(tastegeo_ogc_common::Service::Wmts),
+        None,
     )
     .await
 }
@@ -26030,6 +26445,7 @@ async fn wcs_endpoint(
         query,
         body,
         Some(tastegeo_ogc_common::Service::Wcs),
+        None,
     )
     .await
 }
@@ -26093,6 +26509,21 @@ fn xml_body_service_hint(
     }
 }
 
+fn wcs_20_service_parameter_exception(context: &RequestContext) -> Option<OgcException> {
+    if context.service != tastegeo_ogc_common::Service::Wcs
+        || context.version.is_some_and(|version| version.major != 2)
+    {
+        return None;
+    }
+    let value = context.parameters.first("SERVICE")?;
+    let value = value.trim_matches(|character| character <= '\u{20}');
+    (value != "WCS").then(|| OgcException {
+        code: "InvalidParameterValue",
+        locator: Some(value.to_owned()),
+        message: "Error in service name, expected value: WCS".to_owned(),
+    })
+}
+
 #[allow(clippy::too_many_lines)]
 async fn dispatch_ows(
     state: AppState,
@@ -26101,6 +26532,7 @@ async fn dispatch_ows(
     query: Option<String>,
     body: axum::body::Bytes,
     service_hint: Option<tastegeo_ogc_common::Service>,
+    workspace: Option<String>,
 ) -> Response {
     let started = Instant::now();
     let client_ip = client_ip.map(|Extension(value)| value.0);
@@ -26109,13 +26541,27 @@ async fn dispatch_ows(
         .and_then(|value| value.to_str().ok())
         .unwrap_or("unavailable");
     let query = query.unwrap_or_default();
+    let wfs_202 = state
+        .ows_handler
+        .as_ref()
+        .is_some_and(|handler| handler.wfs_corrigendum_202_enabled());
+    let mut version_disabled = false;
+    let disabled_for = |service| {
+        state
+            .ows_handler
+            .as_ref()
+            .and_then(|h| h.scoped_service_settings(service, workspace.as_deref()))
+            .map_or_else(Vec::new, |s| s.disabled_versions)
+    };
     let context = if body.is_empty() {
-        RequestContext::from_query_with_service_hint(
+        capabilities_negotiation::parse_configured(
             request_id.to_owned(),
             query.as_bytes(),
             service_hint,
+            wfs_202,
+            disabled_for,
+            &mut version_disabled,
         )
-        .map_err(|error| OgcException::from_parse_error(&error))
     } else {
         let media_type = headers
             .get("content-type")
@@ -26125,8 +26571,14 @@ async fn dispatch_ows(
         if media_type
             .is_some_and(|value| value.eq_ignore_ascii_case("application/x-www-form-urlencoded"))
         {
-            RequestContext::from_query_with_service_hint(request_id.to_owned(), &body, service_hint)
-                .map_err(|error| OgcException::from_parse_error(&error))
+            capabilities_negotiation::parse_configured(
+                request_id.to_owned(),
+                &body,
+                service_hint,
+                wfs_202,
+                disabled_for,
+                &mut version_disabled,
+            )
         } else {
             let is_xml = media_type.is_some_and(|value| {
                 value.eq_ignore_ascii_case("application/xml")
@@ -26144,10 +26596,10 @@ async fn dispatch_ows(
                         &body,
                         state.limits.max_body_bytes,
                     )
-                    .map_err(|error| wfs_exception(&error))
+                    .map_err(|error| capabilities_negotiation::Failure::from(wfs_exception(&error)))
                 }
                 (Some(tastegeo_ogc_common::Service::Wfs), false) => {
-                    Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))
+                    Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery).into())
                 }
                 (Some(tastegeo_ogc_common::Service::Wcs), true) => {
                     tastegeo_wcs::request_context_from_xml(
@@ -26155,22 +26607,29 @@ async fn dispatch_ows(
                         &body,
                         state.limits.max_body_bytes,
                     )
-                    .map_err(wcs_xml_exception)
+                    .map_err(|error| {
+                        capabilities_negotiation::Failure::from(wcs_xml_exception(error))
+                    })
                 }
-                (Some(tastegeo_ogc_common::Service::Wcs), false) => Err(wcs_xml_exception(
-                    tastegeo_wcs::XmlRequestError::InvalidQuery,
-                )),
-                _ => RequestContext::from_query_with_service_hint(
+                (Some(tastegeo_ogc_common::Service::Wcs), false) => {
+                    Err(wcs_xml_exception(tastegeo_wcs::XmlRequestError::InvalidQuery).into())
+                }
+                _ => capabilities_negotiation::parse_configured(
                     request_id.to_owned(),
                     query.as_bytes(),
                     service_hint,
-                )
-                .map_err(|error| OgcException::from_parse_error(&error)),
+                    wfs_202,
+                    disabled_for,
+                    &mut version_disabled,
+                ),
             }
         }
     };
     match context {
-        Ok(context) => {
+        Ok(mut context) => {
+            if let Some(workspace) = &workspace {
+                workspace_services::bind_context(&mut context, workspace);
+            }
             if operation_action(&context.operation) == Action::Write
                 && rejects_browser_write_headers(&headers)
             {
@@ -26222,30 +26681,46 @@ async fn dispatch_ows(
                 },
                 None => None,
             };
+            if context.workspace.is_some()
+                && layer_rule_names(&context, authorization_resource_names.as_deref())
+                    .iter()
+                    .any(|(workspace, layer)| {
+                        !workspace_services::resource_in_scope(
+                            &state,
+                            &context,
+                            &workspace
+                                .as_ref()
+                                .map_or_else(|| layer.clone(), |w| format!("{w}:{layer}")),
+                        )
+                    })
+            {
+                return StatusCode::NOT_FOUND.into_response();
+            }
             let action = operation_action(&context.operation);
-            let mut decision = authorize_request_with_names(
+            let decision = authorize_request_with_names(
                 &state.policy,
                 principal.as_ref(),
                 action,
                 &context,
                 authorization_resource_names.as_deref(),
             );
-            // Layer data-access rules (/rest/security/acl/layers) only narrow what the policy allows.
-            let mut layer_rule_denied = false;
             if decision == Decision::Allow
-                && let Some(runtime) = &state.rest_catalog
-                && !runtime.layer_rules_permit(
+                && let Some(response) = catalog_visibility::layer_denial(
+                    &state,
+                    &context,
                     principal.as_ref(),
+                    action,
                     &layer_rule_names(&context, authorization_resource_names.as_deref()),
-                    if action == Action::Write {
-                        tastegeo_security::LayerRuleMode::Write
-                    } else {
-                        tastegeo_security::LayerRuleMode::Read
-                    },
                 )
             {
-                decision = Decision::Deny(DenyReason::NoMatchingGrant);
-                layer_rule_denied = true;
+                emit_audit(
+                    &state,
+                    &context,
+                    principal.as_ref(),
+                    AuditOutcome::Denied,
+                    "layer-rule",
+                );
+                return observed_response(&state, &context, started, client_ip, response);
             }
             match decision {
                 Decision::Allow => emit_audit(
@@ -26265,11 +26740,7 @@ async fn dispatch_ows(
                         &context,
                         principal.as_ref(),
                         AuditOutcome::Denied,
-                        if layer_rule_denied {
-                            "layer-rule"
-                        } else {
-                            deny_reason(reason)
-                        },
+                        deny_reason(reason),
                     );
                     return observed_response(
                         &state,
@@ -26279,6 +26750,107 @@ async fn dispatch_ows(
                         (status, "request denied").into_response(),
                     );
                 }
+            }
+            let xml_disabled = context.encoding == tastegeo_ogc_common::RequestEncoding::Xml
+                && context.version.is_some_and(|v| {
+                    disabled_for(context.service)
+                        .iter()
+                        .any(|d| d.parse::<tastegeo_ogc_common::Version>().ok() == Some(v))
+                });
+            if let Some(failure) = capabilities_negotiation::xml_negotiation_failure(
+                &context,
+                &disabled_for(context.service),
+                wfs_202,
+            ) {
+                return observed_response(
+                    &state,
+                    &context,
+                    started,
+                    client_ip,
+                    failure
+                        .envelope
+                        .expect("XML negotiation envelope")
+                        .response(&failure.exception, state.limits.max_output_bytes),
+                );
+            }
+            let service_disabled = state
+                .ows_handler
+                .as_ref()
+                .and_then(|h| h.scoped_service_settings(context.service, workspace.as_deref()))
+                .is_some_and(|s| !s.enabled);
+            if service_disabled || version_disabled || xml_disabled {
+                let exception = OgcException {
+                    code: "ServiceUnavailable",
+                    locator: None,
+                    message: "Requested service version is disabled".to_owned(),
+                };
+                return observed_response(
+                    &state,
+                    &context,
+                    started,
+                    client_ip,
+                    if xml_disabled && context.service == tastegeo_ogc_common::Service::Wcs {
+                        bounded_xml(
+                            StatusCode::SERVICE_UNAVAILABLE,
+                            exception.to_ows_20_xml(),
+                            state.limits.max_output_bytes,
+                            "application/xml",
+                        )
+                    } else {
+                        (if xml_disabled {
+                            capabilities_negotiation::Envelope::Ows11
+                        } else {
+                            capabilities_negotiation::Envelope::Ows10
+                        })
+                        .response(&exception, state.limits.max_output_bytes)
+                    },
+                );
+            }
+            if let Some(exception) = workspace_services::level_denial(
+                &context,
+                state
+                    .rest_catalog
+                    .as_ref()
+                    .and_then(|h| {
+                        h.workspace_service_settings(context.service, workspace.as_deref(), false)
+                    })
+                    .as_ref(),
+            ) {
+                return ows_exception_response(&context, &exception, state.limits.max_output_bytes);
+            }
+            let local_wfs_override = workspace.is_some()
+                && state.rest_catalog.as_ref().is_some_and(|h| {
+                    h.workspace_service_settings(context.service, workspace.as_deref(), false)
+                        .is_some()
+                });
+            if !local_wfs_override {
+                let settings = state
+                    .ows_handler
+                    .as_ref()
+                    .and_then(|h| h.service_settings(context.service));
+                if let Some(exception) =
+                    workspace_services::global_level_denial(&context, settings.as_ref())
+                {
+                    return ows_exception_response(
+                        &context,
+                        &exception,
+                        state.limits.max_output_bytes,
+                    );
+                }
+            }
+            if let Some(exception) = wcs_20_service_parameter_exception(&context) {
+                return observed_response(
+                    &state,
+                    &context,
+                    started,
+                    client_ip,
+                    bounded_xml(
+                        StatusCode::BAD_REQUEST,
+                        exception.to_ows_20_xml(),
+                        state.limits.max_output_bytes,
+                        "application/xml",
+                    ),
+                );
             }
             if let Some(handler) = &state.ows_handler {
                 let response = match handler.handle(&context, &body, principal.as_ref()).await {
@@ -26344,7 +26916,15 @@ async fn dispatch_ows(
             let response = bounded_json(&payload, state.limits.max_output_bytes);
             observed_response(&state, &context, started, client_ip, response)
         }
-        Err(exception) => {
+        Err(failure) => {
+            if let Some(envelope) = failure.envelope {
+                let response = envelope.response(&failure.exception, state.limits.max_output_bytes);
+                state
+                    .metrics
+                    .record(ServiceLabel::Unknown, outcome_label(response.status()));
+                return response;
+            }
+            let exception = failure.exception;
             let response = if raw_kvp_is_wcs_100(service_hint, &query, &body) {
                 bounded_xml(
                     exception_http_status(service_hint),
@@ -26735,11 +27315,66 @@ fn wms_exception_response(
     )
 }
 
+fn legacy_wfs_basic_exception(
+    context: &RequestContext,
+    exception: &OgcException,
+    max_output_bytes: usize,
+) -> Option<Response> {
+    if context.service == tastegeo_ogc_common::Service::Wfs
+        && context.version.is_some_and(|v| v.major == 1)
+        && ["Transaction", "LockFeature", "GetFeatureWithLock"]
+            .iter()
+            .any(|name| context.operation.eq_ignore_ascii_case(name))
+        && matches!(exception.code, "InvalidValue" | "CannotLockAllFeatures")
+    {
+        let mut exception = exception.clone();
+        if exception.code == "InvalidValue" {
+            exception.code = "InvalidParameterValue";
+            exception.locator = None;
+        }
+        let xml = if context.version.is_some_and(|v| v.minor == 0) {
+            exception.to_wfs_100_xml()
+        } else {
+            exception.to_xml()
+        };
+        return Some(bounded_xml(
+            StatusCode::OK,
+            xml,
+            max_output_bytes,
+            "text/xml;charset=UTF-8",
+        ));
+    }
+    if context.service == tastegeo_ogc_common::Service::Wfs
+        && context.operation.eq_ignore_ascii_case("Transaction")
+        && exception.code == "NoApplicableCode"
+        && exception.message == "Transaction support is not enabled"
+        && context.version.is_some_and(|v| v.major == 1)
+    {
+        let xml = if context.version.is_some_and(|v| v.minor == 0) {
+            exception
+                .to_wfs_100_xml()
+                .replace(" code=\"NoApplicableCode\"", "")
+        } else {
+            exception.to_xml()
+        };
+        return Some(bounded_xml(
+            StatusCode::OK,
+            xml,
+            max_output_bytes,
+            "text/xml;charset=UTF-8",
+        ));
+    }
+    None
+}
+
 fn ows_exception_response(
     context: &RequestContext,
     exception: &OgcException,
     max_output_bytes: usize,
 ) -> Response {
+    if let Some(response) = legacy_wfs_basic_exception(context, exception, max_output_bytes) {
+        return response;
+    }
     if context.service == tastegeo_ogc_common::Service::Wms {
         return wms_exception_response(context, exception, max_output_bytes);
     }
@@ -26753,9 +27388,38 @@ fn ows_exception_response(
     if context.service == tastegeo_ogc_common::Service::Wmts {
         return bounded_xml(
             service_exception_http_status(context.service, exception),
-            exception.to_ows_11_xml("1.0.0"),
+            exception.to_ows_11_xml(if exception.locator.as_deref() == Some("request") {
+                "1.1.0"
+            } else {
+                "1.0.0"
+            }),
             max_output_bytes,
             wmts_exception_content_type(context, exception),
+        );
+    }
+    if context.service == tastegeo_ogc_common::Service::Wcs
+        && context.version.is_some_and(|v| v.major == 2)
+        && exception.code == "InvalidUpdateSequence"
+        && exception.locator.as_deref() == Some("updateSequence")
+    {
+        return bounded_xml(
+            StatusCode::BAD_REQUEST,
+            exception.to_ows_20_xml(),
+            max_output_bytes,
+            "application/xml",
+        );
+    }
+    if context.encoding == tastegeo_ogc_common::RequestEncoding::Kvp
+        && context.service == tastegeo_ogc_common::Service::Wcs
+        && context.version.is_some_and(|v| v.major == 2)
+        && exception.code == "OperationNotSupported"
+        && exception.locator.as_deref() == Some(context.operation.as_str())
+    {
+        return bounded_xml(
+            StatusCode::NOT_IMPLEMENTED,
+            exception.to_ows_20_xml(),
+            max_output_bytes,
+            "application/xml",
         );
     }
     if wfs_context_uses_ows_11_exception(context) {
@@ -26864,7 +27528,10 @@ fn service_exception_http_status(
         )
         | (tastegeo_ogc_common::Service::Wfs, "NotFound") => StatusCode::NOT_FOUND,
         (tastegeo_ogc_common::Service::Wfs, "OperationProcessingFailed")
-            if exception.locator.as_deref() == Some("GetPropertyValue") =>
+            if matches!(
+                exception.locator.as_deref(),
+                Some("GetPropertyValue" | "Transaction")
+            ) =>
         {
             StatusCode::INTERNAL_SERVER_ERROR
         }
@@ -27019,8 +27686,11 @@ fn filter_capabilities_for(
         .rest_catalog
         .as_ref()
         .map(|runtime| runtime.layer_rules());
-    let rules_active = rules.as_ref().is_some_and(|rules| !rules.is_empty());
-    if !rules_active && !state.policy.has_scoped_grants(&service) {
+    let challenge = state.rest_catalog.as_ref().is_some_and(|runtime| {
+        runtime.security_directory().catalog_mode == tastegeo_security::CatalogMode::Challenge
+    });
+    let rules_active = !challenge && rules.as_ref().is_some_and(|rules| !rules.is_empty());
+    if context.workspace.is_none() && !rules_active && !state.policy.has_scoped_grants(&service) {
         return body;
     }
     let (entries, keys): (&[&str], &[&str]) = match context.service {
@@ -27037,6 +27707,9 @@ fn filter_capabilities_for(
     let empty = std::collections::BTreeSet::new();
     let caller_roles = principal.map_or(&empty, |principal| &principal.roles);
     let allowed = |name: &str| {
+        if !workspace_services::resource_in_scope(state, context, name) {
+            return false;
+        }
         let resource = SecuredResource {
             service: service.clone(),
             workspace: workspace.clone(),
@@ -27044,6 +27717,9 @@ fn filter_capabilities_for(
         };
         if state.policy.authorize(principal, Action::Read, &resource) != Decision::Allow {
             return false;
+        }
+        if challenge {
+            return true;
         }
         let Some(rules) = rules.as_ref() else {
             return true;
@@ -27643,6 +28319,39 @@ mod tests {
     use tastegeo_geometry::{Coordinate, Geometry};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::sync::Notify;
+
+    #[test]
+    fn wcs_20_validates_service_value_after_dispatcher_normalization() {
+        for query in [
+            b"SERVICE=&REQUEST=GetCapabilities&VERSION=2.0.1".as_slice(),
+            b"SERVICE=%20%09&REQUEST=GetCapabilities&VERSION=2.0.1",
+            b"SERVICE=wcs&REQUEST=GetCapabilities&VERSION=2.0.1",
+        ] {
+            let context = RequestContext::from_query_with_service_hint(
+                "id".to_owned(),
+                query,
+                Some(tastegeo_ogc_common::Service::Wcs),
+            )
+            .unwrap();
+            let exception = wcs_20_service_parameter_exception(&context).unwrap();
+            assert_eq!(exception.code, "InvalidParameterValue");
+            assert_eq!(
+                exception.locator.as_deref(),
+                context
+                    .parameters
+                    .first("SERVICE")
+                    .map(|v| v.trim_matches(|c| c <= '\u{20}'))
+            );
+        }
+        for query in [
+            b"SERVICE=%20WCS%20&REQUEST=GetCapabilities&VERSION=2.0.1".as_slice(),
+            b"SERVICE=wcs&REQUEST=GetCapabilities&VERSION=1.0.0",
+            b"SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+        ] {
+            let context = RequestContext::from_query("id".to_owned(), query).unwrap();
+            assert!(wcs_20_service_parameter_exception(&context).is_none());
+        }
+    }
     use tokio::sync::oneshot;
     use tower::ServiceExt;
 
@@ -27828,6 +28537,54 @@ mod tests {
             .await
             .unwrap();
         assert_ne!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn wcs_20_service_validation_runs_only_after_policy_allow() {
+        let read = Policy::new(vec![tastegeo_security::Grant {
+            role: "reader".to_owned(),
+            action: Action::Read,
+            resource: SecuredResource {
+                service: "WCS".to_owned(),
+                workspace: None,
+                layer: None,
+            },
+        }]);
+        for (state, expected) in [
+            (
+                AppState::new(RequestLimits::default()),
+                StatusCode::UNAUTHORIZED,
+            ),
+            (
+                AppState::new(RequestLimits::default())
+                    .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::default())),
+                StatusCode::FORBIDDEN,
+            ),
+            (
+                AppState::new(RequestLimits::default())
+                    .with_security(Arc::new(TestAuthenticator), Arc::new(read)),
+                StatusCode::BAD_REQUEST,
+            ),
+        ] {
+            let response = router(state)
+                .oneshot(
+                    Request::get("/wcs?SERVICE=wcs&REQUEST=GetCapabilities&VERSION=2.0.1")
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), expected);
+            let body = to_bytes(response.into_body(), 8192).await.unwrap();
+            let text = String::from_utf8_lossy(&body);
+            assert_eq!(
+                text.contains("Error in service name"),
+                expected == StatusCode::BAD_REQUEST
+            );
+            if expected == StatusCode::BAD_REQUEST {
+                assert!(text.contains("http://www.opengis.net/ows/2.0"));
+            }
+        }
     }
 
     #[test]
@@ -28086,6 +28843,7 @@ mod tests {
 
         let mut second = DurableRestState::new(tastegeo_catalog::Catalog::default());
         second.wms = Some(RuntimeServiceSettings {
+            disabled_versions: Vec::new(),
             enabled: true,
             title: "updated".to_owned(),
             abstract_text: String::new(),
@@ -28111,6 +28869,7 @@ mod tests {
         store.save(&first).unwrap();
         let mut second = first.clone();
         second.wms = Some(RuntimeServiceSettings {
+            disabled_versions: Vec::new(),
             enabled: true,
             title: "second".to_owned(),
             abstract_text: String::new(),
@@ -28352,6 +29111,7 @@ mod tests {
         let runtime = ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.catalog)
             .with_durable_store(durable_store(state.path(), source.path(), 1024 * 1024));
         let valid = RuntimeServiceSettings {
+            disabled_versions: Vec::new(),
             enabled: true,
             title: "valid".to_owned(),
             abstract_text: String::new(),
@@ -28372,6 +29132,31 @@ mod tests {
         );
         assert_eq!(runtime.generation(), 1);
         assert_eq!(reader.load().unwrap().unwrap().wms, Some(valid));
+    }
+
+    #[test]
+    fn service_settings_without_suffix_honors_xml_input_media() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "content-type",
+            HeaderValue::from_static("application/xml; charset=UTF-8"),
+        );
+        for service in ["wms", "wfs", "wcs", "wmts"] {
+            assert!(matches!(
+                service_settings_input_representation(
+                    &format!("/rest/services/{service}/settings"),
+                    &headers
+                ),
+                RestRepresentation::Xml
+            ));
+            assert!(matches!(
+                service_settings_input_representation(
+                    &format!("/rest/services/{service}/settings.json"),
+                    &headers
+                ),
+                RestRepresentation::Json
+            ));
+        }
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -33906,11 +34691,11 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         let xml = String::from_utf8(body.to_vec()).unwrap();
-        assert!(xml.contains("<wcs:WCS_Capabilities"));
-        assert!(xml.contains("version=\"1.0.0\""));
-        assert!(xml.contains("<wcs:name>demo__elevation</wcs:name>"));
-        assert!(xml.contains("<wcs:DescribeCoverage>"));
-        assert!(xml.contains("<wcs:GetCoverage>"));
+        assert!(xml.contains("<wcs:Capabilities"));
+        assert!(xml.contains("version=\"2.0.1\""));
+        assert!(xml.contains("<wcs:CoverageId>demo__elevation</wcs:CoverageId>"));
+        assert!(xml.contains("<ows:Operation name=\"GetCapabilities\""));
+        assert!(xml.contains("<wcs:Contents>"));
 
         for requested_version in ["1.0.2", "0.8.0"] {
             let response = app
@@ -33927,33 +34712,34 @@ mod tests {
             assert_eq!(response.status(), StatusCode::OK);
             let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
             let xml = String::from_utf8(body.to_vec()).unwrap();
-            assert!(xml.contains("<wcs:WCS_Capabilities"));
-            assert!(xml.contains("version=\"1.0.0\""));
+            assert!(xml.contains("<wcs:Capabilities"));
+            assert!(xml.contains("version=\"2.0.1\""));
         }
 
-        for (update_sequence, expected_code) in [
-            ("0", "CurrentUpdateSequence"),
-            ("1", "InvalidUpdateSequence"),
+        for (update_sequence, expected_status) in [
+            ("0", StatusCode::OK),
+            ("1", StatusCode::BAD_REQUEST),
+            ("bad", StatusCode::BAD_REQUEST),
         ] {
-            let response = app
-                .clone()
-                .oneshot(
-                    Request::get(format!(
-                        "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE={update_sequence}"
-                    ))
-                    .body(Body::empty())
-                    .unwrap(),
-                )
-                .await
-                .unwrap();
+            let response = app.clone().oneshot(Request::get(format!(
+                "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE={update_sequence}"
+            )).body(Body::empty()).unwrap()).await.unwrap();
+            assert_eq!(response.status(), expected_status);
             assert_eq!(
                 response.headers()[http::header::CONTENT_TYPE],
-                "application/vnd.ogc.se_xml"
+                "application/xml"
             );
             let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
             let xml = String::from_utf8(body.to_vec()).unwrap();
-            assert!(xml.contains("<ServiceExceptionReport"));
-            assert!(xml.contains(&format!("code=\"{expected_code}\"")));
+            if expected_status == StatusCode::OK {
+                assert!(xml.contains("<wcs:Capabilities"));
+                assert!(xml.contains("version=\"2.0.1\""));
+                assert!(!xml.contains("<wcs:Contents>"));
+            } else {
+                assert!(xml.contains("http://www.opengis.net/ows/2.0"));
+                assert!(xml.contains("exceptionCode=\"InvalidUpdateSequence\""));
+                assert!(xml.contains("locator=\"updateSequence\""));
+            }
         }
 
         let response = app
@@ -39045,6 +39831,7 @@ mod tests {
 
         let wmts = WmtsOwsHandler {
             settings: std::sync::RwLock::new(WmtsRuntimeState {
+                disabled_versions: Vec::new(),
                 service: tastegeo_wmts::ServiceMetadata {
                     title: "Tiles".into(),
                     abstract_text: "Queryable tiles".into(),
@@ -39288,6 +40075,30 @@ mod tests {
             exception_content_type(Some(tastegeo_ogc_common::Service::Wmts)),
             "text/xml"
         );
+    }
+
+    #[tokio::test]
+    async fn wfs_capabilities_legacy_binding_failure_uses_reference_content_type() {
+        for query in [
+            "VERSION=1.0.0&ACCEPTVERSIONS=2.0.0",
+            "ACCEPTVERSIONS=1.0.0,2.0.0",
+        ] {
+            let response = router(AppState::new(RequestLimits::default()))
+                .oneshot(
+                    Request::get(format!("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&{query}"))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()["content-type"], "text/xml;charset=UTF-8");
+            let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+            let xml = std::str::from_utf8(&bytes).unwrap();
+            assert!(xml.contains("version=\"1.2.0\""));
+            assert!(xml.contains("code=\"InvalidParameterValue\""));
+            assert!(xml.contains("locator=\"ACCEPTVERSIONS\""));
+        }
     }
 
     #[test]
@@ -40175,7 +40986,7 @@ mod tests {
 
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
-    async fn rest_catalog_mode_reports_fixed_challenge_to_administrators_only() {
+    async fn rest_catalog_mode_persists_all_modes_for_administrators_only() {
         let grant = tastegeo_security::Grant {
             role: "reader".to_owned(),
             action: Action::Administer,
@@ -40185,10 +40996,18 @@ mod tests {
                 layer: Some("catalog-mode".to_owned()),
             },
         };
-        let app = router(AppState::new(RequestLimits::default()).with_security(
-            Arc::new(TestAuthenticator),
-            Arc::new(Policy::new(vec![grant])),
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("map")),
+            tastegeo_catalog::Catalog::default(),
         ));
+        let app = router(
+            AppState::new(RequestLimits::default())
+                .with_security(
+                    Arc::new(TestAuthenticator),
+                    Arc::new(Policy::new(vec![grant])),
+                )
+                .with_rest_catalog(runtime.clone()),
+        );
         let response = app
             .clone()
             .oneshot(
@@ -40201,7 +41020,7 @@ mod tests {
         let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
         assert_eq!(
             serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
-            serde_json::json!({ "mode": "CHALLENGE" })
+            serde_json::json!({ "mode": "HIDE" })
         );
 
         let response = app
@@ -40219,7 +41038,7 @@ mod tests {
                 .await
                 .unwrap()
                 .as_ref(),
-            b"<catalog><mode>CHALLENGE</mode></catalog>"
+            b"<catalog><mode>HIDE</mode></catalog>"
         );
 
         for request in [
@@ -40248,7 +41067,7 @@ mod tests {
                 .unwrap(),
         ] {
             let response = app.clone().oneshot(request).await.unwrap();
-            assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+            assert_eq!(response.status(), StatusCode::OK);
         }
 
         for body in [
@@ -43338,7 +44157,7 @@ mod tests {
             .oneshot(
                 Request::put("/rest/services/wfs/settings")
                     .header("content-type", "application/json")
-                    .body(Body::from(r#"{"wfs":{"serviceLevel":"COMPLETE"}}"#))
+                    .body(Body::from(r#"{"wfs":{"serviceLevel":"INVALID"}}"#))
                     .unwrap(),
             )
             .await
@@ -43372,7 +44191,7 @@ mod tests {
         let value = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
         assert_eq!(value["wfs"]["title"], "Updated features");
         assert_eq!(value["wfs"]["abstract"], "Initial abstract");
-        assert_eq!(value["wfs"]["serviceLevel"], "BASIC");
+        assert_eq!(value["wfs"]["serviceLevel"], "COMPLETE");
         assert_eq!(value["wfs"]["maxFeatures"], 250);
         let fetched_xml = app
             .clone()
@@ -43385,7 +44204,7 @@ mod tests {
             .unwrap();
         let xml = to_bytes(fetched_xml.into_body(), 4096).await.unwrap();
         let xml = String::from_utf8(xml.to_vec()).unwrap();
-        assert!(xml.contains("<serviceLevel>BASIC</serviceLevel>"));
+        assert!(xml.contains("<serviceLevel>COMPLETE</serviceLevel>"));
         assert!(xml.contains("<maxFeatures>250</maxFeatures>"));
         let negotiated = app
             .clone()
@@ -43402,7 +44221,7 @@ mod tests {
         );
         let html = to_bytes(negotiated.into_body(), 4096).await.unwrap();
         let html = String::from_utf8(html.to_vec()).unwrap();
-        assert!(html.contains("<dt>serviceLevel</dt><dd>BASIC</dd>"));
+        assert!(html.contains("<dt>serviceLevel</dt><dd>COMPLETE</dd>"));
         assert!(html.contains("<dt>maxFeatures</dt><dd>250</dd>"));
         let context = RequestContext::from_query_with_service_hint(
             "wfs-settings-test".to_owned(),
@@ -43445,6 +44264,7 @@ mod tests {
         };
         let handler = Arc::new(WmtsOwsHandler {
             settings: std::sync::RwLock::new(WmtsRuntimeState {
+                disabled_versions: Vec::new(),
                 service: capabilities.service.clone(),
                 enabled: true,
                 update_sequence: 0,
@@ -43536,6 +44356,7 @@ mod tests {
         };
         let handler = Arc::new(WcsOwsHandler {
             settings: std::sync::RwLock::new(WcsRuntimeState {
+                disabled_versions: Vec::new(),
                 service: capabilities.service.clone(),
                 enabled: true,
             }),
@@ -45711,6 +46532,7 @@ mod tests {
                 Arc::new(NamedOwsHandler("map")),
                 tastegeo_catalog::Catalog::default(),
             )
+            .with_security_directory(tastegeo_security::SecurityDirectory::legacy())
             .with_durable_store(durable_store(
                 state_dir.path(),
                 source.path(),
@@ -45981,6 +46803,7 @@ mod tests {
                 Arc::new(NamedOwsHandler("map")),
                 tastegeo_catalog::Catalog::default(),
             )
+            .with_security_directory(tastegeo_security::SecurityDirectory::legacy())
             .with_durable_store(durable_store(
                 state_dir.path(),
                 source.path(),
@@ -49745,4 +50568,111 @@ EOF
                 .contains_key("demo:blocked")
         );
     }
+    #[tokio::test]
+    async fn global_wfs_levels_control_advertisement_and_reject_invalid_updates_atomically() {
+        let (schema, catalog) = bounded_wfs_catalog();
+        let handler = WfsOwsHandler::new(
+            catalog,
+            "https://example.invalid/wfs".into(),
+            Some(Arc::new(HttpTransactionalStore {
+                schema,
+                committed: Arc::new(Mutex::new(Vec::new())),
+            })),
+            10,
+            64 * 1024,
+        )
+        .with_lock_backend(Arc::new(tastegeo_wfs::FeatureLockManager::new(
+            10,
+            100,
+            Duration::from_secs(60),
+        )));
+        let caps = RequestContext::from_query(
+            "levels".into(),
+            b"SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities",
+        )
+        .unwrap();
+        for (level, transaction, locking) in [
+            ("BASIC", false, false),
+            ("TRANSACTIONAL", true, false),
+            ("COMPLETE", true, true),
+        ] {
+            let mut settings = handler
+                .service_settings(tastegeo_ogc_common::Service::Wfs)
+                .unwrap();
+            settings.service_level = Some(level.into());
+            handler
+                .update_service_settings(tastegeo_ogc_common::Service::Wfs, settings.clone())
+                .unwrap();
+            assert_eq!(
+                handler.service_settings(tastegeo_ogc_common::Service::Wfs),
+                Some(settings.clone())
+            );
+            let body =
+                String::from_utf8(handler.handle(&caps, &[], None).await.unwrap().body).unwrap();
+            assert_eq!(
+                body.contains("<ows:Operation name=\"Transaction\">"),
+                transaction
+            );
+            assert_eq!(
+                body.contains("<ows:Operation name=\"LockFeature\">"),
+                locking
+            );
+            settings.service_level = Some("INVALID".into());
+            assert_eq!(
+                handler.update_service_settings(tastegeo_ogc_common::Service::Wfs, settings),
+                Err(ServiceSettingsError::Invalid)
+            );
+            assert_eq!(
+                handler
+                    .service_settings(tastegeo_ogc_common::Service::Wfs)
+                    .unwrap()
+                    .service_level
+                    .as_deref(),
+                Some(level)
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn global_wfs_basic_blocks_transactions_and_null_is_read_only() {
+        let (schema, catalog) = bounded_wfs_catalog();
+        let committed = Arc::new(Mutex::new(Vec::new()));
+        let handler = WfsOwsHandler::new(
+            catalog,
+            "https://example.invalid/wfs".into(),
+            Some(Arc::new(HttpTransactionalStore {
+                schema,
+                committed: committed.clone(),
+            })),
+            10,
+            64 * 1024,
+        );
+        let context = RequestContext::from_query(
+            "global-basic".into(),
+            b"SERVICE=WFS&VERSION=2.0.0&REQUEST=Transaction",
+        )
+        .unwrap();
+        for level in [Some("BASIC".into()), None] {
+            let mut settings = handler
+                .service_settings(tastegeo_ogc_common::Service::Wfs)
+                .unwrap();
+            settings.service_level = level;
+            handler
+                .update_service_settings(tastegeo_ogc_common::Service::Wfs, settings)
+                .unwrap();
+            assert_eq!(
+                handler
+                    .handle(&context, b"<invalid/>", None)
+                    .await
+                    .unwrap_err()
+                    .code,
+                "OperationProcessingFailed"
+            );
+            assert!(committed.lock().unwrap().is_empty());
+        }
+    }
 }
+
+mod workspace_services;
+
+mod wfs_legacy;

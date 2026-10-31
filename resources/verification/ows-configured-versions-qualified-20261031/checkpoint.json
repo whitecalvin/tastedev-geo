@@ -1,0 +1,172 @@
+{
+  "status": "SCOPED_GLOBAL_CONFIGURED_VERSIONS_DEV_VERIFIED",
+  "task": "A-OWS-CONFIGURED-VERSIONS",
+  "date": "2026-10-31",
+  "baseline": "6dea4c2",
+  "reference": "3.1.0-SNAPSHOT/43aad8a; existing WARfbf8bbc9 scoped core equality",
+  "implemented": [
+    "Runtime disabled_versions additive serde default + JSON/XML disabledVersions Version objects, single/many roundtrip, bounded malformed rejection",
+    "WMS/WFS/WCS global source XML disabledVersions and enabled import; malformed control fails closed; runtime state overrides persist",
+    "KVP explicit versions use all supported, omitted versions choose enabled; reader aliases/second negotiation preserved; denial after authentication and policy",
+    "WFS/WCS XML explicit-version disable envelopes and XML AcceptVersions binding mismatch/VNF",
+    "WMTS nonempty disabled list rejected because stock GWC settings contract unqualified",
+    "Admin negotiate capabilities, actual root version, error200 warning/degraded instead of false healthy"
+  ],
+  "inputs": {
+    "crates/tastegeo-catalog/src/lib.rs": "e95f19ad65d0ef052ee4ee9eac509d3217594e7e25efd5f4eae2677e8fd56e38",
+    "crates/tastegeo-catalog/src/service_versions_tests.rs": "534367a143d3bcd829741339aebcdaaa7c7527f344d73084547f1d2b850d9b7d",
+    "crates/tastegeo-rest-api/src/lib.rs": "1a5876b1480590069f72ba595a23e634aa58153fdf45495b9508835ac63b1352",
+    "crates/tastegeo-rest-api/src/service_versions.rs": "092f815bb26c5068045c6752d3052ae332d9ffa0fa62c7442bd8e94e100f037d",
+    "crates/tastegeo-server/src/lib.rs": "d74f0f8f10302edb6e164389120ddb0d6c729cf155b2e23118f17bef2df6379f",
+    "crates/tastegeo-server/src/main.rs": "899fd22cdf319d6573ec47d58f2b7b68ca65692f0be33d0bc860da27b937914e",
+    "crates/tastegeo-server/src/capabilities_negotiation.rs": "548ae85f088c00f6e5bf6ed04db73bb0b7247efd213dc27996899ebedd5ad5d4",
+    "apps/admin/lib/tastegeo/capabilities.ts": "844c1004f30928c052eb54432972e417eaeb504b05448174f94e5981df5311cd",
+    "apps/admin/lib/tastegeo/dashboard.ts": "5bfa6ff68a4bcf24a38cd13482ea6729a18b479f4e0e0513d8b98c1a6b06efeb",
+    "apps/admin/components/service-panel.tsx": "4162ed58ff4ba954c8679f0755ebe69695e6f42997b35a35b657acdb97edbd34",
+    "apps/admin/tests/capabilities-query.test.ts": "419add426532707fc40a12f8c6cfe46237e730e631bfc714f1e3d7a1be284da0"
+  },
+  "gates": {
+    "status": "SCOPED_GLOBAL_CONFIGURED_VERSIONS_DEV_VERIFIED",
+    "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+    "worktreeDirty": true,
+    "nativeSha256": "2e7b02614e0a70dbe7ceacea750848eca2a7c4b2fd43b16da7e6df7c68d1d999",
+    "adminBuildId": "l7UzGMvvnU9FlmMIjM9IE",
+    "debug": {
+      "workspace": {
+        "passed": 1148,
+        "ignored": 28
+      },
+      "componentsFinal": {
+        "passed": 337,
+        "ignored": 11
+      },
+      "serverCurrent": {
+        "passed": 286,
+        "ignored": 8,
+        "firstAttempt": "266 pass/3 fail/8 ignored in lib; bins not reached. Two socket10013 and JWT local-provider failure.",
+        "resume": {
+          "debug-resume-disconnect.log": {
+            "passed": 1,
+            "ignored": 0
+          },
+          "debug-resume-shutdown.log": {
+            "passed": 1,
+            "ignored": 0
+          },
+          "debug-resume-jwt.log": {
+            "passed": 1,
+            "ignored": 0
+          },
+          "debug-resume-probe.log": {
+            "passed": 1,
+            "ignored": 0
+          }
+        },
+        "boundary": "Failed lib3 reran with sandbox restriction lifted and passed. Bins16 passed; readiness socket probe waited under sandbox, own run interrupted and only that probe reran outside restriction and passed. Same source/test executables, no full repeated suite."
+      },
+      "reuse": "Full workspace ran once. Final catalog/REST/server components reran after XML/import changes; final server reran after XML Content-Type helper. Other unchanged workspace components reuse that full run; no blended whole-candidate count."
+    },
+    "lint": {
+      "workspace": "clippy-current.log PASS",
+      "serverAfterFinalHelper": "clippy-server-final.log PASS"
+    },
+    "release": {
+      "build": "release-build-final.log PASS; final-r2",
+      "relatedTests": {
+        "release-server-tests.log": {
+          "passed": 7,
+          "ignored": 0
+        },
+        "release-api-tests.log": {
+          "passed": 2,
+          "ignored": 0
+        },
+        "release-catalog-tests.log": {
+          "passed": 2,
+          "ignored": 0
+        },
+        "release-media-final.log": {
+          "passed": 1,
+          "ignored": 0
+        }
+      },
+      "reuse": "7 negotiation +2 REST +2 catalog inputs unchanged by late XML media helper; final helper1 additionally tested.12 distinct Release tests. Superseded first executable is not current."
+    },
+    "admin": {
+      "uniqueTests": 377,
+      "generalFullBeforeLastHelper": 372,
+      "server": 4,
+      "finalCapabilities": 2,
+      "overlap": "The existing request-query case overlaps general372; only metadata case adds1.",
+      "lint": [
+        "admin-lint-final.log",
+        "admin-panel-lint-final.log"
+      ],
+      "productionBuild": "admin-build-display-final.log; TypeScript included; both generated TS inputs restored and hashes verified"
+    },
+    "runtime": {
+      "configuredComparisons": 117,
+      "configuredOwsKvp": 72,
+      "configuredXml": 16,
+      "configuredRestStatusAndReadback": 29,
+      "baselineComparisons": 168,
+      "different": 0,
+      "modes": 126,
+      "lifecycle": 6,
+      "http": 63,
+      "responseInjectedBrowser": 3,
+      "actualNativeAndGeoServerBrowser": 18,
+      "pageErrors": 0,
+      "globalSourceImport": 5,
+      "authPersistenceExtras": 6
+    },
+    "format": {
+      "changedSevenFiles": "PASS; format-changed.log",
+      "workspace": "FAIL retained from prior audit: unchanged catalog_visibility.rs; no whole-workspace fmt pass claim"
+    },
+    "knownLimits": [
+      "Strict i18n188/185 missing baseline translations remain.",
+      "Standalone tracing warning remains.",
+      "Global service versions only; workspace overrides and GWC disabled-version contract remain unqualified.",
+      "No full Release suite/phase acceptance, package, install, deploy, version/tag or commit."
+    ],
+    "resumes": [
+      "Initial debug missing constructor fields/negotiation args fixed.",
+      "Clippy function-size/format-push failures fixed via helpers/fmt::Write.",
+      "Wrong GeoServer XML Version object fixture preserved as diagnostic; corrected101 capture plus XML16 used as oracle.",
+      "Extensionless XML media selection and HTTP200 dashboard health defects fixed; intermediate binaries/builds invalidated.",
+      "Final Debug socket10013/local JWT provider3 failures passed individually with sandbox restriction lifted; bins16 passed then blocked readiness probe interrupted and only that probe1 passed outside restriction. No source workaround or full repeated suite."
+    ]
+  },
+  "nativeArtifact": "artifacts/build/ows-configured-versions-20261031/final-r2",
+  "activeExecSession": null,
+  "remaining": [
+    "A-OWS-WORKSPACE-SERVICES",
+    "A-OWS-EXCEPTION-PROFILES",
+    "Full A-F contracts and external acceptance"
+  ],
+  "limits": [
+    "global WMS/WFS/WCS only; workspace service overrides are unimplemented and need separate finding",
+    "unmeasured default/legacy/XML combinations must stay open; current source XML without VERSION intentionally does not enforce disabled version (matches observed3.x)",
+    "GeoServer accepted wrong Version XML object shape then raised NPE; invalid-shape101 capture retained, corrected valid101 is oracle",
+    "whole workspace fmt existing catalog_visibility.rs failure, strict i18n188/185 + standalone trace warning remain"
+  ],
+  "preservation": "471 historical files hashed; all old baseline receipt inputs/outputs matched at start",
+  "packageInstallDeployCommit": false,
+  "runtimePair": {
+    "nativeSha256": "2e7b02614e0a70dbe7ceacea750848eca2a7c4b2fd43b16da7e6df7c68d1d999",
+    "adminBuildId": "l7UzGMvvnU9FlmMIjM9IE",
+    "configuredEqual": 117,
+    "baselineEqual": 168,
+    "actualTwoProductBrowser": 18,
+    "errors": 0
+  },
+  "canonical": "resources/verification/ows-configured-versions-qualified-20261031",
+  "supersededIntermediateInputs": {
+    "hashes": {
+      "crates/tastegeo-server/src/lib.rs": "cfdd6a2641418444a0ddd71293c6ea65fb49029b11c38b7eee1b129a9d2bebb4",
+      "apps/admin/components/service-panel.tsx": "7aa3c230ba4c206a3d0582b55d75087f106471dc6776025b20a4467010b9818a"
+    },
+    "reason": "Late extensionless XML media helper and final actual-version footer, both covered by final-r2 Native/final Admin display build and runtime final pair. Receipt/candidate inputs already contain final hashes."
+  }
+}

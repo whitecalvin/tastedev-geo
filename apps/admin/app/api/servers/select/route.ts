@@ -1,3 +1,4 @@
+import { bounded } from '@/lib/tastegeo/auth';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getServerStore, SERVER_COOKIE, serverCookieOptions } from '@/lib/servers/active';
 import { guard, problem } from '@/lib/servers/api';
@@ -7,7 +8,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // 쓸 서버 고르기 — 이 브라우저에서만(쿠키). 카탈로그 · 서비스 · 지도 · 시스템 화면이 모두 그 서버를 본다.
-export async function POST(request: NextRequest) {
+async function postHandler(request: NextRequest) {
   const t = translatorFor(request);
   const denied = await guard(request, true); if (denied) return denied;
   let id: string | null = '';
@@ -28,3 +29,5 @@ export async function POST(request: NextRequest) {
   response.cookies.set(SERVER_COOKIE, server.id, serverCookieOptions());
   return response;
 }
+
+export const POST = bounded(postHandler);

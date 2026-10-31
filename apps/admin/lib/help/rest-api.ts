@@ -5,6 +5,7 @@ export const restReference = reference;
 export type Sample = { id: string; title: string; method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: string; fields: string[]; description: string; expected: number[]; minimum?: Role };
 const read = (id: string, title: string, path: string, fields: string[] = [], description = 'JSON 문서를 조회합니다.'): Sample => ({ id, title, method: 'GET', path, fields, description, expected: [200] });
 export const restSamples: Sample[] = [
+  { ...read('catalog-mode', '카탈로그 공개 모드', '/rest/security/acl/catalog.json'), minimum: 'admin' },
   read('version', '서버 버전', '/rest/about/version.json'),
   read('status', '서버 상태', '/rest/about/status.json'),
   read('workspaces', '워크스페이스 목록', '/rest/workspaces.json', [], 'workspaces.workspace 배열을 반환합니다.'),
@@ -22,6 +23,15 @@ export const restSamples: Sample[] = [
   read('wms-stores', '원격 WMS 저장소 목록', '/rest/workspaces/{workspace}/wmsstores.json', ['workspace']),
   read('wfs-stores', '원격 WFS 저장소 목록', '/rest/workspaces/{workspace}/wfsstores.json', ['workspace']),
   ...['wms', 'wfs', 'wmts', 'wcs'].map(service => read(service, service.toUpperCase() + ' 설정', `/rest/services/${service}/settings.json`)),
+  { id: 'workspace-service-wms-read', title: '워크스페이스 WMS · 서비스 설정', method: 'GET', path: '/rest/services/wms/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200, 404], minimum: 'viewer' },
+  { id: 'workspace-service-wms-disable', title: '워크스페이스 WMS · 설정 저장', method: 'PUT', path: '/rest/services/wms/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200], minimum: 'admin' },
+  { id: 'workspace-service-wms-inherit', title: '워크스페이스 WMS · 삭제', method: 'DELETE', path: '/rest/services/wms/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200], minimum: 'admin' },
+  { id: 'workspace-service-wfs-read', title: '워크스페이스 WFS · 서비스 설정', method: 'GET', path: '/rest/services/wfs/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200, 404], minimum: 'viewer' },
+  { id: 'workspace-service-wfs-disable', title: '워크스페이스 WFS · 설정 저장', method: 'PUT', path: '/rest/services/wfs/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200], minimum: 'admin' },
+  { id: 'workspace-service-wfs-inherit', title: '워크스페이스 WFS · 삭제', method: 'DELETE', path: '/rest/services/wfs/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200], minimum: 'admin' },
+  { id: 'workspace-service-wcs-read', title: '워크스페이스 WCS · 서비스 설정', method: 'GET', path: '/rest/services/wcs/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200, 404], minimum: 'viewer' },
+  { id: 'workspace-service-wcs-disable', title: '워크스페이스 WCS · 설정 저장', method: 'PUT', path: '/rest/services/wcs/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200], minimum: 'admin' },
+  { id: 'workspace-service-wcs-inherit', title: '워크스페이스 WCS · 삭제', method: 'DELETE', path: '/rest/services/wcs/workspaces/{workspace}/settings.json', fields: ['workspace'], description: '서비스 설정', expected: [200], minimum: 'admin' },
   read('settings', '전역 설정', '/rest/settings.json'),
   read('logging', '로깅 설정', '/rest/logging.json'),
   read('crs', '좌표계 목록', '/rest/crs.json'),
@@ -46,7 +56,12 @@ export function prepareRestSample(input: SampleInput, role: Role, transport: 'GE
     params[field] = value;
   }
   const path = sample.path.replace(/\{(\w+)\}/g, (_, key: string) => encodeURIComponent(params[key]));
-  const body = sample.method === 'POST' || sample.method === 'PUT' ? JSON.stringify({ workspace: { name: params.newName ?? params.workspace } }) : undefined;
+  let body = sample.method === 'POST' || sample.method === 'PUT' ? JSON.stringify({ workspace: { name: params.newName ?? params.workspace } }) : undefined;
+  if (sample.id.startsWith('workspace-service-') && sample.method === 'PUT') {
+    const service = sample.id.split('-')[2] as 'wms' | 'wfs' | 'wcs';
+    const version = { wms: '1.3.0', wfs: '2.0.0', wcs: '2.0.1' }[service];
+    body = JSON.stringify({ [service]: { name: service.toUpperCase(), enabled: true, title: service.toUpperCase(), disabledVersions: { 'org.geotools.util.Version': [{ version }] }, ...(service === 'wfs' ? { serviceLevel: 'BASIC', maxFeatures: 1000000 } : {}) } });
+  }
   return { sample, path, method: sample.method, body };
 }
 

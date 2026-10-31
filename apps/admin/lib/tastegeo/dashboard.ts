@@ -1,7 +1,7 @@
 import { tasteGeoJson, tasteGeoRequest, normalizeClientError } from './client';
 import { activeConnection } from '@/lib/servers/active';
 import { hasMetrics, healthPaths, KIND_LABELS, type ServerConnection } from '@/lib/servers/connections';
-import { capabilitiesQuery, services, type ServiceId } from './capabilities';
+import { capabilitiesQuery, capabilitiesVersion, services, type ServiceId } from './capabilities';
 import { extractResourceList } from './resources';
 import { parsePrometheusMetrics } from './metrics';
 import type { DashboardSnapshot } from './types';
@@ -28,7 +28,9 @@ async function probeService(connection: ServerConnection, id: ServiceId) {
   try {
     const response = await tasteGeoRequest(services[id].endpoint, { headers: { accept: 'application/xml,text/xml' } }, capabilitiesQuery(id), connection);
     const xml = await response.text();
-    return { id, label: services[id].label, state: 'healthy' as const, detail: `${services[id].version} · ${Math.round(xml.length / 1024)} KB` };
+    const version = capabilitiesVersion(xml, id);
+    if (!version) return { id, label: services[id].label, state: 'degraded' as const, detail: k('사용 불가') };
+    return { id, label: services[id].label, state: 'healthy' as const, detail: `${version} · ${Math.round(xml.length / 1024)} KB` };
   } catch (error) {
     const normalized = normalizeClientError(error);
     return { id, label: services[id].label, state: normalized.status === 404 ? 'unknown' as const : 'degraded' as const, detail: normalized.status === 404 ? k('사용 불가') : `HTTP ${normalized.status}` };

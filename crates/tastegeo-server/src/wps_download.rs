@@ -92,6 +92,7 @@ async fn wfs(
         Some(query),
         axum::body::Bytes::new(),
         Some(tastegeo_ogc_common::Service::Wfs),
+        None,
     ))
     .await;
     let status = response.status();

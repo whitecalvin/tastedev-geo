@@ -1,0 +1,64 @@
+{
+  "selectedRuntimeGatesPassed": true,
+  "workspaceFormatPassed": false,
+  "phaseComplete": false,
+  "gates": [
+    {
+      "name": "native-debug",
+      "exit": 0,
+      "path": "debug-server-remaining.log",
+      "sha256": "1869fc5dfafd96c7f3aa2a81240566f735d76c1179a51d47f99bc7cf6a6ced44"
+    },
+    {
+      "name": "native-lint",
+      "exit": 0,
+      "path": "clippy-final.log",
+      "sha256": "88d26c6935804744a364766a5279ff77466e2aa525665f55a1d99194f0adc18b"
+    },
+    {
+      "name": "native-release-build",
+      "exit": 0,
+      "path": "release-build.log",
+      "sha256": "d91bdee2ab09bce405b253cd93a27e623eba190ce4250aed861bff58524d83bc"
+    },
+    {
+      "name": "native-release-dispatch",
+      "exit": 0,
+      "path": "release-dispatch.log",
+      "sha256": "6b2a75230478fa3a4dc358e5525fbd6e6c37d674910f0cffbb704b1854ffc6cb"
+    },
+    {
+      "name": "native-release-negotiation",
+      "exit": 0,
+      "path": "release-negotiation.log",
+      "sha256": "3d9091606ecdc5f28af85bd16d5eeae141b1a54207078b5e6832da6eb52daebb"
+    },
+    {
+      "name": "native-format-changed",
+      "exit": 0,
+      "path": "format-changed.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "debugServerUniquePassed": 283,
+  "debugServerIgnored": 8,
+  "releaseRelatedPassed": 7,
+  "unchangedAdminReused": {
+    "tests": 375,
+    "lastHelpers": 16,
+    "authOnlyHttp": 11,
+    "proof": "reuse-before.json"
+  },
+  "unchangedRustComponentsReused": "Prior full workspace success and1103 matching baseline input hashes; only server sources changed. No whole-workspace fresh test claim.",
+  "priorFailureResume": [
+    "First Debug snapshot had old duplicate-version expectation and wrong WMTS test route; corrected from measured3.x responses.",
+    "Focused retry linked while the owned full test EXE was still running (LNK1104); retried after that process finished.",
+    "Final full server Debug283 is a single current-source run, not the sum of retries."
+  ],
+  "knownBaselineFailures": [
+    "unchanged catalog_visibility.rs workspace formatting",
+    "strict i18n188/185 and standalone tracing warning"
+  ],
+  "runtime": "Node24.22.2/Rust1.99.1",
+  "nativeSha256": "d1276c0eb6def272fe236994edc01089ebaa6571dca57311921f1032267ae1be"
+}

@@ -1,0 +1,15 @@
+{
+  "reference": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+  "contracts": {
+    "REST workspace GET/PUT/DELETE": "src/restconfig/src/main/java/org/geoserver/rest/service/ServiceSettingsController.java",
+    "Execution workspace policy and global fallback": "src/main/src/main/java/org/geoserver/ows/DisabledServiceCheck.java",
+    "Native import/storage": "Catalog.workspace_services / ServiceSettings / service_settings::import/validate",
+    "Native atomic management": "workspace_services::set_workspace_service / ReloadableOwsHandler::publish_catalog",
+    "Native request binding": "RequestContext.workspace / workspace_services::bind_context / OwsHandler::handle_with_settings",
+    "Admin workflow": "help restSamples9 with privilege+confirmation+bound target; generated routes185"
+  },
+  "sourceFiles": {
+    "src/restconfig/src/main/java/org/geoserver/rest/service/ServiceSettingsController.java": "c93284e505abb8d4c7e348e66b9db0e63c82c2ef402b93c2a88f577d8606beb3",
+    "src/main/src/main/java/org/geoserver/ows/DisabledServiceCheck.java": "337ebbce389664e2bf86fd5b4b16557cc3cc6551b41e016aaba6ca4661393a66"
+  }
+}

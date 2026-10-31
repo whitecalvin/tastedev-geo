@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tar.gz 설치 — 압축을 푼 폴더에서 root 로 실행한다: sudo ./install-tastegeo.sh
-# 시스템 Node.js 24(node)가 있어야 한다(DEB 는 Node 를 함께 담는다). 설정 · 데이터는 DEB 와 같은 곳을 쓴다.
+# Uses packaged Node.js 24.22.2 without changing system Node. Settings/data follow DEB paths.
 #   /usr/local/bin/tastegeo-server · /opt/tastegeo/admin · /usr/local/libexec/tastegeo/*
 #   /etc/systemd/system/tastegeo-server.service · tastegeo-admin.service(이 패키지가 만든 유닛만 덮어쓴다)
 set -Eeuo pipefail
@@ -10,13 +10,13 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-node_binary="$(command -v node || true)"
-if [[ -z "$node_binary" ]] || [[ ! "$("$node_binary" --version)" =~ ^v24\. ]]; then
-  echo 'TASTEGEO admin web requires Node.js 24 (node) on PATH.' >&2
+node_source="${package_root}/node/bin/node"
+if [[ ! -x "$node_source" ]] || [[ "$("$node_source" --version)" != v24.22.2 ]]; then
+  echo 'The package must include Node.js 24.22.2 in node/bin/node; existing services were not changed.' >&2
   exit 1
 fi
-node_binary="$(readlink -f -- "$node_binary")"
-for required in bin/tastegeo-server admin/server.js hash-admin-password.mjs init-tastegeo-config.sh \
+node_binary=/usr/lib/tastegeo/node/bin/node
+for required in node/LICENSE node/VERSION bin/tastegeo-server admin/server.js hash-admin-password.mjs init-tastegeo-config.sh \
   apply-package-services.sh tastegeo-server.service.in tastegeo-admin.service.in; do
   if [[ ! -f "${package_root}/${required}" ]]; then
     echo "package file is missing: ${required}" >&2
@@ -33,6 +33,10 @@ for unit in tastegeo-server.service tastegeo-admin.service tastegeo.service; do
 done
 
 install -d -m 0755 /usr/local/bin /usr/local/libexec/tastegeo /opt/tastegeo
+install -d -m 0755 /usr/lib/tastegeo/node/bin
+install -m 0755 "$node_source" "$node_binary"
+install -m 0644 "${package_root}/node/LICENSE" /usr/lib/tastegeo/node/LICENSE
+install -m 0644 "${package_root}/node/VERSION" /usr/lib/tastegeo/node/VERSION
 install -m 0755 "${package_root}/bin/tastegeo-server" /usr/local/bin/tastegeo-server
 install -m 0755 "${package_root}/init-tastegeo-config.sh" /usr/local/libexec/tastegeo/init-config
 install -m 0755 "${package_root}/apply-package-services.sh" /usr/local/libexec/tastegeo/apply-package-services

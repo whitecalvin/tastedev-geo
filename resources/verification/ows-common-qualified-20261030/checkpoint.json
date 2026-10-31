@@ -1,0 +1,13 @@
+{
+  "status": "SCOPED_DEV_VERIFIED_WITH_BASELINE_FORMAT_FAILURE",
+  "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+  "version": "0.2.30",
+  "nativeSha256": "0d6ab5a063fe4ce23d4985bf139c42af23c27ccfc14f2e936188d5c0f43fd384",
+  "adminBuildId": "3AXGgd_EGC-5UtnkxuvZE",
+  "assessmentId": "ASSESS-OWS-001",
+  "next": "A-OWS-VERSION-NEGOTIATION",
+  "remainingMeasuredDifferences": 20,
+  "wholeProductComplete": false,
+  "allPhaseGates": "pending",
+  "packageInstallationDeployment": false
+}

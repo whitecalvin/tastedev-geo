@@ -773,6 +773,43 @@ pub enum DirectoryError {
 }
 
 /// Users, groups and roles managed over REST and kept in the server's durable state, the
+/// `GeoServer` catalog metadata visibility. Data rights are never widened by this setting.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum CatalogMode {
+    #[default]
+    Hide,
+    Challenge,
+    Mixed,
+}
+
+impl CatalogMode {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Hide => "HIDE",
+            Self::Challenge => "CHALLENGE",
+            Self::Mixed => "MIXED",
+        }
+    }
+
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "HIDE" => Some(Self::Hide),
+            "CHALLENGE" => Some(Self::Challenge),
+            "MIXED" => Some(Self::Mixed),
+            _ => None,
+        }
+    }
+
+    /// State files created before catalog modes supported CHALLENGE only.
+    #[must_use]
+    pub const fn legacy() -> Self {
+        Self::Challenge
+    }
+}
+
 /// `GeoServer` user/group and role services in one place.
 ///
 /// A directory user's effective roles are its own roles, its groups' roles, and `reader` plus
@@ -781,6 +818,8 @@ pub enum DirectoryError {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecurityDirectory {
+    #[serde(default = "CatalogMode::legacy")]
+    pub catalog_mode: CatalogMode,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub users: BTreeMap<String, DirectoryUser>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -803,9 +842,19 @@ fn valid_directory_name(value: &str, maximum: usize) -> bool {
 }
 
 impl SecurityDirectory {
+    /// Preserves the behavior of persisted pre-mode state, without changing new-server defaults.
+    #[must_use]
+    pub fn legacy() -> Self {
+        Self {
+            catalog_mode: CatalogMode::Challenge,
+            ..Self::default()
+        }
+    }
+
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.users.is_empty()
+        self.catalog_mode == CatalogMode::Challenge
+            && self.users.is_empty()
             && self.groups.is_empty()
             && self.roles.is_empty()
             && self.jwt.is_none()
@@ -1381,6 +1430,34 @@ fn hex(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn catalog_modes_preserve_legacy_state_and_validate_new_state() {
+        assert_eq!(SecurityDirectory::default().catalog_mode, CatalogMode::Hide);
+        let old: SecurityDirectory = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.catalog_mode, CatalogMode::Challenge);
+        assert!(old.is_empty());
+        for mode in [
+            CatalogMode::Hide,
+            CatalogMode::Challenge,
+            CatalogMode::Mixed,
+        ] {
+            let directory = SecurityDirectory {
+                catalog_mode: mode,
+                ..SecurityDirectory::default()
+            };
+            let encoded = serde_json::to_vec(&directory).unwrap();
+            assert_eq!(
+                serde_json::from_slice::<SecurityDirectory>(&encoded)
+                    .unwrap()
+                    .catalog_mode,
+                mode
+            );
+            assert_eq!(CatalogMode::parse(mode.as_str()), Some(mode));
+        }
+        assert!(serde_json::from_str::<SecurityDirectory>(r#"{"catalog_mode":"WRONG"}"#).is_err());
+        assert!(CatalogMode::parse("hide").is_none());
+    }
+
     #[test]
     fn auth_keys_sign_their_user_in_until_revoked() {
         let mut directory = super::SecurityDirectory::default();

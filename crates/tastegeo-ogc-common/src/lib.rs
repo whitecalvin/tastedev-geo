@@ -184,6 +184,8 @@ pub enum RequestEncoding {
 /// Protocol-neutral request information passed from HTTP to service handlers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestContext {
+    /// Trusted virtual service path scope, never assigned from a client query.
+    pub workspace: Option<String>,
     pub request_id: String,
     pub service: Service,
     pub operation: String,
@@ -218,27 +220,46 @@ impl RequestContext {
         let parameters = KvpParameters::parse(query)?;
         let service = match parameters
             .first("SERVICE")
+            .map(dispatcher_trim)
             .filter(|value| !value.is_empty())
         {
             Some(value) => value.parse()?,
             None => service_hint.ok_or(ParseError::MissingParameter("SERVICE"))?,
         };
-        let operation = required(&parameters, "REQUEST")?.to_owned();
+        let operation = required(&parameters, "REQUEST")?;
+        // GeoWebCache's WMTS gateway keeps operation whitespace significant,
+        // unlike GeoServer Dispatcher. Preserve that measured path contract.
+        let operation = if service == Service::Wmts {
+            operation
+        } else {
+            dispatcher_trim(operation)
+        };
+        if operation.is_empty() {
+            return Err(ParseError::MissingParameter("REQUEST"));
+        }
         let version = parameters
             .first("VERSION")
             .or_else(|| parameters.first("WMTVER"))
+            .map(dispatcher_trim)
             .filter(|value| !value.is_empty())
             .map(str::parse)
             .transpose()?;
         Ok(Self {
+            workspace: None,
             request_id,
             service,
-            operation,
+            operation: operation.to_owned(),
             version,
             parameters,
             encoding: RequestEncoding::Kvp,
         })
     }
+}
+
+// Java String.trim(), not Unicode whitespace: NBSP and other resource text must
+// not acquire a different interpretation across authentication and dispatch.
+fn dispatcher_trim(value: &str) -> &str {
+    value.trim_matches(|character| character <= '\u{20}')
 }
 
 fn required<'a>(parameters: &'a KvpParameters, name: &'static str) -> Result<&'a str, ParseError> {
@@ -321,6 +342,20 @@ impl OgcException {
         format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"{}\" xsi:schemaLocation=\"http://www.opengis.net/ows/1.1 http://schemas.opengis.net/ows/1.1.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"{}\"{}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
             escape_xml(version),
+            escape_xml(self.code),
+            locator,
+            escape_xml(&self.message)
+        )
+    }
+
+    /// Serializes the OWS 2.0 envelope used by WCS 2 service validation.
+    #[must_use]
+    pub fn to_ows_20_xml(&self) -> String {
+        let locator = self.locator.as_ref().map_or_else(String::new, |value| {
+            format!(" locator=\"{}\"", escape_xml(value))
+        });
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows/2.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows/2.0 http://schemas.opengis.net/ows/2.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"{}\"{}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
             escape_xml(self.code),
             locator,
             escape_xml(&self.message)
@@ -464,6 +499,21 @@ mod tests {
     }
 
     #[test]
+    fn ows_20_exception_preserves_empty_locator_and_escapes_fields() {
+        let exception = OgcException {
+            code: "InvalidParameterValue",
+            locator: Some(String::new()),
+            message: "expected <WCS> & service".to_owned(),
+        };
+        let xml = exception.to_ows_20_xml();
+        assert!(xml.contains("xmlns:ows=\"http://www.opengis.net/ows/2.0\""));
+        assert!(xml.contains("version=\"2.0.0\""));
+        assert!(xml.contains("locator=\"\""));
+        assert!(xml.contains("expected &lt;WCS&gt; &amp; service"));
+        assert!(xml.contains("ows/2.0/owsExceptionReport.xsd"));
+    }
+
+    #[test]
     fn service_specific_endpoint_accepts_empty_service_value() {
         let context = RequestContext::from_query_with_service_hint(
             "id".to_owned(),
@@ -472,6 +522,71 @@ mod tests {
         )
         .unwrap();
         assert_eq!(context.service, Service::Wms);
+    }
+
+    #[test]
+    fn dispatcher_trims_common_fields_without_changing_resource_values() {
+        for service in [Service::Wms, Service::Wfs, Service::Wcs] {
+            let query = format!(
+                "SERVICE=%20{service}%09&REQUEST=%20GetCapabilities%0D%0A&VERSION=%201.0.0%20&LAYERS=%20private%20"
+            );
+            let context = RequestContext::from_query_with_service_hint(
+                "trim".to_owned(),
+                query.as_bytes(),
+                Some(service),
+            )
+            .unwrap();
+            assert_eq!(context.service, service);
+            assert_eq!(context.operation, "GetCapabilities");
+            assert_eq!(context.version, Some("1.0.0".parse().unwrap()));
+            assert_eq!(context.parameters.first("LAYERS"), Some(" private "));
+        }
+    }
+
+    #[test]
+    fn blank_service_uses_only_trusted_hint_and_blank_operation_is_missing() {
+        let query = b"SERVICE=%20%09&REQUEST=GetCapabilities&VERSION=1.3.0";
+        assert_eq!(
+            RequestContext::from_query("id".to_owned(), query),
+            Err(ParseError::MissingParameter("SERVICE"))
+        );
+        assert_eq!(
+            RequestContext::from_query_with_service_hint(
+                "id".to_owned(),
+                query,
+                Some(Service::Wms)
+            )
+            .unwrap()
+            .service,
+            Service::Wms
+        );
+        assert_eq!(
+            RequestContext::from_query("id".to_owned(), b"SERVICE=WFS&REQUEST=%20%09"),
+            Err(ParseError::MissingParameter("REQUEST"))
+        );
+    }
+
+    #[test]
+    fn normalization_preserves_duplicate_and_non_ascii_whitespace_rejection() {
+        assert!(matches!(
+            KvpParameters::parse(b"SERVICE=WMS&SERVICE=%20WMS%20"),
+            Err(ParseError::DuplicateParameter { .. })
+        ));
+        assert_eq!(
+            RequestContext::from_query(
+                "id".to_owned(),
+                b"SERVICE=%C2%A0WMS%C2%A0&REQUEST=GetCapabilities"
+            ),
+            Err(ParseError::UnsupportedService)
+        );
+        let wmts = RequestContext::from_query_with_service_hint(
+            "id".to_owned(),
+            b"SERVICE=%20WMTS%20&REQUEST=%20GetCapabilities%20&VERSION=%201.0.0%20",
+            Some(Service::Wmts),
+        )
+        .unwrap();
+        assert_eq!(wmts.operation, " GetCapabilities ");
+        assert_eq!(wmts.version, Some("1.0.0".parse().unwrap()));
     }
 
     #[test]

@@ -86,24 +86,22 @@ fi
 desktop_categories="$(printf '%s' "$desktop_categories_base64" | base64 --decode)"
 binary_path="${payload_dir}/tastegeo-server"
 admin_root="${source_dir}/apps/admin"
-# DEB 는 Node.js 24 를 /usr/lib/tastegeo/node 에 함께 담는다(TASTEMAIL 과 같다). 관리자 웹을 지은 것과 같은 Node.
+# Every Linux payload embeds the same pinned Node.js 24.22.2 used to build Admin.
 source "${script_dir}/packaged-node-linux.sh"
 node_home="$(geo_packaged_node_home)"
 bundled_node_path=/usr/lib/tastegeo/node/bin/node
-if [[ "$build_deb" == true ]]; then
-  node_source="$(readlink -f -- "${node_home}/bin/node" 2>/dev/null || true)"
-  if [[ -z "$node_source" || ! -f "$node_source" || ! -x "$node_source" ]]; then
-    echo "Pinned Node.js 24.22.2 to bundle is missing: ${node_home}/bin/node" >&2
-    exit 1
-  fi
-  node_version="$("$node_source" --version)"
-  [[ "$node_version" == v24.22.2 ]] || { echo 'GEO bundled Node must be exactly 24.22.2' >&2; exit 1; }
-  "$node_source" "${admin_root}/scripts/check-node-runtime.mjs"
-  node_license="${node_home}/LICENSE"
-  if [[ ! -f "$node_license" ]]; then
-    echo "Node.js LICENSE is missing: ${node_license}" >&2
-    exit 1
-  fi
+node_source="$(readlink -f -- "${node_home}/bin/node" 2>/dev/null || true)"
+if [[ -z "$node_source" || ! -f "$node_source" || ! -x "$node_source" ]]; then
+  echo "Pinned Node.js 24.22.2 to bundle is missing: ${node_home}/bin/node" >&2
+  exit 1
+fi
+node_version="$("$node_source" --version)"
+[[ "$node_version" == v24.22.2 ]] || { echo 'GEO bundled Node must be exactly 24.22.2' >&2; exit 1; }
+"$node_source" "${admin_root}/scripts/check-node-runtime.mjs"
+node_license="${node_home}/LICENSE"
+if [[ ! -f "$node_license" ]]; then
+  echo "Node.js LICENSE is missing: ${node_license}" >&2
+  exit 1
 fi
 if [[ "${#packager_formats[@]}" -gt 0 ]] && [[ "$packager_script" != /* || ! -f "$packager_script" || "$icon_path" != /* || ! -f "$icon_path" ]]; then
   echo 'packager script and AppImage icon must be existing absolute paths' >&2
@@ -161,6 +159,10 @@ trap cleanup EXIT
 package_root="${stage_dir}/${package_base}"
 install -d -m 0755 "${package_root}/bin" "${package_root}/admin"
 install -m 0755 "$binary_path" "${package_root}/bin/tastegeo-server"
+install -d -m 0755 "${package_root}/node/bin"
+install -m 0755 "$node_source" "${package_root}/node/bin/node"
+install -m 0644 "$node_license" "${package_root}/node/LICENSE"
+printf '%s\n' "$node_version" >"${package_root}/node/VERSION"
 cp -a -- "${admin_root}/.next/standalone/." "${package_root}/admin/"
 install -d -m 0755 "${package_root}/admin/.next/static"
 cp -a -- "${admin_root}/.next/static/." "${package_root}/admin/.next/static/"
@@ -197,6 +199,7 @@ packager_payload="${stage_dir}/packager-payload"
 install -d -m 0755 "$packager_payload"
 install -m 0755 "${package_root}/bin/tastegeo-server" "${packager_payload}/tastegeo-server"
 cp -a -- "${package_root}/admin" "${packager_payload}/admin"
+cp -a -- "${package_root}/node" "${packager_payload}/node"
 find "${packager_payload}/admin" -type d -exec chmod 0755 {} +
 find "${packager_payload}/admin" -type f -exec chmod 0644 {} +
 "$packager_script" \
@@ -261,6 +264,7 @@ cp -a -- "${package_root}/admin/." "${deb_root}/opt/tastegeo/admin/"
 # /usr/lib/tastegeo-server/admin 에 관리자 웹(1,737 파일)이 한 벌 더 남아 deb · rpm 이 두 배였다(0.1.9 까지).
 # AppImage 는 그 자원 경로를 쓸 수 있어 손대지 않는다.
 rm -rf -- "${deb_root}/usr/lib/tastegeo/admin" "${deb_root}/usr/lib/tastegeo-server/admin"
+rm -rf -- "${deb_root}/usr/lib/tastegeo-server/node"
 rmdir -- "${deb_root}/usr/lib/tastegeo-server" 2>/dev/null || true
 install -d -m 0755 "${deb_root}/usr/lib/tastegeo/node/bin"
 install -m 0755 "$node_source" "${deb_root}${bundled_node_path}"

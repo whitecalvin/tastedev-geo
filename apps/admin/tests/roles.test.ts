@@ -73,7 +73,8 @@ describe('audit trail', () => {
     assert.deepEqual(JSON.parse(body), { username: 'kim', password: '***', nested: { bearerToken: '***', note: 'ok' }, apiKeys: '***' });
     assert.equal(redactBody('kill_all=all&token=abc'), 'kill_all=all&token=***');
     assert.equal(redactBody('<sld>x</sld>'), '<sld>x</sld>');
-    assert.ok(redactBody('x'.repeat(DETAIL_MAX + 10)).endsWith('…(10 more)'));
+    assert.equal(redactBody('x'.repeat(DETAIL_MAX + 10)), '[body omitted: audit byte limit]');
+    assert.equal(redactBody('{"password":"private","unfinished":'), '[body omitted: invalid JSON]');
   });
 
   it('appends JSONL, reads newest first and keeps secrets out of targets', () => {

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\wfs-legacy-write-20261031\legacy-extra.py", line 34, in <module>
+    status,_=call('/rest/security/usergroup/users','POST',{'user':{'userName':'writer_two','password':'isolated-writer-two-password','enabled':True}});assert status in [200,201],status
+                                                                                                                                                              ^^^^^^^^^^^^^^^^^^^
+AssertionError: 400

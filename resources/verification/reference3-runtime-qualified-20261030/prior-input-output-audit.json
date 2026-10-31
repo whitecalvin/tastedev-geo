@@ -1,0 +1,16 @@
+{
+  "priorReceipt": "resources/verification/reference3-alignment-qualified-20261030/local-ows-service-receipt.json",
+  "priorSha256": "fed8e6914673e5985acb7608e8b70172e2a119808248ea09139ba57b7a3362fd",
+  "changed": {
+    "inputs": [
+      "crates/tastegeo-server/src/lib.rs"
+    ],
+    "outputs": []
+  },
+  "counts": {
+    "inputs": 1102,
+    "outputs": 2918
+  },
+  "sourceChangesInvalidateNative": true,
+  "adminReuseOnlyIfCompiledInputsAndOutputsUnchanged": true
+}

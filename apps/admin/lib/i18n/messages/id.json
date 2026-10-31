@@ -1759,5 +1759,18 @@
   "XYZ 주소": "Alamat XYZ",
   "연결 인증 정보를 확인할 수 없습니다. 요청을 중단했습니다. 운영자가 세션 비밀 설정과 연결 파일을 확인하세요.": "Kredensial koneksi tidak dapat diverifikasi. Permintaan dihentikan. Operator harus memeriksa rahasia sesi dan berkas koneksi.",
   "허용된 화면의 조회 기능만 사용하며 데이터를 변경하지 못합니다.": "Hanya menggunakan fungsi baca pada layar yang diizinkan dan tidak dapat mengubah data.",
-  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "Selain menyunting, mengelola koneksi, server, pencadangan dan pemulihan, keamanan, serta akun operator."
+  "편집자 일에 더해 연결 관리, 서버 제어, 백업 · 복원, 보안 설정과 운영자 계정을 다룹니다.": "Selain menyunting, mengelola koneksi, server, pencadangan dan pemulihan, keamanan, serta akun operator.",
+  "카탈로그 공개 모드": "Visibilitas katalog",
+  "목록과 직접 조회에서 권한 없는 레이어를 숨깁니다.": "Sembunyikan layer tanpa izin dari daftar dan akses langsung.",
+  "목록에서는 숨기고 직접 요청에는 인증이나 권한을 요구합니다.": "Sembunyikan layer dari daftar; akses langsung memerlukan autentikasi atau izin.",
+  "목록과 메타데이터를 공개하고 데이터 요청에는 인증이나 권한을 요구합니다.": "Tampilkan daftar dan metadata; permintaan data memerlukan autentikasi atau izin.",
+  "워크스페이스 WMS · 서비스 설정": "Ruang kerja WMS · Pengaturan layanan",
+  "워크스페이스 WMS · 설정 저장": "Ruang kerja WMS · Simpan pengaturan",
+  "워크스페이스 WMS · 삭제": "Ruang kerja WMS · Hapus",
+  "워크스페이스 WFS · 서비스 설정": "Ruang kerja WFS · Pengaturan layanan",
+  "워크스페이스 WFS · 설정 저장": "Ruang kerja WFS · Simpan pengaturan",
+  "워크스페이스 WFS · 삭제": "Ruang kerja WFS · Hapus",
+  "워크스페이스 WCS · 서비스 설정": "Ruang kerja WCS · Pengaturan layanan",
+  "워크스페이스 WCS · 설정 저장": "Ruang kerja WCS · Simpan pengaturan",
+  "워크스페이스 WCS · 삭제": "Ruang kerja WCS · Hapus"
 }

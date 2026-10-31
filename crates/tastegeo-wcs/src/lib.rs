@@ -1107,7 +1107,9 @@ impl Capabilities {
 
     fn validate(&self) -> Result<(), CapabilitiesError> {
         validate_text(&self.service.title)?;
-        validate_text(&self.service.abstract_text)?;
+        if !self.service.abstract_text.is_empty() {
+            validate_text(&self.service.abstract_text)?;
+        }
         if self.service.keywords.len() > 64 {
             return Err(CapabilitiesError);
         }
@@ -2132,6 +2134,27 @@ mod tests {
                 .unwrap()
                 .contains("name=\"GetCoverage\"")
         );
+    }
+
+    #[test]
+    fn capabilities_allow_an_omitted_service_abstract_without_relaxing_title() {
+        let mut capabilities = Capabilities {
+            service: ServiceMetadata {
+                title: "Local WCS".to_owned(),
+                abstract_text: String::new(),
+                keywords: Vec::new(),
+                online_resource: "https://example.invalid/wcs".to_owned(),
+                update_sequence: 1,
+                provider: None,
+            },
+            coverages: Vec::new(),
+            get_coverage: false,
+        };
+        assert!(capabilities.to_xml().is_ok());
+        assert!(capabilities.to_xml_100().is_ok());
+        capabilities.service.title.clear();
+        assert!(capabilities.to_xml().is_err());
+        assert!(capabilities.to_xml_100().is_err());
     }
 
     #[test]

@@ -19,7 +19,7 @@ for (const match of router.matchAll(/\.route\(\s*"([^"]+)"\s*,/g)) {
   const group = path.startsWith('/gwc/rest') || path.includes('/tilepackages') ? '타일'
     : path.startsWith('/rest/security') || path.startsWith('/rest/urlchecks') ? '보안'
     : path.startsWith('/rest/services') ? '서비스'
-    : path.startsWith('/rest/workspaces') || /^\/rest\/(namespaces|styles|layergroups)/.test(path) ? '카탈로그'
+    : path.startsWith('/rest/workspaces') || /^\/rest\/(namespaces|styles|layergroups|layers)/.test(path) ? '카탈로그'
     : path.startsWith('/rest/wps') || path === '/rest/print' ? '작업'
     : '시스템';
   routes.push({ path, methods, group });

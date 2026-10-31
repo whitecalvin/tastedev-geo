@@ -1,0 +1,22 @@
+   Compiling tastegeo-ogc-common v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-ogc-common)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.62s
+     Running unittests src\lib.rs (target\release-gate\debug\deps\tastegeo_ogc_common-c8663d740782d38c.exe)
+
+running 1 test
+test tests::dispatcher_trims_common_fields_without_changing_resource_values ... FAILED
+
+failures:
+
+---- tests::dispatcher_trims_common_fields_without_changing_resource_values stdout ----
+
+thread 'tests::dispatcher_trims_common_fields_without_changing_resource_values' (49104) panicked at crates\tastegeo-ogc-common\src\lib.rs:485:15:
+called `Result::unwrap()` on an `Err` value: UnsupportedService
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::dispatcher_trims_common_fields_without_changing_resource_values
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p tastegeo-ogc-common --lib`

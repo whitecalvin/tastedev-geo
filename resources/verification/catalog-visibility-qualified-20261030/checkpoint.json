@@ -1,0 +1,12 @@
+{
+  "status": "SCOPED_DEV_VERIFIED",
+  "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+  "version": "0.2.30",
+  "findingId": "A-CATALOG-VISIBILITY-MODES",
+  "next": "A-REQUEST-RESOURCE-BOUNDS",
+  "wholeProductComplete": false,
+  "allPhaseGates": "pending",
+  "priorEvidencePreserved": 74,
+  "packageInstallationDeployment": "not performed",
+  "nativeSha256": "e2a1c5fb0b542fc0e321017ea337b68c76d263e5c9b0d13fb669ef0c106537ef"
+}

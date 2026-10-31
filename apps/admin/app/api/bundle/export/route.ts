@@ -1,3 +1,4 @@
+import { bounded } from '@/lib/tastegeo/auth';
 import { requireApiUser } from '@/lib/tastegeo/auth';
 import { connectionById } from '@/lib/servers/compare-server';
 import { readerFor } from '@/lib/catalog-bundle/connection-rest';
@@ -28,7 +29,7 @@ function rootOf(value: unknown): BundleRoot | null {
 
 // 설정 내보내기 — 고른 연결(GeoServer · TASTEGEO)의 고른 노드부터 REST 를 읽어(읽기만) 중립 묶음(lib/catalog-bundle)을 만든다.
 // 본문 {server, root}. 읽기라 읽기 전용 계정도 쓴다.
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
   const t = translatorFor(request);
   const denied = await requireApiUser(); if (denied) return denied;
   const body = await request.json().catch(() => null) as { server?: unknown; root?: unknown } | null;
@@ -39,3 +40,5 @@ export async function POST(request: Request) {
   const bundle = await exportBundle(readerFor(connection), { name: connection.name, kind: connection.kind === 'geoserver' ? 'geoserver' : 'tastegeo' }, root);
   return Response.json(bundle, { headers: { 'cache-control': 'no-store' } });
 }
+
+export const POST = bounded(postHandler);

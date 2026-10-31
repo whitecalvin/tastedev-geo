@@ -188,6 +188,7 @@ pub(crate) async fn rest_classify(
         Some(wfs_query),
         axum::body::Bytes::new(),
         Some(tastegeo_ogc_common::Service::Wfs),
+        None,
     ))
     .await;
     let status = response.status();

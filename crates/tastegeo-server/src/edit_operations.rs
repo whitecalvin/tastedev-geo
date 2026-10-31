@@ -32,6 +32,11 @@ pub(super) async fn handle(
     let Some(mode) = edit_mode(&headers) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
+    // The existing receipt format stores the WFS2 result. Legacy OGC transactions use
+    // their direct endpoints until a versioned receipt contract is available.
+    if let Some(response) = legacy_edit_rejection(mode, &body, state.limits.max_body_bytes) {
+        return response;
+    }
     // Kept in operator configuration outside the restored database backup.
     let Ok(generation) = std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION") else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
@@ -94,6 +99,7 @@ pub(super) async fn handle(
             None,
             body,
             Some(tastegeo_ogc_common::Service::Wfs),
+            None,
         ),
     );
     let mut response = if let Some(command) = control {
@@ -106,6 +112,21 @@ pub(super) async fn handle(
         axum::http::HeaderValue::from_static("no-store"),
     );
     response
+}
+
+fn legacy_edit_rejection(mode: u8, body: &[u8], limit: usize) -> Option<Response> {
+    (mode < 2 && is_legacy_edit(body, limit)).then(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            "RECOVERABLE_WFS_REQUIRES_VERSION_2",
+        )
+            .into_response()
+    })
+}
+
+fn is_legacy_edit(body: &[u8], limit: usize) -> bool {
+    tastegeo_wfs::request_context_from_xml("edit-version".to_owned(), body, limit)
+        .is_ok_and(|context| context.version.is_some_and(|v| v.major == 1))
 }
 
 fn edit_mode(headers: &HeaderMap) -> Option<u8> {

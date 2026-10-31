@@ -1,0 +1,751 @@
+{
+  "cases": [
+    {
+      "case": "BASIC-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "BASIC-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "BASIC",
+        "enabled": true
+      }
+    },
+    {
+      "case": "BASIC-caps-1.0.0",
+      "result": {
+        "status": 200,
+        "operations": []
+      }
+    },
+    {
+      "case": "BASIC-caps-1.1.0",
+      "result": {
+        "status": 200,
+        "operations": []
+      }
+    },
+    {
+      "case": "BASIC-caps-2.0.0",
+      "result": {
+        "status": 200,
+        "operations": []
+      }
+    },
+    {
+      "case": "BASIC-insert-admin",
+      "result": {
+        "status": 500,
+        "error": "OperationProcessingFailed",
+        "locator": "Transaction",
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-update-admin",
+      "result": {
+        "status": 500,
+        "error": "OperationProcessingFailed",
+        "locator": "Transaction",
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-delete-admin",
+      "result": {
+        "status": 500,
+        "error": "OperationProcessingFailed",
+        "locator": "Transaction",
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-insert-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-update-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-delete-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-insert-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-update-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-delete-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "BASIC-LockFeature-lock-admin",
+      "result": {
+        "status": 200,
+        "lockedCount": 1,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "BASIC-LockFeature-write-without-lock",
+      "result": {
+        "status": 500,
+        "error": "OperationProcessingFailed",
+        "locator": "Transaction",
+        "tokenPresent": false,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "BASIC-LockFeature-release",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "BASIC-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "BASIC-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "BASIC",
+        "enabled": true
+      }
+    },
+    {
+      "case": "BASIC-LockFeature-lock-reader",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "BASIC-GetFeatureWithLock-lock-admin",
+      "result": {
+        "status": 200,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "BASIC-GetFeatureWithLock-write-without-lock",
+      "result": {
+        "status": 500,
+        "error": "OperationProcessingFailed",
+        "locator": "Transaction",
+        "tokenPresent": false,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "BASIC-GetFeatureWithLock-release",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "BASIC-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "BASIC-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "BASIC",
+        "enabled": true
+      }
+    },
+    {
+      "case": "BASIC-GetFeatureWithLock-lock-reader",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "BASIC-reader-settings-denied",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "BASIC-after-denied-settings",
+      "result": {
+        "status": 200,
+        "serviceLevel": "BASIC",
+        "enabled": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "TRANSACTIONAL",
+        "enabled": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-caps-1.0.0",
+      "result": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-caps-1.1.0",
+      "result": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-caps-2.0.0",
+      "result": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-insert-admin",
+      "result": {
+        "status": 200,
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "dbChanged": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-update-admin",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "dbChanged": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-delete-admin",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "dbChanged": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-insert-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-update-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-delete-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-insert-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-update-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-delete-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-LockFeature-lock-admin",
+      "result": {
+        "status": 200,
+        "lockedCount": 1,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-LockFeature-write-without-lock",
+      "result": {
+        "status": 400,
+        "error": "MissingParameterValue",
+        "locator": "LOCKID",
+        "tokenPresent": false,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-LockFeature-release",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "TRANSACTIONAL",
+        "enabled": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-LockFeature-lock-reader",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-GetFeatureWithLock-lock-admin",
+      "result": {
+        "status": 200,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-GetFeatureWithLock-write-without-lock",
+      "result": {
+        "status": 400,
+        "error": "MissingParameterValue",
+        "locator": "LOCKID",
+        "tokenPresent": false,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-GetFeatureWithLock-release",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "TRANSACTIONAL",
+        "enabled": true
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-GetFeatureWithLock-lock-reader",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-reader-settings-denied",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "TRANSACTIONAL-after-denied-settings",
+      "result": {
+        "status": 200,
+        "serviceLevel": "TRANSACTIONAL",
+        "enabled": true
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "COMPLETE-caps-1.0.0",
+      "result": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "COMPLETE-caps-1.1.0",
+      "result": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "COMPLETE-caps-2.0.0",
+      "result": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ]
+      }
+    },
+    {
+      "case": "COMPLETE-insert-admin",
+      "result": {
+        "status": 200,
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "dbChanged": true
+      }
+    },
+    {
+      "case": "COMPLETE-update-admin",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "dbChanged": true
+      }
+    },
+    {
+      "case": "COMPLETE-delete-admin",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 1,
+        "dbChanged": true
+      }
+    },
+    {
+      "case": "COMPLETE-insert-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-update-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-delete-reader",
+      "result": {
+        "status": 403,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-insert-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-update-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-delete-anonymous",
+      "result": {
+        "status": 401,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-LockFeature-lock-admin",
+      "result": {
+        "status": 200,
+        "lockedCount": 1,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "COMPLETE-LockFeature-write-without-lock",
+      "result": {
+        "status": 400,
+        "error": "MissingParameterValue",
+        "locator": "LOCKID",
+        "tokenPresent": false,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "COMPLETE-LockFeature-release",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "COMPLETE-LockFeature-lock-reader",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "COMPLETE-GetFeatureWithLock-lock-admin",
+      "result": {
+        "status": 200,
+        "tokenPresent": true
+      }
+    },
+    {
+      "case": "COMPLETE-GetFeatureWithLock-write-without-lock",
+      "result": {
+        "status": 400,
+        "error": "MissingParameterValue",
+        "locator": "LOCKID",
+        "tokenPresent": false,
+        "dbChanged": false
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "COMPLETE-GetFeatureWithLock-release",
+      "result": {
+        "status": 200,
+        "totalInserted": 0,
+        "totalUpdated": 0,
+        "totalDeleted": 0
+      }
+    },
+    {
+      "case": "COMPLETE-settings",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "COMPLETE-settings-read",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    },
+    {
+      "case": "COMPLETE-GetFeatureWithLock-lock-reader",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "COMPLETE-reader-settings-denied",
+      "result": {
+        "status": 403
+      }
+    },
+    {
+      "case": "COMPLETE-after-denied-settings",
+      "result": {
+        "status": 200,
+        "serviceLevel": "COMPLETE",
+        "enabled": true
+      }
+    }
+  ],
+  "count": 96,
+  "dbOwnership": {
+    "schema": "native",
+    "loopback": true
+  },
+  "pass": true
+}

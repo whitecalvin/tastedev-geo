@@ -1,6 +1,6 @@
 {
   "source": "crates/tastegeo-server/src/lib.rs::router",
-  "sourceSha256": "61c4f5255655dbd5a116bb10ab153575785d0ad039845cd3405734c9a2aa4d5f",
+  "sourceSha256": "06e398b714d930f9b156db8a25defad0a1017ff88faa3851f866d050c1b35922",
   "routes": [
     {
       "path": "/rest/publication-operations/{key}",
@@ -9,6 +9,87 @@
         "POST"
       ],
       "group": "시스템"
+    },
+    {
+      "path": "/rest/services/wms/workspaces/{workspace}/settings",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wms/workspaces/{workspace}/settings.json",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wms/workspaces/{workspace}/settings.xml",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wfs/workspaces/{workspace}/settings",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wfs/workspaces/{workspace}/settings.json",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wfs/workspaces/{workspace}/settings.xml",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wcs/workspaces/{workspace}/settings",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wcs/workspaces/{workspace}/settings.json",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
+    },
+    {
+      "path": "/rest/services/wcs/workspaces/{workspace}/settings.xml",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "group": "서비스"
     },
     {
       "path": "/rest",
@@ -967,6 +1048,27 @@
     },
     {
       "path": "/rest/workspaces/{workspace}/layers.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/layers.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/layers.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/layers/{name}",
       "methods": [
         "GET"
       ],

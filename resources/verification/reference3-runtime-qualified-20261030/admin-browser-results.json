@@ -1,0 +1,47 @@
+{
+  "cases": [
+    "two-real-connections-read-current-mode",
+    "two-native-targets-ui-save-readback-isolated",
+    "light-dark-control-screenshots",
+    "delayed-former-connection-response-not-mixed",
+    "viewer-and-editor-read-write-denied",
+    "invalid-mode-400-no-change",
+    "admin-help-readonly-catalog-mode-sample",
+    "sample-mismatched-target-409",
+    "sample-stale-target-version-409",
+    "stale-target-version-409-no-change",
+    "expired-session-mode-access-401"
+  ],
+  "pageErrors": [],
+  "pass": true,
+  "modeRequests": [
+    {
+      "status": 200,
+      "mode": "HIDE"
+    },
+    {
+      "status": 200,
+      "mode": "HIDE"
+    },
+    {
+      "status": 200
+    },
+    {
+      "status": 200,
+      "mode": "MIXED"
+    },
+    {
+      "status": 200
+    },
+    {
+      "status": 200,
+      "mode": "CHALLENGE"
+    },
+    {
+      "status": 200,
+      "mode": "CHALLENGE"
+    }
+  ],
+  "nativeSha256": "2a4c494fdcc6768e07ea660409bd5c19d4e0f4c9cead09892d655c9a813fc3f9",
+  "adminBuildId": "3AXGgd_EGC-5UtnkxuvZE"
+}

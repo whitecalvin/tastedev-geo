@@ -19,11 +19,14 @@ export type AuditEntry = {
 };
 
 export const DETAIL_MAX = 8 * 1024;
+export const AUDIT_BODY_OMITTED = '[body omitted: audit byte limit]';
 // 웹훅 주소에는 토큰이 들어 있기도 하다.
 const SECRET_KEY = /pass|secret|token|key|credential|authorization|webhook/i;
 
 /** 본문을 기록용으로 — JSON 이면 비밀스러운 열쇠의 값을 「***」로 가리고 들여 쓴다. 너무 길면 자른다. */
 export function redactBody(text: string): string {
+  // Never parse or retain an oversized/partial JSON prefix for audit purposes.
+  if (text === AUDIT_BODY_OMITTED || Buffer.byteLength(text, 'utf8') > DETAIL_MAX) return AUDIT_BODY_OMITTED;
   let out = text;
   try {
     const hide = (value: unknown): unknown => {
@@ -35,9 +38,10 @@ export function redactBody(text: string): string {
     };
     out = JSON.stringify(hide(JSON.parse(text)), null, 2);
   } catch { /* JSON 이 아니면(SLD · 폼) 그대로 */
+    if (/^\s*[\[{]/.test(text)) return '[body omitted: invalid JSON]';
     out = text.replace(/((?:pass|secret|token|key)[^=&\s]*=)[^&\s]*/gi, '$1***');
   }
-  return out.length > DETAIL_MAX ? `${out.slice(0, DETAIL_MAX)}\n…(${out.length - DETAIL_MAX} more)` : out;
+  return Buffer.byteLength(out, 'utf8') > DETAIL_MAX ? AUDIT_BODY_OMITTED : out;
 }
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "assessmentIds": [
+    "ASSESS-CAT-001",
+    "ASSESS-SEC-001"
+  ],
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "2.27.1",
+    "commit": "c7e6e87c478a56427c5720a3493497759c0f53df",
+    "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
+    "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
+  },
+  "priorReview": "resources/guides/catalog-security-20261030/contract-review.json",
+  "findings": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES"
+  ],
+  "remaining": [
+    "A-REQUEST-RESOURCE-BOUNDS"
+  ],
+  "contract": {
+    "newRuntimeDefault": "HIDE",
+    "missingLegacyMode": "CHALLENGE",
+    "HIDE": "Protected identities hidden from lists; direct requests return protocol-specific unknown-resource XML. Hidden-layer legend is HTTP200 XML with no code/locator, never a PNG.",
+    "CHALLENGE": "Metadata visible; restricted data returns anonymous401 Basic challenge or authenticated403.",
+    "MIXED": "Protected identities hidden from lists; restricted direct metadata/data/legend returns anonymous401 or authenticated403.",
+    "REST": "Default GeoServer REST authorization applies before catalog lookup: anonymous401, reader403, administrator200. Global JSON/XML layer reads implemented.",
+    "persistence": "Shared mutation lock, persist before publish; save failure retains mode; restart, XML and old backups tested.",
+    "Admin": "Connection/version-bound mode control with readback; delayed old connection response isolated; lower-role/encoded management aliases denied; REST samples use captured tab target."
+  },
+  "verification": {
+    "referenceConditions": 126,
+    "nativeConditions": 126,
+    "nativeLifecycleCases": 6,
+    "browserScenarios": 11,
+    "priorCommonContracts": 36,
+    "adminUniqueTests": 350,
+    "nativeUniqueDebugTests": 290,
+    "nativeFinalScopedDebug": 4,
+    "criteria": [
+      "HTTP status",
+      "challenge presence",
+      "exception code and locator",
+      "protected capability identity",
+      "REST names and selected metadata",
+      "feature IDs",
+      "PNG/TIFF signatures"
+    ]
+  },
+  "limitations": [
+    "Development qualification of this bounded contract; all A-F phase gates and whole-product completion remain pending.",
+    "No full XML/HTML byte, RGB/alpha, every OGC version, WMTS/group-edge or transparent Admin-to-upstream per-user delegation acceptance.",
+    "Strict i18n baseline remains 188 missing for most non-Korean locales and185 for English; new mode strings translated in24 catalogs.",
+    "350 Admin cases are349 passed in final full runs plus one load-sensitive lease case passed in scoped resume, not351 distinct cases.",
+    "Full Native290 baseline plus directly changed4 rechecks; no phase-completion full Release suite claim.",
+    "Browser resume preserved: one loopback ECONNRESET; one harness expectation corrected to existing REST sample HTTP200 envelope/upstreamStatus409 contract. Final11 passed without rebuilding product.",
+    "Node24.22.2 packaging sources and shell syntax verified; package output/installation acceptance is user-owned and unperformed.",
+    "Isolated processes and copied sample/data on loopback, not a separate VM. No operational deployment or production mutation."
+  ]
+}

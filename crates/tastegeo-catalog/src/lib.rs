@@ -444,6 +444,8 @@ impl Eq for TileGridSet {}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Catalog {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub workspace_services: BTreeMap<String, BTreeMap<String, ServiceSettings>>,
     pub workspaces: BTreeMap<String, Workspace>,
     /// `GeoServer`'s default workspace also scopes unqualified WMS style names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -493,6 +495,7 @@ impl Catalog {
     /// Returns the first stable integrity error without activating the graph.
     pub fn validate(&self) -> Result<(), CatalogError> {
         self.validate_workspaces()?;
+        service_settings::validate(self)?;
         for (key, namespace) in &self.namespaces {
             validate_entry(key, &namespace.prefix, "namespace")?;
             if namespace.uri.trim().is_empty() {
@@ -941,6 +944,10 @@ pub struct CatalogImportIssue {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportedServiceMetadata {
+    #[serde(default)]
+    pub service_level: Option<String>,
+    pub enabled: Option<bool>,
+    pub disabled_versions: Vec<String>,
     pub title: String,
     pub abstract_text: String,
     pub keywords: Vec<String>,
@@ -1011,6 +1018,7 @@ pub fn import_geoserver_data_dir(
     import_styles(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
     let style_ids = import_style_ids(&root, &analysis, max_xml_bytes, &catalog, &mut issues)?;
     import_workspaces(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
+    service_settings::import(&root, &analysis, max_xml_bytes, &mut catalog)?;
     import_stores(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
     import_coverage_stores(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
     import_feature_types(
@@ -1309,15 +1317,43 @@ fn import_service_metadata(
             _ => continue,
         };
         let values = xml_leaf_values(&root.join(&entry.relative_path), max_bytes)?;
-        let Some(title) = bounded_service_text(values.get("title"), 1024) else {
+        let disabled_versions =
+            import_service_disabled_versions(&root.join(&entry.relative_path), max_bytes)?;
+        let enabled = values
+            .get("enabled")
+            .map(|v| match v.as_str() {
+                "true" => Ok(true),
+                "false" => Ok(false),
+                _ => Err(CatalogImportError::MalformedXml),
+            })
+            .transpose()?;
+        let title = if let Some(title) = bounded_service_text(values.get("title"), 1024) {
+            title
+        } else {
             issues.push(issue(entry, "service-title-missing-or-invalid"));
-            continue;
+            if disabled_versions.is_empty() && enabled != Some(false) && service != "WFS" {
+                continue;
+            }
+            service.to_owned()
         };
         let abstract_text = import_service_abstract(&values)?;
         let keywords = import_service_keywords(&root.join(&entry.relative_path), max_bytes)?;
         services.insert(
             service.to_owned(),
             ImportedServiceMetadata {
+                service_level: if service == "WFS" {
+                    match values.get("serviceLevel").map(String::as_str) {
+                        None => None,
+                        Some(level @ ("BASIC" | "TRANSACTIONAL" | "COMPLETE")) => {
+                            Some(level.to_owned())
+                        }
+                        Some(_) => return Err(CatalogImportError::MalformedXml),
+                    }
+                } else {
+                    None
+                },
+                enabled,
+                disabled_versions,
                 title,
                 abstract_text,
                 keywords,
@@ -1346,6 +1382,135 @@ fn import_service_abstract(
         (_, Some(legacy)) => Ok(legacy),
         (None, None) => Ok(String::new()),
     }
+}
+
+fn import_service_disabled_versions(
+    path: &Path,
+    max_bytes: usize,
+) -> Result<Vec<String>, CatalogImportError> {
+    let bytes = read_safe_xml(path, max_bytes)?;
+    let mut reader = Reader::from_reader(bytes.as_slice());
+    reader.config_mut().trim_text(false);
+    let mut stack = Vec::<String>::new();
+    let mut entries = 0;
+    let mut containers = 0;
+    let mut capture = None::<(usize, String)>;
+    let mut keywords = Vec::new();
+    loop {
+        match reader
+            .read_event()
+            .map_err(|_| CatalogImportError::MalformedXml)?
+        {
+            Event::Start(element) => {
+                if stack.len() >= 32 {
+                    return Err(CatalogImportError::LimitExceeded);
+                }
+                stack.push(local_name(element.name().as_ref())?);
+                if stack.len() == 2 && stack[1] == "disabledVersions" {
+                    containers += 1;
+                    if containers > 1 {
+                        return Err(CatalogImportError::MalformedXml);
+                    }
+                }
+                if stack.get(1).is_some_and(|n| n == "disabledVersions") && stack.len() > 2 {
+                    match stack.len() {
+                        3 if stack[2] == "org.geotools.util.Version" => entries += 1,
+                        4 if stack[3] == "version" => {}
+                        _ => return Err(CatalogImportError::MalformedXml),
+                    }
+                }
+                if capture.is_none()
+                    && matches!(stack.as_slice(), [_, parent, entry, child] if parent == "disabledVersions" && entry == "org.geotools.util.Version" && child == "version")
+                {
+                    capture = Some((stack.len(), String::new()));
+                }
+            }
+            Event::Text(text) => {
+                let fragment = text
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                append_disabled_version_fragment(&mut capture, &stack, &fragment)?;
+            }
+            Event::CData(text) => {
+                let fragment = text
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                append_disabled_version_fragment(&mut capture, &stack, &fragment)?;
+            }
+            Event::GeneralRef(reference) => {
+                let reference = reference
+                    .decode()
+                    .map_err(|_| CatalogImportError::MalformedXml)?;
+                if capture.is_none() && stack.get(1).is_some_and(|n| n == "disabledVersions") {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+                let character = decode_xml_reference(reference.as_ref())
+                    .ok_or(CatalogImportError::MalformedXml)?;
+                if let Some((_, value)) = capture.as_mut() {
+                    append_resource_metadata_fragment(value, &character.to_string())?;
+                }
+            }
+            Event::End(_) => {
+                if capture
+                    .as_ref()
+                    .is_some_and(|(depth, _)| *depth == stack.len())
+                {
+                    let (_, value) = capture.take().expect("capture is present");
+                    push_disabled_version(&mut keywords, &value)?;
+                }
+                stack.pop().ok_or(CatalogImportError::MalformedXml)?;
+            }
+            Event::Empty(element) => {
+                if stack.get(1).is_some_and(|n| n == "disabledVersions") {
+                    return Err(CatalogImportError::MalformedXml);
+                }
+                if stack.len() == 1 && local_name(element.name().as_ref())? == "disabledVersions" {
+                    containers += 1;
+                    if containers > 1 {
+                        return Err(CatalogImportError::MalformedXml);
+                    }
+                }
+            }
+            Event::Decl(_) | Event::Comment(_) => {}
+            Event::Eof => break,
+            Event::PI(_) | Event::DocType(_) => return Err(CatalogImportError::MalformedXml),
+        }
+    }
+    if !stack.is_empty() || capture.is_some() || entries != keywords.len() {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    Ok(keywords)
+}
+
+fn push_disabled_version(
+    versions: &mut Vec<String>,
+    value: &str,
+) -> Result<(), CatalogImportError> {
+    let value = value.trim();
+    if value.len() > 64 || versions.len() >= 16 {
+        return Err(CatalogImportError::LimitExceeded);
+    }
+    if !value.is_empty() {
+        versions.push(value.to_owned());
+    }
+    Ok(())
+}
+
+fn append_disabled_version_fragment(
+    capture: &mut Option<(usize, String)>,
+    stack: &[String],
+    fragment: &str,
+) -> Result<(), CatalogImportError> {
+    if capture.is_none()
+        && stack.get(1).is_some_and(|n| n == "disabledVersions")
+        && !fragment.trim().is_empty()
+    {
+        return Err(CatalogImportError::MalformedXml);
+    }
+    if let Some((_, value)) = capture.as_mut() {
+        append_resource_metadata_fragment(value, fragment)?;
+    }
+    Ok(())
 }
 
 fn import_service_keywords(
@@ -4949,3 +5114,9 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
         assert_eq!(manager.snapshot().generation, 50);
     }
 }
+
+#[cfg(test)]
+mod service_versions_tests;
+
+mod service_settings;
+pub use service_settings::ServiceSettings;

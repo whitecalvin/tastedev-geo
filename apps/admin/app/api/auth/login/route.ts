@@ -20,6 +20,7 @@ import {
 import { recordAudit } from '@/lib/auth/audit';
 import { readUsers, usersFilePath } from '@/lib/auth/users';
 import { translatorFor } from '@/lib/i18n/server';
+import { AUTH_BODY_MAX, BodyReadError, readBodyBytes } from '@/lib/http/bounded-body';
 
 export const runtime = 'nodejs';
 
@@ -29,15 +30,12 @@ export async function POST(request: NextRequest) {
     return Response.json({ status: 403, code: 'INVALID_ORIGIN', message: t('허용되지 않은 요청입니다.'), details: [] }, { status: 403 });
   }
 
-  const contentLength = Number(request.headers.get('content-length') ?? '0');
-  if (Number.isFinite(contentLength) && contentLength > 8_192) {
-    return Response.json({ status: 413, code: 'PAYLOAD_TOO_LARGE', message: t('로그인 요청이 너무 큽니다.'), details: [] }, { status: 413 });
-  }
-
   let formData: FormData;
   try {
-    formData = await request.formData();
-  } catch {
+    const bytes = await readBodyBytes(request, AUTH_BODY_MAX, { signal: request.signal });
+    formData = await new Response(bytes, { headers: { 'content-type': request.headers.get('content-type') ?? '' } }).formData();
+  } catch (error) {
+    if (error instanceof BodyReadError) return Response.json({ status: error.status, code: error.code, message: t(error.status === 413 ? '로그인 요청이 너무 큽니다.' : '로그인 요청 형식이 올바르지 않습니다.'), details: [] }, { status: error.status });
     return Response.json({ status: 400, code: 'INVALID_FORM', message: t('로그인 요청 형식이 올바르지 않습니다.'), details: [] }, { status: 400 });
   }
   const username = String(formData.get('username') ?? '').slice(0, 160);

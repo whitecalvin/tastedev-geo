@@ -1,0 +1,72 @@
+[
+  {
+    "service": "wms",
+    "keys": [
+      "workspace",
+      "enabled",
+      "name",
+      "title",
+      "citeCompliant",
+      "verbose",
+      "getFeatureInfoMimeTypeCheckingEnabled",
+      "getMapMimeTypeCheckingEnabled",
+      "dynamicStylingDisabled",
+      "featuresReprojectionDisabled",
+      "maxBuffer",
+      "maxRequestMemory",
+      "maxRenderingTime",
+      "maxRenderingErrors",
+      "transformFeatureInfoDisabled",
+      "autoEscapeTemplateValues"
+    ],
+    "enabled": false,
+    "maxFeatures": null,
+    "serviceLevel": null,
+    "abstract": null,
+    "abstrct": null
+  },
+  {
+    "service": "wfs",
+    "keys": [
+      "workspace",
+      "enabled",
+      "name",
+      "title",
+      "citeCompliant",
+      "verbose",
+      "maxFeatures",
+      "featureBounding",
+      "canonicalSchemaLocation",
+      "encodeFeatureMember",
+      "hitsIgnoreMaxFeatures",
+      "includeWFSRequestDumpFile",
+      "disableStoredQueriesManagement",
+      "getFeatureOutputTypeCheckingEnabled"
+    ],
+    "enabled": false,
+    "maxFeatures": 0,
+    "serviceLevel": null,
+    "abstract": null,
+    "abstrct": null
+  },
+  {
+    "service": "wcs",
+    "keys": [
+      "workspace",
+      "enabled",
+      "name",
+      "title",
+      "citeCompliant",
+      "verbose",
+      "gmlPrefixing",
+      "latLon",
+      "maxInputMemory",
+      "maxOutputMemory"
+    ],
+    "enabled": false,
+    "maxFeatures": null,
+    "serviceLevel": null,
+    "abstract": null,
+    "abstrct": null
+  }
+]

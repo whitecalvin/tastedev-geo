@@ -1059,7 +1059,9 @@ pub fn parse_transaction_xml_with_context(
     limits: TransactionXmlLimits,
 ) -> Result<TransactionPlan, WfsError> {
     catalog.validate()?;
-    let root = parse_transaction_xml_tree(input, limits)?;
+    let mut root = parse_transaction_xml_tree(input, limits)?;
+    let legacy_version = lock_feature_version(&root)?;
+    legacy_write::normalize_transaction(&mut root, legacy_version)?;
     if root.name != "Transaction" {
         return Err(WfsError::InvalidOperation);
     }
@@ -1096,7 +1098,7 @@ pub fn parse_transaction_xml_with_context(
         })
         .transpose()?
         .unwrap_or(V200);
-    if !is_wfs20(version)
+    if !legacy_write::supported(version)
         || root.children.len() > limits.max_operations
         || (root.children.is_empty() && lock_id.is_none())
     {
@@ -1163,7 +1165,9 @@ pub fn parse_lock_feature_xml_with_context(
     limits: TransactionXmlLimits,
 ) -> Result<LockFeaturePlan, WfsError> {
     catalog.validate()?;
-    let root = parse_transaction_xml_tree(input, limits)?;
+    let mut root = parse_transaction_xml_tree(input, limits)?;
+    let legacy_version = lock_feature_version(&root)?;
+    legacy_write::normalize_lock(&mut root, legacy_version)?;
     if root.name != "LockFeature" {
         return Err(WfsError::InvalidOperation);
     }
@@ -1207,7 +1211,8 @@ pub fn parse_lock_feature_xml_with_context(
     if root.children.is_empty() || root.children.len() > limits.max_operations {
         return Err(WfsError::InvalidQuery);
     }
-    let duration = lock_duration(root.attributes.get("expiry").map(String::as_str))?;
+    let duration =
+        legacy_write::duration(root.attributes.get("expiry").map(String::as_str), version)?;
     let action = lock_action(&root)?;
     let queries = root
         .children
@@ -1283,7 +1288,9 @@ pub fn parse_get_feature_with_lock_xml_with_context(
     if max_count == 0 {
         return Err(WfsError::ResourceLimit);
     }
-    let root = parse_transaction_xml_tree(input, limits)?;
+    let mut root = parse_transaction_xml_tree(input, limits)?;
+    let legacy_version = lock_feature_version(&root)?;
+    legacy_write::normalize_lock(&mut root, legacy_version)?;
     if root.name != "GetFeatureWithLock" {
         return Err(WfsError::InvalidOperation);
     }
@@ -1322,14 +1329,10 @@ pub fn parse_get_feature_with_lock_xml_with_context(
     {
         return Err(WfsError::InvalidParameter("RESULTTYPE"));
     }
-    if root.attributes.get("outputFormat").is_some_and(|value| {
-        !matches!(
-            value.to_ascii_lowercase().as_str(),
-            "application/gml+xml" | "application/gml+xml; version=3.2" | "gml3"
-        )
-    }) {
-        return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
-    }
+    legacy_write::validate_locked_format(
+        root.attributes.get("outputFormat").map(String::as_str),
+        version,
+    )?;
     if root.attributes.get("resolve").is_some_and(|value| {
         !value.eq_ignore_ascii_case("none") && !value.eq_ignore_ascii_case("local")
     }) {
@@ -1343,7 +1346,8 @@ pub fn parse_get_feature_with_lock_xml_with_context(
             }));
         }
     }
-    let duration = lock_duration(root.attributes.get("expiry").map(String::as_str))?;
+    let duration =
+        legacy_write::duration(root.attributes.get("expiry").map(String::as_str), version)?;
     let requested_count = root
         .attributes
         .get("count")
@@ -1396,6 +1400,11 @@ pub fn plan_get_feature_with_lock(
 ) -> Result<GetFeatureWithLockPlan, WfsError> {
     require_operation(context, "GetFeatureWithLock")?;
     catalog.validate()?;
+    let wire_version = legacy_write::request_version(context)?;
+    if wire_version.major == 1 {
+        legacy_write::validate_locked_format(scalar(context, "OUTPUTFORMAT")?, wire_version)?;
+    }
+
     if max_count == 0 {
         return Err(WfsError::ResourceLimit);
     }
@@ -1415,11 +1424,11 @@ pub fn plan_get_feature_with_lock(
         || query_set
             .queries
             .iter()
-            .any(|feature| !is_wfs20(feature.version))
+            .any(|feature| !legacy_write::supported(feature.version))
     {
         return Err(WfsError::InvalidParameter("OUTPUTFORMAT"));
     }
-    let duration = lock_duration(scalar(context, "EXPIRY")?)?;
+    let duration = legacy_write::duration(scalar(context, "EXPIRY")?, wire_version)?;
     let action = match scalar(context, "LOCKACTION")?.unwrap_or("ALL") {
         value if value.eq_ignore_ascii_case("ALL") => LockAction::All,
         value if value.eq_ignore_ascii_case("SOME") => LockAction::Some,
@@ -1781,7 +1790,7 @@ fn lock_feature_version(root: &TransactionXmlNode) -> Result<Version, WfsError> 
         })
         .transpose()?
         .unwrap_or(V200);
-    is_wfs20(version)
+    legacy_write::supported(version)
         .then_some(version)
         .ok_or(WfsError::UnsupportedVersion)
 }
@@ -2638,6 +2647,9 @@ pub fn transaction_response_for_version(
     version: Version,
     max_output_bytes: usize,
 ) -> Result<FeatureResponse, WfsError> {
+    if matches!(version, V100 | V110) {
+        return legacy_write::transaction_response(summary, version, max_output_bytes);
+    }
     if !is_wfs20(version) {
         return Err(WfsError::UnsupportedVersion);
     }
@@ -3510,6 +3522,23 @@ pub fn lock_feature_response(
     result: &LockFeatureResult,
     max_output_bytes: usize,
 ) -> Result<FeatureResponse, WfsError> {
+    lock_feature_response_for_version(result, V200, max_output_bytes)
+}
+
+/// Serializes an owner-bound lease using the negotiated wire version.
+/// # Errors
+/// Rejects unsupported versions and over-limit output before returning XML.
+pub fn lock_feature_response_for_version(
+    result: &LockFeatureResult,
+    version: Version,
+    max_output_bytes: usize,
+) -> Result<FeatureResponse, WfsError> {
+    if matches!(version, V100 | V110) {
+        return legacy_write::lock_response(result, version, max_output_bytes);
+    }
+    if !is_wfs20(version) {
+        return Err(WfsError::UnsupportedVersion);
+    }
     let mut xml = String::from(
         r#"<?xml version="1.0" encoding="UTF-8"?><wfs:LockFeatureResponse xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" lockId=""#,
     );
@@ -3563,7 +3592,7 @@ pub async fn execute_get_feature_with_lock<
         || plan
             .queries
             .iter()
-            .any(|query| !is_wfs20(query.feature.version) || query.feature.hits_only)
+            .any(|query| !legacy_write::supported(query.feature.version) || query.feature.hits_only)
     {
         return Err(WfsError::InvalidQuery);
     }
@@ -5296,6 +5325,16 @@ fn mutation_request_context(
     let Some(operation) = operation else {
         return Ok(None);
     };
+    if operation == "Transaction" && matches!(version.as_deref(), Some("1.0.0" | "1.1.0")) {
+        let mut root = parse_transaction_xml_tree(input, TransactionXmlLimits::default())?;
+        let v = lock_feature_version(&root)?;
+        legacy_write::normalize_transaction(&mut root, v)?;
+        if let Some(value) = root.attributes.get("lockId")
+            && lock_id.replace(value.clone()).is_some()
+        {
+            return Err(WfsError::InvalidParameter("LOCKID"));
+        }
+    }
     validate_mutation_envelope(depth, service.as_deref())?;
     build_mutation_request_context(
         request_id,
@@ -5337,7 +5376,7 @@ fn record_mutation_child_identity(
     let local_name = local_xml_name(element.name().as_ref())?;
     if depth == 1
         && matches!(operation, "LockFeature" | "GetFeatureWithLock")
-        && local_name == "Query"
+        && (local_name == "Query" || (operation == "LockFeature" && local_name == "Lock"))
     {
         return record_mutation_envelope_query(
             reader,
@@ -5823,9 +5862,7 @@ pub fn canonical_get_feature_with_lock_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "GetFeatureWithLock")?;
     catalog.validate()?;
-    if !is_wfs20(negotiate_version(context)?) {
-        return Err(WfsError::UnsupportedVersion);
-    }
+    legacy_write::request_version(context)?;
     let values = if context.parameters.values("TYPENAMES").is_empty() {
         context.parameters.values("TYPENAME")
     } else {
@@ -5878,9 +5915,7 @@ pub fn canonical_lock_feature_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "LockFeature")?;
     catalog.validate()?;
-    if !is_wfs20(negotiate_version(context)?) {
-        return Err(WfsError::UnsupportedVersion);
-    }
+    legacy_write::request_version(context)?;
     let values = if context.parameters.values("TYPENAMES").is_empty() {
         context.parameters.values("TYPENAME")
     } else {
@@ -5916,9 +5951,7 @@ pub fn canonical_transaction_type_names(
 ) -> Result<Vec<String>, WfsError> {
     require_operation(context, "Transaction")?;
     catalog.validate()?;
-    if !is_wfs20(negotiate_version(context)?) {
-        return Err(WfsError::UnsupportedVersion);
-    }
+    legacy_write::request_version(context)?;
     let values = context.parameters.values("TYPENAMES");
     if values.is_empty() {
         return match context.parameters.values("LOCKID") {
@@ -10547,6 +10580,12 @@ fn serialize_gml_with_lock(
     if lock_id.is_empty() || !safe_lock_component(lock_id) {
         return Err(WfsError::InvalidQuery);
     }
+    if groups
+        .first()
+        .is_some_and(|g| matches!(g.feature.version, V100 | V110))
+    {
+        return legacy_write::locked_features(groups, lock_id, limit);
+    }
     let mut namespaces = std::collections::BTreeMap::<String, String>::new();
     let mut feature_count = 0_usize;
     for group in groups {
@@ -10760,9 +10799,14 @@ fn encode_gml_attribute_value(
         }
         Value::Geometry(geometry) => {
             let geometry_id = format!("{}.{}", feature.id, attribute.name);
+            let geometry = legacy_write::output_geometry(
+                geometry,
+                plan.version,
+                plan.output_crs.or(schema.crs),
+            );
             gml_geometry(
                 xml,
-                geometry,
+                &geometry,
                 schema.crs,
                 is_wfs20(plan.version).then_some(geometry_id.as_str()),
                 plan.version,
@@ -11225,10 +11269,10 @@ fn write_wfs_operations(
             operations.push("DropStoredQuery");
         }
     }
-    if is_wfs20(version) && profile.transactional {
+    if profile.transactional {
         operations.push("Transaction");
     }
-    if is_wfs20(version) && profile.locking {
+    if profile.locking {
         operations.push("GetFeatureWithLock");
         operations.push("LockFeature");
     }
@@ -11236,7 +11280,7 @@ fn write_wfs_operations(
         xml.push_str("<ows:Operation name=\"");
         xml.push_str(operation);
         xml.push_str("\"><ows:DCP><ows:HTTP>");
-        if operation != "Transaction" {
+        if operation != "Transaction" || version == V110 {
             xml.push_str("<ows:Get xlink:href=\"");
             escape_xml(xml, online_resource);
             xml.push_str("\"/>");
@@ -11417,7 +11461,7 @@ pub fn get_capabilities_with_profile_and_count(
     catalog.validate()?;
     let version = negotiate_capabilities_version(context, profile.corrigendum_202)?;
     if version == V100 {
-        return get_capabilities_100(catalog, online_resource, max_output_bytes);
+        return get_capabilities_100(catalog, online_resource, max_output_bytes, profile);
     }
     let version_text = version.to_string();
     let root = if is_wfs20(version) {
@@ -11454,6 +11498,10 @@ pub fn get_capabilities_with_profile_and_count(
     write_wfs_service_provider(&mut xml, catalog.provider.as_ref(), "TasteGeo");
     write_wfs_operations(&mut xml, version, online_resource, profile, count_default);
     xml.push_str("<wfs:FeatureTypeList>");
+    if version == V110 {
+        legacy_write::feature_operations(&mut xml, version, profile);
+    }
+
     for feature_type in &catalog.feature_types {
         xml.push_str("<wfs:FeatureType>");
         write_published_feature_name(&mut xml, feature_type);
@@ -11550,6 +11598,7 @@ fn get_capabilities_100(
     catalog: &WfsCatalog,
     online_resource: &str,
     max_output_bytes: usize,
+    profile: WfsOperationProfile,
 ) -> Result<Vec<u8>, WfsError> {
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:WFS_Capabilities version=\"1.0.0\" xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wfs http://schemas.opengis.net/wfs/1.0.0/WFS-capabilities.xsd\"><wfs:Service><wfs:Name>WFS</wfs:Name><wfs:Title>",
@@ -11560,7 +11609,14 @@ fn get_capabilities_100(
     xml.push_str("</wfs:Abstract><wfs:OnlineResource>");
     escape_xml(&mut xml, online_resource);
     xml.push_str("</wfs:OnlineResource><wfs:Fees>NONE</wfs:Fees><wfs:AccessConstraints>NONE</wfs:AccessConstraints></wfs:Service><wfs:Capability><wfs:Request>");
-    for operation in ["GetCapabilities", "DescribeFeatureType", "GetFeature"] {
+    let mut operations = vec!["GetCapabilities", "DescribeFeatureType", "GetFeature"];
+    if profile.transactional {
+        operations.push("Transaction");
+    }
+    if profile.locking {
+        operations.extend(["LockFeature", "GetFeatureWithLock"]);
+    }
+    for operation in operations {
         xml.push_str("<wfs:");
         xml.push_str(operation);
         xml.push('>');
@@ -11568,18 +11624,31 @@ fn get_capabilities_100(
             xml.push_str(
                 "<wfs:SchemaDescriptionLanguage><wfs:XMLSCHEMA/></wfs:SchemaDescriptionLanguage>",
             );
-        } else if operation == "GetFeature" {
+        } else if matches!(operation, "GetFeature" | "GetFeatureWithLock") {
             xml.push_str("<wfs:ResultFormat><wfs:GML2/></wfs:ResultFormat>");
         }
-        xml.push_str("<wfs:DCPType><wfs:HTTP><wfs:Get onlineResource=\"");
-        escape_xml(&mut xml, online_resource);
-        xml.push_str("\"/><wfs:Post onlineResource=\"");
+        xml.push_str("<wfs:DCPType><wfs:HTTP>");
+        xml.push_str("<wfs:Get onlineResource=\"");
+        escape_xml(
+            &mut xml,
+            &format!(
+                "{online_resource}{}request={operation}",
+                if online_resource.contains('?') {
+                    "&"
+                } else {
+                    "?"
+                }
+            ),
+        );
+        xml.push_str("\"/>");
+        xml.push_str("<wfs:Post onlineResource=\"");
         escape_xml(&mut xml, online_resource);
         xml.push_str("\"/></wfs:HTTP></wfs:DCPType></wfs:");
         xml.push_str(operation);
         xml.push('>');
     }
-    xml.push_str("</wfs:Request></wfs:Capability><wfs:FeatureTypeList><wfs:Operations><wfs:Query/></wfs:Operations>");
+    xml.push_str("</wfs:Request></wfs:Capability><wfs:FeatureTypeList>");
+    legacy_write::feature_operations(&mut xml, V100, profile);
     for feature_type in &catalog.feature_types {
         xml.push_str("<wfs:FeatureType>");
         write_published_feature_name(&mut xml, feature_type);
@@ -12692,7 +12761,9 @@ mod tests {
         assert!(!legacy_100.contains("<ogc:Touches/>"));
         assert!(!legacy_100.contains("<ogc:Id_Capabilities>"));
         assert!(legacy_100.contains("<wfs:Capability><wfs:Request>"));
-        assert!(legacy_100.contains("<wfs:Get onlineResource=\"https://example.invalid/wfs\"/>"));
+        assert!(legacy_100.contains(
+            "<wfs:Get onlineResource=\"https://example.invalid/wfs?request=GetCapabilities\"/>"
+        ));
         assert!(legacy_100.contains("<wfs:Post onlineResource=\"https://example.invalid/wfs\"/>"));
         assert!(legacy_100.contains("<wfs:SchemaDescriptionLanguage><wfs:XMLSCHEMA/>"));
         assert!(legacy_100.contains("<wfs:ResultFormat><wfs:GML2/>"));
@@ -12917,9 +12988,9 @@ mod tests {
             .unwrap(),
         )
         .unwrap();
-        assert!(!legacy.contains("<ows:Operation name=\"Transaction\">"));
-        assert!(!legacy.contains("<ows:Operation name=\"GetFeatureWithLock\">"));
-        assert!(!legacy.contains("<ows:Operation name=\"LockFeature\">"));
+        assert!(legacy.contains("<ows:Operation name=\"Transaction\">"));
+        assert!(legacy.contains("<ows:Operation name=\"GetFeatureWithLock\">"));
+        assert!(legacy.contains("<ows:Operation name=\"LockFeature\">"));
     }
 
     #[test]
@@ -15584,7 +15655,7 @@ mod tests {
         for invalid in [
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" lockAction="MAYBE"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" outputFormat="application/json"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
-            br#"<GetFeatureWithLock version="1.1.0" expiry="5"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
+            br#"<GetFeatureWithLock version="1.2.0" expiry="5"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="0"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" count="0"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
             br#"<GetFeatureWithLock version="2.0.0" expiry="5" startIndex="-1"><Query typeNames="demo:roads"/></GetFeatureWithLock>"#.as_slice(),
@@ -15732,7 +15803,7 @@ mod tests {
         );
 
         for query in [
-            "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=1.1.0&TYPENAMES=demo%3Aroads&EXPIRY=5",
+            "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=1.2.0&TYPENAMES=demo%3Aroads&EXPIRY=5",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=0",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&LOCKACTION=MAYBE",
             "SERVICE=WFS&REQUEST=GetFeatureWithLock&VERSION=2.0.0&TYPENAMES=demo%3Aroads&EXPIRY=5&COUNT=0",
@@ -17034,7 +17105,7 @@ mod tests {
             "gml:id=\"roads.1\"",
             "<gml:MultiLineString srsName=\"urn:x-ogc:def:crs:EPSG:4326\" srsDimension=\"2\">",
             "<gml:lineStringMember>",
-            "<gml:posList>127 37 128 38</gml:posList>",
+            "<gml:posList>37 127 38 128</gml:posList>",
         ] {
             assert!(xml_11.contains(marker), "missing {marker}: {xml_11}");
         }
@@ -19107,4 +19178,94 @@ mod tests {
         write_xml_date(&mut output, "2006-10-25+09:00");
         assert_eq!(output, "2006-10-25+09:00");
     }
+    #[test]
+    fn legacy_write_profiles_parse_bound_identities_and_wire_results() {
+        for version in [V100, V110] {
+            let xml = format!(
+                r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs" xmlns:demo="urn:demo&amp;roads" xmlns:ogc="http://www.opengis.net/ogc" service="WFS" version="{version}"><wfs:Update typeName="demo:roads"><wfs:Property><wfs:Name>name</wfs:Name><wfs:Value>Renamed</wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid="roads.1"/></ogc:Filter></wfs:Update></wfs:Transaction>"#
+            );
+            let c = request_context_from_xml("legacy".into(), xml.as_bytes(), 64 * 1024).unwrap();
+            assert_eq!(
+                canonical_transaction_type_names(&c, &catalog()).unwrap(),
+                vec!["demo:roads"]
+            );
+            let plan = parse_transaction_xml_with_context(
+                xml.as_bytes(),
+                &catalog(),
+                Some(&c),
+                TransactionXmlLimits::default(),
+            )
+            .unwrap();
+            assert_eq!(plan.version, version);
+            assert_eq!(plan.operations.len(), 1);
+            let result = transaction_response_for_version(
+                &TransactionSummary {
+                    inserted: 1,
+                    inserted_ids: vec!["roads.3".into()],
+                    ..TransactionSummary::default()
+                },
+                version,
+                4096,
+            )
+            .unwrap();
+            let body = String::from_utf8(result.body).unwrap();
+            assert!(body.contains("http://www.opengis.net/wfs"));
+            assert!(body.contains("ogc:FeatureId"));
+            assert!(!body.contains("fes:ResourceId"));
+            assert_eq!(
+                legacy_write::duration(Some("2"), version).unwrap(),
+                Duration::from_secs(120)
+            );
+        }
+        assert!(legacy_write::duration(Some("18446744073709551615"), V110).is_err());
+    }
+
+    #[test]
+    fn legacy_lock_xml_and_token_transport_preserve_authorization_identity() {
+        for version in [V100, V110] {
+            let lock = format!(
+                r#"<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs" xmlns:demo="urn:demo&amp;roads" xmlns:ogc="http://www.opengis.net/ogc" service="WFS" version="{version}" expiry="2"><wfs:Lock typeName="demo:roads"><ogc:Filter><ogc:FeatureId fid="roads.1"/></ogc:Filter></wfs:Lock></wfs:LockFeature>"#
+            );
+            let c = request_context_from_xml("lock".into(), lock.as_bytes(), 64 * 1024).unwrap();
+            assert_eq!(
+                canonical_lock_feature_type_names(&c, &catalog()).unwrap(),
+                vec!["demo:roads"]
+            );
+            let p = parse_lock_feature_xml_with_context(
+                lock.as_bytes(),
+                &catalog(),
+                Some(&c),
+                TransactionXmlLimits::default(),
+            )
+            .unwrap();
+            assert_eq!(p.version, version);
+            assert_eq!(p.duration, Duration::from_secs(120));
+            assert_eq!(p.queries.len(), 1);
+            let release = format!(
+                r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs" service="WFS" version="{version}" releaseAction="ALL"><wfs:LockId>urn:uuid:lease</wfs:LockId></wfs:Transaction>"#
+            );
+            let c =
+                request_context_from_xml("release".into(), release.as_bytes(), 64 * 1024).unwrap();
+            assert_eq!(c.parameters.first("LOCKID"), Some("urn:uuid:lease"));
+            let p = parse_transaction_xml_with_context(
+                release.as_bytes(),
+                &catalog(),
+                Some(&c),
+                TransactionXmlLimits::default(),
+            )
+            .unwrap();
+            assert_eq!(p.operations, [] as [TransactionOperation; 0]);
+            assert_eq!(p.lock_id.as_deref(), Some("urn:uuid:lease"));
+            let duplicate = release.replace(
+                "</wfs:LockId>",
+                "</wfs:LockId><wfs:LockId>other</wfs:LockId>",
+            );
+            assert!(
+                request_context_from_xml("duplicate".into(), duplicate.as_bytes(), 64 * 1024)
+                    .is_err()
+            );
+        }
+    }
 }
+
+mod legacy_write;

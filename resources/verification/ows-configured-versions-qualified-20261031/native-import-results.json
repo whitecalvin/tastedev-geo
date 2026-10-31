@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "checks": [
+    "global-import-disabled-policy-enforced",
+    "nested-watermark-enabled-is-not-service-enabled",
+    "missing-title-does-not-drop-disabled-service",
+    "source-disabled-service-cannot-return-capabilities",
+    "malformed-import-fails-closed"
+  ],
+  "nativeSha256": "2e7b02614e0a70dbe7ceacea750848eca2a7c4b2fd43b16da7e6df7c68d1d999"
+}

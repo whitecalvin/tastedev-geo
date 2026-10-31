@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "case": "reference-1.0.0-GetFeature",
+      "status": 200,
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "coordinates": [
+        127.0,
+        37.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "reference-1.0.0-GetFeatureWithLock",
+      "status": 200,
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "coordinates": [
+        127.0,
+        37.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "reference-1.1.0-GetFeature",
+      "status": 200,
+      "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+      "coordinates": [
+        37.0,
+        127.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "reference-1.1.0-GetFeatureWithLock",
+      "status": 200,
+      "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+      "coordinates": [
+        37.0,
+        127.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "native-1.0.0-GetFeature",
+      "status": 200,
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "coordinates": [
+        127.0,
+        37.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "native-1.0.0-GetFeatureWithLock",
+      "status": 200,
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "coordinates": [
+        127.0,
+        37.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "native-1.1.0-GetFeature",
+      "status": 200,
+      "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+      "coordinates": [
+        37.0,
+        127.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "native-1.1.0-GetFeatureWithLock",
+      "status": 200,
+      "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+      "coordinates": [
+        37.0,
+        127.0
+      ],
+      "pass": true
+    },
+    {
+      "case": "broker-1.0.0",
+      "status": 400,
+      "noDatabaseMutation": true,
+      "pass": true
+    },
+    {
+      "case": "broker-1.1.0",
+      "status": 400,
+      "noDatabaseMutation": true,
+      "pass": true
+    },
+    {
+      "case": "broker-2.0.0",
+      "status": 503,
+      "noDatabaseMutation": true,
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "scope": "Default legacy GML axis coordinates and WFS2-only recovery boundary; not whole GML schema or broker recovery end-to-end"
+}

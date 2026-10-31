@@ -1,0 +1,7 @@
+{
+  "restoredUnchangedFiles": [
+    "crates/tastegeo-server/src/catalog_preconditions_tests.rs",
+    "crates/tastegeo-server/src/publication_operations_tests.rs"
+  ],
+  "method": "Only byte candidates exactly matching verified prior input hashes; intentional source edits preserved"
+}

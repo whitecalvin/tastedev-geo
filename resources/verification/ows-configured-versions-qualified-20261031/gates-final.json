@@ -1,0 +1,113 @@
+{
+  "status": "SCOPED_GLOBAL_CONFIGURED_VERSIONS_DEV_VERIFIED",
+  "baselineCommit": "6dea4c2f37f4aef6a3e127ad693d0db45c9b8d6b",
+  "worktreeDirty": true,
+  "nativeSha256": "2e7b02614e0a70dbe7ceacea750848eca2a7c4b2fd43b16da7e6df7c68d1d999",
+  "adminBuildId": "l7UzGMvvnU9FlmMIjM9IE",
+  "debug": {
+    "workspace": {
+      "passed": 1148,
+      "ignored": 28
+    },
+    "componentsFinal": {
+      "passed": 337,
+      "ignored": 11
+    },
+    "serverCurrent": {
+      "passed": 286,
+      "ignored": 8,
+      "firstAttempt": "266 pass/3 fail/8 ignored in lib; bins not reached. Two socket10013 and JWT local-provider failure.",
+      "resume": {
+        "debug-resume-disconnect.log": {
+          "passed": 1,
+          "ignored": 0
+        },
+        "debug-resume-shutdown.log": {
+          "passed": 1,
+          "ignored": 0
+        },
+        "debug-resume-jwt.log": {
+          "passed": 1,
+          "ignored": 0
+        },
+        "debug-resume-probe.log": {
+          "passed": 1,
+          "ignored": 0
+        }
+      },
+      "boundary": "Failed lib3 reran with sandbox restriction lifted and passed. Bins16 passed; readiness socket probe waited under sandbox, own run interrupted and only that probe reran outside restriction and passed. Same source/test executables, no full repeated suite."
+    },
+    "reuse": "Full workspace ran once. Final catalog/REST/server components reran after XML/import changes; final server reran after XML Content-Type helper. Other unchanged workspace components reuse that full run; no blended whole-candidate count."
+  },
+  "lint": {
+    "workspace": "clippy-current.log PASS",
+    "serverAfterFinalHelper": "clippy-server-final.log PASS"
+  },
+  "release": {
+    "build": "release-build-final.log PASS; final-r2",
+    "relatedTests": {
+      "release-server-tests.log": {
+        "passed": 7,
+        "ignored": 0
+      },
+      "release-api-tests.log": {
+        "passed": 2,
+        "ignored": 0
+      },
+      "release-catalog-tests.log": {
+        "passed": 2,
+        "ignored": 0
+      },
+      "release-media-final.log": {
+        "passed": 1,
+        "ignored": 0
+      }
+    },
+    "reuse": "7 negotiation +2 REST +2 catalog inputs unchanged by late XML media helper; final helper1 additionally tested.12 distinct Release tests. Superseded first executable is not current."
+  },
+  "admin": {
+    "uniqueTests": 377,
+    "generalFullBeforeLastHelper": 372,
+    "server": 4,
+    "finalCapabilities": 2,
+    "overlap": "The existing request-query case overlaps general372; only metadata case adds1.",
+    "lint": [
+      "admin-lint-final.log",
+      "admin-panel-lint-final.log"
+    ],
+    "productionBuild": "admin-build-display-final.log; TypeScript included; both generated TS inputs restored and hashes verified"
+  },
+  "runtime": {
+    "configuredComparisons": 117,
+    "configuredOwsKvp": 72,
+    "configuredXml": 16,
+    "configuredRestStatusAndReadback": 29,
+    "baselineComparisons": 168,
+    "different": 0,
+    "modes": 126,
+    "lifecycle": 6,
+    "http": 63,
+    "responseInjectedBrowser": 3,
+    "actualNativeAndGeoServerBrowser": 18,
+    "pageErrors": 0,
+    "globalSourceImport": 5,
+    "authPersistenceExtras": 6
+  },
+  "format": {
+    "changedSevenFiles": "PASS; format-changed.log",
+    "workspace": "FAIL retained from prior audit: unchanged catalog_visibility.rs; no whole-workspace fmt pass claim"
+  },
+  "knownLimits": [
+    "Strict i18n188/185 missing baseline translations remain.",
+    "Standalone tracing warning remains.",
+    "Global service versions only; workspace overrides and GWC disabled-version contract remain unqualified.",
+    "No full Release suite/phase acceptance, package, install, deploy, version/tag or commit."
+  ],
+  "resumes": [
+    "Initial debug missing constructor fields/negotiation args fixed.",
+    "Clippy function-size/format-push failures fixed via helpers/fmt::Write.",
+    "Wrong GeoServer XML Version object fixture preserved as diagnostic; corrected101 capture plus XML16 used as oracle.",
+    "Extensionless XML media selection and HTTP200 dashboard health defects fixed; intermediate binaries/builds invalidated.",
+    "Final Debug socket10013/local JWT provider3 failures passed individually with sandbox restriction lifted; bins16 passed then blocked readiness probe interrupted and only that probe1 passed outside restriction. No source workaround or full repeated suite."
+  ]
+}

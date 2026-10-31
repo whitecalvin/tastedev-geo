@@ -2184,6 +2184,7 @@ pub fn plan_feature_info(
         return Err(WmsError::InvalidOperation);
     }
     let map_context = RequestContext {
+        workspace: context.workspace.clone(),
         request_id: context.request_id.clone(),
         service: context.service,
         operation: "GetMap".into(),

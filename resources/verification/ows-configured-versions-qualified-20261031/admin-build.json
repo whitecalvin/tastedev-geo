@@ -1,0 +1,10 @@
+{
+  "buildId": "dvSmR_WWy_b2suz_gc9o5",
+  "tsconfigRestored": true,
+  "nextEnvRestored": true,
+  "buildTsconfigSha256": "5b413fd9588d1482eac53701348bb6d007c431e07693aa11e8279b683a986876",
+  "buildNextEnvSha256": "4facc3dd9f5d7fef7bf8bf6287055888a30b89d058d251fd06776a5773100f46",
+  "standalonePath": "apps\\admin\\.runtime\\configured-versions-20261031\\standalone",
+  "preparedForLocalRuntime": true,
+  "package": false
+}

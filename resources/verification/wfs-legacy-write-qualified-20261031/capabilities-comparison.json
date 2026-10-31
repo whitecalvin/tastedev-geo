@@ -1,0 +1,518 @@
+{
+  "cases": [
+    {
+      "case": "1.0.0-BASIC-admin",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.0.0-BASIC-reader",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.0.0-TRANSACTIONAL-admin",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.0.0-TRANSACTIONAL-reader",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.0.0-COMPLETE-admin",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ],
+          "LockFeature": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ],
+          "LockFeature": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.0.0-COMPLETE-reader",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ],
+          "LockFeature": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ],
+          "LockFeature": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.1.0-BASIC-admin",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.1.0-BASIC-reader",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [],
+        "featureOperations": [
+          "Query"
+        ],
+        "bindings": {},
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.1.0-TRANSACTIONAL-admin",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.1.0-TRANSACTIONAL-reader",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.1.0-COMPLETE-admin",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "LockFeature": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ],
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ],
+          "LockFeature": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    },
+    {
+      "case": "1.1.0-COMPLETE-reader",
+      "equal": true,
+      "reference": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "LockFeature": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ],
+          "Transaction": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "operations": [
+          "GetFeatureWithLock",
+          "LockFeature",
+          "Transaction"
+        ],
+        "featureOperations": [
+          "Delete",
+          "Insert",
+          "Lock",
+          "Query",
+          "Update"
+        ],
+        "bindings": {
+          "Transaction": [
+            "Get",
+            "Post"
+          ],
+          "GetFeatureWithLock": [
+            "Get",
+            "Post"
+          ],
+          "LockFeature": [
+            "Get",
+            "Post"
+          ]
+        },
+        "mime": "application/xml"
+      }
+    }
+  ],
+  "equal": 12,
+  "different": 0
+}

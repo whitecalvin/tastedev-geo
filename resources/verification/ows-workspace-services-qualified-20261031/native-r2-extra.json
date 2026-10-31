@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "independent-create-defaults42-not-global-inheritance",
+    "source-workspace-COMPLETE-imported",
+    "auth-reader-put-delete-no-state-change",
+    "malformed-local-XML-preserves-state",
+    "parallel40-request-local-overlay-and-query-scope-spoof-blocked",
+    "foreign-workspace-data-rejected-before-execution",
+    "restart-preserves-overrides-and-global",
+    "delete-restores-global-after-restart"
+  ],
+  "nativeSha256": "5cbe3e39aaaec1b3fa2073db5716092816cccb04c277064bf73ee472322d355e"
+}
