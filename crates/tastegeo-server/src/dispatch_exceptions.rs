@@ -34,6 +34,28 @@ pub(super) fn kvp(error: &ParseError, raw: &[u8], hint: Option<Service>) -> Fail
             };
         }
     }
+    if matches!(error, ParseError::InvalidVersion) {
+        if hint == Some(Service::Wmts)
+            || form_urlencoded::parse(raw)
+                .any(|(k, v)| k.eq_ignore_ascii_case("SERVICE") && v.eq_ignore_ascii_case("WMTS"))
+        {
+            return exception.into();
+        }
+        exception.code = "NoApplicableCode";
+        exception.locator = None;
+        return Failure {
+            exception,
+            envelope: Some(Envelope::Ows10),
+        };
+    }
+    if matches!(error, ParseError::MissingParameter("SERVICE")) && hint.is_none() {
+        exception.code = "InvalidParameterValue";
+        exception.locator = Some("service".to_owned());
+        return Failure {
+            exception,
+            envelope: Some(Envelope::Ows10),
+        };
+    }
     if !matches!(error, ParseError::MissingParameter("REQUEST")) {
         return exception.into();
     }
@@ -46,11 +68,14 @@ pub(super) fn kvp(error: &ParseError, raw: &[u8], hint: Option<Service>) -> Fail
         .or(hint);
     let version = parameters.first("VERSION").map(str::trim);
     let envelope = match (service, version) {
-        (Some(Service::Wms), Some("1.3.0")) => Some(Envelope::Wms13),
-        (Some(Service::Wfs), Some("2.0.0" | "2.0.2")) => Some(Envelope::Wfs20),
+        (Some(Service::Wms), Some("1.1.1")) => Some(Envelope::Wms11),
+        (Some(Service::Wms), _) => Some(Envelope::Wms13),
+        (Some(Service::Wfs), Some("1.0.0")) => Some(Envelope::Wfs10),
+        (Some(Service::Wfs), Some("1.1.0")) => Some(Envelope::Ows10),
+        (Some(Service::Wfs), _) => Some(Envelope::Wfs20),
         (Some(Service::Wcs), Some("2.0.1")) => Some(Envelope::Wcs20),
         (Some(Service::Wmts), _) => Some(Envelope::Wmts11),
-        _ => None,
+        _ => Some(Envelope::Ows10),
     };
     if envelope.is_some() {
         exception.locator = Some("request".to_owned());
@@ -59,6 +84,58 @@ pub(super) fn kvp(error: &ParseError, raw: &[u8], hint: Option<Service>) -> Fail
         exception,
         envelope,
     }
+}
+
+pub(super) fn execution<'a>(
+    context: &tastegeo_ogc_common::RequestContext,
+    exception: &'a OgcException,
+) -> std::borrow::Cow<'a, OgcException> {
+    if context.service == Service::Wms
+        && exception.code == "LayerNotDefined"
+        && exception.locator.as_deref() == Some("LAYERS")
+    {
+        let mut adjusted = exception.clone();
+        adjusted.locator = Some("layers".into());
+        if context.workspace.is_some() {
+            adjusted.message = "Requested WMS layer is missing".into();
+        }
+        return std::borrow::Cow::Owned(adjusted);
+    }
+    if context.service == Service::Wfs
+        && context.operation.eq_ignore_ascii_case("GetFeature")
+        && exception.code == "InvalidParameterValue"
+        && exception.locator.as_deref() == Some("TYPENAMES")
+    {
+        let mut adjusted = exception.clone();
+        adjusted.locator = Some("typeName".into());
+        return std::borrow::Cow::Owned(adjusted);
+    }
+    std::borrow::Cow::Borrowed(exception)
+}
+
+pub(super) fn wcs_default_data(context: &tastegeo_ogc_common::RequestContext) -> Option<Failure> {
+    if context.service != Service::Wcs
+        || context.encoding != tastegeo_ogc_common::RequestEncoding::Kvp
+        || context.version.is_some()
+        || context.parameters.first("COVERAGE").is_some()
+        || !["DescribeCoverage", "GetCoverage"]
+            .iter()
+            .any(|v| context.operation.eq_ignore_ascii_case(v))
+    {
+        return None;
+    }
+    Some(Failure {
+        exception: OgcException {
+            code: "MissingParameterValue",
+            locator: Some("version".into()),
+            message: "Required parameter version missing".into(),
+        },
+        envelope: Some(if context.parameters.first("COVERAGEID").is_some() {
+            Envelope::Wcs20
+        } else {
+            Envelope::Ows10
+        }),
+    })
 }
 
 #[cfg(test)]
@@ -154,14 +231,47 @@ mod tests {
     }
 
     #[test]
-    fn legacy_and_reader_errors_keep_their_existing_paths() {
+    fn virtual_map_errors_do_not_expose_group_member_names() {
+        let mut context = tastegeo_ogc_common::RequestContext::from_query(
+            "id".into(),
+            b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=ne:group",
+        )
+        .unwrap();
+        context.workspace = Some("ne".into());
+        let error =
+            tastegeo_wms::WmsError::LayerNotDefined("private:member".into()).to_ogc_exception();
+        let normalized = super::execution(&context, &error);
+        assert_eq!(normalized.locator.as_deref(), Some("layers"));
+        assert!(!normalized.message.contains("private"));
+        assert_eq!(normalized.message, "Requested WMS layer is missing");
+    }
+
+    #[test]
+    fn wmts_gateway_capabilities_ignore_unsupported_negotiation_fields_only() {
+        let context=tastegeo_ogc_common::RequestContext::from_query("id".into(),b"SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTFORMATS=invalid&UPDATESEQUENCE=bad&SECTIONS=Contents").unwrap();
+        let normalized = crate::wmts_capabilities_context(&context);
+        let empty: &[String] = &[];
+        assert_eq!(normalized.parameters.values("ACCEPTFORMATS"), empty);
+        assert_eq!(normalized.parameters.first("SECTIONS"), Some("Contents"));
+        let plan = tastegeo_wmts::plan_get_capabilities(&normalized, 0).unwrap();
+        assert_eq!(
+            plan.update_sequence,
+            tastegeo_wmts::UpdateSequenceDisposition::Full
+        );
+    }
+
+    #[test]
+    fn legacy_dispatch_errors_use_the_measured_ows_10_profile() {
         for raw in [
             b"SERVICE=WCS&VERSION=1.0.0".as_slice(),
             b"SERVICE=WFS&VERSION=1.1.0",
         ] {
             let failure =
                 crate::capabilities_negotiation::parse("id".into(), raw, None, false).unwrap_err();
-            assert!(failure.envelope.is_none());
+            assert_eq!(
+                failure.envelope,
+                Some(crate::capabilities_negotiation::Envelope::Ows10)
+            );
         }
         for name in ["ACCEPTVERSIONS", "UPDATESEQUENCE"] {
             let raw =

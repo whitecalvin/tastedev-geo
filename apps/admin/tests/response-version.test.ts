@@ -25,3 +25,22 @@ test('accepted bodies preserve bytes status headers and null-body semantics', as
  assert.equal(actual.status,201);assert.equal(actual.headers.get('etag'),'"v1"');assert.equal(await actual.text(),'kept');
  const empty=await revalidateResponse(new Response(null,{status:204}),async()=>null);assert.equal(empty.status,204);assert.equal(empty.body,null);
 });
+
+
+test('bodyless HTTP statuses discard interceptor streams and retain target validation', async () => {
+ for (const status of [204,205,304]) {
+  let cancelled=false, validated=false;
+  const incoming=new Response(new ReadableStream({cancel(){cancelled=true;}}),{headers:{etag:'"retained"'}});
+  Object.defineProperty(incoming,'status',{value:status});
+  const result=await revalidateResponse(incoming,async()=>{validated=true;return null;},{includeErrors:true});
+  assert.equal(cancelled,true);assert.equal(validated,true);assert.equal(result.status,status);
+  assert.equal(result.body,null);assert.equal(result.headers.get('etag'),'"retained"');
+ }
+});
+
+test('bodyless intercepted replies cannot bypass an EOF target rejection', async () => {
+ const incoming=new Response(new ReadableStream({start(c){c.close();}}));
+ Object.defineProperty(incoming,'status',{value:204});
+ const result=await revalidateResponse(incoming,async()=>Response.json({code:'CONNECTION_VERSION_CHANGED'},{status:409}));
+ assert.equal(result.status,409);assert.equal((await result.json()).code,'CONNECTION_VERSION_CHANGED');
+});

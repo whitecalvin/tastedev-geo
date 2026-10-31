@@ -1,0 +1,11 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: SyntaxError: Unexpected end of JSON input
+    at browserFetch (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\connection-delete-20261031\contracts.mjs:243:29)
+    at <anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\connection-delete-20261031\contracts.mjs:245:26) {
+  log: []
+}
+
+Node.js v24.22.2

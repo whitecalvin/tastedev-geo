@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CircleCheck, ClipboardPaste, CopyPlus, ClipboardCheck, GitCompare, Pencil, PlugZap, Plus, RefreshCw, RotateCcw, Trash2, CircleAlert } from 'lucide-react';
 import { AUTH_LABELS, AUTH_MODES, KIND_LABELS, SERVER_KINDS, URL_EXAMPLES, type AuthMode, type ServerConnectionView, type ServerKind } from '@/lib/servers/kinds';
@@ -47,7 +47,32 @@ export function ServerManager() {
   const [formError, setFormError] = useState<string | null>(null);
   const [comparison, setComparison] = useState<ServerConnectionView | null>(null);
   const [removing, setRemoving] = useState<ServerConnectionView | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteInFlight = useRef(false);
+  const deleteDialog = useRef<HTMLDialogElement>(null);
+  const deleteCancel = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+  const removalRead = useRef(0);
+  const openRemoval = useCallback(async (id: string, alive: () => boolean = () => true) => {
+    const read = ++removalRead.current;
+    try {
+      const response = await fetch('/api/servers', { cache: 'no-store' });
+      const body = await response.json();
+      if (!alive() || read !== removalRead.current) return;
+      if (!response.ok) throw new Error(t('연결 목록을 받지 못했습니다.'));
+      const one = (body.servers as ServerConnectionView[]).find(server => server.id === id);
+      if (!body.editable || !one || one.builtin) return;
+      setDeleteError(null); setRemoving(one);
+    } catch {
+      if (alive() && read === removalRead.current) setNotice({ tone: 'danger', text: t('연결 목록을 받지 못했습니다.') });
+    }
+  }, [t]);
+  useEffect(() => {
+    if (removing && !deleteDialog.current?.open) {
+      deleteDialog.current?.showModal(); deleteCancel.current?.focus();
+    }
+  }, [removing]);
 
   // 목록만 다시 받는다 — 상태는 「상태 다시 묻기」 · 연결 시험을 누를 때만 묻는다(고르지 않은 서버에 저절로 접속하지 않게).
   useEffect(() => { void refreshServers(); }, []);
@@ -60,7 +85,8 @@ export function ServerManager() {
   const queryId = searchParams.get('id');
   const handledAction = useRef('');
   useEffect(() => {
-    if (!queryAction || !servers.loaded) return;
+    if (!queryAction) { handledAction.current = ''; return; }
+    if (!servers.loaded || queryAction === 'delete') return;
     const key = `${queryAction}|${queryId ?? ''}`;
     if (handledAction.current === key) return;
     const target = queryAction === 'edit' ? servers.servers.find((one) => one.id === queryId) : undefined;
@@ -73,6 +99,13 @@ export function ServerManager() {
     // Keep the action URL while editing: clearing it remounts the keyed main
     // in AdminShell and discards the just-opened dialog. Handle each link once.
   }, [queryAction, queryId, servers.loaded, servers.servers, servers.editable]);
+  useEffect(() => {
+    if (queryAction !== 'delete' || !queryId || !servers.loaded) return;
+    let alive = true;
+    queueMicrotask(() => { if (alive) void openRemoval(queryId, () => alive); });
+    return () => { alive = false; };
+  }, [queryAction, queryId, servers.loaded, openRemoval]);
+
   const input = (current: Draft) => ({ name: current.name, kind: current.kind, baseUrl: current.baseUrl, authMode: current.authMode, username: current.username, secret: current.secret, timeoutMs: current.timeoutMs });
 
   const test = async () => {
@@ -126,13 +159,27 @@ export function ServerManager() {
     else if (key === 'v') { event.preventDefault(); void paste(); }
   };
 
-  const remove = async () => {
-    if (!removing) return;
-    const { ok, body } = await send(`/api/servers/${encodeURIComponent(removing.id)}`, 'DELETE', undefined, removing.revision);
-    const done = removing.builtin ? t('기본 연결을 admin.env 값으로 되돌렸습니다.') : t('{0} 연결을 지웠습니다.', removing.name);
-    setNotice(ok ? { tone: 'ok', text: done } : { tone: 'danger', text: String(body.message ?? (removing.builtin ? t('되돌리지 못했습니다.') : t('지우지 못했습니다.'))) });
+  const closeRemoval = () => {
+    if (deleteInFlight.current) return;
     setRemoving(null);
-    await refreshServers();
+    if (queryAction === 'delete') router.replace('/admin/servers');
+  };
+
+  const remove = async () => {
+    if (!removing || removing.builtin || !servers.editable || deleteInFlight.current) return;
+    deleteInFlight.current = true; setDeleting(true); setDeleteError(null);
+    try {
+      const { ok, body } = await send(`/api/servers/${encodeURIComponent(removing.id)}`, 'DELETE', undefined, removing.revision);
+      if (!ok) { setDeleteError(String(body.message ?? t('지우지 못했습니다.'))); await refreshServers(); return; }
+      setNotice({ tone: 'ok', text: t('{0} 연결을 지웠습니다.', removing.name) });
+      setRemoving(null);
+      if (queryAction === 'delete') router.replace('/admin/servers');
+      await refreshServers();
+    } catch {
+      setDeleteError(t('지우지 못했습니다.'));
+    } finally {
+      deleteInFlight.current = false; setDeleting(false);
+    }
   };
 
   return (
@@ -196,9 +243,9 @@ export function ServerManager() {
                         <button type="button" onClick={() => copy(one)} className={iconButtonClass} aria-label={t('{0} 복사', one.name)} title={t('복사 (Ctrl+C) — 붙여넣으면 같은 설정의 사본')}><CopyPlus size={15} /></button>
                         <button type="button" disabled={one.builtin || !servers.editable} onClick={() => open(draftFrom(one))} className={iconButtonClass} aria-label={t('{0} 수정', one.name)} title={one.builtin ? t('기본 연결은 운영자 설정에서 관리합니다') : t('수정')}><Pencil size={15} /></button>
                         {one.builtin ? (
-                          <button type="button" disabled={true} onClick={() => setRemoving(one)} className={iconButtonClass} aria-label={t('{0} 되돌리기', one.name)} title={t('기본 연결은 운영자 설정에서 관리합니다')}><RotateCcw size={15} /></button>
+                          <button type="button" disabled={true} onClick={() => void openRemoval(one.id)} className={iconButtonClass} aria-label={t('{0} 되돌리기', one.name)} title={t('기본 연결은 운영자 설정에서 관리합니다')}><RotateCcw size={15} /></button>
                         ) : (
-                          <button type="button" disabled={!servers.editable} onClick={() => setRemoving(one)} className={`${iconButtonClass} hover:text-danger`} aria-label={t('{0} 지우기', one.name)} title={t('지우기')}><Trash2 size={15} /></button>
+                          <button type="button" disabled={!servers.editable} onClick={() => void openRemoval(one.id)} className={`${iconButtonClass} hover:text-danger`} aria-label={t('{0} 지우기', one.name)} title={t('지우기')}><Trash2 size={15} /></button>
                         )}
                       </span>
                     </Td>
@@ -274,20 +321,19 @@ export function ServerManager() {
       ) : null}
 
       {removing ? (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/55 p-4">
-          <section role="alertdialog" aria-modal="true" aria-label={removing.builtin ? t('기본 연결 되돌리기') : t('{0} 연결 지우기', removing.name)} className={`${dialogClass} border-danger`}>
-            <div className="flex flex-col gap-4 p-5">
-              <h2 className="text-lg font-bold">{removing.builtin ? t('기본 연결 되돌리기') : t('{0} 연결 지우기', removing.name)}</h2>
-              <p className="text-sm text-muted">{removing.builtin
-                ? t('화면에서 수정한 기본 연결 설정(주소 · 인증 · 비밀번호 · 토큰)을 지우고 admin.env 값으로 돌아갑니다.')
-                : t('연결 정보만 지웁니다. 서버와 그 데이터는 그대로입니다. 이 연결을 사용하던 브라우저는 연결을 다시 고르게 됩니다.')}</p>
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setRemoving(null)} className={buttonClass}>{t('취소')}</button>
-                <button type="button" onClick={() => void remove()} className={dangerSolidButtonClass}>{removing.builtin ? t('되돌리기') : t('지우기')}</button>
-              </div>
+        <dialog ref={deleteDialog} aria-label={t('{0} 연결 지우기', removing.name)} className={`${dialogClass} border-danger text-ink backdrop:bg-black/55`}
+          onCancel={(event) => { if (deleteInFlight.current) event.preventDefault(); else closeRemoval(); }}>
+          <div className="flex flex-col gap-4 p-5">
+            <h2 className="text-lg font-bold">{t('{0} 연결 지우기', removing.name)}</h2>
+            <p className="break-all text-sm">{removing.baseUrl}</p>
+            <p className="text-sm text-muted">{t('연결 정보만 지웁니다. 서버와 그 데이터는 그대로입니다. 이 연결을 사용하던 브라우저는 연결을 다시 고르게 됩니다.')}</p>
+            {deleteError ? <Notice tone="danger">{t(deleteError)}</Notice> : null}
+            <div className="flex justify-end gap-2">
+              <button type="button" disabled={deleting} onClick={() => void remove()} className={dangerSolidButtonClass}>{t('지우기')}</button>
+              <button ref={deleteCancel} type="button" disabled={deleting} onClick={closeRemoval} className={buttonClass}>{t('취소')}</button>
             </div>
-          </section>
-        </div>
+          </div>
+        </dialog>
       ) : null}
     </div>
   );

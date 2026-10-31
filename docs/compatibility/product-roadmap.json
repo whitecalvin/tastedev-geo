@@ -142,7 +142,8 @@
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-REFERENCE3-REVALIDATION",
         "A-OWS-WORKSPACE-SERVICES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "C-ADMIN-CONNECTION-DELETE"
       ],
       "historicalClaims": "unit,integration,migration; validated immutable catalog and atomic OWS snapshot publication with bounded service metadata and serialized admin/file-change reload triggers verified; virtual services and distributed reload coordination pending",
       "currentVerification": "not_attested",
@@ -5118,11 +5119,12 @@
         "A-OWS-EXCEPTION-CONTRACT",
         "A-REFERENCE3-REVALIDATION",
         "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-PROFILES",
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES"
       ],
-      "historicalClaims": "unit,differential,conformance; ; dedicated core capabilities comparison requires the same service and negotiated version, exact resource identifiers, every required core operation and no candidate-only operation while allowing reference-only optional/write operations; five unit cases and four stored authenticated WMS/WFS reader/admin capture pairs pass, and the current DIFF-015 contract requires eight WMS/WFS/WMTS/WCS structural decisions while a fresh clean immutable live run remains required",
+      "historicalClaims": "unit,differential,conformance; ; dedicated core capabilities comparison requires the same service and negotiated version, exact resource identifiers, every required core operation and no candidate-only operation while allowing reference-only optional/write operations; five unit cases and four stored authenticated WMS/WFS reader/admin capture pairs pass, and the current DIFF-015 contract requires eight WMS/WFS/WMTS/WCS structural decisions while a fresh clean immutable live run remains required; default/legacy/XML OWS exception profiles measured on frozen GeoServer3.x; reader metadata and executable service identity are separate from exception envelope selection; virtual resource errors, namespace aliases and auth boundaries are tested; selected HTTP/MIME/XML fields only, not complete normal payload/schema equality (resources/verification/ows-exception-profiles-qualified-20261031/RESULT.ko.md)",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
       "nextAction": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete."
@@ -5331,7 +5333,8 @@
         "A-CREDENTIAL-INTEGRITY",
         "A-CATALOG-SECURITY-BOUNDARY",
         "A-CATALOG-VISIBILITY-MODES",
-        "A-RESPONSE-RESOURCE-BOUNDS"
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "C-ADMIN-CONNECTION-DELETE"
       ],
       "historicalClaims": "unit,differential,integration,security; default-deny JSON workspace/namespace, redacted stores, configured resources, workspace layer/style/group, live global WMS/WFS/WMTS/WCS settings lifecycle, bounded authenticated About module status JSON/XML/HTML plus case-insensitive single-module lookup, bounded static About version/manifest JSON/XML/HTML with name/range/property filtering, the authenticated 31-entry non-collecting system-status fallback, bounded CRS:84/EPSG:4326/3857/5179/5186 discovery/WKT/JSON lookup, truthful deterministic embedded-font JSON/XML listing, an effective disabled/non-stdout logging JSON/XML/HTML read profile, administrator-only actual authenticator role/per-user role, enabled-user and non-conflated group JSON/XML inspection, a bounded authenticated HTML index of reviewed literal core GET routes, authenticated POST/PUT atomic reload plus stateless core reset boundaries, canonical-root-confined read-only data-directory resource GET/HEAD/list/metadata with bounded deadline-cancelled streaming, confined global/workspace template list/read, administrator-only fixed CHALLENGE catalog-mode inspection/idempotent strict PUT, and non-disclosing effective UTF-8/non-verbose global plus inherited workspace settings read profiles verified; global WMS/WFS/WMTS/WCS settings and workspace, namespace, vector datastore, GeoTIFF coverage-store, core coverage, core feature-type, workspace layer, ordered layer-group and style metadata lifecycle additionally support bounded safe XML with exact media-type routing, output escaping, DTD/entity/nesting/duplicate rejection and shared atomic catalog publication; raw style SLD remains separately validated, PostGIS XML accepts only secret references, file/raster XML retain canonical data_dir confinement, and resource graph/recursive-delete invariants are preserved; backend discovery, full global/workspace settings/contact mutation and runtime integration, runtime logging profile/stdout mutation, non-empty group source and role/group/user mutation and service-specific role/user stores, HIDE/MIXED catalog filtering/activation, dynamic extension route discovery and reset hooks, arbitrary Java classpath manifest equivalence, Java-only regex equivalence, privileged system metric collection, full EPSG/user projection registry, system/custom fonts, files beyond configured total ceilings/resource and template mutation/store-resource template scopes, remaining REST resource XML/HTML, detailed metadata and authenticated reference differential pending; ordered regex URL-check JSON/XML/HTML read and bounded JSON/XML CRUD now persist atomically with full-string non-backtracking matching, default deny and write-authorization regression evidence, while bounded read-only data_dir import preserves its existing global/rule enablement and rejects unsafe or ambiguous XML without source mutation; global toggle REST, Java regex breadth, outbound resolver/redirect enforcement and live reference differential remain pending",
       "currentVerification": "not_attested",
@@ -7330,7 +7333,8 @@
         "A-REQUEST-RESOURCE-BOUNDS",
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-REFERENCE3-REVALIDATION",
-        "A-WFS-GLOBAL-SERVICE-LEVELS"
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "C-ADMIN-CONNECTION-DELETE"
       ],
       "historicalClaims": "unit,integration,matrix,security; default-deny OGC/REST authorization, constant-time zeroizing reader/administrator bearer, bounded local user/role store with Argon2id PHC import, Basic lockout/timing equalization, non-browser REST/admin CSRF and deny-CORS boundary, bounded per-resolved-client request rate, exact ADMIN reload write grant, audit outcomes, bounded trusted-proxy RFC 7239 Forwarded/X-Forwarded-For client address resolution, exact project .env import allowlists, inherited GEOSERVER_RS_* reset for all owned candidate tool processes and non-disclosing live differential runner failures verified; Basic requires protected transport, while OIDC/mTLS/rotation, distributed edge limiting and durable audit export remain pending; environment administrator bearer identities carry additive administrator and reader roles, preserving OGC reads while retaining least-privilege REST grants; bounded Basic/Bearer reference authorization and distinct candidate reader/admin capture contracts plus real reference/candidate HTTP role probes are verified with distinct configured identities across six live cases; DIFF-015 now requires reader/admin WMS, WFS, WMTS and WCS GetCapabilities plus REST authorization for ten decisions and eight fail-closed capabilities structural comparisons; the earlier six-case live PASS is historical and a fresh clean immutable 10-case run remains required; DIFF-015 matrix details now bind ordered identities and five service/operation/version/structural request profiles; the live runner validates its manifest against that contract before network access, and same-identity component evidence materializes the exact contract, execution case, structural count and matrix execution digest with malformed-detail rejection self-test; a new signed live component remains required; exact-commit hosted evidence executes one signed saved OCI archive as non-root/read-only/network-none on two independent runners, signs each bounded node record, verifies distinct environment/runner identities and common source/image/archive in a signed aggregate, and reproduces canonical UTF-8/LF aggregate bytes cross-platform; production edge/IDP/shared-state/registry/mount/rollback controls remain pending; hosted fuzz release evidence requires three bounded campaign summaries signed after success and bound to the exact source/main workflow; exact-commit hosted push/manual runs and the downloaded three-target artifact pass, the independent verifier requires the canonical Cosign 3.0.6 bundle media type and rejects the legacy spelling, and six checksum-verified Sigstore bundles pass independent verify-blob, resolving FUZZ-002 while production distributed and native/FFI external checks remain pending; a dedicated production distributed gate now binds exact deployment, identity, edge and rollback digests to distinct nodes/failure domains and fail-closed safe-read, identity, edge-limit, shared-state, node-failure, partition and automatic immutable rollback observations; verifier tests pass but actual production observations and signed component evidence remain pending; production distributed schema 2 distinguishes not-observed identity/shared-state controls, not-injected failure/partition recovery and not-triggered rollback from observed regressions, so the checked-in zero-observation operator template deterministically returns HOLD without materializing a report while performed bypass, failed recovery and manual rollback remain FAIL; DIST-004 passes and actual DIST-001 production observations remain pending; a dedicated native/FFI semantic-audit gate binds exact source, image, Cargo.lock and inventory to an independent auditor statement/signature and four fixed review scopes, rejects builder self-review and unresolved high/critical findings, persists PASS only, and keeps the checked-in operator template on HOLD; FFI-003 passes while actual external signed FFI-001 evidence remains pending; signed component assembly now requires a live Sigstore verify-blob success over exact PASS evidence, rehashes evidence/bundle/verifier/policy/trust-root snapshots, binds non-disclosing certificate identity/issuer digests and emits structured final fragment/result bytes; self-tests pass while actual external component signatures remain pending; immutable final bundle assembly now derives the exact logical artifact set from bounded common documents and nine PASS fragments, copies stable bytes into deterministic portable paths, reparses cross-bound signature results and emits only a schema-3 input ready for independent final verification; actual complete external bundle remains pending; final component evidence now uses a compiled and checked-in exact nine-component check policy, hashes one distinct bounded artifact per required check, rejects incomplete/extra/aliased/mutated inventories, persists PASS only, and requires the signature verifier to repeat the exact fixed check set; automated supply-chain case SUPPLY-009 passes while actual external component observations and signatures remain pending; final acceptance schema 4 materializes the exact common component policy and reparses all nine signed component reports against its actual digest, source/image/decision and fixed check sets before and after deterministic 67-artifact assembly; SUPPLY-010 passes while actual external package inputs remain pending; a workflow-dispatch hosted-build component job revalidates exact build/runtime/SBOM bytes and job identity into four distinct fixed-policy checks, persists only the component gate PASS report, and signs it with pinned Cosign; SUPPLY-011 and prior-artifact input-shape diagnostics pass; current exact-commit hosted-build report, fuzz and two-node/aggregate manifests pass local Cosign 3.0.6 verification, fixed-policy report and aggregate bytes reproduce exactly, while production controls and the remaining signed final components remain pending; hosted-build fixed checks now materialize the complete strict-validated network build evidence and 28-subject SBOM manifest, then compare both nested documents exactly to accepted snapshots before publication instead of signing only aggregate digests and subject count; the hosted-build writer self-test now executes the actual generic component gate against the four materialized artifacts and sends the exact PASS report through the independent signature-input verifier, while the production workflow retains a separate explicit gate and signer step; the shared environment preflight now loads and requires all six core plus four authenticated-role settings through one bounded dotenv lookup, reports only name presence and distinct reader/admin booleans, and is protected by a Phase-0 static disclosure-policy regression; license-review component evidence binds strict hosted source/image, GPL/NOTICE/workspace identity, pinned cargo-deny, 357 dependency license records and a 528-entry exact corresponding-source archive into four distinct fixed-policy checks; local report and duplicate/splice/overwrite rejection pass, while the new pinned-Cosign workflow job must still produce and preserve the signed exact-source artifact; cost-bounded hosted CI restricts automatic pull-request and main-push events to the fast Rust/OGC gate, cancels obsolete same-PR runs, schedules read-only dependency audit and unsigned fuzz weekly without OIDC permission, and reserves SBOM generation, network-isolated OCI, OIDC signing, component and hosted-node evidence for explicit exact-main workflow dispatch; SUPPLY-012 mutation tests enforce this separation without waiving release evidence; current local revision 4e9aee6535ec revalidated the complete automated live differential matrix with 17 runners, 72 requests and zero pending cases, including distinct reader/administrator identity, reference-backed PostGIS result parity, backend lock-wait/disconnect cancellation/follow-up recovery and WMTS REST tile parity; this local evidence closes the live differential dependency only and does not replace exact-source hosted, production distributed, independent native/FFI, manual endurance or final immutable-bundle evidence; exact-main aefdd5f revalidated all ten environment names, distinct reference/candidate reader-admin identities, reference HTTP and PostGIS reachability, then passed the complete 17-case 76-request release differential matrix with zero pending; a clean isolated checkout generated a non-sensitive 4-reference/2-PostGIS/4-runner identity and a bounded 28.69 MiB release Candidate, while absent Docker/hosted image identity keeps component assembly and signing HOLD; the same exact-main checkpoint passes the complete Phase 0 aggregate with 13 contracts, 15 sanitized fixtures, PostGIS rehearsal, Clippy, workspace unit/doc tests and PHASE0_GATE=PASS; ignored environment-specific tests remain explicitly gated rather than counted as executed; differential release evidence now uses a strict machine-readable known-difference policy and a clean-source producer that binds the exact source/image/reference environment/PostGIS fixture/runner identities, complete 17-case/72-request live matrix and separate PostGIS result parity into the five fixed component checks; synthetic policy/assembler/independent-verifier compatibility passes, while a new actual live report and cryptographic signature remain HOLD; differential fixed checks now materialize complete sorted matrix case contracts and per-case request observations, repeat the exact DIFF-016 cancellation contract and execution, and preserve complete approved/pending/resolved known-difference records, with exact nested comparison to accepted immutable inputs before publication; DIFF-016 evidence now binds both reference and candidate lock-wait, disconnect-cancellation, follow-up-recovery and exact bounded early status/failure/category observations; the runner rejects early-outcome drift and the component self-test rejects mismatched observations before artifact creation; authorized release publication rebased the two net-new DIST intake and CI-cost commits onto current main while preserving the previously verified source tree byte-for-byte, published revision 794cdc1cce0a, and merged PR 3 as exact-main revision e2b12baf63a3; feature push produced zero runs, while the single PR run and single merge-push run each passed only the fast test job with eight release-only jobs skipped, leaving manual dispatch at zero and DIST-001, FFI-001 and a valid 86,400-second summary absent; the explicitly approved exact-main manual run 32545776531 executed exactly once and all nine release jobs succeeded; twelve retained artifacts with 64 files passed independent Cosign verification for six subject manifests and two component reports, 37 signed-subject byte bindings, exact hosted-build and two-node aggregate reproduction, 570-entry license source-content reproduction, and automated security 49 plus hosted fuzz FUZZ-002, while DIST-001, FFI-001, the remaining seven production components and the operator-owned 86,400-second summary remain HOLD; the explicitly approved PR 4 exact-main manual run 32599271128 executed exactly once at full source 78bf98e8f568cccff738ad8efd4960e1f60dd9c4 with nine successful release jobs, one designed scheduled-only skip and twelve retained artifacts containing 64 logical files; isolated pinned Cosign 3.0.6 verification passed for six subject manifests and two component reports, all 37 signed subjects, exact hosted-build six-file and distributed two-file reproduction, retained license policy-report reproduction and 638-entry corresponding-source content reproduction; automated security 80 and hosted fuzz FUZZ-002 pass while actual DIST-001 and FFI-001 remain pending, and the Node 20-targeted pinned v4 Actions forced onto Node 24 are tracked as a non-blocking maintenance update; hosted build-trace policy verification now treats the workflow line ending independently from the required trailing shell continuation, with explicit LF and CRLF self-tests; the Windows security matrix therefore executes all 49 automated cases without weakening the network-none, read-only-source, locked/offline, trace or CA-binding policy; security external evidence intake now strictly validates paired production-distributed and independent native/FFI PASS-only reports against one source/image, exact schemas, cardinalities, verified-auditor independence, four reviewed scopes and aggregate counters; a clean-source producer snapshots complete hosted fuzz and external inputs, requires all 49 automated plus three external cases with zero pending, and assembles exactly the five fixed security component checks, while actual DIST-001/FFI-001 reports and cryptographic signature remain HOLD; security fixed checks now materialize the complete sorted attack matrix and supply-chain subset, portable path/size/digest inventories for hosted fuzz evidence and attestation trees, and complete strict-validated production distributed and native/FFI reports, with exact nested comparison to immutable accepted inputs before publication; one clean-source production handoff preparer binds the same source/image identities into OGC, distributed, OCI, rollout and migration templates, proves all typed inputs remain HOLD with no report, emits a deterministic non-release manifest only outside the source tree and rejects overwrite; schema 2 now adds a source/image-bound OGC runner statement support file and a separate strict verifier rechecks the exact seven-file inventory, every manifest digest, duplicate-free UTF-8 JSON, identity/HOLD semantics, exact statement-to-manifest report binding and verification-time mutation, enforced as SUPPLY-013 without dispatching Actions or endurance work; the earlier exact-main 78bf98e six-file HOLD handoff is preserved as historical evidence but is superseded for current source and does not promote any external gate; production handoff negative supply-chain regressions reject input-byte mutation, duplicate manifest keys, an unexpected seventh file and source identity drift even after recomputing both input and manifest digests; ADR 0444 additionally validates the public final output path before staging and rejects every existing entry, closing the gap between the internal writer guard and operator-facing command; clean local source b98e652 passes exactly one restricted local OCI execution whose schema-2 evidence binds the exact source, candidate image and saved runtime archive; one source/image-consistent seven-file production handoff passes independent exact inventory, digest, identity, OGC runner-statement and six-record HOLD/no-report verification; both remain release-ineligible local evidence, and local commit 5605958 suppresses Docker build stdout and stderr while a static regression requires the non-disclosing call site; local commit 5014b21 preserves seven distinct official OGC CITE suite reports across four service cases and derives every TEAM Engine and ETS version/commit from the checked-in ogc-cite-suite-policy bytes; manifest, signed execution statement, four external component artifacts and HOLD handoff all bind the recomputed policy SHA-256, and consistent policy drift, suite-version drift, relabel, missing report and provenance mutation fail closed under SUPPLY-046; internal OGC 10 and automated security 83 pass while seven real external reports, runner signature and signed component remain HOLD; native/FFI audit schema 2 replaces the ambiguous generic inventory binding with independently rehashed Cargo.lock, unsafe/FFI inventory and native-source inventory bytes; a clean-source preparer emits only a create-new HOLD-safe auditor handoff and the strict release intake rejects schema-1 or source-inventory drift, while the actual external audit and verified signature remain required; local commit ecc80da restores the runbook-referenced shadow/canary launcher under a failure-first policy: one bounded Candidate starts two owned isolated processes, four WMS/WFS/WMTS/WCS safe reads advance shadow and canary, injected canary process loss yields rollback, a process-local stable route preserves all four reads, create-new output and cleanup pass, and the categorical result remains explicitly non-release evidence rather than production traffic-controller observation; local commit 4d2c8e5 closes the standalone release-runbook source inventory by importing twelve parent-only executable references and three helpers with only nine repository-root path adaptations; a derived policy resolves all 34 active references, helper and dependency closure, PowerShell parsing, exact mechanical comparison, container policy and automated security 90/90 pass, while three actual external cases remain pending and no operational or revision-4 runner was executed; local commit 4bbb2ea connects the 34-reference source-closure policy directly to the bounded pull-request fast job; a failure-first CI-cost mutation policy requires the exact network-free step while release-only jobs remain manual or scheduled, and the complete local fast sequence passes fmt, all-target/all-feature Clippy warnings denied, workspace all-feature unit/doc tests, internal OGC matrix and runbook closure without dispatching hosted work; local branch 4b1ce96 binds its actual local OCI image, clean 4-reference/2-PostGIS/4-runner identity and bounded Candidate into a five-check differential component PASS, then passes fmt, all-target/all-feature Clippy warnings denied and workspace unit/doc tests; it is unpublished, unsigned and release-ineligible and therefore does not satisfy hosted or exact-main component gates; a reusable local OCI diagnostic gate builds the full locked release workspace with a pinned builder under network-none/read-only-source isolation, then runs the runtime-only image with fixed non-root identity, read-only root, network none, all capabilities dropped, no-new-privileges, bounded tmpfs, health and graceful SIGTERM checks; exact local revision 4e9aee6535ec passed a fresh execution, but its machine-readable evidence is explicitly release-ineligible until an exact-main commit produces independently retained and verified hosted artifacts; a second local production-mount rehearsal applies CPU, memory, PID and init limits to two fresh restricted runtime instances, mounts data read-only plus dedicated writable cache/state, executes authenticated core safe reads and five bounded GeoTIFF catalog mutations, materializes a real WMTS PNG cache entry, then proves exact durable-state recovery and byte-identical tile/cache reuse without source-data drift in the replacement instance and leaves zero owned containers; registry-backed volumes, previous-image/matched-state rollback and clean hosted repetition remain pending; a local immutable image/state rollback rehearsal resolves distinct previous/current image IDs and runs previous-current-previous restricted instances against matched data/cache/state, proving identical WMTS tile, cache, durable state and source bytes with graceful cleanup; it is explicitly operator-directed and release-ineligible, so production traffic-controller automatic rollback, registry signing and clean hosted binding remain pending; exact local commit 983f766 passes a pinned-builder network-none read-only-source locked/offline full-workspace OCI build and a fixed non-root, read-only-root, network-disabled, capability-dropped, no-new-privileges runtime health and graceful SIGTERM gate with a saved archive; the evidence is explicitly release-ineligible and does not replace hosted artifact identity, attestation or registry verification; exact local commit 983f766 revalidates all 80 automated security cases and three 30-second sanitizer-backed local fuzz targets for geometry parsers, GeoTIFF open and service parsers; hosted fuzz attestation, DIST-001 and independent FFI-001 remain the three external pending cases; the regenerated fuzz-specific Cargo.lock is authoritative: local campaigns require pinned-nightly locked metadata, offline resolution and an unchanged pre/post lock digest, while hosted enforcement repeats locked metadata validation and rejects any tracked lock diff; a fresh 30-second campaign for each of the three targets passes these controls, but hosted FUZZ-002 summary and OIDC attestation remain pending; exact local commit 983f766 passes a fresh two-instance restricted production-mount rehearsal with 10 safe reads, five authorized catalog writes, two authorized state reads, real WMTS cache materialization, restart-stable tile/cache/state bytes and unchanged source data; the evidence remains explicitly release-ineligible and does not replace production traffic, registry identity or a signed OCI component; exact PR head 090c3d6 has one authorized pull-request fast-gate run 32578838278 whose sole executing job passes formatting, Linux all-target/all-feature Clippy with warnings denied, workspace all-feature unit and documentation tests and the internal OGC profile matrix; eight release-only jobs are intentionally skipped, so hosted OCI, fuzz, distributed and component evidence remain pending; PR 4 merges as exact main commit 78bf98e after a Ready transition that creates no workflow, and exactly one automatic push run 32596189046 passes the same hosted fast gate with one successful job, eight skipped release-only jobs, no other result and no active workflow; manual release, signing and endurance remain unexecuted; exact local revision 5679ebb0a274 passes a pinned network-none read-only-source restricted OCI runtime gate but remains release-ineligible; an observed non-disclosing environment identity binds four authenticated reference probes, two PostGIS fixture probes and four runner/toolchain observations to a local unsigned differential component whose five checks, 17 cases, 76 requests, one-feature-type PostGIS exact result, four cancellation requests and zero pending known differences pass independently, while hosted signature, external CITE, DIST-001, FFI-001 and manual endurance remain required; exact local revision 73482fec755a rejects foreign-host differential candidate bytes before live environment setup by requiring a bounded complete PE signature on Windows or ELF magic on Linux; SUPPLY-045 and ADR 0448 fix the ordering, automated security 82/82 passes, and a fresh current-source release-ineligible OCI run plus unsigned environment-bound differential component independently pass five checks, 17 cases, 76 requests, one PostGIS type and four cancellation requests with zero pending or sensitive materialization, while external CITE, production DIST-001, independent FFI-001, signatures and manual endurance remain required; the embedded-schema workspace custom-build target is now the 55th exact locked inventory entry: it validates 66 bounded XSD inputs, emits one binary blob and a deterministic path-offset table, and has no process, network or build-entry include surface; unsafe/FFI inventory and mutation self-tests, automated security 90, fmt, all-target/all-feature Clippy, workspace unit and documentation tests pass, while hosted fuzz, production DIST-001 and independent FFI-001 remain three external pending cases; current branch publication preflight classifies 167 tracked files including 72 official schemas and 42 ADRs with zero binary diff, forbidden runtime/target path or detected credential pattern; the single active workflow admits only the bounded fast Rust/OGC job on pull requests while release, OCI, hosted fuzz and distributed jobs remain schedule/manual-only, and the CI cost-policy gate passes without creating a PR, push or workflow run; exact head 400e61b was published with one authorized push and one draft PR, producing exactly one automatic pull-request run whose sole executing fast job passed fmt, all-target/all-feature Clippy warnings denied, workspace unit/doc tests and the internal OGC matrix in 9m56s while eight release-only jobs skipped; the draft remains unmerged and hosted OCI, fuzz, production distributed/FFI, exact-main signing and revision 4 remain HOLD; PR 5 merge preflight reports the open draft MERGEABLE/CLEAN with exact local/remote head 400e61b and main base 78bf98e, one successful fast check, eight release-only skips, zero reviews, zero duplicate runs and zero active Actions; the sole main-only commit is the earlier merge commit, so no synchronization push or additional runner spend is required before separately approved Ready/merge; merge-strategy preflight selects one merge commit for PR 5 to match the two-parent PR 4 precedent and preserve all 37 exact-source commits instead of rewriting evidence through squash/rebase; Ready transition has no matching automatic workflow type, merge should produce one main-push fast gate, branch auto-delete is disabled and no GitHub state changed during the audit; PR 5 Ready transition occurred once with no extra run, then exact base 78bf98e and verified head 400e61b were joined by one two-parent exact-main merge commit 9fdb6b8; exactly one automatic main-push fast run passed fmt, all-target/all-feature Clippy warnings denied, workspace unit/doc tests and internal OGC in 10m01s while eight release-only jobs skipped, exact-main manual runs and active Actions remained zero and revision 4 was not started; exact-main 9fdb6b8 manual-release preflight passed from a clean detached worktree: CI cost, binary provenance, hosted-build component, hosted distributed, network-isolated build, hosted runtime and component-signature verifier policy/self-tests passed with pinned Cosign 3.0.6, a writable isolated evidence area and sufficient disk; manual dispatch cardinality and active Actions remained zero and revision 4 was not started; continuation audit reread all governing documents, found all ten required environment names present, preserved distinct reference/candidate identities, confirmed source/project/data access, target/source version equality and reference/PostGIS reachability without materializing values; revision 4 remained idle with no future trigger or established endurance/candidate process, exact-main manual runs and active Actions remained zero, and absent signed production and 86,400-second evidence stayed HOLD; exact-main manual-release graph audit found eight expected manual job families and eleven unique upload declarations expanding to twelve retained artifacts through the two-node matrix, with all 35 external Action uses immutable-SHA pinned and Cosign 3.0.6 pinned across signing paths; hosted-fuzz evidence and component-signature self-tests passed, but manual cardinality remained zero so hosted evidence stayed HOLD; after three consecutive continuation audits, exact-main remained unchanged, manual and active workflow counts and established endurance worker count remained zero, revision 4 stayed idle without a future trigger, and the next dependency gate was retained as HOLD pending explicit authorization for one paid remote manual release dispatch; authorized exact-main 9fdb6b8 manual run 32792374316 executed exactly once and is preserved as failure: test, hosted fuzz, network-isolated runtime, two nodes and aggregate succeeded, while supply-chain exposed untracked-parent security tooling and skipped hosted-build/license components; eight partial artifacts passed repository runtime/binary/fuzz/distributed verification, pinned Cosign 3.0.6 verified five manifests and 9/9 signed subjects, but four release artifacts remained absent; local commits baa1b13 and 6af413d make the helper and eight WFS qualification tools repository-local, and a clean detached checkout passes focused policies plus automated security 90/90, but these commits are unpushed and no second workflow or revision 4 run occurred; repair publication preflight found exact main unchanged, no intended remote branch or matching PR, zero active Actions and the single failed manual run preserved; local head 6af413d is two commits ahead with a main-relative 13-text-file diff comprising 12 PowerShell tools and one ADR, no Rust/binary/runtime/sensitive-literal diff, and clean-checkout CI cost policy plus mutation self-test passed; no remote mutation or revision 4 action occurred; exact repair head 6af413d was published to codex/hosted-security-self-contained with one authorized push and one draft PR 6 against main; the push produced zero runs and the single pull-request run 32798026233 passed only the bounded fast test while eight release-only jobs skipped, leaving the PR open/draft with zero active or branch-manual runs and no merge, manual release or revision 4 execution; PR 6 read-only merge preflight confirms exact main/base and 6af413d head binding, MERGEABLE/CLEAN state, the expected ordered two commits and 13 text-only files with local/remote set equality, clean diff and zero runtime/binary/credential-literal scope; all ten environment names, distinct identities, paths, target/source binding and PostGIS pass, while the reference endpoint is connection-refused with no owned process, active workflow, endurance worker or candidate process, so Ready/merge, live differential, manual release and revision 4 remain separately gated; a second authorization/external audit leaves PR 6 unchanged and finds the reference endpoint connection-refused with zero listener/Java process, one stopped manual-start service and no future task trigger; actual production-distributed PASS, native/FFI PASS, qualified 86,400-second zero-error summary, completed component PASS and final-bundle PASS counts are all zero, so no external gate is promoted and no Ready/merge, service start, workflow or revision 4 action is inferred; after a third consecutive identical audit, PR 6 remains an exact MERGEABLE/CLEAN open draft with zero active Actions and the reference remains connection-refused with no matching process while PostGIS is reachable and revision 4 has no trigger or worker; the goal is therefore blocked pending explicit Ready/merge authority plus operator reference start, without extending that authority to manual release or revision 4; explicit approval transitioned PR 6 Ready once and merged it once as exact two-parent main aefdd5f from base 9fdb6b8 and repair 6af413d; the single automatic exact-main run 32802209734 passed only the bounded fast test while eight release-only jobs skipped, with zero exact-head manual runs, active Actions or endurance workers; the revision 4 manual runbook now supports a separate Windows host through exact source/binary/qualification transfer or requalification, secret-free environment recreation and one-task/no-resume evidence return without starting manual release or endurance work; exact-main aefdd5f executes the repaired repository-local security matrix at automated 90/90 PASS with three real external cases pending; the separate-host 86,400-second binding probe is fail-closed as source/manifest identity mismatch with unchanged checkpoint/summary and zero listener, and none of three retained final qualification sets matches the current Candidate digest, requiring full exact-main WMS 10000, WCS 10000, mixed 4000 and paired 300-second requalification before any remote revision 4 start; clean exact-main aefdd5f passes local manual-release readiness for CI cost/mutation policy, binary provenance, hosted-build component, hosted distributed, container source, hosted runtime artifact and hosted fuzz evidence in addition to security 90/90; this produces no hosted artifact or signature and exact-head manual cardinality remains zero pending a specific dispatch authorization, with revision 4 separately remote/manual; local branch codex/hosted-security-self-contained was created at verified head 6af413d with no upstream or remote-tracking branch, exactly the two expected repair commits, the audited 13-file scope and zero tracked dirt; untracked runtime evidence and derby.log were preserved and no push, PR, Action or revision 4 work occurred; after three consecutive continuations at the same remote-publication authorization boundary, local branch and head remained exact and tracked-clean without upstream while intended remote branch, matching PR and active Actions remained absent; all safe local work was complete and the objective stayed HOLD pending explicit one-push/draft-PR fast-gate authority; current local OGC runner-signature hardening requires policy-bound pinned Cosign 3.0.6 verify-blob over the exact schema-2 statement, rejects verifier/trust/identity/version drift, and adds a create-new schema-3 finalizer that accepts only the preserved awaiting-signature non-release request, rehashes seven reports, runs strict intake and publishes atomically; unsigned input creates no output, automated security 94/94 and internal OGC 10/10 pass, while the real independent signature and signed component remain HOLD; the OGC runner verification-policy preparer reads certificate identity and issuer only from process environment, pins actual Cosign 3.0.6 and trust-root bytes, persists only four SHA-256 bindings in a create-new directory, reparses its output and rejects raw identity materialization or overwrite; SUPPLY-058, runbook closure 38 and automated security 95/95 pass, while the two signature-only variables, approved trust root and real signature remain external HOLD inputs; three consecutive external-input audits retain zero returned runner signature/result, production DIST-001 report, independent FFI-001 report, qualified completed 86400-second summary and final-bundle READY artifact, with no running task/process/container/Action; all safe local producer/verifier/finalizer paths pass and the clean branch has no upstream, so the goal is blocked without promoting release state until approved signer/trust inputs, real production observations, explicit hosted authority or operator-manual endurance evidence arrives",
       "currentVerification": "not_attested",
@@ -13455,20 +13459,289 @@
   ],
   "backlog": [
     {
-      "id": "A-OWS-EXCEPTION-PROFILES",
+      "id": "ASSESS-STORE-001",
       "stage": "A",
-      "risk": 4,
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-STORE-003",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-STORE-002",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-005",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-006",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-007",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-008",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-MOD-CORE-015",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-OWS-002",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "ASSESS-PLUGIN-001",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-REFERENCE3-REVALIDATION",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "B-OWS-DATA-MEDIA-PROFILES",
+      "stage": "B",
+      "risk": 2,
       "kind": "confirmed-finding",
       "dependsOn": [
-        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-EXCEPTION-PROFILES",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Assess unmeasured default/legacy version and XML exception profiles;168 measured KVP decisions do not qualify all OWS exceptions.",
+      "action": "Complete normal response media, payload/schema and virtual-service data profiles; current selected exception metadata is not whole-document equality. Preserve Native aliases and URI safety boundaries; Java binding failures remain diagnostic.",
       "acceptance": [
-        "Measure missing, conflicting and unknown requests across omitted/default/legacy versions and XML service readers against qualified3.x runtime.",
-        "Preserve authentication/authorization, output limits, exact resource names and valid data operations; bind any new implementation to one final candidate.",
-        "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
-        "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
+        "Measure exact normal Content-Type/charset, XML namespaces/schema, resource names and returned values across default/legacy/current versions and virtual endpoints against frozen3.x.",
+        "Separate normal successes, Java reader binding failures, Native strict namespace rejection and preserved WMTS alias extension; never remove a working profile to imitate missing reference adapters.",
+        "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields."
       ],
       "status": "pending",
       "blockedBy": [],
@@ -13513,296 +13786,6 @@
       "executable": true
     },
     {
-      "id": "ASSESS-STORE-001",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-STORE-003",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-STORE-002",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-005",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-006",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-007",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-008",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-MOD-CORE-015",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-OWS-002",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "ASSESS-PLUGIN-001",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
-        "A-CATALOG-VISIBILITY-MODES",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-OWS-CONFIGURED-VERSIONS",
-        "A-OWS-EXCEPTION-CONTRACT",
-        "A-OWS-EXCEPTION-PROFILES",
-        "A-OWS-KVP-NORMALIZATION",
-        "A-OWS-SERVICE-VALIDATION",
-        "A-OWS-VERSION-NEGOTIATION",
-        "A-OWS-WORKSPACE-SERVICES",
-        "A-REFERENCE3-REVALIDATION",
-        "A-REQUEST-RESOURCE-BOUNDS",
-        "A-RESPONSE-RESOURCE-BOUNDS",
-        "A-WFS-GLOBAL-SERVICE-LEVELS",
-        "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES"
-      ],
-      "executable": false
-    },
-    {
       "id": "STAGE-A",
       "stage": "A",
       "risk": 9,
@@ -13841,7 +13824,6 @@
       "status": "pending",
       "action": "Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate.",
       "blockedBy": [
-        "A-OWS-EXCEPTION-PROFILES",
         "ASSESS-MOD-CORE-005",
         "ASSESS-MOD-CORE-006",
         "ASSESS-MOD-CORE-007",
@@ -14191,6 +14173,7 @@
       "risk": 9,
       "kind": "stage-acceptance",
       "dependsOn": [
+        "B-OWS-DATA-MEDIA-PROFILES",
         "B-WFS-LEGACY-PAYLOAD-PARITY",
         "ASSESS-RENDER-001",
         "ASSESS-STYLE-001",
@@ -14241,6 +14224,7 @@
         "ASSESS-WMS-003",
         "ASSESS-WMS-004",
         "ASSESS-WMTS-001",
+        "B-OWS-DATA-MEDIA-PROFILES",
         "B-WFS-LEGACY-PAYLOAD-PARITY",
         "STAGE-A"
       ],
@@ -15406,6 +15390,7 @@
         "ASSESS-REST-DISC-051",
         "ASSESS-REST-DISC-052",
         "ASSESS-WFS-004",
+        "C-ADMIN-CONNECTION-DELETE",
         "C-I18N-COVERAGE",
         "STAGE-A",
         "STAGE-B"
@@ -19928,13 +19913,14 @@
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "assessment": {
         "id": "ASSESS-CAT-001",
-        "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-cat-001-review.json",
-        "sha256": "e9ed6f224a34eced54424f6a52226b343efe13140a33d48df1f381fbd40d49b5",
+        "path": "resources/verification/connection-delete-qualified-20261031/assess-cat-001-review.json",
+        "sha256": "0674f507d97ea2ffca1f047013d2f50bafc19fc06a304391912ec040f356cb75",
         "findingIds": [
           "A-CREDENTIAL-INTEGRITY",
           "A-CATALOG-SECURITY-BOUNDARY",
@@ -19944,18 +19930,20 @@
           "A-OWS-WORKSPACE-SERVICES",
           "A-WFS-GLOBAL-SERVICE-LEVELS",
           "A-WFS-LEGACY-WRITE-PROFILES",
-          "A-WFS-ROUTED-WRITE-PROFILES"
+          "A-WFS-ROUTED-WRITE-PROFILES",
+          "A-OWS-EXCEPTION-PROFILES"
         ],
         "remainingFindings": [
           "B-WFS-LEGACY-PAYLOAD-PARITY",
-          "D-MULTI-BACKEND-EDIT-RECOVERY"
+          "D-MULTI-BACKEND-EDIT-RECOVERY",
+          "B-OWS-DATA-MEDIA-PROFILES"
         ],
         "status": "reviewed_partial_bound",
         "evidenceReference": {
           "version": "3.1.0-SNAPSHOT",
           "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-          "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
-          "binding": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
+          "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
           "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
           "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
           "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
@@ -19982,13 +19970,14 @@
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "assessment": {
         "id": "ASSESS-SEC-001",
-        "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-sec-001-review.json",
-        "sha256": "e3077553efa609f42e99b6ff9d1f0e605d2a422c6fa4343b27b538ac0967316a",
+        "path": "resources/verification/connection-delete-qualified-20261031/assess-sec-001-review.json",
+        "sha256": "0469106eafa01d6d08f56339cdb93f5bee509b83be43ab23e8047ec88ee2cb02",
         "findingIds": [
           "A-CREDENTIAL-INTEGRITY",
           "A-CATALOG-SECURITY-BOUNDARY",
@@ -19997,18 +19986,20 @@
           "A-RESPONSE-RESOURCE-BOUNDS",
           "A-WFS-GLOBAL-SERVICE-LEVELS",
           "A-WFS-LEGACY-WRITE-PROFILES",
-          "A-WFS-ROUTED-WRITE-PROFILES"
+          "A-WFS-ROUTED-WRITE-PROFILES",
+          "A-OWS-EXCEPTION-PROFILES"
         ],
         "remainingFindings": [
           "B-WFS-LEGACY-PAYLOAD-PARITY",
-          "D-MULTI-BACKEND-EDIT-RECOVERY"
+          "D-MULTI-BACKEND-EDIT-RECOVERY",
+          "B-OWS-DATA-MEDIA-PROFILES"
         ],
         "status": "reviewed_partial_bound",
         "evidenceReference": {
           "version": "3.1.0-SNAPSHOT",
           "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-          "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
-          "binding": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
+          "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
           "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
           "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
           "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
@@ -20037,13 +20028,14 @@
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "assessment": {
         "id": "ASSESS-OWS-001",
-        "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-ows-001-review.json",
-        "sha256": "f0b7c8b42094a580152dba63253512ae776ad38f80405d90b39f260686e185ce",
+        "path": "resources/verification/connection-delete-qualified-20261031/assess-ows-001-review.json",
+        "sha256": "a2a367100567cb5899ae090901e011d9c9e66e27c05ffa06ee6d3447ea25cb52",
         "findingIds": [
           "A-OWS-KVP-NORMALIZATION",
           "A-OWS-SERVICE-VALIDATION",
@@ -20054,19 +20046,20 @@
           "A-OWS-WORKSPACE-SERVICES",
           "A-WFS-GLOBAL-SERVICE-LEVELS",
           "A-WFS-LEGACY-WRITE-PROFILES",
-          "A-WFS-ROUTED-WRITE-PROFILES"
+          "A-WFS-ROUTED-WRITE-PROFILES",
+          "A-OWS-EXCEPTION-PROFILES"
         ],
         "remainingFindings": [
-          "A-OWS-EXCEPTION-PROFILES",
           "B-WFS-LEGACY-PAYLOAD-PARITY",
-          "D-MULTI-BACKEND-EDIT-RECOVERY"
+          "D-MULTI-BACKEND-EDIT-RECOVERY",
+          "B-OWS-DATA-MEDIA-PROFILES"
         ],
         "status": "reviewed_partial_bound",
         "evidenceReference": {
           "version": "3.1.0-SNAPSHOT",
           "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-          "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
-          "binding": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json",
+          "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
           "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
           "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
           "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
@@ -20285,6 +20278,42 @@
       "status": "dev_verified_bound",
       "blockedBy": [],
       "executable": false
+    },
+    {
+      "id": "A-OWS-EXCEPTION-PROFILES",
+      "stage": "A",
+      "risk": 4,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-OWS-EXCEPTION-CONTRACT"
+      ],
+      "action": "Measured default/legacy/XML dispatcher and reader exception metadata on frozen3.x; authorization and resource isolation preserved. Normal payload/schema and explicit Native safety/extension differences remain separate.",
+      "acceptance": [
+        "Measure missing, conflicting and unknown requests across omitted/default/legacy versions and XML service readers against qualified3.x runtime.",
+        "Preserve authentication/authorization, output limits, exact resource names and valid data operations; bind any new implementation to one final candidate.",
+        "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
+        "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
+      "id": "C-ADMIN-CONNECTION-DELETE",
+      "stage": "C",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "action": "Native Admin connection removal from tree/summary with fresh revision confirmation, builtin/admin restrictions, stale CAS denial, draft preservation and bodyless HTTP response correction. No upstream data removal.",
+      "acceptance": [
+        "Fresh target shown before explicit deletion; builtin and viewer cannot delete; concurrent edit returns409 without deletion.",
+        "Cancellation/reopening, duplicate submits, null-body204/205/304, deleted-target no fallback and original draft preservation."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
     }
   ],
   "stages": [
@@ -20360,12 +20389,12 @@
     "A-CREDENTIAL-INTEGRITY": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-credential-integrity-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-credential-integrity-receipt.json"
     },
     "A-CATALOG-SECURITY-BOUNDARY": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-security-boundary-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-catalog-security-boundary-receipt.json"
     },
     "C-I18N-COVERAGE": {
       "status": "pending"
@@ -20373,76 +20402,86 @@
     "A-CATALOG-VISIBILITY-MODES": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-visibility-modes-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-catalog-visibility-modes-receipt.json"
     },
     "A-REQUEST-RESOURCE-BOUNDS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-request-resource-bounds-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-request-resource-bounds-receipt.json"
     },
     "A-RESPONSE-RESOURCE-BOUNDS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-response-resource-bounds-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-response-resource-bounds-receipt.json"
     },
     "A-OWS-KVP-NORMALIZATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-kvp-normalization-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-kvp-normalization-receipt.json"
     },
     "A-OWS-SERVICE-VALIDATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-service-validation-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-service-validation-receipt.json"
     },
     "A-OWS-VERSION-NEGOTIATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-version-negotiation-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-version-negotiation-receipt.json"
     },
     "A-OWS-EXCEPTION-CONTRACT": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-exception-contract-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-exception-contract-receipt.json"
     },
     "A-REFERENCE3-REVALIDATION": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-reference3-revalidation-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-reference3-revalidation-receipt.json"
     },
     "A-OWS-CONFIGURED-VERSIONS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-configured-versions-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-configured-versions-receipt.json"
     },
     "A-OWS-EXCEPTION-PROFILES": {
-      "status": "pending"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-exception-profiles-receipt.json"
     },
     "A-OWS-WORKSPACE-SERVICES": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-workspace-services-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-workspace-services-receipt.json"
     },
     "A-WFS-GLOBAL-SERVICE-LEVELS": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-global-service-levels-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-global-service-levels-receipt.json"
     },
     "A-WFS-LEGACY-WRITE-PROFILES": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
     },
     "A-WFS-ROUTED-WRITE-PROFILES": {
       "status": "dev_verified_bound",
       "changed": [],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
     },
     "B-WFS-LEGACY-PAYLOAD-PARITY": {
       "status": "pending"
     },
     "D-MULTI-BACKEND-EDIT-RECOVERY": {
       "status": "pending"
+    },
+    "B-OWS-DATA-MEDIA-PROFILES": {
+      "status": "pending"
+    },
+    "C-ADMIN-CONNECTION-DELETE": {
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/connection-delete-qualified-20261031/c-admin-connection-delete-receipt.json"
     }
   },
   "evidenceCandidates": [
@@ -20455,7 +20494,7 @@
         "STORE-001"
       ],
       "manifestSha256": "e439bec3a25b1034d603b40ca9b7f313460892f50e9140e6a073280562e79bc3",
-      "matched": 650,
+      "matched": 647,
       "changed": [
         "Cargo.lock",
         "Cargo.toml",
@@ -20478,6 +20517,9 @@
         "apps/admin/app/api/tastegeo/tilepackages/[file]/route.ts",
         "apps/admin/components/layer-rules.tsx",
         "apps/admin/components/request-log.ts",
+        "apps/admin/components/servers/server-explorer.tsx",
+        "apps/admin/components/servers/server-manager.tsx",
+        "apps/admin/components/servers/server-summary.tsx",
         "apps/admin/components/service-panel.tsx",
         "apps/admin/lib/auth/audit.ts",
         "apps/admin/lib/auth/credentials.ts",
@@ -20550,7 +20592,7 @@
         "WMS-002"
       ],
       "manifestSha256": "697b4f9516e39499dd22b46893929c569aa01c11eda5cadffc8e7b627f077ffc",
-      "matched": 383,
+      "matched": 382,
       "changed": [
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/auth/login/route.ts",
@@ -20584,6 +20626,7 @@
         "apps/admin/components/servers/server-explorer.tsx",
         "apps/admin/components/servers/server-manager.tsx",
         "apps/admin/components/servers/server-store.ts",
+        "apps/admin/components/servers/server-summary.tsx",
         "apps/admin/components/service-panel.tsx",
         "apps/admin/components/sld-editor.tsx",
         "apps/admin/components/workspace-tabs.tsx",
@@ -20651,7 +20694,7 @@
         "WMS-004"
       ],
       "manifestSha256": "9370939777fb268a0a69031c205045dd1e7a5719d1972ea8313287eb1f55aa6f",
-      "matched": 708,
+      "matched": 707,
       "changed": [
         "Cargo.lock",
         "Cargo.toml",
@@ -20690,6 +20733,7 @@
         "apps/admin/components/servers/server-explorer.tsx",
         "apps/admin/components/servers/server-manager.tsx",
         "apps/admin/components/servers/server-store.ts",
+        "apps/admin/components/servers/server-summary.tsx",
         "apps/admin/components/service-panel.tsx",
         "apps/admin/components/sld-editor.tsx",
         "apps/admin/components/workspace-tabs.tsx",
@@ -20781,7 +20825,7 @@
         "WMS-004"
       ],
       "manifestSha256": "e21ffaeb2dcac71c44ec7a615aada1c74a458f6c44c6a3bed4c89220403b49f8",
-      "matched": 721,
+      "matched": 720,
       "changed": [
         "Cargo.lock",
         "Cargo.toml",
@@ -20819,6 +20863,7 @@
         "apps/admin/components/servers/server-explorer.tsx",
         "apps/admin/components/servers/server-manager.tsx",
         "apps/admin/components/servers/server-store.ts",
+        "apps/admin/components/servers/server-summary.tsx",
         "apps/admin/components/service-panel.tsx",
         "apps/admin/components/sld-editor.tsx",
         "apps/admin/components/workspace-tabs.tsx",
@@ -21176,16 +21221,16 @@
   ],
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
-    "docs/compatibility/feature-inventory.csv": "c3a50c10ac1d2e6b18a0138dd4ad4b4a130c11d584c90734e6f158fef203a246",
-    "docs/compatibility/product-scope.json": "c83e72851da1aff10c02947473c2f21ef8561492b046646829734c7bea225444",
+    "docs/compatibility/feature-inventory.csv": "42a9b833dedce29327aa94879e0f670739a5f08cc5d7ececdc0e995e21b0d1e9",
+    "docs/compatibility/product-scope.json": "316742cb35274b272dd53d976a45f06d2fe2be24f4b75a9520c0c5fdd211d7ee",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
     "tools/product_roadmap.py": "9ac4a56cd5b543c380c7b8f457c1a0f0ceff11df1faf3e6f2c88a435be438c60"
   },
   "candidate": {
-    "baselineCommit": "75dd52a328464a14575fefa2285a61e3e9d208d7",
-    "sourceSnapshotSha256": "caa556901194ecaad780b8c436ff196f9aa2286be8fc497a6409949cb521d777",
+    "baselineCommit": "c56fe57672dcfdeffceb3a22203aef266ad80f67",
+    "sourceSnapshotSha256": "092590d2eccdc915552edf792cc1313127d5d7f9be2ba297fb73355d26b23451",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
-    "files": 1112,
+    "files": 1113,
     "samples": 242
   }
 }

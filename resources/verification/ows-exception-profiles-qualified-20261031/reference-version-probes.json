@@ -1,0 +1,265 @@
+[
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs",
+    "operation": "GetCapabilities",
+    "inputVersion": "bad",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wfs\" service=\"WFS\" version=\"bad\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+    "reportVersion": "1.1.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs",
+    "operation": "GetCapabilities",
+    "inputVersion": "9.9.9",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wfs\" service=\"WFS\" version=\"9.9.9\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+    "reportVersion": "1.1.0",
+    "errors": []
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs",
+    "operation": "GetCapabilities",
+    "inputVersion": "1.0.0",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wfs\" service=\"WFS\" version=\"1.0.0\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+    "reportVersion": "1.0.0",
+    "errors": []
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs",
+    "operation": "GetFeature",
+    "inputVersion": "bad",
+    "body": "<x:GetFeature xmlns:x=\"http://www.opengis.net/wfs\" service=\"WFS\" version=\"bad\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+    "reportVersion": "1.1.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs",
+    "operation": "GetFeature",
+    "inputVersion": "9.9.9",
+    "body": "<x:GetFeature xmlns:x=\"http://www.opengis.net/wfs\" service=\"WFS\" version=\"9.9.9\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ows}ExceptionReport",
+    "reportVersion": "1.0.0",
+    "errors": [
+      {
+        "code": "OperationProcessingFailed",
+        "locator": "GetFeature"
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs",
+    "operation": "GetFeature",
+    "inputVersion": "1.0.0",
+    "body": "<x:GetFeature xmlns:x=\"http://www.opengis.net/wfs\" service=\"WFS\" version=\"1.0.0\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "reportVersion": "1.2.0",
+    "errors": [
+      {
+        "code": null,
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs/2.0",
+    "operation": "GetCapabilities",
+    "inputVersion": "bad",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"bad\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+    "reportVersion": "1.1.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs/2.0",
+    "operation": "GetCapabilities",
+    "inputVersion": "9.9.9",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"9.9.9\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+    "reportVersion": "2.0.0",
+    "errors": []
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs/2.0",
+    "operation": "GetCapabilities",
+    "inputVersion": "1.0.0",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"1.0.0\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "reportVersion": "1.2.0",
+    "errors": [
+      {
+        "code": null,
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs/2.0",
+    "operation": "GetFeature",
+    "inputVersion": "bad",
+    "body": "<x:GetFeature xmlns:x=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"bad\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+    "reportVersion": "1.1.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs/2.0",
+    "operation": "GetFeature",
+    "inputVersion": "9.9.9",
+    "body": "<x:GetFeature xmlns:x=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"9.9.9\"/>",
+    "status": 500,
+    "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+    "reportVersion": "2.0.0",
+    "errors": [
+      {
+        "code": "OperationProcessingFailed",
+        "locator": "GetFeature"
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "ns": "http://www.opengis.net/wfs/2.0",
+    "operation": "GetFeature",
+    "inputVersion": "1.0.0",
+    "body": "<x:GetFeature xmlns:x=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"1.0.0\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "reportVersion": "1.2.0",
+    "errors": [
+      {
+        "code": null,
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "ns": "http://www.opengis.net/wcs/2.0",
+    "operation": "GetCapabilities",
+    "inputVersion": "bad",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wcs/2.0\" service=\"WCS\" version=\"bad\"/>",
+    "status": 500,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "reportVersion": "2.0.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "ns": "http://www.opengis.net/wcs/2.0",
+    "operation": "GetCapabilities",
+    "inputVersion": "9.9.9",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wcs/2.0\" service=\"WCS\" version=\"9.9.9\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+    "reportVersion": "2.0.1",
+    "errors": []
+  },
+  {
+    "service": "WCS",
+    "ns": "http://www.opengis.net/wcs/2.0",
+    "operation": "GetCapabilities",
+    "inputVersion": "1.0.0",
+    "body": "<x:GetCapabilities xmlns:x=\"http://www.opengis.net/wcs/2.0\" service=\"WCS\" version=\"1.0.0\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+    "reportVersion": "2.0.1",
+    "errors": []
+  },
+  {
+    "service": "WCS",
+    "ns": "http://www.opengis.net/wcs/2.0",
+    "operation": "DescribeCoverage",
+    "inputVersion": "bad",
+    "body": "<x:DescribeCoverage xmlns:x=\"http://www.opengis.net/wcs/2.0\" service=\"WCS\" version=\"bad\"/>",
+    "status": 500,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "reportVersion": "2.0.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "ns": "http://www.opengis.net/wcs/2.0",
+    "operation": "DescribeCoverage",
+    "inputVersion": "9.9.9",
+    "body": "<x:DescribeCoverage xmlns:x=\"http://www.opengis.net/wcs/2.0\" service=\"WCS\" version=\"9.9.9\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "reportVersion": "2.0.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "ns": "http://www.opengis.net/wcs/2.0",
+    "operation": "DescribeCoverage",
+    "inputVersion": "1.0.0",
+    "body": "<x:DescribeCoverage xmlns:x=\"http://www.opengis.net/wcs/2.0\" service=\"WCS\" version=\"1.0.0\"/>",
+    "status": 200,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "reportVersion": "2.0.0",
+    "errors": [
+      {
+        "code": "NoApplicableCode",
+        "locator": null
+      }
+    ]
+  }
+]

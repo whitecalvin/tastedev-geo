@@ -365,21 +365,26 @@ impl OgcException {
     /// Serializes the WMS-specific service exception envelope used by WMS 1.x.
     #[must_use]
     pub fn to_wms_xml(&self, version: &str) -> String {
+        let code = if self.code == "NoApplicableCode" {
+            String::new()
+        } else {
+            format!(" code=\"{}\"", escape_xml(self.code))
+        };
         let locator = self.locator.as_ref().map_or_else(String::new, |value| {
             format!(" locator=\"{}\"", escape_xml(value))
         });
         if version == "1.1.1" {
             format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE ServiceExceptionReport SYSTEM \"http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd\"><ServiceExceptionReport version=\"1.1.1\"><ServiceException code=\"{}\"{}>{}</ServiceException></ServiceExceptionReport>",
-                escape_xml(self.code),
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE ServiceExceptionReport SYSTEM \"http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd\"><ServiceExceptionReport version=\"1.1.1\"><ServiceException{}{}>{}</ServiceException></ServiceExceptionReport>",
+                code,
                 locator,
                 escape_xml(&self.message)
             )
         } else {
             format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport xmlns=\"http://www.opengis.net/ogc\" version=\"{}\"><ServiceException code=\"{}\"{}>{}</ServiceException></ServiceExceptionReport>",
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport xmlns=\"http://www.opengis.net/ogc\" version=\"{}\"><ServiceException{}{}>{}</ServiceException></ServiceExceptionReport>",
                 escape_xml(version),
-                escape_xml(self.code),
+                code,
                 locator,
                 escape_xml(&self.message)
             )
@@ -389,12 +394,17 @@ impl OgcException {
     /// Serializes the legacy OGC service-exception envelope required by WFS 1.0.
     #[must_use]
     pub fn to_wfs_100_xml(&self) -> String {
+        let code = if self.code == "NoApplicableCode" {
+            String::new()
+        } else {
+            format!(" code=\"{}\"", escape_xml(self.code))
+        };
         let locator = self.locator.as_ref().map_or_else(String::new, |value| {
             format!(" locator=\"{}\"", escape_xml(value))
         });
         format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ogc:ServiceExceptionReport xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.2.0\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://schemas.opengis.net/wfs/1.0.0/OGC-exception.xsd\"><ogc:ServiceException code=\"{}\"{}>{}</ogc:ServiceException></ogc:ServiceExceptionReport>",
-            escape_xml(self.code),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ogc:ServiceExceptionReport xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.2.0\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://schemas.opengis.net/wfs/1.0.0/OGC-exception.xsd\"><ogc:ServiceException{}{}>{}</ogc:ServiceException></ogc:ServiceExceptionReport>",
+            code,
             locator,
             escape_xml(&self.message)
         )
@@ -427,6 +437,24 @@ fn escape_xml(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uncoded_service_errors_omit_the_optional_legacy_code_only() {
+        let e = OgcException {
+            code: "NoApplicableCode",
+            locator: None,
+            message: "safe <binding> error".into(),
+        };
+        for xml in [
+            e.to_wms_xml("1.1.1"),
+            e.to_wms_xml("1.3.0"),
+            e.to_wfs_100_xml(),
+        ] {
+            assert!(!xml.contains(" code="));
+            assert!(xml.contains("safe &lt;binding&gt; error"));
+        }
+        assert!(e.to_xml().contains("exceptionCode=\"NoApplicableCode\""));
+    }
 
     #[test]
     fn parses_case_insensitive_common_parameters_and_percent_encoding() {

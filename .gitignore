@@ -426,3 +426,15 @@ hs_err_pid*.log
 /resources/verification/wfs-routed-write-qualified-20261031/*/
 !/resources/guides/wfs-routed-write-20261031/
 !/resources/guides/wfs-routed-write-20261031/**
+
+# Public OWS exception profile qualification; private runtime remains ignored.
+!/resources/verification/ows-exception-profiles-qualified-20261031/
+!/resources/verification/ows-exception-profiles-qualified-20261031/**
+/resources/verification/ows-exception-profiles-qualified-20261031/*/
+!/resources/guides/ows-exception-profiles-20261031/
+!/resources/guides/ows-exception-profiles-20261031/**
+
+# Public connection deletion proof; browser credentials stay in ignored fixtures.
+!/resources/verification/connection-delete-qualified-20261031/
+!/resources/verification/connection-delete-qualified-20261031/**
+/resources/verification/connection-delete-qualified-20261031/*/

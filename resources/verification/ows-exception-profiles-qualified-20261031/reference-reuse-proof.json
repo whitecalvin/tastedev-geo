@@ -1,0 +1,10 @@
+{
+  "version": "3.1.0-SNAPSHOT",
+  "activeSourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+  "warRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+  "warSha256": "41089c579ca92049e196dd3595192137d9801784a9e2dd86d25879d41c72dcf8",
+  "librariesVerified": 297,
+  "launcherInputsVerified": 15,
+  "classSha256": "c23ec130a9abf874ca5820d0f41a990303fc1b37b02bd89190806ff50256698b",
+  "scope": "Keep runtime Git-Revision intact. Current source core trees are byte-identical; all dependencyManagement changes name artifacts absent from this WAR. Frozen dependency bytes define this reference environment."
+}

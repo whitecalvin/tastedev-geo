@@ -192,6 +192,12 @@ pub(crate) async fn rest_classify(
     ))
     .await;
     let status = response.status();
+    let json_response = response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        .is_some_and(|v| matches!(v.trim(), "application/json" | "application/geo+json"));
     if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
         return status.into_response();
     }
@@ -203,7 +209,7 @@ pub(crate) async fn rest_classify(
         )
             .into_response();
     };
-    if !status.is_success() {
+    if !status.is_success() || !json_response {
         return (
             StatusCode::NOT_FOUND,
             "the layer's features could not be read",

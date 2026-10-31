@@ -1,0 +1,30 @@
+[
+  {
+    "name": "matrix-root",
+    "exit": 0
+  },
+  {
+    "name": "native-root-workflow",
+    "exit": 0
+  },
+  {
+    "name": "fid-root",
+    "exit": 0
+  },
+  {
+    "name": "workspace-root-r2",
+    "exit": 0
+  },
+  {
+    "name": "common-configured-root",
+    "exit": 0
+  },
+  {
+    "name": "visibility-root",
+    "exit": 0
+  },
+  {
+    "name": "admin-root",
+    "exit": 1
+  }
+]

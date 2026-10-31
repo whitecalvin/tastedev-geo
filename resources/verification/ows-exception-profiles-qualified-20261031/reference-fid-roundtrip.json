@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "product": "reference",
+      "case": "1.0.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "1.0.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "1.0.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "1.1.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "1.1.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "1.1.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "2.0.0-points-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "2.0.0-points_two-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    },
+    {
+      "product": "reference",
+      "case": "2.0.0-points_b-insert-admin",
+      "fidMatchesTargetDatabase": true,
+      "pass": true,
+      "httpGetFeatureRoundtrip": true
+    }
+  ],
+  "pass": true,
+  "databaseFidChecks": 9,
+  "httpReads": 9,
+  "scope": "Reference only9 actual FID/DB/HTTP checks. Initial copied wrapper incorrectly printed18; case count corrects that metadata only. Full paired18 gate remains separate."
+}

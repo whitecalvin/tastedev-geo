@@ -1,0 +1,18 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+1 !== null
+
+    at file:///D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/resources/verification/connection-delete-20261031/verify-ui.mjs:25:32 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: null,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.2

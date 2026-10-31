@@ -1,0 +1,21 @@
+{
+  "groups": {
+    "kvp": {
+      "count": 134,
+      "equal": 49,
+      "different": 85
+    },
+    "xml": {
+      "count": 186,
+      "equal": 17,
+      "different": 169
+    },
+    "resource": {
+      "count": 25,
+      "equal": 15,
+      "different": 10
+    }
+  },
+  "preservedCanonicalFiles": 222,
+  "scope": "Diagnostic coverage includes unsupported/cross-reader inputs and valid-schema controls. Case counts are not product completeness."
+}

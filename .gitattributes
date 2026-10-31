@@ -45,3 +45,8 @@ resources/guides/wfs-legacy-write-20261031/** -text whitespace=blank-at-eol,blan
 
 resources/verification/wfs-routed-write-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 resources/guides/wfs-routed-write-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/ows-exception-profiles-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/guides/ows-exception-profiles-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/connection-delete-qualified-20261031/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

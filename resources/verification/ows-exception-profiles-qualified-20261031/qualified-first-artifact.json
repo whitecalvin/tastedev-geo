@@ -1,0 +1,16 @@
+{
+  "path": "artifacts/build/ows-exception-profiles-20261031/qualified-candidate/tastegeo-server.exe",
+  "sha256": "d47abcefb95a4468911bb4a99535b31cd286400d6ae205bab28afdc7cc9a5b0c",
+  "source": {
+    "crates/tastegeo-ogc-common/src/lib.rs": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809",
+    "crates/tastegeo-server/src/capabilities_negotiation.rs": "9334c15b43917263b6225c7a7574bc4ddec2b76265a46d0b70b27a94ea69f004",
+    "crates/tastegeo-server/src/classify.rs": "44428dd0b0747e669dc372e88d03a8855cc43dc16c925ef62796cd3ac0781a41",
+    "crates/tastegeo-server/src/dispatch_exceptions.rs": "2d47b4628486487f048fa7020c5f566d70d7964cf4e2d00f5cee378366c2d40d",
+    "crates/tastegeo-server/src/lib.rs": "f35f5c1a762301e512c50e84b17fb79a5e8c49bb4d1fb683f343ad0cf615c86c",
+    "crates/tastegeo-server/src/workspace_services.rs": "5d888dd045c8d6dc15f8154ef976bc79b58dd437ed5b683d5b2e84f3a15e795c",
+    "crates/tastegeo-wfs/src/lib.rs": "dff3c3653fcdd3fffb584f6d6c0225475780b3eb41d2f9e9a867f962141d3087",
+    "crates/tastegeo-server/src/xml_dispatch.rs": "6632ed61613419886ac70112cbdde63ee17b99a5154ef98cabc178329c8f17de"
+  },
+  "sourceStableThroughoutBuild": true,
+  "package": false
+}

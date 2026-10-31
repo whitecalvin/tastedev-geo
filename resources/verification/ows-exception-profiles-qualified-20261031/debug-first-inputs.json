@@ -1,0 +1,7 @@
+{
+  "crates/tastegeo-ogc-common/src/lib.rs": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809",
+  "crates/tastegeo-server/src/lib.rs": "0508db1a42498fb21107f0d2ad1dc6dd4faa21c00ea49b9b77d00ef3d2ffecc2",
+  "crates/tastegeo-server/src/dispatch_exceptions.rs": "92ce903ab9eb7d24cf9cce91d43bc4c5e98a7af5006c6dc4679a6b08e591ae4b",
+  "crates/tastegeo-server/src/capabilities_negotiation.rs": "3c3804ce146061b707bdd4492c1a15db9bdf0b344a67d8abf955ab75b3b893d3",
+  "crates/tastegeo-server/src/xml_dispatch.rs": "1cfc5bec2de8f5f8e53f11f29d45f754cbf2342bead78d5af70fc913f8786b94"
+}

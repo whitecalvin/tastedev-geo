@@ -1,0 +1,42 @@
+[
+  {
+    "name": "wfs-common",
+    "exit": 0
+  },
+  {
+    "name": "xml_dispatch",
+    "exit": 0
+  },
+  {
+    "name": "capabilities_negotiation",
+    "exit": 0
+  },
+  {
+    "name": "dispatch_exceptions",
+    "exit": 0
+  },
+  {
+    "name": "workspace_services",
+    "exit": 0
+  },
+  {
+    "name": "wfs_",
+    "exit": 0
+  },
+  {
+    "name": "invalid_common_request",
+    "exit": 0
+  },
+  {
+    "name": "classify::",
+    "exit": 0
+  },
+  {
+    "name": "bootstraps_data_dir_into_composite_http_wms_and_wfs_handler",
+    "exit": 0
+  },
+  {
+    "name": "wms_adapter_renders_store_feature_through_http_dispatch",
+    "exit": 0
+  }
+]

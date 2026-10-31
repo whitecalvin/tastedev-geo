@@ -3,7 +3,7 @@
   "reference": {
     "version": "3.1.0-SNAPSHOT",
     "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-    "provenance": "resources/verification/wfs-routed-write-qualified-20261031/core-equivalence.json"
+    "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json"
   },
   "completion": "All core, extension and community behavior contracts and external acceptance gates; discovery is not implementation.",
   "evidenceCandidates": [
@@ -224,7 +224,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-credential-integrity-receipt.json",
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-credential-integrity-receipt.json",
       "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
       "paths": [
         "apps/admin/lib/servers/connections.ts",
@@ -247,7 +247,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-security-boundary-receipt.json",
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-catalog-security-boundary-receipt.json",
       "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
       "paths": [
         "apps/admin/lib/auth/roles.ts",
@@ -309,7 +309,7 @@
       "acceptance": [
         "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-catalog-visibility-modes-receipt.json",
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-catalog-visibility-modes-receipt.json",
       "requiredGates": [
         "native-debug",
         "native-lint",
@@ -345,7 +345,7 @@
       "acceptance": [
         "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-request-resource-bounds-receipt.json",
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-request-resource-bounds-receipt.json",
       "requiredGates": [
         "request-boundary-http",
         "stream-cancellation",
@@ -379,7 +379,7 @@
         "Define per-response limits and allowed streaming downloads without truncating successful data.",
         "Reject oversized declared/chunked success before exposing body, preserve target revalidation, null/binary/status contracts and cleanup on cancellation."
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-response-resource-bounds-receipt.json",
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-response-resource-bounds-receipt.json",
       "requiredGates": [
         "response-boundary-http",
         "spool-cleanup",
@@ -411,7 +411,7 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-kvp-normalization-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-kvp-normalization-receipt.json"
     },
     {
       "id": "A-OWS-SERVICE-VALIDATION",
@@ -438,7 +438,7 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-service-validation-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-service-validation-receipt.json"
     },
     {
       "id": "A-OWS-VERSION-NEGOTIATION",
@@ -468,7 +468,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-version-negotiation-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-version-negotiation-receipt.json"
     },
     {
       "id": "A-OWS-EXCEPTION-CONTRACT",
@@ -497,7 +497,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-exception-contract-receipt.json",
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-exception-contract-receipt.json",
       "requiredGates": [
         "ows-differential",
         "ows-auth-http",
@@ -529,7 +529,7 @@
         "Reject same-version/different-commit and cross-major evidence promotion.",
         "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-reference3-revalidation-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-reference3-revalidation-receipt.json"
     },
     {
       "id": "A-OWS-CONFIGURED-VERSIONS",
@@ -567,7 +567,7 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-configured-versions-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-configured-versions-receipt.json"
     },
     {
       "id": "A-OWS-EXCEPTION-PROFILES",
@@ -579,19 +579,30 @@
       "dependsOn": [
         "A-OWS-EXCEPTION-CONTRACT"
       ],
-      "status": "needs-analysis",
-      "summary": "Assess unmeasured default/legacy version and XML exception profiles;168 measured KVP decisions do not qualify all OWS exceptions.",
+      "status": "implemented-scoped",
+      "summary": "Measured default/legacy/XML dispatcher and reader exception metadata on frozen3.x; authorization and resource isolation preserved. Normal payload/schema and explicit Native safety/extension differences remain separate.",
       "paths": [
         "crates/tastegeo-server/src/dispatch_exceptions.rs",
         "crates/tastegeo-server/src/capabilities_negotiation.rs",
-        "crates/tastegeo-server/src/lib.rs"
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-server/src/xml_dispatch.rs",
+        "crates/tastegeo-server/src/workspace_services.rs",
+        "crates/tastegeo-wfs/src/lib.rs"
       ],
       "acceptance": [
         "Measure missing, conflicting and unknown requests across omitted/default/legacy versions and XML service readers against qualified3.x runtime.",
         "Preserve authentication/authorization, output limits, exact resource names and valid data operations; bind any new implementation to one final candidate.",
         "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
         "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
-      ]
+      ],
+      "qualificationScope": "Selected HTTP/MIME/XML metadata only. Error prose, schema and valid data payloads are not full-equivalence claims; Native WMTS alias and strict namespace validation retained. Java WCS AcceptFormats binding failures are diagnostic; valid Native formats retained. No wholeA/221/extension/community/officialQA or install acceptance.",
+      "requiredGates": [
+        "native-debug",
+        "native-clippy",
+        "native-release-build",
+        "native-release-tests"
+      ],
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-exception-profiles-receipt.json"
     },
     {
       "id": "A-OWS-WORKSPACE-SERVICES",
@@ -633,7 +644,7 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-ows-workspace-services-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-ows-workspace-services-receipt.json"
     },
     {
       "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
@@ -665,7 +676,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-global-service-levels-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-global-service-levels-receipt.json"
     },
     {
       "id": "A-WFS-LEGACY-WRITE-PROFILES",
@@ -698,7 +709,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-legacy-write-profiles-receipt.json"
     },
     {
       "id": "A-WFS-ROUTED-WRITE-PROFILES",
@@ -731,7 +742,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-routed-write-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
+      "receipt": "resources/verification/connection-delete-qualified-20261031/a-wfs-routed-write-profiles-receipt.json"
     },
     {
       "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
@@ -779,14 +790,71 @@
         "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
         "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
       ]
+    },
+    {
+      "id": "B-OWS-DATA-MEDIA-PROFILES",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "OWS-001",
+        "OWS-002",
+        "WFS-003"
+      ],
+      "dependsOn": [
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "status": "needs-analysis",
+      "summary": "Complete normal response media, payload/schema and virtual-service data profiles; current selected exception metadata is not whole-document equality. Preserve Native aliases and URI safety boundaries; Java binding failures remain diagnostic.",
+      "paths": [
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-wcs/src/lib.rs"
+      ],
+      "acceptance": [
+        "Measure exact normal Content-Type/charset, XML namespaces/schema, resource names and returned values across default/legacy/current versions and virtual endpoints against frozen3.x.",
+        "Separate normal successes, Java reader binding failures, Native strict namespace rejection and preserved WMTS alias extension; never remove a working profile to imitate missing reference adapters.",
+        "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields."
+      ]
+    },
+    {
+      "id": "C-ADMIN-CONNECTION-DELETE",
+      "stage": "C",
+      "risk": 3,
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "REST-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Native Admin connection removal from tree/summary with fresh revision confirmation, builtin/admin restrictions, stale CAS denial, draft preservation and bodyless HTTP response correction. No upstream data removal.",
+      "paths": [
+        "apps/admin/components/servers/server-manager.tsx",
+        "apps/admin/components/servers/server-explorer.tsx",
+        "apps/admin/components/servers/server-summary.tsx",
+        "apps/admin/lib/servers/response-version.ts"
+      ],
+      "qualificationScope": "Current standalone Admin build;10 real-browser deletion cases plus63 HTTP/3 injected browser; Native reused with exact unchanged inputs.",
+      "requiredGates": [
+        "admin-tests",
+        "admin-lint",
+        "admin-production-build"
+      ],
+      "acceptance": [
+        "Fresh target shown before explicit deletion; builtin and viewer cannot delete; concurrent edit returns409 without deletion.",
+        "Cancellation/reopening, duplicate submits, null-body204/205/304, deleted-target no fallback and original draft preservation."
+      ],
+      "receipt": "resources/verification/connection-delete-qualified-20261031/c-admin-connection-delete-receipt.json"
     }
   ],
-  "candidateBaselineCommit": "75dd52a328464a14575fefa2285a61e3e9d208d7",
+  "candidateBaselineCommit": "c56fe57672dcfdeffceb3a22203aef266ad80f67",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",
-      "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-cat-001-review.json",
-      "sha256": "e9ed6f224a34eced54424f6a52226b343efe13140a33d48df1f381fbd40d49b5",
+      "path": "resources/verification/connection-delete-qualified-20261031/assess-cat-001-review.json",
+      "sha256": "0674f507d97ea2ffca1f047013d2f50bafc19fc06a304391912ec040f356cb75",
       "findingIds": [
         "A-CREDENTIAL-INTEGRITY",
         "A-CATALOG-SECURITY-BOUNDARY",
@@ -796,17 +864,19 @@
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "remainingFindings": [
         "B-WFS-LEGACY-PAYLOAD-PARITY",
-        "D-MULTI-BACKEND-EDIT-RECOVERY"
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
+        "B-OWS-DATA-MEDIA-PROFILES"
       ]
     },
     {
       "id": "ASSESS-SEC-001",
-      "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-sec-001-review.json",
-      "sha256": "e3077553efa609f42e99b6ff9d1f0e605d2a422c6fa4343b27b538ac0967316a",
+      "path": "resources/verification/connection-delete-qualified-20261031/assess-sec-001-review.json",
+      "sha256": "0469106eafa01d6d08f56339cdb93f5bee509b83be43ab23e8047ec88ee2cb02",
       "findingIds": [
         "A-CREDENTIAL-INTEGRITY",
         "A-CATALOG-SECURITY-BOUNDARY",
@@ -815,17 +885,19 @@
         "A-RESPONSE-RESOURCE-BOUNDS",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "remainingFindings": [
         "B-WFS-LEGACY-PAYLOAD-PARITY",
-        "D-MULTI-BACKEND-EDIT-RECOVERY"
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
+        "B-OWS-DATA-MEDIA-PROFILES"
       ]
     },
     {
       "id": "ASSESS-OWS-001",
-      "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-ows-001-review.json",
-      "sha256": "f0b7c8b42094a580152dba63253512ae776ad38f80405d90b39f260686e185ce",
+      "path": "resources/verification/connection-delete-qualified-20261031/assess-ows-001-review.json",
+      "sha256": "a2a367100567cb5899ae090901e011d9c9e66e27c05ffa06ee6d3447ea25cb52",
       "findingIds": [
         "A-OWS-KVP-NORMALIZATION",
         "A-OWS-SERVICE-VALIDATION",
@@ -836,12 +908,13 @@
         "A-OWS-WORKSPACE-SERVICES",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
-        "A-WFS-ROUTED-WRITE-PROFILES"
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
       ],
       "remainingFindings": [
-        "A-OWS-EXCEPTION-PROFILES",
         "B-WFS-LEGACY-PAYLOAD-PARITY",
-        "D-MULTI-BACKEND-EDIT-RECOVERY"
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
+        "B-OWS-DATA-MEDIA-PROFILES"
       ]
     }
   ],

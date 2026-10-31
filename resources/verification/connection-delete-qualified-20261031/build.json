@@ -1,0 +1,11 @@
+{
+  "buildId": "t9fRDDEw8gaO6KL46ASzc",
+  "standalone": "apps/admin/.runtime/connection-delete-r2-20261031/standalone",
+  "installerPackage": false,
+  "inputSource": {
+    "apps/admin/components/servers/server-manager.tsx": "29ba4c7de90b2f3cd35a36d16422abe189141705eeac4ef1592c814a1bc5ecb4",
+    "apps/admin/components/servers/server-summary.tsx": "a1ae1bfa74de1f5d84d4865f215eec71bba4dba6f9a6864923cd6b564bc5c6e5",
+    "apps/admin/components/servers/server-explorer.tsx": "633bd05e7049281262a22d881c9e256ac1e45e7105ad0b27adb000fa46682352",
+    "apps/admin/lib/servers/response-version.ts": "8f65c6588316ee510c6d3a7b94c2b2344a117a3812e18689692da3ab2bfc03b9"
+  }
+}

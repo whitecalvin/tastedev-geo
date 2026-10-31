@@ -10,6 +10,7 @@ pub(super) enum Envelope {
     Ows11,
     Wfs10,
     Wfs20,
+    Wms11,
     Wms13,
     Wcs20,
     Wmts11,
@@ -27,15 +28,19 @@ impl Envelope {
             Self::Wfs10 => exception.to_wfs_100_xml(),
             Self::Wfs20 => exception.to_ows_11_xml("2.0.0"),
             Self::Wms13 => exception.to_wms_xml("1.3.0"),
+            Self::Wms11 => exception.to_wms_xml("1.1.1"),
             Self::Wcs20 => exception.to_ows_20_xml(),
         };
-        let status = if matches!(self, Self::Wfs20 | Self::Wcs20 | Self::Wmts11) {
+        let status = if self == Self::Wcs20 && exception.code == "NoApplicableCode" {
+            http::StatusCode::INTERNAL_SERVER_ERROR
+        } else if matches!(self, Self::Wfs20 | Self::Wcs20 | Self::Wmts11) {
             http::StatusCode::BAD_REQUEST
         } else {
             http::StatusCode::OK
         };
         let content_type = match self {
             Self::Wfs10 | Self::Wms13 => "text/xml;charset=UTF-8",
+            Self::Wms11 => "application/vnd.ogc.se_xml;charset=UTF-8",
             Self::Wmts11 => "text/xml",
             _ => "application/xml",
         };
@@ -269,6 +274,16 @@ pub(super) fn parse_configured(
         .iter()
         .filter_map(|v| v.parse::<Version>().ok())
         .collect::<Vec<_>>();
+    if service == Service::Wmts
+        && !operation.is_empty()
+        && !["GetCapabilities", "GetTile", "GetFeatureInfo"]
+            .iter()
+            .any(|v| operation.eq_ignore_ascii_case(v))
+    {
+        *disabled = disabled_versions.contains(&"1.0.0".parse().unwrap());
+        let operation = operation.to_owned();
+        return Ok(unknown_gateway_operation(id, parameters, &operation));
+    }
     if !operation.eq_ignore_ascii_case("GetCapabilities") {
         let context = original(id, raw, hint)?;
         *disabled = context
@@ -315,6 +330,7 @@ pub(super) fn parse_configured(
         selected = wfs_service_version(selected, &supported, &accepted)?;
     }
     let text = selected.to_string();
+    validate_reader_bindings(service, &text, &parameters)?;
     let mut parameters = parameters.with_value("VERSION", &text);
     if matches!(service, Service::Wfs | Service::Wmts)
         && !parameters.values("ACCEPTVERSIONS").is_empty()
@@ -332,8 +348,82 @@ pub(super) fn parse_configured(
     })
 }
 
+fn unknown_gateway_operation(
+    id: String,
+    parameters: KvpParameters,
+    operation: &str,
+) -> RequestContext {
+    RequestContext {
+        workspace: None,
+        request_id: id,
+        service: Service::Wmts,
+        operation: operation.to_owned(),
+        version: Some("1.0.0".parse().unwrap()),
+        parameters,
+        encoding: RequestEncoding::Kvp,
+    }
+}
+
+fn validate_reader_bindings(
+    service: Service,
+    text: &str,
+    parameters: &KvpParameters,
+) -> Result<(), Failure> {
+    if service == Service::Wfs && text == "1.0.0" && parameters.first("ACCEPTFORMATS").is_some() {
+        return Err(failure(
+            Envelope::Wfs10,
+            "InvalidParameterValue",
+            Some("ACCEPTFORMATS"),
+            "Unable to bind ACCEPTFORMATS for WFS 1.0".into(),
+        ));
+    }
+    if service == Service::Wfs
+        && text == "1.1.0"
+        && parameters
+            .first("UPDATESEQUENCE")
+            .is_some_and(|v| v.parse::<i64>().is_err())
+    {
+        return Err(failure(
+            Envelope::Ows10,
+            "NoApplicableCode",
+            None,
+            "Unable to bind update sequence".into(),
+        ));
+    }
+    if service == Service::Wcs
+        && parameters.first("ACCEPTFORMATS").is_some_and(|v| {
+            !v.split(',')
+                .any(|f| matches!(trim(f), "application/xml" | "text/xml"))
+        })
+    {
+        return Err(failure(
+            Envelope::Wcs20,
+            "InvalidParameterValue",
+            Some("ACCEPTFORMATS"),
+            "Unsupported capabilities format".into(),
+        ));
+    }
+    Ok(())
+}
+
 fn original(id: String, raw: &[u8], hint: Option<Service>) -> Result<RequestContext, Failure> {
     RequestContext::from_query_with_service_hint(id, raw, hint)
+        .map(|mut context| {
+            if context
+                .parameters
+                .first("SERVICE")
+                .is_none_or(|v| trim(v).is_empty())
+            {
+                context.parameters = context
+                    .parameters
+                    .with_value("SERVICE", &context.service.to_string());
+            }
+            if context.service == Service::Wfs && context.version.is_none() {
+                context.version = Some("2.0.0".parse().expect("constant version"));
+                context.parameters = context.parameters.with_value("VERSION", "2.0.0");
+            }
+            context
+        })
         .map_err(|e| crate::dispatch_exceptions::kvp(&e, raw, hint))
 }
 
@@ -371,14 +461,27 @@ pub(super) fn xml_negotiation_failure(
         )),
         Some(v)
             if v.major < 2
-                && context
-                    .parameters
-                    .values("XMLNS")
-                    .iter()
-                    .any(|v| v.ends_with("=http://www.opengis.net/wfs/2.0")) =>
+                && crate::xml_dispatch::root_namespace_is(
+                    context,
+                    "http://www.opengis.net/wfs/2.0",
+                ) =>
         {
             Some(failure(
                 Envelope::Ows10,
+                "NoApplicableCode",
+                None,
+                "XML request binding does not match the selected service version".to_owned(),
+            ))
+        }
+        Some(v)
+            if v.major >= 2
+                && crate::xml_dispatch::root_namespace_is(
+                    context,
+                    "http://www.opengis.net/wfs",
+                ) =>
+        {
+            Some(failure(
+                Envelope::Wfs20,
                 "NoApplicableCode",
                 None,
                 "XML request binding does not match the selected service version".to_owned(),

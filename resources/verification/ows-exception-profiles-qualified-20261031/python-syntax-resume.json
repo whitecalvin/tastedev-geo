@@ -1,0 +1,10 @@
+{
+  "changedHelpers": [
+    "qualify-root.py",
+    "admin-root-resume.py",
+    "stop-owned.py"
+  ],
+  "pass": true,
+  "previous": "python-syntax.json",
+  "scope": "New/modified helper syntax only"
+}

@@ -15,6 +15,7 @@ mod tile_packages;
 mod upload;
 mod wps_download;
 mod wps_jobs;
+mod xml_dispatch;
 
 use std::fs::File;
 use std::future::Future;
@@ -4963,6 +4964,11 @@ impl OwsHandler for WfsOwsHandler {
         let effective_context = expanded_context.as_ref().unwrap_or(context);
         let names = if context.operation.eq_ignore_ascii_case("GetFeature") {
             tastegeo_wfs::canonical_get_feature_type_names(effective_context, &catalog)
+        } else if context
+            .operation
+            .eq_ignore_ascii_case("DescribeFeatureType")
+        {
+            tastegeo_wfs::canonical_describe_feature_type_names(context, &catalog)
         } else if context.operation.eq_ignore_ascii_case("GetPropertyValue") {
             tastegeo_wfs::canonical_get_property_value_type_names(context, &catalog)
         } else if context.operation.eq_ignore_ascii_case("GetFeatureWithLock") {
@@ -6448,7 +6454,8 @@ impl OwsHandler for WmtsOwsHandler {
         }
         let mut capabilities = self.capabilities.clone();
         capabilities.service = service;
-        let plan = tastegeo_wmts::plan_get_capabilities(context, update_sequence)
+        let gateway_context = wmts_capabilities_context(context);
+        let plan = tastegeo_wmts::plan_get_capabilities(&gateway_context, update_sequence)
             .map_err(wmts_capabilities_exception)?;
         let body = if plan.update_sequence == tastegeo_wmts::UpdateSequenceDisposition::Current {
             tastegeo_wmts::Capabilities::empty_xml(update_sequence)
@@ -6901,6 +6908,23 @@ fn wmts_plan_exception(error: &tastegeo_wmts::GetTileError) -> OgcException {
             _ => "WMTS tile request is invalid".to_owned(),
         },
     })
+}
+
+fn wmts_capabilities_context(context: &RequestContext) -> RequestContext {
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    for (key, values) in context
+        .parameters
+        .iter()
+        .filter(|(k, _)| !matches!(*k, "ACCEPTFORMATS" | "UPDATESEQUENCE"))
+    {
+        for value in values {
+            query.append_pair(key, value);
+        }
+    }
+    let mut scoped = context.clone();
+    scoped.parameters = tastegeo_ogc_common::KvpParameters::parse(query.finish().as_bytes())
+        .expect("already validated parameter set");
+    scoped
 }
 
 fn wmts_capabilities_exception(error: tastegeo_wmts::GetCapabilitiesError) -> OgcException {
@@ -26443,65 +26467,6 @@ async fn wcs_endpoint(
     .await
 }
 
-fn xml_body_service_hint(
-    input: &[u8],
-    maximum_bytes: usize,
-) -> Option<tastegeo_ogc_common::Service> {
-    if input.is_empty() || input.len() > maximum_bytes {
-        return None;
-    }
-    let mut reader = Reader::from_reader(input);
-    reader.config_mut().trim_text(true);
-    loop {
-        match reader.read_event().ok()? {
-            Event::Start(element) | Event::Empty(element) => {
-                let element_name = element.name();
-                let raw_name = std::str::from_utf8(element_name.as_ref()).ok()?;
-                let prefix = raw_name.split_once(':').map_or("", |(prefix, _)| prefix);
-                let namespace_key = if prefix.is_empty() {
-                    "xmlns".to_owned()
-                } else {
-                    format!("xmlns:{prefix}")
-                };
-                let mut namespace = None;
-                for attribute in element.attributes() {
-                    let attribute = attribute.ok()?;
-                    let key = std::str::from_utf8(attribute.key.as_ref()).ok()?;
-                    if key == namespace_key {
-                        namespace = Some(
-                            attribute
-                                .decoded_and_normalized_value(
-                                    quick_xml::XmlVersion::Implicit1_0,
-                                    reader.decoder(),
-                                )
-                                .ok()?
-                                .into_owned(),
-                        );
-                    }
-                }
-                return match namespace.as_deref()? {
-                    "http://www.opengis.net/wfs" | "http://www.opengis.net/wfs/2.0" => {
-                        Some(tastegeo_ogc_common::Service::Wfs)
-                    }
-                    "http://www.opengis.net/wcs"
-                    | "http://www.opengis.net/wcs/1.1"
-                    | "http://www.opengis.net/wcs/2.0" => Some(tastegeo_ogc_common::Service::Wcs),
-                    _ => None,
-                };
-            }
-            Event::Decl(_) | Event::Comment(_) => {}
-            Event::Text(text) if text.decode().ok()?.trim().is_empty() => {}
-            Event::Eof
-            | Event::Text(_)
-            | Event::CData(_)
-            | Event::PI(_)
-            | Event::DocType(_)
-            | Event::GeneralRef(_)
-            | Event::End(_) => return None,
-        }
-    }
-}
-
 fn wcs_20_service_parameter_exception(context: &RequestContext) -> Option<OgcException> {
     if context.service != tastegeo_ogc_common::Service::Wcs
         || context.version.is_some_and(|version| version.major != 2)
@@ -26546,6 +26511,7 @@ async fn dispatch_ows(
             .and_then(|h| h.scoped_service_settings(service, workspace.as_deref()))
             .map_or_else(Vec::new, |s| s.disabled_versions)
     };
+    let mut xml_reader_error = None;
     let context = if body.is_empty() {
         capabilities_negotiation::parse_configured(
             request_id.to_owned(),
@@ -26577,44 +26543,35 @@ async fn dispatch_ows(
                 value.eq_ignore_ascii_case("application/xml")
                     || value.eq_ignore_ascii_case("text/xml")
             });
-            let effective_service_hint = service_hint.or_else(|| {
-                is_xml
-                    .then(|| xml_body_service_hint(&body, state.limits.max_body_bytes))
-                    .flatten()
-            });
-            match (effective_service_hint, is_xml) {
-                (Some(tastegeo_ogc_common::Service::Wfs), true) => {
-                    tastegeo_wfs::request_context_from_xml(
-                        request_id.to_owned(),
-                        &body,
-                        state.limits.max_body_bytes,
-                    )
-                    .map_err(|error| capabilities_negotiation::Failure::from(wfs_exception(&error)))
-                }
-                (Some(tastegeo_ogc_common::Service::Wfs), false) => {
-                    Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery).into())
-                }
-                (Some(tastegeo_ogc_common::Service::Wcs), true) => {
-                    tastegeo_wcs::request_context_from_xml(
-                        request_id.to_owned(),
-                        &body,
-                        state.limits.max_body_bytes,
-                    )
-                    .map_err(|error| {
-                        capabilities_negotiation::Failure::from(wcs_xml_exception(error))
-                    })
-                }
-                (Some(tastegeo_ogc_common::Service::Wcs), false) => {
-                    Err(wcs_xml_exception(tastegeo_wcs::XmlRequestError::InvalidQuery).into())
-                }
-                _ => capabilities_negotiation::parse_configured(
+            if is_xml {
+                xml_dispatch::prepare(
                     request_id.to_owned(),
-                    query.as_bytes(),
+                    &body,
+                    &query,
                     service_hint,
-                    wfs_202,
-                    disabled_for,
-                    &mut version_disabled,
-                ),
+                    state.limits.max_body_bytes,
+                )
+                .map(|prepared| {
+                    xml_reader_error = prepared.error;
+                    prepared.context
+                })
+            } else {
+                match service_hint {
+                    Some(tastegeo_ogc_common::Service::Wfs) => {
+                        Err(wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery).into())
+                    }
+                    Some(tastegeo_ogc_common::Service::Wcs) => {
+                        Err(wcs_xml_exception(tastegeo_wcs::XmlRequestError::InvalidQuery).into())
+                    }
+                    _ => capabilities_negotiation::parse_configured(
+                        request_id.to_owned(),
+                        query.as_bytes(),
+                        service_hint,
+                        wfs_202,
+                        disabled_for,
+                        &mut version_disabled,
+                    ),
+                }
             }
         }
     };
@@ -26657,37 +26614,35 @@ async fn dispatch_ows(
                     StatusCode::UNAUTHORIZED.into_response(),
                 );
             };
-            let authorization_resource_names = match &state.ows_handler {
-                Some(handler) => match handler
-                    .authorization_resource_names(&context, principal.as_ref())
-                    .await
-                {
-                    Ok(names) => names,
-                    Err(exception) => {
-                        let response = ows_exception_response(
-                            &context,
-                            &exception,
-                            state.limits.max_output_bytes,
-                        );
-                        return observed_response(&state, &context, started, client_ip, response);
-                    }
-                },
-                None => None,
+            let authorization_resource_names = if xml_reader_error.is_some() {
+                None
+            } else {
+                match &state.ows_handler {
+                    Some(handler) => match handler
+                        .authorization_resource_names(&context, principal.as_ref())
+                        .await
+                    {
+                        Ok(names) => names,
+                        Err(exception) => {
+                            let response = ows_exception_response(
+                                &context,
+                                &exception,
+                                state.limits.max_output_bytes,
+                            );
+                            return observed_response(
+                                &state, &context, started, client_ip, response,
+                            );
+                        }
+                    },
+                    None => None,
+                }
             };
-            if context.workspace.is_some()
-                && layer_rule_names(&context, authorization_resource_names.as_deref())
-                    .iter()
-                    .any(|(workspace, layer)| {
-                        !workspace_services::resource_in_scope(
-                            &state,
-                            &context,
-                            &workspace
-                                .as_ref()
-                                .map_or_else(|| layer.clone(), |w| format!("{w}:{layer}")),
-                        )
-                    })
-            {
-                return StatusCode::NOT_FOUND.into_response();
+            if let Some(response) = workspace_services::out_of_scope_response(
+                &state,
+                &context,
+                authorization_resource_names.as_deref(),
+            ) {
+                return observed_response(&state, &context, started, client_ip, response);
             }
             let action = operation_action(&context.operation);
             let decision = authorize_request_with_names(
@@ -26745,6 +26700,8 @@ async fn dispatch_ows(
                 }
             }
             let xml_disabled = context.encoding == tastegeo_ogc_common::RequestEncoding::Xml
+                && !(context.operation.eq_ignore_ascii_case("GetCapabilities")
+                    && context.parameters.first("VERSION").is_none())
                 && context.version.is_some_and(|v| {
                     disabled_for(context.service)
                         .iter()
@@ -26843,6 +26800,27 @@ async fn dispatch_ows(
                         state.limits.max_output_bytes,
                         "application/xml",
                     ),
+                );
+            }
+            if let Some(failure) = dispatch_exceptions::wcs_default_data(&context) {
+                return observed_response(
+                    &state,
+                    &context,
+                    started,
+                    client_ip,
+                    failure
+                        .envelope
+                        .expect("WCS default profile")
+                        .response(&failure.exception, state.limits.max_output_bytes),
+                );
+            }
+            if let Some(exception) = xml_reader_error {
+                return observed_response(
+                    &state,
+                    &context,
+                    started,
+                    client_ip,
+                    ows_exception_response(&context, &exception, state.limits.max_output_bytes),
                 );
             }
             if let Some(handler) = &state.ows_handler {
@@ -27234,6 +27212,22 @@ fn wms_exception_response(
     exception: &OgcException,
     max_output_bytes: usize,
 ) -> Response {
+    let binding_error;
+    let exception = if exception.code == "InvalidUpdateSequence"
+        && context
+            .parameters
+            .first("UPDATESEQUENCE")
+            .is_some_and(|v| v.parse::<i64>().is_err())
+    {
+        binding_error = OgcException {
+            code: "NoApplicableCode",
+            locator: None,
+            message: "Unable to bind update sequence".into(),
+        };
+        &binding_error
+    } else {
+        exception
+    };
     let requested = context.parameters.values("EXCEPTIONS");
     if matches!(requested, [value] if value.eq_ignore_ascii_case("JSON") || value.eq_ignore_ascii_case("application/json"))
     {
@@ -27301,7 +27295,7 @@ fn wms_exception_response(
         exception.to_wms_xml(&version),
         max_output_bytes,
         if version == "1.1.1" {
-            "application/vnd.ogc.se_xml"
+            "application/vnd.ogc.se_xml;charset=UTF-8"
         } else {
             exception_content_type(Some(tastegeo_ogc_common::Service::Wms))
         },
@@ -27365,6 +27359,17 @@ fn ows_exception_response(
     exception: &OgcException,
     max_output_bytes: usize,
 ) -> Response {
+    let normalized = dispatch_exceptions::execution(context, exception);
+    let exception = normalized.as_ref();
+    if let Some(response) = xml_wcs_exception_response(context, exception, max_output_bytes) {
+        return response;
+    }
+    if context.service == tastegeo_ogc_common::Service::Wcs
+        && context.version.is_none_or(|v| v.major < 2)
+        && exception.code == "OperationNotSupported"
+    {
+        return capabilities_negotiation::Envelope::Ows10.response(exception, max_output_bytes);
+    }
     if let Some(response) = legacy_wfs_basic_exception(context, exception, max_output_bytes) {
         return response;
     }
@@ -27423,6 +27428,68 @@ fn ows_exception_response(
             "application/xml",
         );
     }
+    if let Some(response) = legacy_service_exception_response(context, exception, max_output_bytes)
+    {
+        return response;
+    }
+    bounded_xml(
+        if context.service == tastegeo_ogc_common::Service::Wfs
+            && context.version.is_some_and(|v| v.major == 1)
+        {
+            StatusCode::OK
+        } else {
+            service_exception_http_status(context.service, exception)
+        },
+        exception.to_xml(),
+        max_output_bytes,
+        exception_content_type(Some(context.service)),
+    )
+}
+
+fn xml_wcs_exception_response(
+    context: &RequestContext,
+    exception: &OgcException,
+    max_output_bytes: usize,
+) -> Option<Response> {
+    if (context.service == tastegeo_ogc_common::Service::Wcs
+        && (context.encoding == tastegeo_ogc_common::RequestEncoding::Xml
+            || context.version.is_some_and(|v| v.major == 2)))
+        || (context.encoding == tastegeo_ogc_common::RequestEncoding::Xml
+            && xml_dispatch::root_namespace_is(context, "http://www.opengis.net/wcs/2.0"))
+    {
+        let status = match exception.code {
+            "OperationNotSupported" => StatusCode::NOT_IMPLEMENTED,
+            "NoApplicableCode"
+                if context.service == tastegeo_ogc_common::Service::Wcs
+                    && context.encoding == tastegeo_ogc_common::RequestEncoding::Xml
+                    && context.version.is_some_and(|v| v.to_string() != "2.0.1")
+                    && xml_dispatch::root_namespace_is(
+                        context,
+                        "http://www.opengis.net/wcs/2.0",
+                    ) =>
+            {
+                StatusCode::OK
+            }
+            "NoApplicableCode" if context.encoding == tastegeo_ogc_common::RequestEncoding::Xml => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+            _ => service_exception_http_status(tastegeo_ogc_common::Service::Wcs, exception),
+        };
+        return Some(bounded_xml(
+            status,
+            exception.to_ows_20_xml(),
+            max_output_bytes,
+            "application/xml",
+        ));
+    }
+    None
+}
+
+fn legacy_service_exception_response(
+    context: &RequestContext,
+    exception: &OgcException,
+    max_output_bytes: usize,
+) -> Option<Response> {
     if context.service == tastegeo_ogc_common::Service::Wfs
         && context.version
             == Some(tastegeo_ogc_common::Version {
@@ -27431,12 +27498,12 @@ fn ows_exception_response(
                 patch: 0,
             })
     {
-        return bounded_xml(
+        return Some(bounded_xml(
             StatusCode::OK,
             exception.to_wfs_100_xml(),
             max_output_bytes,
-            "application/vnd.ogc.se_xml",
-        );
+            "text/xml;charset=UTF-8",
+        ));
     }
     if context.service == tastegeo_ogc_common::Service::Wcs
         && (context.version
@@ -27448,19 +27515,14 @@ fn ows_exception_response(
             || (!context.operation.eq_ignore_ascii_case("GetCapabilities")
                 && !context.parameters.values("COVERAGE").is_empty()))
     {
-        return bounded_xml(
+        return Some(bounded_xml(
             service_exception_http_status(context.service, exception),
             exception.to_wcs_100_xml(),
             max_output_bytes,
             "application/vnd.ogc.se_xml",
-        );
+        ));
     }
-    bounded_xml(
-        service_exception_http_status(context.service, exception),
-        exception.to_xml(),
-        max_output_bytes,
-        exception_content_type(Some(context.service)),
-    )
+    None
 }
 
 fn wmts_exception_content_type(context: &RequestContext, exception: &OgcException) -> &'static str {
@@ -27523,7 +27585,7 @@ fn service_exception_http_status(
         (tastegeo_ogc_common::Service::Wfs, "OperationProcessingFailed")
             if matches!(
                 exception.locator.as_deref(),
-                Some("GetPropertyValue" | "Transaction")
+                Some("GetFeature" | "GetPropertyValue" | "Transaction")
             ) =>
         {
             StatusCode::INTERNAL_SERVER_ERROR
@@ -34746,12 +34808,12 @@ mod tests {
             .unwrap();
         assert_eq!(
             response.headers()[http::header::CONTENT_TYPE],
-            "application/vnd.ogc.se_xml"
+            "application/xml"
         );
         let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         let xml = String::from_utf8(body.to_vec()).unwrap();
-        assert!(xml.contains("<ServiceExceptionReport"));
-        assert!(!xml.contains("ows:ExceptionReport"));
+        assert!(xml.contains("ExceptionReport"));
+        assert!(xml.contains("ows:ExceptionReport"));
 
         let response = app
             .clone()
@@ -34785,7 +34847,7 @@ mod tests {
         );
         let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         let xml = String::from_utf8(body.to_vec()).unwrap();
-        assert!(xml.contains("<ServiceExceptionReport"));
+        assert!(xml.contains("ServiceExceptionReport"));
 
         let response = app
             .clone()
@@ -36998,7 +37060,7 @@ mod tests {
                 .to_vec(),
         )
         .unwrap();
-        assert!(body.contains("locator=\"TYPENAMES\""));
+        assert!(body.contains("locator=\"typeName\""));
         assert!(!body.contains("urn:spoofed"));
     }
 
@@ -37224,7 +37286,7 @@ mod tests {
                 .to_vec(),
         )
         .unwrap();
-        assert!(body.contains("locator=\"TYPENAMES\""));
+        assert!(body.contains("locator=\"typeName\""));
         assert!(!body.contains("urn:spoofed"));
     }
 
@@ -38444,7 +38506,13 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(rejected.status(), StatusCode::OK);
+        let error = to_bytes(rejected.into_body(), 4096).await.unwrap();
+        assert!(
+            std::str::from_utf8(&error)
+                .unwrap()
+                .contains("ExceptionReport")
+        );
 
         let foreign = r#"<x:Filter xmlns:x="urn:foreign"><x:FeatureId fid="roads.2"/></x:Filter>"#;
         let rejected = app
@@ -38456,7 +38524,13 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(rejected.status(), StatusCode::OK);
+        let error = to_bytes(rejected.into_body(), 4096).await.unwrap();
+        assert!(
+            std::str::from_utf8(&error)
+                .unwrap()
+                .contains("ExceptionReport")
+        );
 
         let filter = r#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:FeatureId fid="roads.2"/></ogc:Filter>"#;
         let response = app
@@ -38678,10 +38752,7 @@ mod tests {
         let exception = wfs_exception(&tastegeo_wfs::WfsError::InvalidParameter("OUTPUTFORMAT"));
         let response = ows_exception_response(&context, &exception, 4096);
         assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(
-            response.headers()["content-type"],
-            "application/vnd.ogc.se_xml"
-        );
+        assert_eq!(response.headers()["content-type"], "text/xml;charset=UTF-8");
         let xml = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
             .unwrap();
         assert!(xml.contains("<ogc:ServiceExceptionReport"));
@@ -38905,7 +38976,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn get_feature_with_lock_xml_stored_query_matches_reference_rejection() {
+    async fn invalid_stored_query_lock_cannot_bypass_target_write_grants() {
         let (state, locks, _) = lock_feature_test_state();
         let state = state.with_security(
             Arc::new(TestAuthenticator),
@@ -38921,9 +38992,8 @@ mod tests {
         );
         let body = r#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs/2.0" service="WFS" version="2.0.0" expiry="5"><wfs:StoredQuery id="urn:ogc:def:query:OGC-WFS::GetFeatureById"><wfs:Parameter name="ID">roads.2</wfs:Parameter></wfs:StoredQuery></wfs:GetFeatureWithLock>"#;
         let (status, xml) = post_wfs_xml(&router(state), body).await;
-        assert_eq!(status, StatusCode::BAD_REQUEST, "{xml}");
-        assert!(xml.contains("exceptionCode=\"InvalidParameterValue\""));
-        assert!(xml.contains("locator=\"STOREDQUERY_ID\""));
+        assert_eq!(status, StatusCode::FORBIDDEN, "{xml}");
+        assert_eq!(xml, "request denied");
         assert!(!xml.contains("lockId=\""));
         assert!(
             tastegeo_wfs::FeatureLockBackend::authorizes_features(
@@ -39816,7 +39886,8 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
             .unwrap();
-        assert!(body.contains("code=\"NoApplicableCode\""));
+        assert!(body.contains("ServiceExceptionReport"));
+        assert!(!body.contains("code=\"NoApplicableCode\""));
         assert!(body.contains("WMS data service failed"));
         for forbidden in ["Backend", "data-store", "roads.1", "LayerNotDefined"] {
             assert!(!body.contains(forbidden));
@@ -39945,8 +40016,8 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-        assert_eq!(response.headers()["content-type"], "application/xml");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["content-type"], "text/xml;charset=UTF-8");
         let body = to_bytes(response.into_body(), 4096).await.unwrap();
         assert!(
             String::from_utf8(body.to_vec())

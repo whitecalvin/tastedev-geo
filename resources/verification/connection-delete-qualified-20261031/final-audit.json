@@ -1,0 +1,13 @@
+{
+  "result": "PASS",
+  "sourceInputs": 1113,
+  "boundScopedReceipts": 17,
+  "samples": 242,
+  "adminBuildId": "t9fRDDEw8gaO6KL46ASzc",
+  "priorCanonicalPreserved": true,
+  "rawArchiveVerified": true,
+  "runtimeStopped": true,
+  "nextRoadmap": "ASSESS-STORE-001",
+  "overallComplete": false,
+  "auditResume": "Source, snapshot, receipt, archive, normalization and preservation hash checks passed before BUILD_ID path correction; resumed at actual standalone runtime BUILD_ID. Git whitespace checks passed."
+}

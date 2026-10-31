@@ -1,0 +1,132 @@
+[
+  {
+    "service": "WCS",
+    "format": "text/xml",
+    "status": 400,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": "InvalidParameterValue",
+        "code": null,
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "format": "application/xml",
+    "status": 400,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": "InvalidParameterValue",
+        "code": null,
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "format": "foo,application/xml",
+    "status": 400,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": "InvalidParameterValue",
+        "code": null,
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "format": "XML",
+    "status": 400,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": "InvalidParameterValue",
+        "code": null,
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WCS",
+    "format": "",
+    "status": 400,
+    "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": "InvalidParameterValue",
+        "code": null,
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "format": "text/xml",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": null,
+        "code": "InvalidParameterValue",
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "format": "application/xml",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": null,
+        "code": "InvalidParameterValue",
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "format": "foo,application/xml",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": null,
+        "code": "InvalidParameterValue",
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "format": "XML",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": null,
+        "code": "InvalidParameterValue",
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  },
+  {
+    "service": "WFS",
+    "format": "",
+    "status": 200,
+    "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+    "errors": [
+      {
+        "exceptionCode": null,
+        "code": "InvalidParameterValue",
+        "locator": "ACCEPTFORMATS"
+      }
+    ]
+  }
+]

@@ -1,0 +1,49 @@
+{
+  "counts": {
+    "native-wmts-ows-alias-preserved": 16,
+    "strict-namespace-URI-validation-preserved": 4,
+    "normal-json-media-charset-stage-B": 4,
+    "valid-wcs-formats-reference-reader-binding-diagnostic": 6
+  },
+  "cases": {
+    "native-wmts-ows-alias-preserved": [
+      "WMTS-default-114",
+      "WMTS-default-116",
+      "WMTS-default-118",
+      "WMTS-default-120",
+      "WMTS-1.0.0-124",
+      "WMTS-1.0.0-126",
+      "WMTS-1.0.0-128",
+      "WMTS-1.0.0-130",
+      "form-WMTS-default-114",
+      "form-WMTS-default-116",
+      "form-WMTS-default-118",
+      "form-WMTS-default-120",
+      "form-WMTS-1.0.0-124",
+      "form-WMTS-1.0.0-126",
+      "form-WMTS-1.0.0-128",
+      "form-WMTS-1.0.0-130"
+    ],
+    "strict-namespace-URI-validation-preserved": [
+      "alias-group-347",
+      "alias-group-348",
+      "form-alias-group-347",
+      "form-alias-group-348"
+    ],
+    "normal-json-media-charset-stage-B": [
+      "alias-group-351",
+      "alias-group-352",
+      "form-alias-group-351",
+      "form-alias-group-352"
+    ],
+    "valid-wcs-formats-reference-reader-binding-diagnostic": [
+      "format-boundary-WCS-353",
+      "format-boundary-WCS-354",
+      "format-boundary-WCS-355",
+      "form-format-boundary-WCS-353",
+      "form-format-boundary-WCS-354",
+      "form-format-boundary-WCS-355"
+    ]
+  },
+  "scope": "These are explicit retained extensions/safety or normal-data media/binding diagnostics, not exception-field successes."
+}

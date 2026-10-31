@@ -211,7 +211,18 @@ pub(super) async fn endpoint(
         .catalog_snapshot()
         .is_some_and(|(_, c)| c.workspaces.contains_key(&workspace))
     {
-        return StatusCode::NOT_FOUND.into_response();
+        let mut response = bounded_json(
+            &serde_json::json!({"type":"about:blank","title":"Not Found","status":404}),
+            state.limits.max_output_bytes,
+        );
+        if response.status() == StatusCode::OK {
+            *response.status_mut() = StatusCode::NOT_FOUND;
+            response.headers_mut().insert(
+                http::header::CONTENT_TYPE,
+                http::HeaderValue::from_static("application/problem+json"),
+            );
+        }
+        return response;
     }
     let hint = match uri.path().rsplit('/').next() {
         Some("wms") => Some(Service::Wms),
@@ -308,6 +319,58 @@ pub(super) fn resource_in_scope(state: &AppState, context: &RequestContext, name
         })
 }
 
+// A virtual service cannot reveal whether a foreign name exists in the global catalog.
+pub(super) fn out_of_scope_response(
+    state: &AppState,
+    context: &RequestContext,
+    canonical: Option<&[String]>,
+) -> Option<Response> {
+    if context.service == Service::Wcs
+        && context.version.is_none()
+        && context.parameters.first("COVERAGE").is_none()
+    {
+        return None;
+    }
+    context.workspace.as_ref()?;
+    let (workspace, layer) = layer_rule_names(context, canonical)
+        .into_iter()
+        .find(|(w, l)| {
+            !resource_in_scope(
+                state,
+                context,
+                &w.as_ref().map_or_else(|| l.clone(), |w| format!("{w}:{l}")),
+            )
+        })?;
+    let name = workspace.map_or_else(|| layer.clone(), |w| format!("{w}:{layer}"));
+    let error = match context.service {
+        Service::Wfs if context.operation.eq_ignore_ascii_case("Transaction") => {
+            wfs_transaction_exception(&tastegeo_wfs::WfsError::UnknownType)
+        }
+        Service::Wfs
+            if context
+                .operation
+                .eq_ignore_ascii_case("DescribeFeatureType") =>
+        {
+            wfs_exception(&tastegeo_wfs::WfsError::InvalidParameter(
+                "DescribeFeatureType",
+            ))
+        }
+        Service::Wfs => wfs_exception(&tastegeo_wfs::WfsError::InvalidParameter("TYPENAMES")),
+        Service::Wms => tastegeo_wms::WmsError::LayerNotDefined(name).to_ogc_exception(),
+        Service::Wcs if context.version.is_some_and(|v| v.major == 2) => OgcException {
+            code: "NoSuchCoverage",
+            locator: Some("coverageId".into()),
+            message: "Requested coverage is missing".into(),
+        },
+        _ => return Some(StatusCode::NOT_FOUND.into_response()),
+    };
+    Some(ows_exception_response(
+        context,
+        &error,
+        state.limits.max_output_bytes,
+    ))
+}
+
 // Runs after authorization but before ReloadableOwsHandler can intercept a feature-save
 // transaction. Backend capabilities may further restrict a COMPLETE service.
 pub(super) fn level_denial(
@@ -363,6 +426,33 @@ pub(super) fn global_level_denial(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn foreign_transaction_scope_uses_the_unknown_type_error() {
+        let state = AppState::new(RequestLimits::default());
+        let mut context = RequestContext::from_query(
+            "scope".into(),
+            b"SERVICE=WFS&REQUEST=Transaction&VERSION=2.0.0",
+        )
+        .unwrap();
+        bind_context(&mut context, "ne");
+        let names = vec!["sf:archsites".to_owned()];
+        let actual = out_of_scope_response(&state, &context, Some(&names)).unwrap();
+        let expected = ows_exception_response(
+            &context,
+            &wfs_transaction_exception(&tastegeo_wfs::WfsError::UnknownType),
+            state.limits.max_output_bytes,
+        );
+        assert_eq!(actual.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(actual.status(), expected.status());
+        let actual = axum::body::to_bytes(actual.into_body(), 4096)
+            .await
+            .unwrap();
+        let expected = axum::body::to_bytes(expected.into_body(), 4096)
+            .await
+            .unwrap();
+        assert_eq!(actual, expected);
+    }
 
     #[test]
     fn route_scope_overrides_query_scope_and_qualifies_only_local_names() {

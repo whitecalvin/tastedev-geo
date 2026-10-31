@@ -875,6 +875,7 @@ export function ServerExplorer() {
                     { label: t('가져오기 기록…'), icon: History, onSelect: () => openSnapshots({ serverId: one.id }) },
                     'separator',
                     { label: t('연결 수정…'), icon: Settings2, disabled: one.builtin || !servers.editable, onSelect: () => router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`) },
+                    { label: t('삭제…'), icon: Trash2, shortcut: 'Delete', danger: true, disabled: one.builtin || !servers.editable, onSelect: () => router.push(`/admin/servers?action=delete&id=${encodeURIComponent(one.id)}`) },
           ];
           return (
             <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={(pickedConnection ?? summaryId) === one.id}>
@@ -891,9 +892,9 @@ export function ServerExplorer() {
                   onClick={() => { void selectServer(one.id, router, `/admin/servers/view?id=${encodeURIComponent(one.id)}`, () => { pickConnection(one.id); selectNode({ serverId: one.id, node: null }); }); }}
                   {...menuTriggers(one.name, connectionMenu)}
                   onKeyDown={(event) => {
-                    if (event.key === 'F2' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                    if (['F2', 'Delete'].includes(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
                       event.preventDefault();
-                      if (servers.editable && !one.builtin) router.push(`/admin/servers?action=edit&id=${encodeURIComponent(one.id)}`);
+                      if (servers.editable && !one.builtin) router.push(`/admin/servers?action=${event.key === 'Delete' ? 'delete' : 'edit'}&id=${encodeURIComponent(one.id)}`);
                       return;
                     }
                     clipboardKeys(one)(event);

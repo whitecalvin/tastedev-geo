@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "assessmentId": "ASSESS-SEC-001",
+  "status": "reviewed_partial_bound",
+  "reference": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+    "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+    "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+    "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+    "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+  },
+  "historicalReview": {
+    "path": "resources/verification/wfs-routed-write-qualified-20261031/assess-sec-001-review.json",
+    "sha256": "e3077553efa609f42e99b6ff9d1f0e605d2a422c6fa4343b27b538ac0967316a"
+  },
+  "findingIds": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS",
+    "A-RESPONSE-RESOURCE-BOUNDS",
+    "A-WFS-GLOBAL-SERVICE-LEVELS",
+    "A-WFS-LEGACY-WRITE-PROFILES",
+    "A-WFS-ROUTED-WRITE-PROFILES",
+    "A-OWS-EXCEPTION-PROFILES"
+  ],
+  "remainingFindings": [
+    "B-WFS-LEGACY-PAYLOAD-PARITY",
+    "D-MULTI-BACKEND-EDIT-RECOVERY",
+    "B-OWS-DATA-MEDIA-PROFILES"
+  ],
+  "verification": {
+    "status": "SCOPED_OWS_EXCEPTION_PROFILES_DEV_VERIFIED",
+    "finding": "A-OWS-EXCEPTION-PROFILES",
+    "baselineCommit": "c56fe57672dcfdeffceb3a22203aef266ad80f67",
+    "version": "0.2.31",
+    "nativeSha256": "3e19eb3df34ef521b32f0ca5bfa0e99edc991da6db9cb27cc325b0b8d90dbc1a",
+    "adminBuildId": "m-OAMxlN6W1uFRWyhZRiY",
+    "pairedSelectedFields": {
+      "count": 627,
+      "equal": 597,
+      "different": 30
+    },
+    "safety": 9,
+    "legacyDefaultSettings": 6,
+    "writeWorkflowPerProduct": 198,
+    "responseFidDbPairs": 18,
+    "sameFidHttpReads": 18,
+    "ownership": 33,
+    "common": 168,
+    "configured": 117,
+    "workspace": 282,
+    "debug": 506,
+    "debugIgnored": 8,
+    "releaseRelated": {
+      "release-server-bootstraps_data_dir_into_composite_http_wms_and_wfs_handler.log": 1,
+      "release-server-classify.log": 1,
+      "release-server-dispatch_exceptions.log": 4,
+      "release-server-invalid_common_request.log": 1,
+      "release-server-wfs_.log": 39,
+      "release-server-wms_adapter_renders_store_feature_through_http_dispatch.log": 1,
+      "release-server-workspace_services.log": 6,
+      "release-capabilities-root-resume.log": 7,
+      "release-xml-reader-resume.log": 5,
+      "release-wfs-common.log": 134
+    },
+    "fullReleaseSuite": false,
+    "adminRuntimeReused": true,
+    "adminRecordedCases": 66,
+    "adminHttpCases": 63,
+    "adminBrowserSubset": 3,
+    "visibility": 126,
+    "visibilityLifecycle": 6,
+    "shutdown": {
+      "ownedNativeExited": true,
+      "ownedReferenceExited": true,
+      "ownedPostgisStopped": true,
+      "dataDirectoryVerifiedBeforeStop": true,
+      "sourceDataKeysReceiptsRetained": true,
+      "operationalServicesTouched": false,
+      "adminOwnProcesses": "Separate admin-root-shutdown.json records its own cleanup"
+    },
+    "historicalFilesPreserved": 222,
+    "samples": 242,
+    "overallComplete": false,
+    "noPackageInstallOrDeployment": true
+  },
+  "limitations": [
+    "Selected HTTP/MIME/XML metadata only. Error prose, schema and valid data payloads are not full-equivalence claims; Native WMTS alias and strict namespace validation retained. Java WCS AcceptFormats binding failures are diagnostic; valid Native formats retained. No wholeA/221/extension/community/officialQA or install acceptance.",
+    "Exact edit_operations, lock backend, WFS XML parser/transaction identity helper hashes checked in recovery-component-reuse-proof.json. Prior recoverable18 remains historical scoped evidence; REST edit_operations implementation, keys, schemas and generation inputs were not changed. Current direct WFS198 per product, FID18 and ownership33 revalidate dispatch. No distributed recovery or restore-set qualification."
+  ],
+  "currentContractReview": "Workspace282/source3 and final same-pair UI/HTTP verified; prior global117/common168 retained. Global WFS level source finding and exception profiles remain. Partial feature/phase review."
+}

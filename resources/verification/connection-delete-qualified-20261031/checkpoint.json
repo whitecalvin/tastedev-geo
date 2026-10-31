@@ -1,0 +1,28 @@
+{
+  "status": "SCOPED_CONNECTION_DELETE_DEV_VERIFIED",
+  "canonical": "resources/verification/connection-delete-qualified-20261031",
+  "overallComplete": false,
+  "nextRoadmap": "ASSESS-STORE-001",
+  "gates": {
+    "status": "SCOPED_CONNECTION_DELETE_DEV_VERIFIED",
+    "baseline": "c56fe57672dcfdeffceb3a22203aef266ad80f67",
+    "adminBuildId": "t9fRDDEw8gaO6KL46ASzc",
+    "adminTests": 380,
+    "httpCases": 63,
+    "responseInjectedBrowser": 3,
+    "deletionBrowserCases": 10,
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "upstreamDeleteRequests": 0,
+    "draftBytesPreserved": true,
+    "nativeReusedSha256": "3e19eb3df34ef521b32f0ca5bfa0e99edc991da6db9cb27cc325b0b8d90dbc1a",
+    "lint": true,
+    "productionModeBuild": true,
+    "sourceVersion": "0.2.31",
+    "nativeRecompiled": false,
+    "packageInstallDeployment": false,
+    "overallComplete": false
+  }
+}

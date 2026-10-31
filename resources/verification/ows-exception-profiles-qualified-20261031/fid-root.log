@@ -1,0 +1,19 @@
+reference 1.0.0-points-insert-admin
+reference 1.0.0-points_two-insert-admin
+reference 1.0.0-points_b-insert-admin
+reference 1.1.0-points-insert-admin
+reference 1.1.0-points_two-insert-admin
+reference 1.1.0-points_b-insert-admin
+reference 2.0.0-points-insert-admin
+reference 2.0.0-points_two-insert-admin
+reference 2.0.0-points_b-insert-admin
+native 1.0.0-points-insert-admin
+native 1.0.0-points_two-insert-admin
+native 1.0.0-points_b-insert-admin
+native 1.1.0-points-insert-admin
+native 1.1.0-points_two-insert-admin
+native 1.1.0-points_b-insert-admin
+native 2.0.0-points-insert-admin
+native 2.0.0-points_two-insert-admin
+native 2.0.0-points_b-insert-admin
+FID18 and both-products HTTP read18 PASS

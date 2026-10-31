@@ -1,0 +1,31 @@
+{
+  "count": 25,
+  "languages": [
+    "ko",
+    "en",
+    "ja",
+    "zh",
+    "zh-hant",
+    "de",
+    "fr",
+    "es",
+    "pt",
+    "it",
+    "nl",
+    "sv",
+    "da",
+    "fi",
+    "nb",
+    "pl",
+    "cs",
+    "hu",
+    "ro",
+    "el",
+    "ru",
+    "uk",
+    "tr",
+    "id",
+    "vi"
+  ],
+  "scope": "Actual unreleased implementation; previous notes preserved"
+}

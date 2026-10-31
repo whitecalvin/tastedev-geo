@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\ows-exception-profiles-20261031\regress-workspace-reader.py", line 11, in <module>
+    for n in ['capture.py','defaults.py','defaults-enabled-global.py','links.py']:shutil.copyfile(old/n,r/('regression-'+n))
+                                                                                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\whitecalvin\anaconda3\Lib\shutil.py", line 260, in copyfile
+    with open(src, 'rb') as fsrc:
+         ~~~~^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'resources\\verification\\ows-workspace-services-reader-20261031\\capture.py'

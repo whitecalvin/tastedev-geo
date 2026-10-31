@@ -20,7 +20,10 @@ export function responseHeaders(response: Response, limit: number): Headers {
 export async function revalidateResponse(response: Response, validate: () => Promise<Response | null>, options: MemoryResponseOptions = {}): Promise<Response> {
   if (!response.ok && !options.includeErrors) return response;
   try {
-    if (!response.body) {
+    // Interceptors can expose an empty stream even for a bodyless HTTP status.
+    // Never pass that stream (or zero bytes) to Response's null-body constructor.
+    if (!response.body || [204, 205, 304].includes(response.status)) {
+      discardBody(response.body);
       const denied = await validate();
       return denied ?? new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers });
     }

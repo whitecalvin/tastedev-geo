@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, RefreshCw } from 'lucide-react';
+import { Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { AUTH_LABELS, KIND_LABELS, type ServerConnectionView } from '@/lib/servers/kinds';
 import { useT, currentTag } from '@/lib/i18n/client';
-import { buttonClass } from '@/lib/ui';
+import { buttonClass, dangerButtonClass } from '@/lib/ui';
 import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
@@ -44,6 +44,7 @@ export function ServerSummary({ connection, canEdit, canProbe }: { connection: S
     <PageHeader title={t('서버 연결 요약')} description={connection.name}>
       <button type="button" className={buttonClass} disabled={status?.state === 'checking'} onClick={() => void refresh()}><RefreshCw size={14} aria-hidden="true" />{t('다시 확인')}</button>
       {canEdit ? <Link href={`/admin/servers?action=edit&id=${encodeURIComponent(connection.id)}`} className={buttonClass}><Pencil size={14} aria-hidden="true" />{t('연결 수정')}</Link> : null}
+      {canEdit && !connection.builtin ? <Link href={`/admin/servers?action=delete&id=${encodeURIComponent(connection.id)}`} className={dangerButtonClass}><Trash2 size={14} aria-hidden="true" />{t('삭제…')}</Link> : null}
     </PageHeader>
     {problem ? <Notice tone="danger">{t(problem)}</Notice> : null}
     {connection.builtin ? <Notice tone="accent">{t('기본 연결은 읽기 전용입니다. 수정·삭제·되돌리기는 운영자 설정에서 관리하세요.')}{connection.overridden ? <> {t('기존에 저장된 기본 연결 설정을 사용 중이며 그대로 보존합니다.')}</> : null}</Notice> : null}

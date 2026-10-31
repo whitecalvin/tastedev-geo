@@ -11857,6 +11857,46 @@ fn write_wfs_110_filter_capabilities(xml: &mut String) {
     xml.push_str("</ogc:FunctionNames></ogc:Functions></ogc:ArithmeticOperators></ogc:Scalar_Capabilities><ogc:Id_Capabilities><ogc:FID/><ogc:EID/></ogc:Id_Capabilities></ogc:Filter_Capabilities>");
 }
 
+/// Resolves named schema selections to the same published identities used for execution.
+///
+/// # Errors
+/// Rejects ambiguous aliases, unknown names, duplicate selections, invalid namespaces or limits.
+pub fn canonical_describe_feature_type_names(
+    context: &RequestContext,
+    catalog: &WfsCatalog,
+) -> Result<Vec<String>, WfsError> {
+    require_operation(context, "DescribeFeatureType")?;
+    catalog.validate()?;
+    negotiate_version(context)?;
+    let plural = scalar(context, "TYPENAMES")?;
+    let singular = scalar(context, "TYPENAME")?;
+    if plural.is_some() && singular.is_some() {
+        return Err(WfsError::InvalidParameter("TYPENAMES"));
+    }
+    let Some(requested) = plural.or(singular) else {
+        return Ok(Vec::new());
+    };
+    let names = requested.split(',').map(str::trim).collect::<Vec<_>>();
+    if names.is_empty() || names.len() > 64 {
+        return Err(WfsError::InvalidParameter("DescribeFeatureType"));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    names
+        .into_iter()
+        .map(|n| {
+            if n.is_empty() {
+                return Err(WfsError::InvalidParameter("DescribeFeatureType"));
+            }
+            let p = resolve_context_published_type(context, catalog, n)
+                .map_err(|_| WfsError::InvalidParameter("DescribeFeatureType"))?;
+            if !seen.insert(p.name.clone()) {
+                return Err(WfsError::InvalidParameter("DescribeFeatureType"));
+            }
+            Ok(p.name.clone())
+        })
+        .collect()
+}
+
 /// Serializes a bounded XML Schema for selected or all published feature types.
 ///
 /// # Errors
@@ -11892,24 +11932,14 @@ pub fn describe_feature_type(
             max_output_bytes,
         );
     }
-    let selected = if let Some(requested) = requested {
-        let names = requested.split(',').map(str::trim).collect::<Vec<_>>();
-        let mut distinct = std::collections::BTreeSet::new();
-        if names.is_empty()
-            || names.len() > 64
-            || names
-                .iter()
-                .any(|name| name.is_empty() || !distinct.insert(*name))
-        {
-            return Err(WfsError::InvalidParameter("DescribeFeatureType"));
-        }
-        names
+    let selected = if requested.is_some() {
+        canonical_describe_feature_type_names(context, catalog)?
             .into_iter()
             .map(|name| {
                 catalog
                     .feature_types
                     .iter()
-                    .find(|feature_type| feature_type.name == name)
+                    .find(|p| p.name == name)
                     .ok_or(WfsError::InvalidParameter("DescribeFeatureType"))
             })
             .collect::<Result<Vec<_>, _>>()?
@@ -12442,6 +12472,35 @@ mod tests {
 
     fn context(query: &[u8]) -> RequestContext {
         RequestContext::from_query("wfs-test".into(), query).unwrap()
+    }
+
+    #[test]
+    fn describe_schema_aliases_share_canonical_identity_and_reject_ambiguity() {
+        let catalog = catalog();
+        for name in ["roads", "demo:roads", "other:roads"] {
+            let raw = format!(
+                "SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES={name}&NAMESPACES=xmlns(other,urn:demo%26roads)"
+            );
+            let context = context(raw.as_bytes());
+            assert_eq!(
+                canonical_describe_feature_type_names(&context, &catalog).unwrap(),
+                vec!["demo:roads"]
+            );
+            assert!(
+                describe_feature_type(&context, &catalog, "https://example.invalid/wfs", 16384)
+                    .is_ok()
+            );
+        }
+        let mut ambiguous = catalog.clone();
+        let mut second = catalog.feature_types[0].clone();
+        second.name = "second:roads".into();
+        second.namespace_uri = "urn:second".into();
+        ambiguous.feature_types.push(second);
+        let local =
+            context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES=roads");
+        assert!(canonical_describe_feature_type_names(&local, &ambiguous).is_err());
+        let spoofed=context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES=demo:roads&NAMESPACES=xmlns(demo,urn:wrong)");
+        assert!(canonical_describe_feature_type_names(&spoofed, &catalog).is_err());
     }
 
     fn catalog() -> WfsCatalog {

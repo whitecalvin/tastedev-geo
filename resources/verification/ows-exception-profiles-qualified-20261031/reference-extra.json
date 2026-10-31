@@ -1,0 +1,26 @@
+[
+  {
+    "body": "<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\"><",
+    "status": 400,
+    "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+    "version": "2.0.0",
+    "errors": [
+      {
+        "code": "OperationParsingFailed",
+        "locator": null
+      }
+    ]
+  },
+  {
+    "body": "<wfs:GetFeatureWithLock xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Parameter name=\"ID\">ne:countries.1</wfs:Parameter></wfs:StoredQuery></wfs:GetFeatureWithLock>",
+    "status": 404,
+    "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+    "version": "2.0.0",
+    "errors": [
+      {
+        "code": "NotFound",
+        "locator": null
+      }
+    ]
+  }
+]

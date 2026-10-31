@@ -1,0 +1,224 @@
+[
+  {
+    "cases": [
+      [
+        113,
+        "WMTS-default-113"
+      ],
+      [
+        123,
+        "WMTS-1.0.0-123"
+      ],
+      [
+        504,
+        "form-WMTS-default-113"
+      ],
+      [
+        514,
+        "form-WMTS-1.0.0-123"
+      ]
+    ],
+    "profiles": "({'status': 400, 'mime': 'text/xml', 'root': '{http://www.opengis.net/ows/1.1}ExceptionReport', 'version': '1.1.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'request'}]}, {'status': 400, 'mime': 'text/xml', 'root': '{http://www.opengis.net/ows/1.1}ExceptionReport', 'version': '1.1.0', 'errors': [{'code': 'MissingParameterValue', 'locator': 'request'}]})"
+  },
+  {
+    "cases": [
+      [
+        114,
+        "WMTS-default-114"
+      ],
+      [
+        116,
+        "WMTS-default-116"
+      ],
+      [
+        124,
+        "WMTS-1.0.0-124"
+      ],
+      [
+        126,
+        "WMTS-1.0.0-126"
+      ],
+      [
+        505,
+        "form-WMTS-default-114"
+      ],
+      [
+        507,
+        "form-WMTS-default-116"
+      ],
+      [
+        515,
+        "form-WMTS-1.0.0-124"
+      ],
+      [
+        517,
+        "form-WMTS-1.0.0-126"
+      ]
+    ],
+    "profiles": "({'status': 400, 'mime': 'text/xml', 'root': '{http://www.opengis.net/ows/1.1}ExceptionReport', 'version': '1.1.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'request'}]}, {'status': 200, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows}ExceptionReport', 'version': '1.0.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'service'}]})"
+  },
+  {
+    "cases": [
+      [
+        118,
+        "WMTS-default-118"
+      ],
+      [
+        120,
+        "WMTS-default-120"
+      ],
+      [
+        128,
+        "WMTS-1.0.0-128"
+      ],
+      [
+        130,
+        "WMTS-1.0.0-130"
+      ],
+      [
+        509,
+        "form-WMTS-default-118"
+      ],
+      [
+        511,
+        "form-WMTS-default-120"
+      ],
+      [
+        519,
+        "form-WMTS-1.0.0-128"
+      ],
+      [
+        521,
+        "form-WMTS-1.0.0-130"
+      ]
+    ],
+    "profiles": "({'status': 200, 'mime': 'text/xml;charset=utf-8', 'root': '{http://www.opengis.net/wmts/1.0}Capabilities', 'version': '1.0.0', 'errors': []}, {'status': 200, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows}ExceptionReport', 'version': '1.0.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'service'}]})"
+  },
+  {
+    "cases": [
+      [
+        248,
+        "xml-WCS-2.0-default-DescribeCoverage-wrong-service"
+      ]
+    ],
+    "profiles": "({'status': 400, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/2.0}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'MissingParameterValue', 'locator': 'version'}]}, {'status': 501, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/2.0}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'OperationNotSupported', 'locator': 'DescribeCoverage'}]})"
+  },
+  {
+    "cases": [
+      [
+        260,
+        "xml-WCS-2.0-2.0.1-DescribeCoverage-wrong-service"
+      ]
+    ],
+    "profiles": "({'status': 400, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/2.0}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'WMS'}]}, {'status': 501, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/2.0}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'OperationNotSupported', 'locator': 'DescribeCoverage'}]})"
+  },
+  {
+    "cases": [
+      [
+        261,
+        "xml-WCS-2.0-2.0.1-DescribeCoverage-query-conflict"
+      ]
+    ],
+    "profiles": "({'status': 400, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/2.0}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'WFS'}]}, {'status': 404, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/2.0}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'emptyCoverageIdList', 'locator': 'coverageId'}]})"
+  },
+  {
+    "cases": [
+      [
+        329,
+        "resource-ne/wfs-sf:archsites"
+      ],
+      [
+        334,
+        "resource-ne/ows-sf:archsites"
+      ],
+      [
+        343,
+        "resource-sf/wfs-ne:countries"
+      ],
+      [
+        534,
+        "form-resource-ne/wfs-sf:archsites"
+      ],
+      [
+        539,
+        "form-resource-ne/ows-sf:archsites"
+      ],
+      [
+        548,
+        "form-resource-sf/wfs-ne:countries"
+      ]
+    ],
+    "profiles": "({'status': 404, 'mime': '', 'notXml': True}, {'status': 400, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/1.1}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'DescribeFeatureType'}]})"
+  },
+  {
+    "cases": [
+      [
+        347,
+        "alias-group-347"
+      ],
+      [
+        348,
+        "alias-group-348"
+      ],
+      [
+        552,
+        "form-alias-group-347"
+      ],
+      [
+        553,
+        "form-alias-group-348"
+      ]
+    ],
+    "profiles": "({'status': 400, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/1.1}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'DescribeFeatureType'}]}, {'status': 200, 'mime': 'application/gml+xml;version=3.2', 'root': '{http://www.w3.org/2001/XMLSchema}schema', 'version': None, 'errors': []})"
+  },
+  {
+    "cases": [
+      [
+        351,
+        "alias-group-351"
+      ],
+      [
+        352,
+        "alias-group-352"
+      ],
+      [
+        556,
+        "form-alias-group-351"
+      ],
+      [
+        557,
+        "form-alias-group-352"
+      ]
+    ],
+    "profiles": "({'status': 200, 'mime': 'application/json', 'notXml': True}, {'status': 200, 'mime': 'application/json;charset=utf-8', 'notXml': True})"
+  },
+  {
+    "cases": [
+      [
+        353,
+        "format-boundary-WCS-353"
+      ],
+      [
+        354,
+        "format-boundary-WCS-354"
+      ],
+      [
+        355,
+        "format-boundary-WCS-355"
+      ],
+      [
+        558,
+        "form-format-boundary-WCS-353"
+      ],
+      [
+        559,
+        "form-format-boundary-WCS-354"
+      ],
+      [
+        560,
+        "form-format-boundary-WCS-355"
+      ]
+    ],
+    "profiles": "({'status': 200, 'mime': 'application/xml', 'root': '{http://www.opengis.net/wcs/2.0}Capabilities', 'version': '2.0.1', 'errors': []}, {'status': 400, 'mime': 'application/xml', 'root': '{http://www.opengis.net/ows/2.0}ExceptionReport', 'version': '2.0.0', 'errors': [{'code': 'InvalidParameterValue', 'locator': 'ACCEPTFORMATS'}]})"
+  }
+]
