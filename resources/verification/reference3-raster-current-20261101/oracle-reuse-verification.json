@@ -1,0 +1,77 @@
+{
+  "files": [
+    {
+      "file": "reference-normalized.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reference-normalized.json",
+      "normalizedSha256": "72ff65417d5f12687c7124d3c17812d0557d8254bdd74302d97b00b3eff272f7",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reference-normalized.json",
+      "originalSha256": "1cf0da66b92b0b8ce2849c5a621964befcb843d4c687c21a3c92994f0e267236",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    },
+    {
+      "file": "reference-unused-namespace-probe.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reference-unused-namespace-probe.json",
+      "normalizedSha256": "17f3a575bd815fd0bfe62663445a1df240980756f9bca0be52613a11820ade7d",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reference-unused-namespace-probe.json",
+      "originalSha256": "22ac4b2bd32df41abd3e8f99deed0583949f4b8fd3e03a87b76b6c7457958db7",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    },
+    {
+      "file": "reused-reference-configured-valid.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reused-reference-configured-valid.json",
+      "normalizedSha256": "ed422aa5bc753359a8a5573afa1a4abe34c2f71248883676f9b56e5735560e35",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reused-reference-configured-valid.json",
+      "originalSha256": "339492c3d5067587bc3e0710356af3256d85ae14e2b371388ef9e03b31901b5e",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    },
+    {
+      "file": "reused-reference-extra.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reused-reference-extra.json",
+      "normalizedSha256": "1820eab8edcad052bead36d2e4575bc1a7e22e423e7555f669650192528f3466",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reused-reference-extra.json",
+      "originalSha256": "c8beccef3529eb35e42d22724129ccee478866a1e74b0d733d417d9318700076",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    },
+    {
+      "file": "reused-reference-probes.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reused-reference-probes.json",
+      "normalizedSha256": "7f79a78c243dfcad9f4e72fdd5c473deff58d436763ea3d3cfff19b675ca369b",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reused-reference-probes.json",
+      "originalSha256": "ada905ca78334c48efecf1b523203062412b63ae088daa95d2beca08abe98624",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    },
+    {
+      "file": "reused-reference-results.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reused-reference-results.json",
+      "normalizedSha256": "dcb7ac953b4e97b0c9fd316df5674a325ac1f8ebf310ee1eb4103c00e680034d",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reused-reference-results.json",
+      "originalSha256": "c03b061657b4cc43e67fa2f8e7387cb68c928f199b9b3e7ba915d1935e972938",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    },
+    {
+      "file": "reused-reference-updates.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reused-reference-updates.json",
+      "normalizedSha256": "1a703a5b0adedd95ffc7cfcf01c76aa30e42278f4766ed4b2f146acca8bacb39",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reused-reference-updates.json",
+      "originalSha256": "847f1dced3565ddee5a5c5f09a6f033c4734f99f809e2bc9a429e7ddb84932a6",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    },
+    {
+      "file": "reused-reference-xml.json",
+      "normalizedSource": "resources\\verification\\reference3-current-20261031\\reused-reference-xml.json",
+      "normalizedSha256": "9de3bbe69a6fe8f4dea75df82979f5c981f74dd32f8b9c33fa7dc0dea3efa458",
+      "originalSource": "resources\\verification\\ows-exception-profiles-qualified-20261031\\reused-reference-xml.json",
+      "originalSha256": "bb525e9eb0149cf6c558e6a409318ec3f124537b92a987810daff279db861361",
+      "sameJsonSemantics": true,
+      "documentedWhitespaceNormalizationOnly": true
+    }
+  ],
+  "scope": "Resume input-audit failure only: recover exact original frozen oracle bytes through verified normalization ledger; no prior source/evidence changed."
+}

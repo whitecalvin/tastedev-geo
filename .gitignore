@@ -483,3 +483,8 @@ hs_err_pid*.log
 !/resources/verification/store003-20261101/
 !/resources/verification/store003-20261101/**
 /resources/verification/store003-20261101/*/
+
+# Current Native38 common revalidation; all runtime/auth subdirectories stay private.
+!/resources/verification/reference3-raster-current-20261101/
+!/resources/verification/reference3-raster-current-20261101/**
+/resources/verification/reference3-raster-current-20261101/*/

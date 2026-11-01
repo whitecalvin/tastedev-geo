@@ -1,0 +1,10 @@
+{
+  "geotiffReceipt": "resources/verification/store003-20261101/a-geotiff-pixel-anchor-receipt.json",
+  "sha256": "d70740ae1f06d8af39f41c5aa8cbe303feaafac5c92fe25c4aa60cc0d050c1f6",
+  "geotiffDebug": 18,
+  "geotiffRelease": 18,
+  "toolTests": 21,
+  "toolLog": "resources/verification/store003-20261101/roadmap-tool-tests.log",
+  "toolLogSha256": "51914792e1aa2528cf26e04359153c0dd96aa0f9ff4d6c3e1a6b23332ede9c44",
+  "scope": "Current source and bound artifacts exactly unchanged since qualified PixelIsPoint work; no duplicate app build/GeoTIFF/tool tests. No PostGIS runtime requalification."
+}

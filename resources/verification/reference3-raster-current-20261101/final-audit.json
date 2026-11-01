@@ -1,0 +1,30 @@
+{
+  "result": "PASS",
+  "baselineCommit": "3c59b99515fd94ff1d84ea58e717e4e36948f2ae",
+  "nativeSha256": "38a1ac1ce4edd880953edd97cd23d2d106e7f5aab2efa0166b2792c91dd543ff",
+  "newCommonUnits": 13,
+  "allCurrentlyBoundUnits": 14,
+  "uniqueReceiptHashesChecked": 5097,
+  "historicalCanonicalFilesUnchanged": 1277,
+  "sourceSnapshotFiles": 1116,
+  "samples": 242,
+  "rawArchiveEntries": 1991,
+  "nextExecutable": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+  "ownedProcessesStopped": true,
+  "newProductDefectsObserved": 0,
+  "postgisRuntimeRequalified": false,
+  "rasterComponentDebugReleaseReused": 18,
+  "roadmapToolTestsReused": 21,
+  "releaseNotesUnchanged": true,
+  "wholeProductComplete": false,
+  "packageInstallDeployment": false,
+  "statusDocumentHashes": {
+    "IMPLEMENTATION_STATUS.md": "67b04a30bc3beb6aca46a723131c9ca5b9f438fb48966fee84d58b9256c8f16a",
+    "IMPLEMENTATION_PLAN.md": "3b0d25e2da22ae3fb491c04e53ecddbf3989f2812509ca63887f9a015975b2bb",
+    "RELEASE_READINESS.md": "6125e66348a086a60301a4fcf1b184b9a35c930306dba967d7516fb2b56ca679",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "052facc5805f0fbc7216a2372bf70be5f8f5f718a71d4124930b99288995ff13"
+  },
+  "roadmapCheck": true,
+  "gitDiffCheck": true,
+  "gitDiffCachedCheck": true
+}

@@ -224,7 +224,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-current-20261031/a-credential-integrity-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-credential-integrity-receipt.json",
       "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
       "paths": [
         "apps/admin/lib/servers/connections.ts",
@@ -248,7 +248,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-current-20261031/a-catalog-security-boundary-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-catalog-security-boundary-receipt.json",
       "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
       "paths": [
         "apps/admin/lib/auth/roles.ts",
@@ -311,7 +311,7 @@
       "acceptance": [
         "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-catalog-visibility-modes-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-catalog-visibility-modes-receipt.json",
       "requiredGates": [
         "native-debug",
         "native-lint",
@@ -348,7 +348,7 @@
       "acceptance": [
         "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-request-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-request-resource-bounds-receipt.json",
       "requiredGates": [
         "request-boundary-http",
         "stream-cancellation",
@@ -383,7 +383,7 @@
         "Define per-response limits and allowed streaming downloads without truncating successful data.",
         "Reject oversized declared/chunked success before exposing body, preserve target revalidation, null/binary/status contracts and cleanup on cancellation."
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-response-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-response-resource-bounds-receipt.json",
       "requiredGates": [
         "response-boundary-http",
         "spool-cleanup",
@@ -416,7 +416,7 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-ows-kvp-normalization-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-ows-kvp-normalization-receipt.json",
       "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
@@ -444,7 +444,7 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-ows-service-validation-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-ows-service-validation-receipt.json",
       "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
@@ -475,7 +475,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-current-20261031/a-ows-version-negotiation-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-ows-version-negotiation-receipt.json",
       "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
@@ -505,7 +505,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-current-20261031/a-ows-exception-contract-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-ows-exception-contract-receipt.json",
       "requiredGates": [
         "ows-differential",
         "ows-auth-http",
@@ -538,7 +538,7 @@
         "Reject same-version/different-commit and cross-major evidence promotion.",
         "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-reference3-revalidation-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-reference3-revalidation-receipt.json",
       "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
@@ -577,7 +577,7 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-ows-configured-versions-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-ows-configured-versions-receipt.json",
       "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
@@ -613,7 +613,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-ows-exception-profiles-receipt.json"
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-ows-exception-profiles-receipt.json"
     },
     {
       "id": "A-OWS-WORKSPACE-SERVICES",
@@ -655,7 +655,7 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-current-20261031/a-ows-workspace-services-receipt.json",
+      "receipt": "resources/verification/reference3-raster-current-20261101/a-ows-workspace-services-receipt.json",
       "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
     },
     {
@@ -1142,7 +1142,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "441bb28d378ff1be0e95bcff433fe682097ab92e",
+  "candidateBaselineCommit": "3c59b99515fd94ff1d84ea58e717e4e36948f2ae",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

@@ -1,0 +1,11 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "67b04a30bc3beb6aca46a723131c9ca5b9f438fb48966fee84d58b9256c8f16a",
+    "IMPLEMENTATION_PLAN.md": "3b0d25e2da22ae3fb491c04e53ecddbf3989f2812509ca63887f9a015975b2bb",
+    "RELEASE_READINESS.md": "6125e66348a086a60301a4fcf1b184b9a35c930306dba967d7516fb2b56ca679",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "052facc5805f0fbc7216a2372bf70be5f8f5f718a71d4124930b99288995ff13"
+  },
+  "next": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+  "releaseNotesUnchangedSha256": "b18a55d3274a518fb50ce0c0b98f2b7ff3321f2328658163953f4d16584b858c",
+  "reason": "No user-facing runtime source change; retain existing25-language notes."
+}
