@@ -1,0 +1,60 @@
+{
+  "prior": "native-release-attempt2-socket.log",
+  "priorPassed": 298,
+  "priorIgnored": 8,
+  "failedExactRetested": [
+    "tests::disconnected_http_client_is_bounded_by_stream_deadline",
+    "tests::graceful_shutdown_completes_server_task",
+    "tests::jwt_bearer_tokens_sign_users_in"
+  ],
+  "records": [
+    {
+      "command": [
+        "target/release-gate\\release\\deps\\tastegeo_server-de312f230ffa3a6a.exe",
+        "--exact",
+        "tests::disconnected_http_client_is_bounded_by_stream_deadline",
+        "--nocapture"
+      ],
+      "exit": 0
+    },
+    {
+      "command": [
+        "target/release-gate\\release\\deps\\tastegeo_server-de312f230ffa3a6a.exe",
+        "--exact",
+        "tests::graceful_shutdown_completes_server_task",
+        "--nocapture"
+      ],
+      "exit": 0
+    },
+    {
+      "command": [
+        "target/release-gate\\release\\deps\\tastegeo_server-de312f230ffa3a6a.exe",
+        "--exact",
+        "tests::jwt_bearer_tokens_sign_users_in",
+        "--nocapture"
+      ],
+      "exit": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "-p",
+        "tastegeo-wfs"
+      ],
+      "exit": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "-p",
+        "tastegeo-server",
+        "--bins"
+      ],
+      "exit": 0
+    }
+  ]
+}

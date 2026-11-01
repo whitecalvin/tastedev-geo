@@ -1,0 +1,1 @@
+{"cases":126,"extra":["new-runtime-default-HIDE","invalid-modes-refused","reader-mode-write-denied","restart-retains-MIXED","XML-mode-write-and-read","legacy-backup-without-mode-retains-CHALLENGE"],"failed":[],"pass":true}

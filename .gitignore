@@ -503,3 +503,8 @@ hs_err_pid*.log
 !/resources/verification/cog-source-identity-20261101/
 !/resources/verification/cog-source-identity-20261101/**
 /resources/verification/cog-source-identity-20261101/*/
+
+# Native0098 common revalidation; authentication and runtime directories stay private.
+!/resources/verification/reference3-cog-current-20261101/
+!/resources/verification/reference3-cog-current-20261101/**
+/resources/verification/reference3-cog-current-20261101/*/

@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "disabled": [],
+      "request": "<wfs:GetCapabilities xmlns:wfs=\"http://www.opengis.net/wfs\" service=\"WFS\"></wfs:GetCapabilities>",
+      "expected": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "actual": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "equal": true
+    },
+    {
+      "disabled": [],
+      "request": "<wfs:GetCapabilities xmlns:wfs=\"http://www.opengis.net/wfs\" service=\"WFS\"><ows:AcceptVersions xmlns:ows=\"http://www.opengis.net/ows\"><ows:Version>2.0.0</ows:Version></ows:AcceptVersions></wfs:GetCapabilities>",
+      "expected": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          {
+            "exceptionCode": "NoApplicableCode"
+          }
+        ]
+      },
+      "actual": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          {
+            "exceptionCode": "NoApplicableCode"
+          }
+        ]
+      },
+      "equal": true
+    },
+    {
+      "disabled": [
+        "1.1.0"
+      ],
+      "request": "<wfs:GetCapabilities xmlns:wfs=\"http://www.opengis.net/wfs\" service=\"WFS\"></wfs:GetCapabilities>",
+      "expected": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "actual": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "equal": true
+    },
+    {
+      "disabled": [
+        "1.1.0"
+      ],
+      "request": "<wfs:GetCapabilities xmlns:wfs=\"http://www.opengis.net/wfs\" service=\"WFS\"><ows:AcceptVersions xmlns:ows=\"http://www.opengis.net/ows\"><ows:Version>2.0.0</ows:Version></ows:AcceptVersions></wfs:GetCapabilities>",
+      "expected": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          {
+            "exceptionCode": "NoApplicableCode"
+          }
+        ]
+      },
+      "actual": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          {
+            "exceptionCode": "NoApplicableCode"
+          }
+        ]
+      },
+      "equal": true
+    },
+    {
+      "disabled": [
+        "2.0.0"
+      ],
+      "request": "<wfs:GetCapabilities xmlns:wfs=\"http://www.opengis.net/wfs\" service=\"WFS\"></wfs:GetCapabilities>",
+      "expected": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "actual": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "equal": true
+    },
+    {
+      "disabled": [
+        "2.0.0"
+      ],
+      "request": "<wfs:GetCapabilities xmlns:wfs=\"http://www.opengis.net/wfs\" service=\"WFS\"><ows:AcceptVersions xmlns:ows=\"http://www.opengis.net/ows\"><ows:Version>2.0.0</ows:Version></ows:AcceptVersions></wfs:GetCapabilities>",
+      "expected": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          {
+            "exceptionCode": "VersionNegotiationFailed",
+            "locator": "acceptVersions"
+          }
+        ]
+      },
+      "actual": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          {
+            "exceptionCode": "VersionNegotiationFailed",
+            "locator": "acceptVersions"
+          }
+        ]
+      },
+      "equal": true
+    }
+  ],
+  "equal": 6,
+  "different": 0,
+  "nativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "restoredEmptyListReadback": true
+}

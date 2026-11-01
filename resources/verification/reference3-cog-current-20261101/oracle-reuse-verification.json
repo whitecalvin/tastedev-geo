@@ -1,0 +1,92 @@
+{
+  "core-equivalence.json": {
+    "source": "resources/verification/reference3-raster-current-20261101/core-equivalence.json",
+    "sha256": "1aa2b4e3b7801999183ccc38ea23ecc18dc08ed9c288b6c7594fce7fe55fb86e",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reference-legacy-default-settings-probe.json": {
+    "source": "resources/verification/reference3-raster-current-20261101/reference-legacy-default-settings-probe.json",
+    "sha256": "cd8e4f86ac4c843e443590b559148f02444c95d9e8e089cd945f49d78348e702",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reference-normalized.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reference-normalized.json",
+    "sha256": "1cf0da66b92b0b8ce2849c5a621964befcb843d4c687c21a3c92994f0e267236",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reference-unused-namespace-probe.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reference-unused-namespace-probe.json",
+    "sha256": "22ac4b2bd32df41abd3e8f99deed0583949f4b8fd3e03a87b76b6c7457958db7",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-configured-valid.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reused-reference-configured-valid.json",
+    "sha256": "339492c3d5067587bc3e0710356af3256d85ae14e2b371388ef9e03b31901b5e",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-configured-valid.zip": {
+    "source": "resources/verification/reference3-raster-current-20261101/reused-reference-configured-valid.zip",
+    "sha256": "ed45a2f6d02dfec73ce992d12dd6a64fe351bb4f79509fe7ed3f2c43ecf7ce74",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-extra.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reused-reference-extra.json",
+    "sha256": "c8beccef3529eb35e42d22724129ccee478866a1e74b0d733d417d9318700076",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-extra.zip": {
+    "source": "resources/verification/reference3-raster-current-20261101/reused-reference-extra.zip",
+    "sha256": "ea88f6da3993a102beca344a2adc77c6855b153b9680d333f2d44e8c8bfaf4cb",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-probes.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reused-reference-probes.json",
+    "sha256": "ada905ca78334c48efecf1b523203062412b63ae088daa95d2beca08abe98624",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-probes.zip": {
+    "source": "resources/verification/reference3-raster-current-20261101/reused-reference-probes.zip",
+    "sha256": "0110339a1248b5438c9bd15bf5890710e8944b9ad497c7cab87a4cd345c5435b",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-responses.zip": {
+    "source": "resources/verification/reference3-raster-current-20261101/reused-reference-responses.zip",
+    "sha256": "9c7ea9313be5d1e389f80eb74377b4bd651c9bd759a91f9cbd2bc5cb07c2e279",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-results.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reused-reference-results.json",
+    "sha256": "c03b061657b4cc43e67fa2f8e7387cb68c928f199b9b3e7ba915d1935e972938",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-updates.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reused-reference-updates.json",
+    "sha256": "847f1dced3565ddee5a5c5f09a6f033c4734f99f809e2bc9a429e7ddb84932a6",
+    "semanticEqualityWithPriorReview": true
+  },
+  "reused-reference-xml.json": {
+    "source": "resources/verification/ows-exception-profiles-qualified-20261031/reused-reference-xml.json",
+    "sha256": "bb525e9eb0149cf6c558e6a409318ec3f124537b92a987810daff279db861361",
+    "semanticEqualityWithPriorReview": true
+  },
+  "workspace-reference-defaults-enabled-global.json": {
+    "source": "resources/verification/reference3-raster-current-20261101/workspace-reference-defaults-enabled-global.json",
+    "sha256": "3e50fa67ddd7f3bf1acdae0b6bf63d27c90de3fe593540d1c14251a9ca1c9c2e",
+    "semanticEqualityWithPriorReview": true
+  },
+  "workspace-reference-defaults-final.json": {
+    "source": "resources/verification/reference3-raster-current-20261101/workspace-reference-defaults-final.json",
+    "sha256": "058b63010bc839a63e44c1b6d7b8c431a4b2933c48de36ef1c7b4138f6d34af9",
+    "semanticEqualityWithPriorReview": true
+  },
+  "workspace-reference-links.json": {
+    "source": "resources/verification/reference3-raster-current-20261101/workspace-reference-links.json",
+    "sha256": "5e2862dea5cfc20e096b3b9748462acd3e8d5061c517c67b22fc0786dbf6d2a6",
+    "semanticEqualityWithPriorReview": true
+  },
+  "workspace-reference-valid.json": {
+    "source": "resources/verification/reference3-raster-current-20261101/workspace-reference-valid.json",
+    "sha256": "026d30f00c29891d8073db6fda8d7404f8568fdb96d97305cf0c096ee435c7bb",
+    "semanticEqualityWithPriorReview": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "b64f24f1e4980f5855a8bf0bf46d439848ff83b1920a89e6995c5f71fb44d078",
+    "IMPLEMENTATION_PLAN.md": "606e7c7c330f7c36ac2476a61af58e895d8681bca6a98c52e2598b635cc86834",
+    "RELEASE_READINESS.md": "e76291f00a1d6540f2c769f03c6e2973a122295c2f2fe0e3583317f903eb4994",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "60a55634725b6ab63a803d55bfdc9217dabf31a5e923d71d140d78f672448c59"
+  },
+  "resultSha256": "66f02d6487823459f0a958f01d6cf1685103f6cae7759e8a383333dd450811f9",
+  "next": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+  "newNativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "scope": "Current common development qualification only; no package/install/deployment or full-product completion."
+}
