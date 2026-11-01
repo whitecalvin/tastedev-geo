@@ -1,0 +1,9 @@
+{
+  "failedGate": "Final documentation/roadmap next-order assertion",
+  "previousProvisionalNext": "A-WFS-GLOBAL-SERVICE-LEVELS",
+  "actualGeneratedNext": "A-COG-SOURCE-IDENTITY",
+  "cause": "Provisional next unit had been inferred instead of read from the risk/dependency-sorted generated backlog.",
+  "fix": "Correct current status/checkpoint and read the generated backlog in the qualifier; final audit enforces actual next order.",
+  "scope": "Documentation/orchestration only; runtime36/36, TLS8, silent2 and HTTP25 remain valid and are not rerun.",
+  "rawOriginalsRetained": true
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "gate": "http-lifecycle",
+    "exit": 0,
+    "seconds": 26.75,
+    "scriptSha256": "d33197307754c12fc48104ee36c4a48d7561a3bc53a00bfabb8edd25148cfe1c",
+    "logSha256": "6d5d67dca657fcd563df186fc80f75aa516b3ca0d0e21c91e5b240777225888b"
+  },
+  {
+    "gate": "tls-probes",
+    "exit": 1,
+    "seconds": 6.32,
+    "scriptSha256": "a9c3c16f90814650e6c560ae2cf41a670c3656c4f336011e575f16e9920736dc",
+    "logSha256": "655c054196b6cdccf5e56e44a7cb29d1ad7575ee9b7a9d35aaa4dc9a23a23c80"
+  }
+]

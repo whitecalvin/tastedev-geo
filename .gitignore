@@ -493,3 +493,8 @@ hs_err_pid*.log
 !/resources/verification/postgis-primary-native38-20261101/
 !/resources/verification/postgis-primary-native38-20261101/**
 /resources/verification/postgis-primary-native38-20261101/*/
+
+# Native38 PostGIS lifecycle evidence; DB, certificates, auth and runtime directories stay private.
+!/resources/verification/postgis-lifecycle-native38-20261101/
+!/resources/verification/postgis-lifecycle-native38-20261101/**
+/resources/verification/postgis-lifecycle-native38-20261101/*/

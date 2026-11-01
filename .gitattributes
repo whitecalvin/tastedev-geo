@@ -79,3 +79,6 @@ resources/verification/reference3-raster-current-20261101/** -text whitespace=bl
 
 resources/verification/postgis-primary-native38-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 resources/verification/postgis-primary-native38-20261101/*.bin binary
+
+resources/verification/postgis-lifecycle-native38-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/verification/postgis-lifecycle-native38-20261101/*.bin binary

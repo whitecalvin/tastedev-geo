@@ -1,0 +1,9 @@
+{
+  "lastSuccessfulGate": "http-lifecycle",
+  "failedGate": "tls-probes initial trusted JDBC positive control",
+  "initialEvidence": "tls-probes-gate-attempt1.log",
+  "observed": "08001 after2265ms under2s login cap; positive control diagnostic later succeeded with2s(1554ms) and5s(1338ms). Original failure is not counted as TLS rejection.",
+  "classification": "Intermittent verification positive-control timing, not a demonstrated product defect.",
+  "changedInput": "JDBC positive/control matrix loginTimeout2 to5; Native connect_timeout2, negative silent JDBC loginTimeout1 and socket/connect bounds unchanged.",
+  "resume": "Only tls-probes and previously unrun TLS HTTP gates; completed HTTP14 and Native36/36 are hash-reused."
+}

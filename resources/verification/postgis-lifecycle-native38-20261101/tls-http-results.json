@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "case": "http-tls-trusted",
+      "success": true,
+      "status": 200,
+      "elapsedMs": 189,
+      "sha256": "4474aebf3fe4bff9af1b62b6bbad6d15d98a332915427842efdce93e3e7f10db"
+    },
+    {
+      "case": "http-tls-rotated-untrusted",
+      "success": false,
+      "status": 400,
+      "elapsedMs": 106,
+      "sha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40"
+    },
+    {
+      "case": "http-tls-rotated-overlap",
+      "success": true,
+      "status": 200,
+      "elapsedMs": 294,
+      "sha256": "320fa5670fedea7a936763a479b4a6a81304c9a447afa5570a5c2d61d8ec98d3"
+    },
+    {
+      "case": "http-tls-invalid-bundle",
+      "success": false,
+      "status": 400,
+      "elapsedMs": 30,
+      "sha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40"
+    },
+    {
+      "case": "http-tls-restored-bundle",
+      "success": true,
+      "status": 200,
+      "elapsedMs": 281,
+      "sha256": "9ccf506b7022ec1e502ba31842f9fd29ad6c884552a85cfb20c310a6c0c8b120"
+    }
+  ],
+  "sameNativeProcess": true,
+  "dataUnchanged": true,
+  "nativeSha256": "38a1ac1ce4edd880953edd97cd23d2d106e7f5aab2efa0166b2792c91dd543ff"
+}

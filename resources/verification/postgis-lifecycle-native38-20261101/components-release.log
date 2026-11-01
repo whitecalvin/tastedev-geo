@@ -1,0 +1,116 @@
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.30.1
+   Compiling rustls-webpki v0.103.13
+   Compiling rustls v0.23.43
+   Compiling rusqlite v0.32.1
+   Compiling tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+   Compiling tokio-rustls v0.26.4
+   Compiling tokio-postgres-rustls v0.14.0
+   Compiling tastegeo-postgis-transport v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-postgis-transport)
+   Compiling tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+    Finished `release` profile [optimized] target(s) in 5m 21s
+     Running unittests src\lib.rs (target\release-gate\release\deps\tastegeo_postgis_transport-063c5a5a7698f2ab.exe)
+
+running 6 tests
+test tests::whole_connection_deadline_is_finite_and_preserves_shorter_limits ... ok
+test tests::requires_explicit_non_downgradable_ssl_mode ... ok
+test tests::required_tls_does_not_fall_back_to_plaintext ... ok
+test tests::explicit_ca_file_is_local_bounded_and_not_silently_ignored ... ok
+test tests::connection_timeout_covers_silent_authentication_peer ... ok
+test tests::connection_timeout_covers_silent_tls_peer ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running unittests src\lib.rs (target\release-gate\release\deps\tastegeo_store_postgis-e023ffb7d2147049.exe)
+
+running 33 tests
+test tests::integration_discovers_and_streams_postgis_without_writes ... ignored, requires POSTGIS_URL and a readable compatible spatial relation
+test tests::integration_postgis_classifies_deadlock_and_cancels_mid_statement ... ignored, requires POSTGIS_URL; uses transaction-scoped advisory locks and a cancellable sleep
+test tests::integration_postgis_generated_insert_returns_id_and_rolls_back ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_streams_through_wfs_formats_without_persisting ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_transaction_updates_then_rolls_back ... ignored, requires POSTGIS_URL and a writable compatible spatial relation; every mutation is rolled back
+test tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile ... ignored, requires POSTGIS_URL; performs a read-only Unicode function parity query
+test edit_receipts::recovery_tests::never_accepts_missing_untrusted_or_changed_snapshot ... ok
+test edit_receipts::recovery_tests::requires_rotation_verification_and_external_generation ... ok
+test recovery_manifest::tests::identifiers_are_quoted_without_changing_target ... ok
+test tests::classifies_retryable_transaction_conflicts_without_backend_text ... ok
+test tests::maps_postgis_geometry_types_to_precise_gml_schema_hints ... ok
+test tests::geometry_ewkb_decode_contract_is_compatible ... ok
+test tests::insert_plan_materializes_required_string_primary_key_from_public_feature_id ... ok
+test tests::insert_plan_omits_generated_and_defaulted_columns_and_returns_native_id ... ok
+test tests::planner_handles_geography_projection_bbox_and_spatial_bindings ... ok
+test tests::planner_binds_arithmetic_operands_and_targets ... ok
+test tests::mutation_plans_bind_temporal_text_before_database_casts ... ok
+test tests::planner_binds_spatial_geometry_and_srid_separately ... ok
+test tests::planner_parameterizes_distance_and_converts_geography_units ... ok
+test tests::mutation_plans_bind_values_and_require_filtered_unpaged_queries ... ok
+test tests::planner_quotes_identifiers_and_binds_every_runtime_value ... ok
+test tests::planner_allowlists_string_functions_and_binds_comparison_values ... ok
+test tests::planner_lowers_bounded_patterns_ranges_nulls_and_constants ... ok
+test tests::join_planner_qualifies_every_identifier_and_binds_paging ... ok
+test tests::planner_uses_typed_temporal_comparison_and_bound_values ... ok
+test tests::rejects_unsafe_relation_identifiers ... ok
+test tests::spatial_self_join_uses_distinct_safe_aliases_for_one_relation ... ok
+test view::tests::parses_view_parameters ... ok
+test tests::resource_id_uses_the_primary_key_and_a_bind_parameter ... ok
+test view::tests::refuses_unsafe_definitions ... ok
+test view::tests::refuses_values_outside_the_validator ... ok
+test view::tests::plans_queries_over_the_view_sql_and_refuses_writes ... ok
+test view::tests::fills_placeholders_from_the_request_or_defaults ... ok
+
+test result: ok. 27 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\bin\postgis-fixture.rs (target\release-gate\release\deps\postgis_fixture-7574a080f7af9fe2.exe)
+
+running 1 test
+test tests::fixture_identifiers_are_strict_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_discovery.rs (target\release-gate\release\deps\isolated_discovery-6545d7036e55a9eb.exe)
+
+running 1 test
+test isolated_primary_key_include_and_composite_safety ... ignored, requires the owned disposable PostgreSQL/PostGIS discovery database
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_edit.rs (target\release-gate\release\deps\isolated_edit-b6607ea46de94119.exe)
+
+running 7 tests
+test isolated_catalog_store_aborted_commit_is_not_success ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_concurrent_guarded_edits_have_one_winner ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_explicit_rollback_restores_deleted_and_updated_features ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_single_store_aborted_commit_is_not_success ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_insert_update_delete_commit_and_requery ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_persistent_lock_rejects_foreign_editor_then_releases ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_sql_failure_rolls_back_prior_update_and_insert ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+
+test result: ok. 0 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_lifecycle.rs (target\release-gate\release\deps\isolated_lifecycle-899328e43da09fdd.exe)
+
+running 2 tests
+test isolated_cancel_interrupts_connection_acquisition ... ignored, requires the owned disposable lifecycle database
+test isolated_metadata_snapshot_survives_connection_loss ... ignored, requires the owned disposable lifecycle database
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_tls.rs (target\release-gate\release\deps\isolated_tls-54ca41e7ca113166.exe)
+
+running 1 test
+test isolated_verified_tls_and_cancel ... ignored, requires the owned lifecycle TLS fixture and explicit expected outcome
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tastegeo_postgis_transport
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tastegeo_store_postgis
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

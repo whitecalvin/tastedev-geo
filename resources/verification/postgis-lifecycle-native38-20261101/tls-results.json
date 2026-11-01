@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "case": "trusted-localhost",
+      "mode": "debug",
+      "nativeExpectedConnected": true,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": true,
+        "cancelState": "57014",
+        "followup": true,
+        "elapsedMs": 1198
+      },
+      "negativeClassification": null
+    },
+    {
+      "case": "hostname-mismatch",
+      "mode": "debug",
+      "nativeExpectedConnected": false,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": false,
+        "sqlState": "08006",
+        "tlsFailure": false,
+        "elapsedMs": 839
+      },
+      "negativeClassification": "hostname after trusted positive control with live owned DB"
+    },
+    {
+      "case": "untrusted-ca",
+      "mode": "debug",
+      "nativeExpectedConnected": false,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": false,
+        "sqlState": "08006",
+        "tlsFailure": true,
+        "elapsedMs": 717
+      },
+      "negativeClassification": "typed TLS failure"
+    },
+    {
+      "case": "trusted-localhost",
+      "mode": "release",
+      "nativeExpectedConnected": true,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": true,
+        "cancelState": "57014",
+        "followup": true,
+        "elapsedMs": 3813
+      },
+      "negativeClassification": null
+    },
+    {
+      "case": "hostname-mismatch",
+      "mode": "release",
+      "nativeExpectedConnected": false,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": false,
+        "sqlState": "08006",
+        "tlsFailure": false,
+        "elapsedMs": 2681
+      },
+      "negativeClassification": "hostname after trusted positive control with live owned DB"
+    },
+    {
+      "case": "untrusted-ca",
+      "mode": "release",
+      "nativeExpectedConnected": false,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": false,
+        "sqlState": "08006",
+        "tlsFailure": true,
+        "elapsedMs": 1209
+      },
+      "negativeClassification": "typed TLS failure"
+    },
+    {
+      "case": "rotated-old-root-rejected",
+      "mode": "debug",
+      "nativeExpectedConnected": false,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": false,
+        "sqlState": "08006",
+        "tlsFailure": true,
+        "elapsedMs": 2628
+      },
+      "negativeClassification": "typed TLS failure"
+    },
+    {
+      "case": "rotated-overlap-roots",
+      "mode": "debug",
+      "nativeExpectedConnected": true,
+      "nativePassed": true,
+      "referenceJdbc": {
+        "connected": true,
+        "cancelState": "57014",
+        "followup": true,
+        "elapsedMs": 1742
+      },
+      "negativeClassification": null
+    }
+  ],
+  "dataUnchanged": true,
+  "osTrustStoreChanged": false,
+  "reference": "Exact pgJDBC42.7.13 from frozen GeoServer3.x runtime; positive TLS/cancel probes are JDBC, not servlet HTTP",
+  "rotation": "Owned DB certificate reload; next connections read atomically replaced process CA bundle. Existing sessions are not forcibly disconnected."
+}
