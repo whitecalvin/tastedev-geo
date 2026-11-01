@@ -1005,8 +1005,8 @@
         "server-release-build",
         "raster-http-differential"
       ],
-      "receipt": "resources/verification/store003-20261101/a-geotiff-pixel-anchor-receipt.json",
-      "qualificationScope": "PixelIsPoint centre-to-edge shift for scale/tiepoint TIFFs, Area/default and nonzero tiepoint regression; map8/GFI24/WCS2 numeric8/effective bounds8; Debug18/Release18 and component lint/new Server build only."
+      "receipt": "resources/verification/geotiff-anchor-native0098-20261101/a-geotiff-pixel-anchor-receipt.json",
+      "qualificationScope": "Current Native0098 fresh exact RGBA8/GFI24/WCS2 numeric8/effective bounds8/source anchor4, scale/tiepoint Point/Area only; unchanged component28/28/common/Admin gates hash-reused."
     },
     {
       "id": "A-COG-SOURCE-IDENTITY",
@@ -1155,7 +1155,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "6a1aeca8af518efdc5aeebae9f6c474b3b5fa407",
+  "candidateBaselineCommit": "ed9f575fcac8c3f5bfec060ddcb11b57bafcbed0",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

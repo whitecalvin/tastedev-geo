@@ -1,0 +1,11 @@
+{
+  "status": "SCOPED_GEOTIFF_ANCHOR_CURRENT_REVALIDATED",
+  "finding": "A-GEOTIFF-PIXEL-ANCHOR",
+  "baseline": "ed9f575fcac8c3f5bfec060ddcb11b57bafcbed0",
+  "nativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "next": "A-WFS-GLOBAL-SERVICE-LEVELS",
+  "allOwnedProcessesStopped": true,
+  "overallComplete": false,
+  "packageInstallDeployment": false,
+  "nextReason": "First executable unit in generated risk/dependency order."
+}

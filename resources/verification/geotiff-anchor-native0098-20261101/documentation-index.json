@@ -1,0 +1,14 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "a714bdf19161c9e200b83b7ec79d1476f84f68a6ad7d5781941fba34a083438e",
+    "IMPLEMENTATION_PLAN.md": "e9052ff26589f2f72de8eddbec72dc944757e337f072e08202d2b1f0d9bf5cc1",
+    "RELEASE_READINESS.md": "3438058515d759f247d518cbac978f9be70a395fef42f01dd13fb4609a27d34e",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "a40cd190b69c3deb595339faa9925cd1636bc796da4a727c2014df310702ade3"
+  },
+  "resultSha256": "c00de6caeeea0574c4aa9fe53051953cadd6afdd16246595a97eec1a58002c18",
+  "next": "A-WFS-GLOBAL-SERVICE-LEVELS",
+  "nativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "userFacingSourceChange": false,
+  "releaseNotesChanged": false,
+  "overallComplete": false
+}

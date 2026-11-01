@@ -518,3 +518,8 @@ hs_err_pid*.log
 !/resources/verification/postgis-lifecycle-native0098-20261101/
 !/resources/verification/postgis-lifecycle-native0098-20261101/**
 /resources/verification/postgis-lifecycle-native0098-20261101/*/
+
+# Native0098 GeoTIFF anchor revalidation; private runtime/auth excluded.
+!/resources/verification/geotiff-anchor-native0098-20261101/
+!/resources/verification/geotiff-anchor-native0098-20261101/**
+/resources/verification/geotiff-anchor-native0098-20261101/*/

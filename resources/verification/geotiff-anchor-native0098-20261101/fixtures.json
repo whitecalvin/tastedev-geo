@@ -1,0 +1,70 @@
+[
+  {
+    "name": "area",
+    "rasterType": 1,
+    "tie": [
+      126,
+      38
+    ],
+    "sourceSha256": "a86ba3f3e3cf6b722b8e1307f4233e84aa8c5916bc5c3c6b6ee13bba7f0ea795",
+    "status": 201,
+    "bounds": {
+      "minx": 126,
+      "maxx": 128,
+      "miny": 36.5,
+      "maxy": 38,
+      "crs": "EPSG:4326"
+    }
+  },
+  {
+    "name": "point",
+    "rasterType": 2,
+    "tie": [
+      126,
+      38
+    ],
+    "sourceSha256": "1d9b276d08caf2e7d65fac94277cba6ed4e87b1090581e88a007f1d2ab133e24",
+    "status": 201,
+    "bounds": {
+      "minx": 125.875,
+      "maxx": 127.875,
+      "miny": 36.625,
+      "maxy": 38.125,
+      "crs": "EPSG:4326"
+    }
+  },
+  {
+    "name": "equiv",
+    "rasterType": 1,
+    "tie": [
+      125.875,
+      38.125
+    ],
+    "sourceSha256": "f65d71d64936e586228ad07d27135db1868bc3048d711e41c166c362c3ef9d53",
+    "status": 201,
+    "bounds": {
+      "minx": 125.875,
+      "maxx": 127.875,
+      "miny": 36.625,
+      "maxy": 38.125,
+      "crs": "EPSG:4326"
+    }
+  },
+  {
+    "name": "nan",
+    "rasterType": 1,
+    "tie": [
+      126,
+      38
+    ],
+    "sourceSha256": "d07451ab39748d769e75e34034e7db0977a1b76fc5cd96ead77fe930cca4e4de",
+    "status": 201,
+    "bounds": {
+      "minx": 126,
+      "maxx": 128,
+      "miny": 36.5,
+      "maxy": 38,
+      "crs": "EPSG:4326"
+    }
+  }
+]
