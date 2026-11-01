@@ -1,0 +1,11 @@
+{
+  "status": "SCOPED_POSTGIS_PRIMARY_KEY_CURRENT_REVALIDATED",
+  "finding": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+  "baseline": "215d77be3068e2e3d6ffff18fc0af9d7b31ba080",
+  "next": "A-POSTGIS-CONNECTION-LIFECYCLE",
+  "sourceAndArtifactUnchanged": true,
+  "allOwnedProcessesStopped": true,
+  "overallComplete": false,
+  "nativeSha256": "38a1ac1ce4edd880953edd97cd23d2d106e7f5aab2efa0166b2792c91dd543ff",
+  "nextReason": "Current Native38 PostGIS lifecycle contract remains invalidated; primary-key read scope alone does not qualify connection failure/restart/TLS behavior."
+}

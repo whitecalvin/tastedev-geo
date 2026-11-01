@@ -1,0 +1,7 @@
+{
+  "previousNativeSha256": "5f130f7cb926f6ad2d840f3a0e4907d1f8262383b95c31404c573275e9083589",
+  "currentNativeSha256": "38a1ac1ce4edd880953edd97cd23d2d106e7f5aab2efa0166b2792c91dd543ff",
+  "caseCount": 9,
+  "semanticDecisionDifferences": 0,
+  "scope": "Selected status, feature IDs/properties/coordinates, counts/CRS and anonymous data absence. Raw bytes and full media/schema behavior not promoted."
+}

@@ -488,3 +488,8 @@ hs_err_pid*.log
 !/resources/verification/reference3-raster-current-20261101/
 !/resources/verification/reference3-raster-current-20261101/**
 /resources/verification/reference3-raster-current-20261101/*/
+
+# Native38 PostGIS discovery proof; owned DB, runtime and authentication state remain private.
+!/resources/verification/postgis-primary-native38-20261101/
+!/resources/verification/postgis-primary-native38-20261101/**
+/resources/verification/postgis-primary-native38-20261101/*/

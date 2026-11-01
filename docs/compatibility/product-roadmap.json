@@ -7339,7 +7339,7 @@
       "name": "PostGIS vector store",
       "profile": "core",
       "stage": "A",
-      "status": "unanalyzed",
+      "status": "partial",
       "compatibility": "partial",
       "legacyStatus": "verified",
       "javaRoots": [
@@ -7386,7 +7386,9 @@
         "differential",
         "security"
       ],
-      "observedContractIds": [],
+      "observedContractIds": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
       "historicalClaims": "unit,integration,differential,security; named-relation PK plus generated/default/identity discovery, parameterized read path, multi-resource public routing, direct dedicated-connection mutations and fail-closed Rustls/platform-root transport policy implemented; one bounded PostGIS catalog backend now discovers all relations for a datastore and delegates their complete write contract through one database transaction, while mixed backend identities remain read-only; live Unicode function parity, rollback-only temporary-table WFS serialization in GeoJSON/GML/CSV, generated identity insert rollback, advisory deadlock classification and mid-statement cancellation verified; current environment has no compatible persistent spatial relation, so live multi-relation routed writes, TLS/private-CA/rotation, pool/restart recovery and reference differential remain pending; exact-main live reference-backed PostGIS parity passes for the configured type with identical HTTP status, XML media type and matched cardinality 3 on reference and Candidate; the same release matrix observes lock wait, disconnect cancellation and successful follow-up recovery on both sides, while hosted image binding remains HOLD; configured live PostGIS now passes five rollback or temporary-object function/WFS/insert/fault/lock cases plus two discovery and multi-route cases against a transactionally created and finally removed runner-owned spatial relation, with operator data untouched; reference-backed differential evidence now materializes one bounded result per feature type with sequential index, strict exact flags, status, base media type and matched count, requiring reference/candidate equality and aggregate cardinality before artifact creation; current-source live execution and signature remain required; ASSESS-STORE-001 decomposes PostGIS into observable connection/discovery/read/write/lock/recovery contracts; single-column primary-key discovery excludes INCLUDE payload columns and automatic discovery rejects composite-key prefixes; isolated ordinary-role INCLUDE FID/read/update/rollback and explicit composite/no-key rejection are covered, while complete composite identifiers, locale-specific filter parity, connection lifecycle/TLS/private-CA/restart and extended type profiles remain explicit backlog items (resources/verification/store-contract-20261031/ASSESSMENT.ko.md)",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -13457,15 +13459,15 @@
   ],
   "backlog": [
     {
-      "id": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+      "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
       "stage": "A",
-      "risk": 0,
+      "risk": 1,
       "kind": "confirmed-finding",
       "dependsOn": [
-        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison.",
+      "action": "Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit.",
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ],
@@ -13526,6 +13528,57 @@
         "Separate normal successes, Java reader binding failures, Native strict namespace rejection and preserved WMTS alias extension; never remove a working profile to imitate missing reference adapters.",
         "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields.",
         "Include global service settings mixed suffix/input media and invalid XML enum error profiles measured in resources/verification/wfs-global-current-20261101/followup-profiles.json; do not silently promote them from canonical-path success."
+      ],
+      "status": "pending",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "B-POSTGIS-COMPOSITE-FIDS",
+      "stage": "B",
+      "risk": 2,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION"
+      ],
+      "action": "Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference.",
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "status": "pending",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "B-POSTGIS-COLLATION-PARITY",
+      "stage": "B",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION"
+      ],
+      "action": "Specify and differentially verify locale-dependent lower/upper/sort/filter semantics for C and ICU databases and shared in-memory evaluation. The initial C Unicode assertion failure remains evidence, not a product-wide pass.",
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "status": "pending",
+      "blockedBy": [],
+      "executable": true
+    },
+    {
+      "id": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-REFERENCE3-REVALIDATION"
+      ],
+      "action": "Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility.",
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ],
       "status": "pending",
       "blockedBy": [],
@@ -13750,44 +13803,6 @@
       "executable": false
     },
     {
-      "id": "ASSESS-STORE-001",
-      "stage": "A",
-      "risk": 1,
-      "kind": "contract-assessment",
-      "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
-      "assessment": {
-        "id": "ASSESS-STORE-001",
-        "path": "resources/verification/store-contract-20261031/assess-store-001-review.json",
-        "sha256": "90d653cabe12046ed5b50ed90d0bf598323279897a024068306271c346003fd8",
-        "findingIds": [
-          "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
-        ],
-        "remainingFindings": [
-          "A-POSTGIS-CONNECTION-LIFECYCLE",
-          "B-OWS-DATA-MEDIA-PROFILES",
-          "B-POSTGIS-COLLATION-PARITY",
-          "B-POSTGIS-COMPOSITE-FIDS",
-          "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
-          "D-MULTI-BACKEND-EDIT-RECOVERY"
-        ],
-        "status": "invalidated",
-        "evidenceReference": null,
-        "activeReference": {
-          "version": "3.1.0-SNAPSHOT",
-          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
-        }
-      },
-      "status": "invalidated",
-      "blockedBy": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
-      ],
-      "executable": false
-    },
-    {
       "id": "ASSESS-STORE-002",
       "stage": "A",
       "risk": 1,
@@ -13818,29 +13833,9 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false
-    },
-    {
-      "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
-      "stage": "A",
-      "risk": 1,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit.",
-      "acceptance": [
-        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
-      ],
-      "status": "invalidated",
-      "blockedBy": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
       ],
       "executable": false
     },
@@ -13875,7 +13870,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -13913,7 +13907,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -13951,7 +13944,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -13989,7 +13981,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14027,7 +14018,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14065,7 +14055,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14103,7 +14092,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14195,7 +14183,6 @@
       "blockedBy": [
         "A-COG-SOURCE-IDENTITY",
         "A-POSTGIS-CONNECTION-LIFECYCLE",
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES",
@@ -14209,27 +14196,7 @@
         "ASSESS-OWS-002",
         "ASSESS-PLUGIN-001",
         "ASSESS-SEC-001",
-        "ASSESS-STORE-001",
         "ASSESS-STORE-002"
-      ],
-      "executable": false
-    },
-    {
-      "id": "B-POSTGIS-COMPOSITE-FIDS",
-      "stage": "B",
-      "risk": 2,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference.",
-      "acceptance": [
-        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
       ],
       "executable": false
     },
@@ -14582,44 +14549,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "STAGE-A"
-      ],
-      "executable": false
-    },
-    {
-      "id": "B-POSTGIS-COLLATION-PARITY",
-      "stage": "B",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Specify and differentially verify locale-dependent lower/upper/sort/filter semantics for C and ICU databases and shared in-memory evaluation. The initial C Unicode assertion failure remains evidence, not a product-wide pass.",
-      "acceptance": [
-        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
-      ],
-      "executable": false
-    },
-    {
-      "id": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
-      "stage": "B",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility.",
-      "acceptance": [
-        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
       ],
       "executable": false
     },
@@ -20440,6 +20369,22 @@
       "executable": false
     },
     {
+      "id": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+      "stage": "A",
+      "risk": 0,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "action": "Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison.",
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
       "id": "A-REFERENCE3-REVALIDATION",
       "stage": "A",
       "risk": 0,
@@ -20452,6 +20397,49 @@
         "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
       ],
       "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
+      "id": "ASSESS-STORE-001",
+      "stage": "A",
+      "risk": 1,
+      "kind": "contract-assessment",
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
+      "assessment": {
+        "id": "ASSESS-STORE-001",
+        "path": "resources/verification/store-contract-20261031/assess-store-001-review.json",
+        "sha256": "90d653cabe12046ed5b50ed90d0bf598323279897a024068306271c346003fd8",
+        "findingIds": [
+          "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+        ],
+        "remainingFindings": [
+          "A-POSTGIS-CONNECTION-LIFECYCLE",
+          "B-OWS-DATA-MEDIA-PROFILES",
+          "B-POSTGIS-COLLATION-PARITY",
+          "B-POSTGIS-COMPOSITE-FIDS",
+          "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+          "D-MULTI-BACKEND-EDIT-RECOVERY"
+        ],
+        "status": "reviewed_partial_bound",
+        "evidenceReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+          "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "binding": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json",
+          "bindingSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+          "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+          "qualification": "Stock3.x core input equivalence only; no extension/community promotion"
+        },
+        "activeReference": {
+          "version": "3.1.0-SNAPSHOT",
+          "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
+        }
+      },
+      "status": "reviewed_partial_bound",
       "blockedBy": [],
       "executable": false
     },
@@ -20886,14 +20874,9 @@
       "receipt": "resources/verification/connection-delete-qualified-20261031/c-admin-connection-delete-receipt.json"
     },
     "A-POSTGIS-PRIMARY-KEY-DISCOVERY": {
-      "status": "invalidated",
-      "changed": [
-        "crates/tastegeo-store-geotiff/src/lib.rs",
-        "crates/tastegeo-store-geotiff/tests/read_grid.rs",
-        "tools/product_roadmap.py",
-        "tools/test_product_roadmap.py"
-      ],
-      "receipt": "resources/verification/postgis-primary-current-20261101/a-postgis-primary-key-discovery-receipt.json"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/postgis-primary-native38-20261101/a-postgis-primary-key-discovery-receipt.json"
     },
     "A-POSTGIS-CONNECTION-LIFECYCLE": {
       "status": "invalidated",
@@ -21686,13 +21669,13 @@
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
     "docs/compatibility/feature-inventory.csv": "4e669aede4ab851b87a27d1defbc8376c2a804fdf6c11cb63e14aadd976c60ac",
-    "docs/compatibility/product-scope.json": "46809b3ab0b5fb66b2cd716862d8d901cab60183652ecd86ddef1d21d338164f",
+    "docs/compatibility/product-scope.json": "2466821f800ca62da98b6c8d1ce5ec563b2e33f996eaebde32228837d70767ce",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
     "tools/product_roadmap.py": "67767cf08fdfaf962e10c7c9f80e4ac3e9e85a47f9ad553b428c75efbd4d6aeb"
   },
   "candidate": {
-    "baselineCommit": "3c59b99515fd94ff1d84ea58e717e4e36948f2ae",
-    "sourceSnapshotSha256": "0f07109519f2725c1efd90bb9d945f54939923ab5cafa7de1f7135f0dbd91f3e",
+    "baselineCommit": "215d77be3068e2e3d6ffff18fc0af9d7b31ba080",
+    "sourceSnapshotSha256": "aa482a22d3358b0c2ce84741bf4b253030b26a347efa3424d6ee11280e8f3447",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
     "files": 1116,
     "samples": 242

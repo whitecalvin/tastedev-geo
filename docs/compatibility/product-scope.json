@@ -880,14 +880,14 @@
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ],
-      "receipt": "resources/verification/postgis-primary-current-20261101/a-postgis-primary-key-discovery-receipt.json",
+      "receipt": "resources/verification/postgis-primary-native38-20261101/a-postgis-primary-key-discovery-receipt.json",
       "requiredGates": [
         "postgis-debug",
         "postgis-release",
         "postgis-clippy",
         "native-release-build"
       ],
-      "qualificationScope": "Current0.2.32 Native and frozen GeoServer fresh WFS6 equality plus anonymous3, real ordinary DB role and INCLUDE index. Direct store50/50 and unchanged common gates reused. Composite full implementation remains separate."
+      "qualificationScope": "Current0.2.32 Native and frozen GeoServer fresh WFS6 equality plus anonymous3, real ordinary DB role and INCLUDE index. Unchanged Native436/436 and Admin380/lint/build reused; whole PostGIS lifecycle and write profiles not promoted. Composite full implementation remains separate."
     },
     {
       "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
@@ -1142,7 +1142,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "3c59b99515fd94ff1d84ea58e717e4e36948f2ae",
+  "candidateBaselineCommit": "215d77be3068e2e3d6ffff18fc0af9d7b31ba080",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",
