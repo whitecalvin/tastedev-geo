@@ -979,9 +979,170 @@
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ]
+    },
+    {
+      "id": "A-GEOTIFF-PIXEL-ANCHOR",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [],
+      "status": "implemented-scoped",
+      "summary": "Translate PixelIsPoint sample-centre tiepoints to cell-edge coverage bounds; preserve Area/default anchoring, nonzero raster tiepoints and map/query/export consistency.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/tests/read_grid.rs"
+      ],
+      "acceptance": [
+        "Use the same immutable TIFF bytes, styles, bounds, dimensions and clicks against pinned3.x.",
+        "Verify equivalent Area/Point encodings with nonzero raster tiepoints, Debug/Release sampling, map RGB/alpha, GFI values and effective WCS2 bounds."
+      ],
+      "requiredGates": [
+        "geotiff-debug",
+        "geotiff-release-tests",
+        "geotiff-clippy",
+        "server-release-build",
+        "raster-http-differential"
+      ],
+      "receipt": "resources/verification/store003-20261101/a-geotiff-pixel-anchor-receipt.json",
+      "qualificationScope": "PixelIsPoint centre-to-edge shift for scale/tiepoint TIFFs, Area/default and nonzero tiepoint regression; map8/GFI24/WCS2 numeric8/effective bounds8; Debug18/Release18 and component lint/new Server build only."
+    },
+    {
+      "id": "A-COG-SOURCE-IDENTITY",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "status": "needs-analysis",
+      "summary": "Specify and verify remote COG schema/data identity across byte ranges and reopen. Current HTTP reader checks total length but has no entity validator binding; source analysis is not fault-injection qualification.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs"
+      ],
+      "acceptance": [
+        "Reproduce same-length object replacement, ETag/Last-Modified changes, failed/short/encoded responses, retry accounting, DNS/connect deadline and cancellation.",
+        "Prevent mixed-version bytes and stale schema/data; preserve HTTPS/public-DNS pinning/no redirects/no proxy and request/cache/size limits.",
+        "Do not weaken production outbound policy to use loopback test fixtures."
+      ]
+    },
+    {
+      "id": "B-RASTER-METADATA-RESAMPLING-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "status": "needs-analysis",
+      "summary": "Complete TIFF georeferencing, types/bands, NoData/mask/palette, compression and resampling boundary profiles against pinned3.x; point anchoring does not qualify the whole format.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/world.rs",
+        "crates/tastegeo-wms/src/lib.rs"
+      ],
+      "acceptance": [
+        "Cover affine/rotated ModelTransformation, user-defined CRS, unknown/malformed GeoKeys, BigTIFF, integer/float, masks/palettes and compression.",
+        "Measure nearest/bilinear/cubic and NoData/NaN boundaries, GeoTIFF metadata, effective bounds and actual values without conflating image byte/pixel equality."
+      ]
+    },
+    {
+      "id": "B-RASTER-WINDOW-IO-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "status": "needs-analysis",
+      "summary": "Read only required source tiles/strips and overviews within bounded memory/HTTP work; current decoder materializes the selected full image before output window chunks.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs"
+      ],
+      "acceptance": [
+        "Prove actual source block/range reads for small windows in large rasters, not just chunk-shaped output.",
+        "Verify overview selection, cancellation, overlapping mosaic/output budgets, concurrency and baseline performance before SLO claims."
+      ]
+    },
+    {
+      "id": "E-COG-SETTINGS-AUTH-PROFILES",
+      "stage": "E",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-COG-SOURCE-IDENTITY",
+        "A-CREDENTIAL-INTEGRITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Implement COG community settings, URL conversion and required authenticated/cloud source contracts with explicit security boundaries and a qualified community oracle.",
+      "paths": [
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs"
+      ],
+      "acceptance": [
+        "Bind pinned CogSettings/CogSettingsStore/converter behavior; frozen core runtime lacks those classes despite ImageIO COG jars.",
+        "Implement or explicitly reject credentials/signed URL/provider settings without secret exposure or SSRF policy relaxation; include Admin configuration/state flows."
+      ]
+    },
+    {
+      "id": "C-ADMIN-RASTER-WORKFLOW",
+      "stage": "C",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR",
+        "B-RASTER-METADATA-RESAMPLING-PROFILES"
+      ],
+      "status": "needs-analysis",
+      "summary": "Qualify raster registration/publication/style/map/query/delete as an Admin and REST workflow including account/connection/draft boundaries.",
+      "paths": [
+        "apps/admin/app/admin/catalog/coverage-stores/page.tsx",
+        "apps/admin/app/admin/catalog/coverages/page.tsx",
+        "apps/admin/app/admin/map-preview/page.tsx"
+      ],
+      "acceptance": [
+        "Use real browsers for required role/session/relogin, connection revision, draft/conflict and error-recovery cases.",
+        "Do not promote copied catalogs or direct server probes to completed UI acceptance."
+      ]
+    },
+    {
+      "id": "D-RASTER-SOURCE-LIFECYCLE",
+      "stage": "D",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-COG-SOURCE-IDENTITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Bind raster source identity/revisions to reload, cache invalidation, source interruption/replacement and restore-safe recovery.",
+      "paths": [
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-tile-cache/src/lib.rs"
+      ],
+      "acceptance": [
+        "Test source replacement/removal, restart/interrupted reads and cache/source revision consistency.",
+        "Preserve original sources and keys; distinguish ordinary reload from operator restore-set acceptance."
+      ]
     }
   ],
-  "candidateBaselineCommit": "9f2f83a8dcfb59766bd550d9dd8800b9b942c650",
+  "candidateBaselineCommit": "441bb28d378ff1be0e95bcff433fe682097ab92e",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",
@@ -1063,6 +1224,23 @@
         "B-POSTGIS-COMPOSITE-FIDS",
         "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
         "D-MULTI-BACKEND-EDIT-RECOVERY"
+      ]
+    },
+    {
+      "id": "ASSESS-STORE-003",
+      "path": "resources\\verification\\store003-20261101\\assess-store-003-review.json",
+      "sha256": "df915a05b09e5727da0f9668211a4dd08e97a9174eeb59578a06335965dbec6b",
+      "findingIds": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "remainingFindings": [
+        "A-COG-SOURCE-IDENTITY",
+        "B-RASTER-METADATA-RESAMPLING-PROFILES",
+        "B-RASTER-WINDOW-IO-PROFILES",
+        "E-COG-SETTINGS-AUTH-PROFILES",
+        "C-ADMIN-RASTER-WORKFLOW",
+        "D-RASTER-SOURCE-LIFECYCLE",
+        "B-OWS-DATA-MEDIA-PROFILES"
       ]
     }
   ],

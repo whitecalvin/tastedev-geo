@@ -1,0 +1,34 @@
+{
+  "version": "3.1.0-SNAPSHOT",
+  "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+  "files": [
+    {
+      "path": "src/community/cog/cog-core/src/main/java/org/geoserver/cog/CogSettings.java",
+      "sha256": "510403ca6afb08f356faa123e1d76763d153b598905df84970275baeb551f270"
+    },
+    {
+      "path": "src/community/cog/cog-core/src/main/java/org/geoserver/cog/CogSettingsStore.java",
+      "sha256": "7d87f2bc6a8d1f6ea3cbce77c97e6af21ec8fc1b64edbba34d7e7538d69062f7"
+    },
+    {
+      "path": "src/community/cog/cog-core/src/main/java/org/geoserver/cog/CoverageReaderCogInputObjectConverter.java",
+      "sha256": "8c6887c10d59a7781d848d1f37de3a4933ebf7dc0a1bad1e5d90a1271a0fa11f"
+    },
+    {
+      "path": "src/main/src/main/java/org/geoserver/catalog/ResourcePool.java",
+      "sha256": "346964262f5b56f2920ccebd021da79592d71905859f6fa7d871bf3a284e58fd"
+    },
+    {
+      "path": "src/restconfig/src/main/java/org/geoserver/rest/catalog/CoverageController.java",
+      "sha256": "23df7b8bcec1107d5fff0693d3b8bf89d49486cf9695a72a6be4f898ab40c0eb"
+    },
+    {
+      "path": "src/restconfig/src/main/java/org/geoserver/rest/catalog/CoverageStoreController.java",
+      "sha256": "6ee34ca48f2f31ed8216ae5fe612f9940350b98506219586f04c19331f23a14b"
+    },
+    {
+      "path": "src/wcs2_0/src/main/java/org/geoserver/wcs2_0/GetCoverage.java",
+      "sha256": "d5b23bedbf861477acff760c549fe33ee05e962f0c39bfb1362ba908bcc151c7"
+    }
+  ]
+}

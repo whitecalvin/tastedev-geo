@@ -1,0 +1,702 @@
+{
+  "count": 221,
+  "profiles": {
+    "core": 97,
+    "future": 67,
+    "extension": 57
+  },
+  "referenceVersion": "3.1.0-SNAPSHOT",
+  "versionChange": "Unresolved placeholder replaced by pinned3.x POM; oracle unchanged.",
+  "moduleCrateMapping": "Existing producer canonical tastegeo- prefix emitted; exact old alias equivalence verified.",
+  "changedFields": {
+    "CACHE-001": [
+      "geoserver_version"
+    ],
+    "CAT-001": [
+      "geoserver_version"
+    ],
+    "MIG-001": [
+      "geoserver_version"
+    ],
+    "MOD-COM-001": [
+      "geoserver_version"
+    ],
+    "MOD-COM-002": [
+      "geoserver_version"
+    ],
+    "MOD-COM-003": [
+      "geoserver_version"
+    ],
+    "MOD-COM-004": [
+      "geoserver_version"
+    ],
+    "MOD-COM-005": [
+      "geoserver_version"
+    ],
+    "MOD-COM-006": [
+      "geoserver_version"
+    ],
+    "MOD-COM-007": [
+      "geoserver_version"
+    ],
+    "MOD-COM-008": [
+      "geoserver_version"
+    ],
+    "MOD-COM-009": [
+      "geoserver_version"
+    ],
+    "MOD-COM-010": [
+      "geoserver_version"
+    ],
+    "MOD-COM-011": [
+      "geoserver_version"
+    ],
+    "MOD-COM-012": [
+      "geoserver_version"
+    ],
+    "MOD-COM-013": [
+      "geoserver_version"
+    ],
+    "MOD-COM-014": [
+      "geoserver_version"
+    ],
+    "MOD-COM-015": [
+      "geoserver_version"
+    ],
+    "MOD-COM-016": [
+      "geoserver_version"
+    ],
+    "MOD-COM-017": [
+      "geoserver_version"
+    ],
+    "MOD-COM-018": [
+      "geoserver_version"
+    ],
+    "MOD-COM-019": [
+      "geoserver_version"
+    ],
+    "MOD-COM-020": [
+      "geoserver_version"
+    ],
+    "MOD-COM-021": [
+      "geoserver_version"
+    ],
+    "MOD-COM-022": [
+      "geoserver_version"
+    ],
+    "MOD-COM-023": [
+      "geoserver_version"
+    ],
+    "MOD-COM-024": [
+      "geoserver_version"
+    ],
+    "MOD-COM-025": [
+      "geoserver_version"
+    ],
+    "MOD-COM-026": [
+      "geoserver_version"
+    ],
+    "MOD-COM-027": [
+      "geoserver_version"
+    ],
+    "MOD-COM-028": [
+      "geoserver_version"
+    ],
+    "MOD-COM-029": [
+      "geoserver_version"
+    ],
+    "MOD-COM-030": [
+      "geoserver_version"
+    ],
+    "MOD-COM-031": [
+      "geoserver_version"
+    ],
+    "MOD-COM-032": [
+      "geoserver_version"
+    ],
+    "MOD-COM-033": [
+      "geoserver_version"
+    ],
+    "MOD-COM-034": [
+      "geoserver_version"
+    ],
+    "MOD-COM-035": [
+      "geoserver_version"
+    ],
+    "MOD-COM-036": [
+      "geoserver_version"
+    ],
+    "MOD-COM-037": [
+      "geoserver_version"
+    ],
+    "MOD-COM-038": [
+      "geoserver_version"
+    ],
+    "MOD-COM-039": [
+      "geoserver_version"
+    ],
+    "MOD-COM-040": [
+      "geoserver_version"
+    ],
+    "MOD-COM-041": [
+      "geoserver_version"
+    ],
+    "MOD-COM-042": [
+      "geoserver_version"
+    ],
+    "MOD-COM-043": [
+      "geoserver_version"
+    ],
+    "MOD-COM-044": [
+      "geoserver_version"
+    ],
+    "MOD-COM-045": [
+      "geoserver_version"
+    ],
+    "MOD-COM-046": [
+      "geoserver_version"
+    ],
+    "MOD-COM-047": [
+      "geoserver_version"
+    ],
+    "MOD-COM-048": [
+      "geoserver_version"
+    ],
+    "MOD-COM-049": [
+      "geoserver_version"
+    ],
+    "MOD-COM-050": [
+      "geoserver_version"
+    ],
+    "MOD-COM-051": [
+      "geoserver_version"
+    ],
+    "MOD-COM-052": [
+      "geoserver_version"
+    ],
+    "MOD-COM-053": [
+      "geoserver_version"
+    ],
+    "MOD-COM-054": [
+      "geoserver_version"
+    ],
+    "MOD-COM-055": [
+      "geoserver_version"
+    ],
+    "MOD-COM-056": [
+      "geoserver_version"
+    ],
+    "MOD-COM-057": [
+      "geoserver_version"
+    ],
+    "MOD-COM-058": [
+      "geoserver_version"
+    ],
+    "MOD-COM-059": [
+      "geoserver_version"
+    ],
+    "MOD-COM-060": [
+      "geoserver_version"
+    ],
+    "MOD-COM-061": [
+      "geoserver_version"
+    ],
+    "MOD-COM-062": [
+      "geoserver_version"
+    ],
+    "MOD-COM-063": [
+      "geoserver_version"
+    ],
+    "MOD-COM-064": [
+      "geoserver_version"
+    ],
+    "MOD-CORE-001": [
+      "geoserver_version"
+    ],
+    "MOD-CORE-002": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-003": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-004": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-005": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-006": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-007": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-008": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-009": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-010": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-011": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-012": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-013": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-014": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-015": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-016": [
+      "geoserver_version"
+    ],
+    "MOD-CORE-017": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-018": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-019": [
+      "geoserver_version"
+    ],
+    "MOD-CORE-020": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-021": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-022": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-023": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-024": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-025": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-CORE-026": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-EXT-001": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-002": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-003": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-004": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-005": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-006": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-007": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-008": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-009": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-010": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-011": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-012": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-013": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-014": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-015": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-016": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-017": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-018": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-019": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-020": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-021": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-022": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-023": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-024": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-025": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-026": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-027": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-028": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-029": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-030": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-031": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-032": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-033": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-034": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-035": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-036": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-037": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-038": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-039": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-040": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-041": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-042": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-043": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-044": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-045": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-EXT-046": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-047": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-048": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-049": [
+      "geoserver_version",
+      "rust_crate"
+    ],
+    "MOD-EXT-050": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-051": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-052": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-053": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-054": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-055": [
+      "geoserver_version"
+    ],
+    "MOD-EXT-056": [
+      "geoserver_version"
+    ],
+    "OWS-001": [
+      "geoserver_version"
+    ],
+    "OWS-002": [
+      "geoserver_version"
+    ],
+    "PLUGIN-001": [
+      "geoserver_version"
+    ],
+    "RENDER-001": [
+      "geoserver_version"
+    ],
+    "REST-001": [
+      "geoserver_version"
+    ],
+    "REST-DISC-001": [
+      "geoserver_version"
+    ],
+    "REST-DISC-002": [
+      "geoserver_version"
+    ],
+    "REST-DISC-003": [
+      "geoserver_version"
+    ],
+    "REST-DISC-004": [
+      "geoserver_version"
+    ],
+    "REST-DISC-005": [
+      "geoserver_version"
+    ],
+    "REST-DISC-006": [
+      "geoserver_version"
+    ],
+    "REST-DISC-007": [
+      "geoserver_version"
+    ],
+    "REST-DISC-008": [
+      "geoserver_version"
+    ],
+    "REST-DISC-009": [
+      "geoserver_version"
+    ],
+    "REST-DISC-010": [
+      "geoserver_version"
+    ],
+    "REST-DISC-011": [
+      "geoserver_version"
+    ],
+    "REST-DISC-012": [
+      "geoserver_version"
+    ],
+    "REST-DISC-013": [
+      "geoserver_version"
+    ],
+    "REST-DISC-014": [
+      "geoserver_version"
+    ],
+    "REST-DISC-015": [
+      "geoserver_version"
+    ],
+    "REST-DISC-016": [
+      "geoserver_version"
+    ],
+    "REST-DISC-017": [
+      "geoserver_version"
+    ],
+    "REST-DISC-018": [
+      "geoserver_version"
+    ],
+    "REST-DISC-019": [
+      "geoserver_version"
+    ],
+    "REST-DISC-020": [
+      "geoserver_version"
+    ],
+    "REST-DISC-021": [
+      "geoserver_version"
+    ],
+    "REST-DISC-022": [
+      "geoserver_version"
+    ],
+    "REST-DISC-023": [
+      "geoserver_version"
+    ],
+    "REST-DISC-024": [
+      "geoserver_version"
+    ],
+    "REST-DISC-025": [
+      "geoserver_version"
+    ],
+    "REST-DISC-026": [
+      "geoserver_version"
+    ],
+    "REST-DISC-027": [
+      "geoserver_version"
+    ],
+    "REST-DISC-028": [
+      "geoserver_version"
+    ],
+    "REST-DISC-029": [
+      "geoserver_version"
+    ],
+    "REST-DISC-030": [
+      "geoserver_version"
+    ],
+    "REST-DISC-031": [
+      "geoserver_version"
+    ],
+    "REST-DISC-032": [
+      "geoserver_version"
+    ],
+    "REST-DISC-033": [
+      "geoserver_version"
+    ],
+    "REST-DISC-034": [
+      "geoserver_version"
+    ],
+    "REST-DISC-035": [
+      "geoserver_version"
+    ],
+    "REST-DISC-036": [
+      "geoserver_version"
+    ],
+    "REST-DISC-037": [
+      "geoserver_version"
+    ],
+    "REST-DISC-038": [
+      "geoserver_version"
+    ],
+    "REST-DISC-039": [
+      "geoserver_version"
+    ],
+    "REST-DISC-040": [
+      "geoserver_version"
+    ],
+    "REST-DISC-041": [
+      "geoserver_version"
+    ],
+    "REST-DISC-042": [
+      "geoserver_version"
+    ],
+    "REST-DISC-043": [
+      "geoserver_version"
+    ],
+    "REST-DISC-044": [
+      "geoserver_version"
+    ],
+    "REST-DISC-045": [
+      "geoserver_version"
+    ],
+    "REST-DISC-046": [
+      "geoserver_version"
+    ],
+    "REST-DISC-047": [
+      "geoserver_version"
+    ],
+    "REST-DISC-048": [
+      "geoserver_version"
+    ],
+    "REST-DISC-049": [
+      "geoserver_version"
+    ],
+    "REST-DISC-050": [
+      "geoserver_version"
+    ],
+    "REST-DISC-051": [
+      "geoserver_version"
+    ],
+    "REST-DISC-052": [
+      "geoserver_version"
+    ],
+    "SEC-001": [
+      "geoserver_version"
+    ],
+    "STORE-002": [
+      "geoserver_version"
+    ],
+    "STORE-003": [
+      "geoserver_version",
+      "status",
+      "test_method"
+    ],
+    "STYLE-001": [
+      "geoserver_version"
+    ],
+    "WCS-001": [
+      "geoserver_version"
+    ],
+    "WFS-001": [
+      "geoserver_version"
+    ],
+    "WFS-002": [
+      "geoserver_version"
+    ],
+    "WFS-003": [
+      "geoserver_version"
+    ],
+    "WFS-004": [
+      "geoserver_version"
+    ],
+    "WMS-001": [
+      "geoserver_version"
+    ],
+    "WMS-002": [
+      "geoserver_version"
+    ],
+    "WMS-003": [
+      "geoserver_version"
+    ],
+    "WMS-004": [
+      "geoserver_version"
+    ],
+    "WMTS-001": [
+      "geoserver_version"
+    ]
+  },
+  "idsAndProfilesPreserved": true,
+  "generatedFrom": "tools/generate-feature-inventory.ps1"
+}

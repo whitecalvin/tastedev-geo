@@ -32,6 +32,21 @@ class RoadmapTests(unittest.TestCase):
     def build(self, rows=None):
         return roadmap.build_report(self.root, rows or [self.row], self.scope, self.snapshot)
 
+    def test_module_stage_is_stable_for_inventory_crate_aliases(self):
+        row = {**self.row, "feature_id": "MOD-CORE-005", "category": "Module"}
+        for names, expected in [
+            ("server;catalog;config", "A"),
+            ("tastegeo-server;tastegeo-catalog;tastegeo-config", "A"),
+            ("tastegeo-security", "A"),
+            ("tastegeo-ogc-common", "A"),
+            ("rest-api;wcs", "C"),
+            ("tastegeo-rest-api;tastegeo-wcs", "C"),
+            ("unassigned", "B"),
+        ]:
+            with self.subTest(crates=names):
+                self.assertEqual(roadmap.stage_for({**row, "rust_crate": names}), expected)
+        self.assertEqual(roadmap.stage_for({**row, "profile": "extension"}), "E")
+
     def test_historical_verified_and_source_presence_never_attest_current_behavior(self):
         report = self.build()
         self.assertFalse(report["overallComplete"])

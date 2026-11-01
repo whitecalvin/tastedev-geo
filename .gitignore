@@ -478,3 +478,8 @@ hs_err_pid*.log
 !/resources/verification/wfs-routed-current-20261101/
 !/resources/verification/wfs-routed-current-20261101/**
 /resources/verification/wfs-routed-current-20261101/*/
+
+# GeoTIFF/COG assessment and scoped proof; runtime/auth/source-copy subdirectories stay private.
+!/resources/verification/store003-20261101/
+!/resources/verification/store003-20261101/**
+/resources/verification/store003-20261101/*/

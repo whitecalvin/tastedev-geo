@@ -1,0 +1,8 @@
+{
+  "ownedNativeBeforeExited": true,
+  "ownedNativeAfterExited": true,
+  "ownedReferenceExited": true,
+  "operatingDataTouched": false,
+  "fixturesRetained": true,
+  "noPostgisStarted": true
+}

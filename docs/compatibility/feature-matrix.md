@@ -43,7 +43,7 @@
 | SEC-001 | Authentication and resource authorization | P0 | security | 검증 | 부분 지원 |
 | STORE-001 | PostGIS vector store | P0 | store-postgis | 검증 | 부분 지원 |
 | STORE-002 | GeoPackage and Shapefile stores | P1 | store-geopackage;store-shapefile | 검증 | 부분 지원 |
-| STORE-003 | GeoTIFF and COG raster stores | P0 | store-geotiff | 검증 | 부분 지원 |
+| STORE-003 | GeoTIFF and COG raster stores | P0 | store-geotiff | 분석 | 부분 지원 |
 | STYLE-001 | SLD and SE parsing | P0 | style | 검증 | 부분 지원 |
 | WCS-001 | WCS capabilities and coverage operations | P0 | wcs | 검증 | 부분 지원 |
 | WFS-001 | WFS GetCapabilities | P0 | wfs | 검증 | 부분 지원 |
@@ -62,3 +62,5 @@
 - `extension`: 공식 확장 모듈이며 핵심 의존성이 있는 경우 우선순위를 재평가
 - `future`: community 모듈로 첫 릴리스 완료 조건에서 제외하되 누락 없이 추적
 - 자동 발견 행은 구현 완료를 의미하지 않으며 계약 단계에서 기능 단위로 분해
+- 전체 제품 완료에는 extension 및 future/community도 포함한다. 첫 릴리스 프로파일과 전체 완료는 구분한다.
+- 현재 소스 기준 전체 격차·실행 순서는 product-roadmap.md 및 product-roadmap.json을 사용한다. 과거 verified 문구는 현재 후보의 검증 증명이 아니다.

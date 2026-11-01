@@ -71,3 +71,6 @@ resources/verification/wfs-legacy-current-20261101/*.bin binary
 
 resources/verification/wfs-routed-current-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 resources/verification/wfs-routed-current-20261101/*.bin binary
+
+resources/verification/store003-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+resources/verification/store003-20261101/*.bin binary

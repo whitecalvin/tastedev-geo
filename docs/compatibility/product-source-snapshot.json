@@ -1,5 +1,5 @@
 {
-  "baselineCommit": "9f2f83a8dcfb59766bd550d9dd8800b9b942c650",
+  "baselineCommit": "441bb28d378ff1be0e95bcff433fe682097ab92e",
   "files": {
     "Cargo.lock": "a01aced1624fe44fc3b6a7c582639b8695c632477054ab28af6259306fb8360a",
     "Cargo.toml": "80fe51f3a9836bca342a5b4d5562959099a3a9a2f765b1ada56d21c92ca915fe",
@@ -816,10 +816,10 @@
     "crates/tastegeo-store-geopackage/src/lib.rs": "86fb1d6ed793b16956caa2e31bf944b8d74549ca71283d6ff7e377a1a74f7bf8",
     "crates/tastegeo-store-geotiff/Cargo.toml": "7f5c6800e1593be5ea91edbc83d5e4d95d49714492bdb4ec734db115be52755c",
     "crates/tastegeo-store-geotiff/src/http_range.rs": "ce84c7c768fe9c31e18f83712c3087743b13dee01d05a59b00684b13a128ec75",
-    "crates/tastegeo-store-geotiff/src/lib.rs": "6f1210c55e7392f11eb08e345817f1504a200a0c67c148a1fd1686c7a828f8b6",
+    "crates/tastegeo-store-geotiff/src/lib.rs": "af4eb50448e9397edf6e1b467412423692a245293b9ef622e52cefc27c539493",
     "crates/tastegeo-store-geotiff/src/mosaic_index.rs": "035ca1f05782aec4916089c33ccb7b76c33a2ea5d0e6f1d76c2f27230fd2eca3",
     "crates/tastegeo-store-geotiff/src/world.rs": "b3617178221d35cea9041d975823adea5ec679cf794bec705963ba52eff44e1d",
-    "crates/tastegeo-store-geotiff/tests/read_grid.rs": "f339facea114c1085071a6ed0eef34ac4f65779da2aa3f8bd9a5a5531366a558",
+    "crates/tastegeo-store-geotiff/tests/read_grid.rs": "f0ac8c5a54d1d1486f8a6ddcf8dce942485e6afcee556bac79509565055d2c41",
     "crates/tastegeo-store-postgis/Cargo.toml": "9e6ed16e7b8d77a4126912c0985cc62f8fd6f4a94f28b20881eaa416ee73d05b",
     "crates/tastegeo-store-postgis/src/bin/postgis-fixture.rs": "5c53263065e03f7350e12a0cf084ab51cc00386570c2cfc34904da73b41f00be",
     "crates/tastegeo-store-postgis/src/edit_receipts.rs": "4f2f1658fdf9b06e96f8df7f40b3377fe276bbce3c5ccb71d361d6ff85efd3d9",

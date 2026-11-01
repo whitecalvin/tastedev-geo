@@ -1,0 +1,22 @@
+{
+  "exit": 0,
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "tastegeo-store-geotiff",
+    "--lib",
+    "http_range::tests::reads_strict_bounded_ranges_and_rejects_unsafe_urls",
+    "--",
+    "--exact"
+  ],
+  "inputs": {
+    "crates\\tastegeo-store-geotiff\\Cargo.toml": "7f5c6800e1593be5ea91edbc83d5e4d95d49714492bdb4ec734db115be52755c",
+    "crates\\tastegeo-store-geotiff\\src\\http_range.rs": "ce84c7c768fe9c31e18f83712c3087743b13dee01d05a59b00684b13a128ec75",
+    "crates\\tastegeo-store-geotiff\\src\\lib.rs": "af4eb50448e9397edf6e1b467412423692a245293b9ef622e52cefc27c539493",
+    "crates\\tastegeo-store-geotiff\\src\\mosaic_index.rs": "035ca1f05782aec4916089c33ccb7b76c33a2ea5d0e6f1d76c2f27230fd2eca3",
+    "crates\\tastegeo-store-geotiff\\src\\world.rs": "b3617178221d35cea9041d975823adea5ec679cf794bec705963ba52eff44e1d",
+    "crates\\tastegeo-store-geotiff\\tests\\read_grid.rs": "f0ac8c5a54d1d1486f8a6ddcf8dce942485e6afcee556bac79509565055d2c41"
+  },
+  "logSha256": "5ba8b90c18a0eb5fbcd81de962e123f2628eb311918e3e3d5169d98a172b715b"
+}

@@ -504,19 +504,20 @@ impl GeoTiffStore {
         {
             return Err(StoreError::InvalidSchema);
         }
-        let minimum_x = tie[3] - tie[0] * scale[0];
-        let maximum_y = tie[4] + tie[1] * scale[1];
+        let keys = decoder
+            .get_tag_u16_vec(Tag::GeoKeyDirectoryTag)
+            .map_err(|_| StoreError::InvalidSchema)?;
+        let crs = geotiff_crs(&keys)?;
+        // PixelIsPoint tiepoints locate sample centres; CoverageSchema describes cell edges.
+        let anchor = geotiff_pixel_anchor(&keys)?;
+        let minimum_x = tie[3] - (tie[0] + anchor) * scale[0];
+        let maximum_y = tie[4] + (tie[1] + anchor) * scale[1];
         let envelope = Envelope::new(
             minimum_x,
             maximum_y - f64::from(height) * scale[1],
             minimum_x + f64::from(width) * scale[0],
             maximum_y,
         );
-        let crs = geotiff_crs(
-            &decoder
-                .get_tag_u16_vec(Tag::GeoKeyDirectoryTag)
-                .map_err(|_| StoreError::InvalidSchema)?,
-        )?;
         let no_data = decoder
             .get_tag_ascii_string(Tag::Unknown(42113))
             .ok()
@@ -1078,6 +1079,26 @@ fn geotiff_crs(keys: &[u16]) -> Result<tastegeo_crs::CrsId, StoreError> {
         }
     }
     Err(StoreError::InvalidSchema)
+}
+
+/// Called after the directory header and entry count have been validated by `geotiff_crs`.
+fn geotiff_pixel_anchor(keys: &[u16]) -> Result<f64, StoreError> {
+    for key in keys[4..]
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .take(usize::from(keys[3]))
+    {
+        if key[0] == 1025 {
+            return match (key[1], key[2], key[3]) {
+                (0, 1, 1) => Ok(0.0),
+                (0, 1, 2) => Ok(0.5),
+                _ => Err(StoreError::InvalidSchema),
+            };
+        }
+    }
+    // GeoTIFF's default raster interpretation is PixelIsArea.
+    Ok(0.0)
 }
 
 fn append_sample(

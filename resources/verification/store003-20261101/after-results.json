@@ -1,0 +1,1077 @@
+{
+  "cases": [
+    {
+      "case": "reference-area-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "db433adfac429ab08c5d6ad4a0dee25f40fd19b2b5d0bb86bd5887481bf9cbfd",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-area-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "0734c12c91538648f324223df911d2f22d8c8695f3863a97ce3d4bdf4fb5ec5f",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "area-8-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-area-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-area-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 0.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-area-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-area-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-area-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-area-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-area-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "5d5b610a98b7b4b8fe43674fb697522e478204cc1ea138800213341437a0f043",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-area-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "baee9b95119bb8b70d979831ceee9f2f097cc021ef82a176df1f22fa508d0bfa",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "area-32-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-area-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-area-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 0.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-area-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-area-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-area-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-area-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-point-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "db433adfac429ab08c5d6ad4a0dee25f40fd19b2b5d0bb86bd5887481bf9cbfd",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-point-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "0734c12c91538648f324223df911d2f22d8c8695f3863a97ce3d4bdf4fb5ec5f",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "point-8-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-point-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-point-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 0.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-point-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-point-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-point-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-point-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-point-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "5d5b610a98b7b4b8fe43674fb697522e478204cc1ea138800213341437a0f043",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-point-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "baee9b95119bb8b70d979831ceee9f2f097cc021ef82a176df1f22fa508d0bfa",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "point-32-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-point-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-point-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 0.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-point-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-point-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-point-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-point-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-equiv-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "db433adfac429ab08c5d6ad4a0dee25f40fd19b2b5d0bb86bd5887481bf9cbfd",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "0734c12c91538648f324223df911d2f22d8c8695f3863a97ce3d4bdf4fb5ec5f",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "equiv-8-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-equiv-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 0.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-equiv-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-equiv-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-equiv-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "5d5b610a98b7b4b8fe43674fb697522e478204cc1ea138800213341437a0f043",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "baee9b95119bb8b70d979831ceee9f2f097cc021ef82a176df1f22fa508d0bfa",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "equiv-32-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-equiv-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 0.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-equiv-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-equiv-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-equiv-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-nan-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "991e4548ad3e6c82e78911d8e61a6ef0730da1377076f9f15c7c193abd7a31a3",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-nan-8x6",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "4b2f9701a52571e2606559a52a68716987c25b12a21e4c5b7c595e3d7002479a",
+        "size": [
+          6,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "case": "nan-8-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-nan-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-nan-8-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": null
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-nan-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-nan-8-info-4-3",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-nan-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-nan-8-info-7-5",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-nan-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "ea7309104ae8bab485d358dd283b2c4b40a3e5890d58dd3ef51d6efffffc3360",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "native-nan-32x24",
+      "result": {
+        "status": 200,
+        "mime": "image/png",
+        "sha256": "bff19221697d83c44ddfc81df3ec94dfc846bd42a6d2db5f564aa27f559a8bbc",
+        "size": [
+          24,
+          32,
+          4
+        ]
+      }
+    },
+    {
+      "case": "nan-32-comparison",
+      "differentPixels": 0,
+      "rgbDifferent": 0,
+      "alphaDifferent": 0
+    },
+    {
+      "case": "reference-nan-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-nan-32-info-0-0",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": null
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-nan-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-nan-32-info-16-12",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 28.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reference-nan-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "features": [
+          {
+            "type": "Feature",
+            "id": "",
+            "geometry": null,
+            "properties": {
+              "GRAY_INDEX": 47
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "native-nan-32-info-31-23",
+      "result": {
+        "status": 200,
+        "mime": "application/json",
+        "features": [
+          {
+            "geometry": null,
+            "id": "",
+            "properties": {
+              "GRAY_INDEX": 47.0
+            },
+            "type": "Feature"
+          }
+        ]
+      }
+    }
+  ],
+  "state": "native-after"
+}

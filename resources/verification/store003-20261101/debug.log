@@ -1,0 +1,57 @@
+   Compiling aws-lc-sys v0.43.0
+   Compiling ring v0.17.14
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_crs-37obxrpfvcoi1\s-hnh5hy9w1w-0zjtkn3-working`
+
+warning: `tastegeo-crs` (lib) generated 1 warning
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+   Compiling tastegeo-security v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-security)
+   Compiling aws-lc-rs v1.17.3
+   Compiling rustls v0.23.43
+   Compiling rustls-webpki v0.103.13
+   Compiling tokio-rustls v0.26.4
+   Compiling hyper-rustls v0.27.9
+   Compiling rustls-platform-verifier v0.7.0
+   Compiling reqwest v0.13.4
+   Compiling tastegeo-store-geotiff v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 26s
+     Running unittests src\lib.rs (target\release-gate\debug\deps\tastegeo_store_geotiff-9d88b8c4b533218f.exe)
+
+running 16 tests
+test tests::bilinear_resampling_uses_pixel_centres_types_and_no_data_weights ... ok
+test tests::component_identifier_is_stable ... ok
+test tests::cubic_resampling_matches_imagen_bicubic2_four_tap_kernel ... ok
+test tests::preserves_float_samples_as_little_endian_chunks ... ok
+test tests::opens_georeferenced_rgb_and_reads_bounded_nearest_window ... ok
+test tests::rejects_forged_dimension_bomb_before_sample_decode ... ok
+test tests::image_mosaic_time_and_elevation_select_granules ... ok
+test tests::image_mosaic_opens_bounded_tiles_and_offsets_query_chunks ... ok
+test world::tests::world_image_png_opens_from_its_world_file ... ok
+test world::tests::world_image_jpeg_opens_from_its_world_file ... ok
+test tests::image_mosaic_reads_time_and_elevation_from_its_index_table ... ok
+test world::tests::arc_grid_opens_with_georeferencing_no_data_and_values ... ok
+test tests::selects_coarsest_overview_that_meets_requested_resolution ... ok
+test http_range::tests::reads_strict_bounded_ranges_and_rejects_unsafe_urls ... FAILED
+test tests::decodes_real_geotiff_through_bounded_http_ranges ... FAILED
+test tests::deterministic_malformed_tiff_corpus_never_panics_or_bypasses_limits ... ok
+
+failures:
+
+---- http_range::tests::reads_strict_bounded_ranges_and_rejects_unsafe_urls stdout ----
+
+thread 'http_range::tests::reads_strict_bounded_ranges_and_rejects_unsafe_urls' (179752) panicked at crates\tastegeo-store-geotiff\src\http_range.rs:378:10:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "COG range request failed" }
+
+---- tests::decodes_real_geotiff_through_bounded_http_ranges stdout ----
+
+thread 'tests::decodes_real_geotiff_through_bounded_http_ranges' (182932) panicked at crates\tastegeo-store-geotiff\src\lib.rs:1974:10:
+called `Result::unwrap()` on an `Err` value: Backend
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    http_range::tests::reads_strict_bounded_ranges_and_rejects_unsafe_urls
+    tests::decodes_real_geotiff_through_bounded_http_ranges
+
+test result: FAILED. 14 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.72s
+
+error: test failed, to rerun pass `-p tastegeo-store-geotiff --lib`

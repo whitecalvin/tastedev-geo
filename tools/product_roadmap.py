@@ -73,7 +73,7 @@ def stage_for(row):
     if fid.startswith("REST") or fid == "WFS-004":
         return "C"
     if row["category"] == "Module":
-        logical = set(row["rust_crate"].split(";"))
+        logical = {name.removeprefix("tastegeo-") for name in row["rust_crate"].split(";")}
         if logical & {"server", "catalog", "config", "security", "ogc-common"}:
             return "A"
         if "rest-api" in logical:
