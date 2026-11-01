@@ -880,7 +880,7 @@
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ],
-      "receipt": "resources/verification/postgis-primary-native38-20261101/a-postgis-primary-key-discovery-receipt.json",
+      "receipt": "resources/verification/postgis-primary-native0098-20261101/a-postgis-primary-key-discovery-receipt.json",
       "requiredGates": [
         "postgis-debug",
         "postgis-release",
@@ -1155,7 +1155,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "cde8a9c7c711cf5459b918f554a97f7b0bae1087",
+  "candidateBaselineCommit": "b966eb8550dc77bba524901c88ce621a1d30439e",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

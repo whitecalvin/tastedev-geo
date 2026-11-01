@@ -1,0 +1,25 @@
+{
+  "result": "PASS",
+  "baselineCommit": "b966eb8550dc77bba524901c88ce621a1d30439e",
+  "receiptHashesChecked": 1168,
+  "historicalCanonicalFilesUnchanged": 1721,
+  "rawArchiveEntries": 45,
+  "sourceSnapshotFiles": 1118,
+  "samples": 242,
+  "freshWfsEqualPairs": 6,
+  "freshAnonymousDeniedPairs": 3,
+  "allCurrentlyBoundUnits": 15,
+  "nextExecutable": "A-POSTGIS-CONNECTION-LIFECYCLE",
+  "dataUnchanged": true,
+  "allOwnedProcessesStopped": true,
+  "newProductDefectsObserved": 0,
+  "releaseNotesUnchanged": true,
+  "wholeProductComplete": false,
+  "packageInstallDeployment": false,
+  "statusDocumentHashes": {
+    "IMPLEMENTATION_STATUS.md": "b4ae3aaff3cffe7054c89081af30b05d3c1a4263489be2f9fe9fcccfc9ecc83a",
+    "IMPLEMENTATION_PLAN.md": "6590483d83c7b803c9fdf634c03a2fbca69acd16fce5238c740e10a8d655d80d",
+    "RELEASE_READINESS.md": "9ad6e360f09c98462f84e343e6f25e2fe5142b433409922d3ac5e29fa4c10f75",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "526cc8dbe1d2262c51d89dc9039165a69d7d404da3b9acea7b4d9f9e140298a8"
+  }
+}

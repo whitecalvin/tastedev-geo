@@ -508,3 +508,8 @@ hs_err_pid*.log
 !/resources/verification/reference3-cog-current-20261101/
 !/resources/verification/reference3-cog-current-20261101/**
 /resources/verification/reference3-cog-current-20261101/*/
+
+# Native0098 primary-key revalidation; private runtime and DB state remain local.
+!/resources/verification/postgis-primary-native0098-20261101/
+!/resources/verification/postgis-primary-native0098-20261101/**
+/resources/verification/postgis-primary-native0098-20261101/*/
