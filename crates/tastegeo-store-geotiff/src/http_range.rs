@@ -1,16 +1,21 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
+    future::Future,
     io::{self, Read, Seek, SeekFrom},
-    net::{SocketAddr, ToSocketAddrs},
+    net::SocketAddr,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
 use reqwest::{
-    Url,
-    blocking::Client,
-    header::{ACCEPT_ENCODING, CONTENT_LENGTH, CONTENT_RANGE, RANGE},
+    Client, Url,
+    header::{
+        ACCEPT_ENCODING, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_RANGE, ETAG, IF_MATCH,
+        LAST_MODIFIED, RANGE,
+    },
     redirect::Policy,
 };
+use tastegeo_datastore_api::QueryContext;
 
 #[derive(Clone, Debug)]
 pub struct CogHttpPolicy {
@@ -20,7 +25,6 @@ pub struct CogHttpPolicy {
     pub max_cached_ranges: usize,
     pub timeout: Duration,
 }
-
 impl Default for CogHttpPolicy {
     fn default() -> Self {
         Self {
@@ -33,50 +37,75 @@ impl Default for CogHttpPolicy {
     }
 }
 
+/// A store's metadata and every later reopen share one immutable remote revision.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ObjectIdentity {
+    etag: String,
+    last_modified: Option<String>,
+    length: u64,
+}
+pub(crate) type IdentityBinding = Arc<Mutex<Option<ObjectIdentity>>>;
+
 pub struct HttpRangeReader {
-    client: Option<Client>,
+    pinned: SocketAddr,
     url: Url,
     policy: CogHttpPolicy,
     position: u64,
     length: Option<u64>,
     requests: usize,
     cache: BTreeMap<u64, Vec<u8>>,
+    identity: IdentityBinding,
+    context: Option<QueryContext>,
+    poisoned: bool,
 }
 
 impl HttpRangeReader {
     pub fn open(
         url: &str,
-        allowed_hosts: &BTreeSet<String>,
+        hosts: &BTreeSet<String>,
         policy: CogHttpPolicy,
+        identity: IdentityBinding,
+        context: Option<QueryContext>,
     ) -> io::Result<Self> {
-        Self::open_internal(url, allowed_hosts, policy, false)
+        Self::open_internal(url, hosts, policy, identity, context, false)
     }
-
     #[cfg(test)]
     pub fn open_for_test(
         url: &str,
-        allowed_hosts: &BTreeSet<String>,
+        hosts: &BTreeSet<String>,
         policy: CogHttpPolicy,
     ) -> io::Result<Self> {
-        Self::open_internal(url, allowed_hosts, policy, true)
+        Self::open_internal(url, hosts, policy, IdentityBinding::default(), None, true)
     }
-
+    #[cfg(test)]
+    pub fn open_bound_for_test(
+        url: &str,
+        hosts: &BTreeSet<String>,
+        policy: CogHttpPolicy,
+        identity: IdentityBinding,
+        context: Option<QueryContext>,
+    ) -> io::Result<Self> {
+        Self::open_internal(url, hosts, policy, identity, context, true)
+    }
     fn open_internal(
         url: &str,
-        allowed_hosts: &BTreeSet<String>,
+        hosts: &BTreeSet<String>,
         policy: CogHttpPolicy,
-        allow_test_http_and_private: bool,
+        identity: IdentityBinding,
+        context: Option<QueryContext>,
+        test_only: bool,
     ) -> io::Result<Self> {
         if policy.range_bytes == 0
             || policy.max_requests == 0
             || policy.max_cached_ranges == 0
             || policy.max_file_bytes == 0
+            || policy.timeout.is_zero()
         {
             return Err(invalid("invalid COG HTTP limits"));
         }
         let url = Url::parse(url).map_err(|_| invalid("invalid COG URL"))?;
-        if (!allow_test_http_and_private && url.scheme() != "https")
-            || (allow_test_http_and_private && !matches!(url.scheme(), "http" | "https"))
+        if (!test_only && url.scheme() != "https")
+            || (test_only && !matches!(url.scheme(), "http" | "https"))
             || !url.username().is_empty()
             || url.password().is_some()
             || url.query().is_some()
@@ -88,51 +117,66 @@ impl HttpRangeReader {
             .host_str()
             .ok_or_else(|| invalid("COG URL host is missing"))?
             .to_ascii_lowercase();
-        if !allowed_hosts.contains(&host) {
+        if !hosts.contains(&host) {
             return Err(invalid("COG host is not allowlisted"));
         }
         let port = url
             .port_or_known_default()
             .ok_or_else(|| invalid("COG URL port is missing"))?;
-        let addresses = (host.as_str(), port)
-            .to_socket_addrs()
-            .map_err(|_| invalid("COG host cannot be resolved"))?
-            .collect::<Vec<_>>();
-        if addresses.is_empty()
-            || (!allow_test_http_and_private
-                && addresses
-                    .iter()
-                    .any(|address| !tastegeo_security::is_public_outbound_ip(address.ip())))
-        {
-            return Err(invalid("COG host resolved to a forbidden address"));
-        }
-        let pinned: SocketAddr = addresses[0];
         let timeout = policy.timeout;
-        let client = std::thread::spawn(move || {
-            Client::builder()
-                .timeout(timeout)
-                .redirect(Policy::none())
-                .no_proxy()
-                .resolve(&host, pinned)
-                .build()
-                .map_err(|_| invalid("COG HTTP client initialization failed"))
-        })
-        .join()
-        .map_err(|_| invalid("COG HTTP client worker failed"))??;
+        let pinned = network(timeout, context.clone(), async move {
+            let addresses = tokio::net::lookup_host((host.as_str(), port))
+                .await
+                .map_err(|_| invalid("COG host cannot be resolved"))?
+                .collect::<Vec<SocketAddr>>();
+            if addresses.is_empty()
+                || (!test_only
+                    && addresses
+                        .iter()
+                        .any(|a| !tastegeo_security::is_public_outbound_ip(a.ip())))
+            {
+                return Err(invalid("COG host resolved to a forbidden address"));
+            }
+            Ok(addresses[0])
+        })?;
         let mut reader = Self {
-            client: Some(client),
+            pinned,
             url,
             policy,
             position: 0,
             length: None,
             requests: 0,
             cache: BTreeMap::new(),
+            identity,
+            context,
+            poisoned: false,
         };
         reader.load_range(0)?;
         Ok(reader)
     }
-
+    fn check_live(&self) -> io::Result<()> {
+        if self.poisoned {
+            return Err(invalid("COG reader is invalidated"));
+        }
+        if self
+            .context
+            .as_ref()
+            .is_some_and(|c| c.cancellation.is_cancelled())
+        {
+            return Err(io::Error::other("COG read cancelled"));
+        }
+        Ok(())
+    }
     fn load_range(&mut self, start: u64) -> io::Result<()> {
+        let result = self.fetch_range(start);
+        if result.is_err() {
+            self.poisoned = true;
+            self.cache.clear();
+        }
+        result
+    }
+    fn fetch_range(&mut self, start: u64) -> io::Result<()> {
+        self.check_live()?;
         let aligned = start / self.policy.range_bytes as u64 * self.policy.range_bytes as u64;
         if self.cache.contains_key(&aligned) {
             return Ok(());
@@ -140,6 +184,8 @@ impl HttpRangeReader {
         if self.requests >= self.policy.max_requests {
             return Err(invalid("COG range request limit exceeded"));
         }
+        // Attempts, including transport/body failures, consume the limit before any I/O.
+        self.requests += 1;
         let end = aligned
             .saturating_add(self.policy.range_bytes as u64)
             .saturating_sub(1)
@@ -148,71 +194,83 @@ impl HttpRangeReader {
                     .unwrap_or(self.policy.max_file_bytes)
                     .saturating_sub(1),
             );
-        let client = self
-            .client
-            .as_ref()
-            .ok_or_else(|| invalid("COG HTTP client is unavailable"))?
-            .clone();
+        let pinned = self.pinned;
+        let host = self
+            .url
+            .host_str()
+            .ok_or_else(|| invalid("COG host is missing"))?
+            .to_owned();
         let url = self.url.clone();
-        let expected_limit =
-            usize::try_from(end - aligned + 1).map_err(|_| invalid("COG range is too large"))?;
-        let response = std::thread::spawn(move || {
-            let response = client
+        let expected = self
+            .identity
+            .lock()
+            .map_err(|_| invalid("COG identity is unavailable"))?
+            .clone();
+        let max_file_bytes = self.policy.max_file_bytes;
+        let timeout = self.policy.timeout;
+        let (identity, bytes) = network(self.policy.timeout, self.context.clone(), async move {
+            // A client and its connector must not outlive their worker runtime.
+            // DNS was already checked and pinned; no new resolver/proxy/redirect is used.
+            let client = Client::builder()
+                .timeout(timeout)
+                .connect_timeout(timeout)
+                .redirect(Policy::none())
+                .no_proxy()
+                .retry(reqwest::retry::never())
+                .pool_max_idle_per_host(0)
+                .resolve(&host, pinned)
+                .build()
+                .map_err(|_| invalid("COG HTTP client initialization failed"))?;
+            let mut request = client
                 .get(url)
                 .header(RANGE, format!("bytes={aligned}-{end}"))
-                .header(ACCEPT_ENCODING, "identity")
+                .header(ACCEPT_ENCODING, "identity");
+            if let Some(identity) = &expected {
+                request = request.header(IF_MATCH, &identity.etag);
+            }
+            let mut response = request
                 .send()
+                .await
                 .map_err(|_| invalid("COG range request failed"))?;
-            let status = response.status().as_u16();
-            let content_range = response
-                .headers()
-                .get(CONTENT_RANGE)
-                .and_then(|value| value.to_str().ok())
-                .map(str::to_owned);
-            let content_length = response
-                .headers()
-                .get(CONTENT_LENGTH)
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.parse::<usize>().ok());
-            let mut bytes = Vec::with_capacity(expected_limit);
-            response
-                .take(
-                    u64::try_from(expected_limit).map_err(|_| invalid("COG range is too large"))?
-                        + 1,
-                )
-                .read_to_end(&mut bytes)?;
-            Ok::<_, io::Error>((status, content_range, content_length, bytes))
-        })
-        .join()
-        .map_err(|_| invalid("COG range worker failed"))??;
-        self.requests += 1;
-        if response.0 != 206 {
-            return Err(invalid("COG server did not honor byte range"));
+            if response.status().as_u16() != 206 {
+                return Err(invalid("COG server did not honor conditional byte range"));
+            }
+            let (identity, count) = validate_headers(
+                response.headers(),
+                aligned,
+                end,
+                max_file_bytes,
+                expected.as_ref(),
+            )?;
+            let mut bytes = Vec::with_capacity(count);
+            while let Some(chunk) = response
+                .chunk()
+                .await
+                .map_err(|_| invalid("COG range body failed"))?
+            {
+                if chunk.len() > count.saturating_sub(bytes.len()) {
+                    return Err(invalid("COG range body length is inconsistent"));
+                }
+                bytes.extend_from_slice(&chunk);
+            }
+            if bytes.len() != count {
+                return Err(invalid("COG range body length is inconsistent"));
+            }
+            Ok((identity, bytes))
+        })?;
+        self.check_live()?;
+        let mut binding = self
+            .identity
+            .lock()
+            .map_err(|_| invalid("COG identity is unavailable"))?;
+        if binding.as_ref().is_some_and(|known| known != &identity) {
+            return Err(invalid("COG source identity changed"));
         }
-        let content_range = response
-            .1
-            .as_deref()
-            .ok_or_else(|| invalid("COG Content-Range is missing"))?;
-        let (actual_start, actual_end, total) = parse_content_range(content_range)?;
-        if actual_start != aligned
-            || actual_end < actual_start
-            || actual_end > end
-            || total == 0
-            || total > self.policy.max_file_bytes
-            || self.length.is_some_and(|known| known != total)
-        {
-            return Err(invalid("COG Content-Range is inconsistent"));
+        if binding.is_none() {
+            *binding = Some(identity.clone());
         }
-        self.length = Some(total);
-        let expected = usize::try_from(actual_end - actual_start + 1)
-            .map_err(|_| invalid("COG range is too large"))?;
-        if response.2 != Some(expected) {
-            return Err(invalid("COG Content-Length is inconsistent"));
-        }
-        let bytes = response.3;
-        if bytes.len() != expected {
-            return Err(invalid("COG range body length is inconsistent"));
-        }
+        drop(binding);
+        self.length = Some(identity.length);
         if self.cache.len() >= self.policy.max_cached_ranges
             && let Some(first) = self.cache.keys().next().copied()
         {
@@ -223,19 +281,107 @@ impl HttpRangeReader {
     }
 }
 
-impl Drop for HttpRangeReader {
-    fn drop(&mut self) {
-        let Some(client) = self.client.take() else {
-            return;
-        };
-        // reqwest's blocking client owns an internal async runtime. Destroy it on a plain
-        // worker thread so a synchronous RasterStore adapter remains safe inside Tokio tasks.
-        let _ = std::thread::spawn(move || drop(client)).join();
+fn validate_headers(
+    headers: &reqwest::header::HeaderMap,
+    aligned: u64,
+    end: u64,
+    max_file_bytes: u64,
+    expected: Option<&ObjectIdentity>,
+) -> io::Result<(ObjectIdentity, usize)> {
+    let field = |name| -> io::Result<Option<String>> {
+        let mut values = headers.get_all(name).iter();
+        let value = values
+            .next()
+            .map(|v| {
+                v.to_str()
+                    .map(str::to_owned)
+                    .map_err(|_| invalid("invalid COG response header"))
+            })
+            .transpose()?;
+        if values.next().is_some() {
+            return Err(invalid("duplicate COG response header"));
+        }
+        Ok(value)
+    };
+    if field(CONTENT_ENCODING)?.is_some_and(|s| !s.eq_ignore_ascii_case("identity")) {
+        return Err(invalid("encoded COG byte range is forbidden"));
     }
+    let range = field(CONTENT_RANGE)?.ok_or_else(|| invalid("COG Content-Range is missing"))?;
+    let (first, last, total) = parse_content_range(&range)?;
+    if first != aligned
+        || total == 0
+        || total > max_file_bytes
+        || first >= total
+        || last != end.min(total - 1)
+        || last < first
+    {
+        return Err(invalid("COG Content-Range is inconsistent"));
+    }
+    let count = usize::try_from(last - first + 1).map_err(|_| invalid("COG range is too large"))?;
+    if field(CONTENT_LENGTH)?.and_then(|s| s.parse::<usize>().ok()) != Some(count) {
+        return Err(invalid("COG Content-Length is inconsistent"));
+    }
+    let etag = field(ETAG)?.ok_or_else(|| invalid("COG requires a strong ETag"))?;
+    if etag.len() < 2
+        || !etag.starts_with('"')
+        || !etag.ends_with('"')
+        || etag[1..etag.len() - 1]
+            .bytes()
+            .any(|b| b == b'"' || b < 0x21 || b == 0x7f)
+    {
+        return Err(invalid("COG requires a strong ETag"));
+    }
+    let last_modified = field(LAST_MODIFIED)?;
+    if last_modified
+        .as_ref()
+        .is_some_and(|s| chrono::DateTime::parse_from_rfc2822(s).is_err())
+    {
+        return Err(invalid("invalid COG Last-Modified"));
+    }
+    let identity = ObjectIdentity {
+        etag,
+        last_modified,
+        length: total,
+    };
+    if expected.is_some_and(|known| known != &identity) {
+        return Err(invalid("COG source identity changed"));
+    }
+    Ok((identity, count))
+}
+
+/// A dedicated runtime keeps synchronous TIFF decoding usable inside Tokio, while select
+/// aborts the actual send/body future and drops its socket on cancellation or a deadline.
+fn network<T: Send + 'static>(
+    timeout: Duration,
+    context: Option<QueryContext>,
+    job: impl Future<Output = io::Result<T>> + Send + 'static,
+) -> io::Result<T> {
+    if context
+        .as_ref()
+        .is_some_and(|c| c.cancellation.is_cancelled())
+    {
+        return Err(io::Error::other("COG read cancelled"));
+    }
+    std::thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| invalid("COG worker initialization failed"))?;
+        let result = runtime.block_on(async {
+            let cancelled = async move { if let Some(context) = context { context.cancellation.cancelled().await; } else { std::future::pending::<()>().await; } };
+            tokio::select! {
+                biased;
+                () = cancelled => Err(io::Error::other("COG read cancelled")),
+                result = tokio::time::timeout(timeout, job) => result.map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "COG network deadline exceeded"))?,
+            }
+        });
+        // OS DNS lookup itself is not cancellable; never wait for its blocking resolver
+        // after the caller deadline. The cancelled future cannot initiate an HTTP request.
+        runtime.shutdown_background();
+        result
+    }).join().map_err(|_| invalid("COG network worker failed"))?
 }
 
 impl Read for HttpRangeReader {
     fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
+        self.check_live()?;
         let length = self
             .length
             .ok_or_else(|| invalid("COG length is unknown"))?;
@@ -253,9 +399,6 @@ impl Read for HttpRangeReader {
                 .ok_or_else(|| invalid("COG range cache failed"))?;
             let offset = usize::try_from(self.position - aligned)
                 .map_err(|_| invalid("COG seek offset is invalid"))?;
-            if offset >= range.len() {
-                return Err(invalid("COG server returned a short range"));
-            }
             let available = (range.len() - offset).min(output.len() - written);
             output[written..written + available]
                 .copy_from_slice(&range[offset..offset + available]);
@@ -266,16 +409,16 @@ impl Read for HttpRangeReader {
         Ok(written)
     }
 }
-
 impl Seek for HttpRangeReader {
     fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+        self.check_live()?;
         let length = self
             .length
             .ok_or_else(|| invalid("COG length is unknown"))?;
         let target = match position {
-            SeekFrom::Start(value) => i128::from(value),
-            SeekFrom::Current(value) => i128::from(self.position) + i128::from(value),
-            SeekFrom::End(value) => i128::from(length) + i128::from(value),
+            SeekFrom::Start(v) => i128::from(v),
+            SeekFrom::Current(v) => i128::from(self.position) + i128::from(v),
+            SeekFrom::End(v) => i128::from(length) + i128::from(v),
         };
         if target < 0 || target > i128::from(length) {
             return Err(invalid("COG seek is outside the object"));
@@ -284,7 +427,6 @@ impl Seek for HttpRangeReader {
         Ok(self.position)
     }
 }
-
 fn parse_content_range(value: &str) -> io::Result<(u64, u64, u64)> {
     let value = value
         .strip_prefix("bytes ")
@@ -305,7 +447,6 @@ fn parse_content_range(value: &str) -> io::Result<(u64, u64, u64)> {
             .map_err(|_| invalid("invalid COG object length"))?,
     ))
 }
-
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
@@ -354,7 +495,7 @@ mod tests {
                 let body = &payload[start..=end];
                 write!(
                     stream,
-                    "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/{}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/{}\r\nContent-Length: {}\r\nETag: \"sample-v1\"\r\nConnection: close\r\n\r\n",
                     payload.len(),
                     body.len()
                 )
@@ -386,7 +527,9 @@ mod tests {
             HttpRangeReader::open(
                 "http://example.com/a.tif",
                 &BTreeSet::from(["example.com".into()]),
-                policy.clone()
+                policy.clone(),
+                IdentityBinding::default(),
+                None,
             )
             .is_err()
         );
@@ -404,3 +547,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "http_identity_tests.rs"]
+pub(crate) mod identity_tests;

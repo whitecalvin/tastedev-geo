@@ -1,0 +1,174 @@
+
+running 1 test
+
+thread '<unnamed>' (59756) panicked at crates\tastegeo-store-geotiff\src\http_identity_tests.rs:97:22:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable' (49520) panicked at crates\tastegeo-store-geotiff\src\cog_store_tests.rs:37:88:
+called `Result::unwrap()` on an `Err` value: Backend
+
+thread 'cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable' (49520) panicked at crates\tastegeo-store-geotiff\src\http_identity_tests.rs:225:44:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+stack backtrace:
+   0:     0x7ff71d7fabc9 - std::backtrace_rs::backtrace::win64::trace
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\..\..\backtrace\src\backtrace\win64.rs:85
+   1:     0x7ff71d7fabc9 - std::backtrace_rs::backtrace::trace_unsynchronized
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\..\..\backtrace\src\backtrace\mod.rs:66
+   2:     0x7ff71d7fabc9 - std::sys::backtrace::_print_fmt
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\sys\backtrace.rs:74
+   3:     0x7ff71d7fabc9 - std::sys::backtrace::impl$0::print::impl$0::fmt
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\sys\backtrace.rs:44
+   4:     0x7ff71d80e48e - core::fmt::write
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\fmt\mod.rs:0
+   5:     0x7ff71d800924 - core::io::write::default_write_fmt
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\io\write.rs:402
+   6:     0x7ff71d800924 - core::io::write::Write::write_fmt<std::sys::stdio::windows::Stderr>
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\io\write.rs:335
+   7:     0x7ff71d7dce65 - std::sys::backtrace::BacktraceLock::print
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\sys\backtrace.rs:47
+   8:     0x7ff71d7dce65 - std::panicking::default_hook::closure$0
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:292
+   9:     0x7ff71d7f0d78 - std::panicking::default_hook
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:319
+  10:     0x7ff71d7f1153 - std::panicking::panic_with_hook
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:815
+  11:     0x7ff71d7dcf3e - std::panicking::panic_handler::closure$0
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:688
+  12:     0x7ff71d7da52f - std::sys::backtrace::__rust_end_short_backtrace<std::panicking::panic_handler::closure_env$0,never$>
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\sys\backtrace.rs:182
+  13:     0x7ff71d7dd74e - std::panicking::panic_handler
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:679
+  14:     0x7ff71d942fbd - core::panicking::panic_fmt
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\panicking.rs:80
+  15:     0x7ff71d942cf7 - core::result::unwrap_failed
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\result.rs:1871
+  16:     0x7ff71cf13af1 - enum2$<core::result::Result<tuple$<>,alloc::boxed::Box<dyn$<core::any::Any,core::marker::Send>,alloc::alloc::Global> > >::unwrap
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\result.rs:1232
+  17:     0x7ff71cf13af1 - tastegeo_store_geotiff::http_range::identity_tests::impl$1::drop
+                               at D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff\src\http_identity_tests.rs:225
+  18:     0x7ff71cf0dc9f - core::ptr::drop_glue<tastegeo_store_geotiff::http_range::identity_tests::Server>
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\ptr\mod.rs:847
+  19:     0x7ff71cf40a34 - tastegeo_store_geotiff::cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable::async_block$0
+                               at D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff\src\cog_store_tests.rs:156
+  20:     0x7fff126e0500 - _CxxFrameHandler3
+  21:     0x7fff126d3a91 - is_exception_typeof
+  22:     0x7fff126df978 - _C_specific_handler
+  23:     0x7fff126d2c78 - is_exception_typeof
+  24:     0x7fff126e0311 - _CxxFrameHandler3
+  25:     0x7fff2785abbf - _chkstk
+  26:     0x7fff2770dd30 - RtlUnwindEx
+  27:     0x7fff126dfe76 - _C_specific_handler
+  28:     0x7fff126d18f2 - is_exception_typeof
+  29:     0x7fff126d1d17 - is_exception_typeof
+  30:     0x7fff126d2d61 - is_exception_typeof
+  31:     0x7fff126e0311 - _CxxFrameHandler3
+  32:     0x7fff2785ab3f - _chkstk
+  33:     0x7fff277b6985 - RtlWow64GetCurrentMachine
+  34:     0x7fff27709f3d - RtlRaiseException
+  35:     0x7fff24d9569a - RaiseException
+  36:     0x7fff126d5277 - CxxThrowException
+  37:     0x7ff71d800d5d - panic_unwind::imp::throw_exception
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\panic_unwind\src\seh.rs:368
+  38:     0x7ff71d800c35 - panic_unwind::imp::panic
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\panic_unwind\src\seh.rs:302
+  39:     0x7ff71d800c35 - panic_unwind::__rust_start_panic
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\panic_unwind\src\lib.rs:95
+  40:     0x7ff71d7dd4ff - std::panicking::rust_panic
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:887
+  41:     0x7ff71d7f11ce - std::panicking::panic_with_hook
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:840
+  42:     0x7ff71d7dcf3e - std::panicking::panic_handler::closure$0
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:688
+  43:     0x7ff71d7da52f - std::sys::backtrace::__rust_end_short_backtrace<std::panicking::panic_handler::closure_env$0,never$>
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\sys\backtrace.rs:182
+  44:     0x7ff71d7dd74e - std::panicking::panic_handler
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:679
+  45:     0x7ff71d942fbd - core::panicking::panic_fmt
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\panicking.rs:80
+  46:     0x7ff71d942cf7 - core::result::unwrap_failed
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\result.rs:1871
+  47:     0x7ff71cf63b5c - enum2$<core::result::Result<tastegeo_store_geotiff::GeoTiffStore,enum2$<tastegeo_datastore_api::StoreError> > >::unwrap
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\result.rs:1232
+  48:     0x7ff71cf63b5c - tastegeo_store_geotiff::cog_store_tests::open
+                               at D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff\src\cog_store_tests.rs:37
+  49:     0x7ff71cf3f700 - tastegeo_store_geotiff::cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable::async_block$0
+                               at D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff\src\cog_store_tests.rs:107
+  50:     0x7ff71ce05f85 - core::future::future::impl$1::poll<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > >
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\future\future.rs:133
+  51:     0x7ff71ce05fbf - core::future::future::impl$1::poll<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > > >
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\future\future.rs:133
+  52:     0x7ff71ce45cc9 - tokio::runtime::scheduler::current_thread::impl$9::block_on::closure$0::closure$0::closure$0<core::pin::Pin<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:830
+  53:     0x7ff71ce45967 - tokio::task::coop::with_budget
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\task\coop\mod.rs:167
+  54:     0x7ff71ce45967 - tokio::task::coop::budget
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\task\coop\mod.rs:133
+  55:     0x7ff71ce45967 - tokio::runtime::scheduler::current_thread::impl$9::block_on::closure$0::closure$0<core::pin::Pin<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:830
+  56:     0x7ff71ce4099a - tokio::runtime::scheduler::current_thread::Context::enter<enum2$<core::task::poll::Poll<tuple$<> > >,tokio::runtime::scheduler::current_thread::impl$9::block_on::closure$0::closure_env$0<core::pin::Pin<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::fu
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:488
+  57:     0x7ff71ce42f83 - tokio::runtime::scheduler::current_thread::impl$9::block_on::closure$0<core::pin::Pin<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:829
+  58:     0x7ff71ce42cdc - tokio::runtime::scheduler::current_thread::impl$9::enter::closure$0<tokio::runtime::scheduler::current_thread::impl$9::block_on::closure_env$0<core::pin::Pin<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:906
+  59:     0x7ff71cf16238 - tokio::runtime::context::scoped::Scoped<enum2$<tokio::runtime::scheduler::Context> >::set<enum2$<tokio::runtime::scheduler::Context>,tokio::runtime::scheduler::current_thread::impl$9::enter::closure_env$0<tokio::runtime::scheduler::current_thread::impl$9::
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\context\scoped.rs:40
+  60:     0x7ff71ce065c5 - tokio::runtime::context::set_scheduler::closure$0<tuple$<alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core,alloc::alloc::Global>,enum2$<core::option::Option<tuple$<> > > >,tokio::runtime::scheduler::current_thread::impl$9::enter::closure_en
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\context.rs:187
+  61:     0x7ff71ce4fe08 - std::thread::local::LocalKey<tokio::runtime::context::Context>::try_with<tokio::runtime::context::Context,tokio::runtime::context::set_scheduler::closure_env$0<tuple$<alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core,alloc::alloc::Global>,e
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\thread\local.rs:463
+  62:     0x7ff71ce4f5ce - std::thread::local::LocalKey<tokio::runtime::context::Context>::with<tokio::runtime::context::Context,tokio::runtime::context::set_scheduler::closure_env$0<tuple$<alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core,alloc::alloc::Global>,enum2
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\thread\local.rs:427
+  63:     0x7ff71ce062d0 - tokio::runtime::context::set_scheduler<tuple$<alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core,alloc::alloc::Global>,enum2$<core::option::Option<tuple$<> > > >,tokio::runtime::scheduler::current_thread::impl$9::enter::closure_env$0<tokio::
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\context.rs:187
+  64:     0x7ff71ce40eea - tokio::runtime::scheduler::current_thread::CoreGuard::enter<tokio::runtime::scheduler::current_thread::impl$9::block_on::closure_env$0<core::pin::Pin<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > > > >,
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:906
+  65:     0x7ff71ce41c5b - tokio::runtime::scheduler::current_thread::CoreGuard::block_on<core::pin::Pin<ref_mut$<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:817
+  66:     0x7ff71ce42068 - tokio::runtime::scheduler::current_thread::impl$0::block_on::closure$0<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:218
+  67:     0x7ff71cdeda34 - tokio::runtime::context::runtime::enter_runtime<tokio::runtime::scheduler::current_thread::impl$0::block_on::closure_env$0<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > >,tuple$<> >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\context\runtime.rs:65
+  68:     0x7ff71ce3fcce - tokio::runtime::scheduler::current_thread::CurrentThread::block_on<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\scheduler\current_thread\mod.rs:206
+  69:     0x7ff71ce164de - tokio::runtime::runtime::Runtime::block_on_inner<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\runtime.rs:374
+  70:     0x7ff71ce16a61 - tokio::runtime::runtime::Runtime::block_on<core::pin::Pin<ref_mut$<dyn$<core::future::future::Future<assoc$<Output,tuple$<> > > > > > >
+                               at C:\Users\whitecalvin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.53.1\src\runtime\runtime.rs:343
+  71:     0x7ff71cf6457a - tastegeo_store_geotiff::cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable
+                               at D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff\src\cog_store_tests.rs:108
+  72:     0x7ff71cf3f548 - tastegeo_store_geotiff::cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable::closure$0
+                               at D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff\src\cog_store_tests.rs:105
+  73:     0x7ff71cf15136 - core::ops::function::FnOnce::call_once<tastegeo_store_geotiff::cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable::closure_env$0,tuple$<> >
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\ops\function.rs:250
+  74:     0x7ff71cfff320 - core::ops::function::FnOnce::call_once
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\ops\function.rs:250
+  75:     0x7ff71cfff320 - test::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::string::String> >,enum2$<core::result::Result<tuple$<>,alloc::string::String> > (*)()>
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\test\src\lib.rs:733
+  76:     0x7ff71d00d2eb - test::run_test_in_process
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\test\src\lib.rs:756
+  77:     0x7ff71d00d2eb - test::run_test::closure$0
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\test\src\lib.rs:677
+  78:     0x7ff71d00775d - test::run_test::closure$1
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\test\src\lib.rs:707
+  79:     0x7ff71d00775d - std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::closure_env$1,tuple$<> >
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\sys\backtrace.rs:166
+  80:     0x7ff71d011365 - std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\thread\lifecycle.rs:70
+  81:     0x7ff71d011365 - core::panic::unwind_safe::impl$25::call_once
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\panic\unwind_safe.rs:275
+  82:     0x7ff71d011365 - std::panicking::catch_unwind::do_call
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:576
+  83:     0x7ff71d011365 - std::panicking::catch_unwind
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panicking.rs:544
+  84:     0x7ff71d011365 - std::panic::catch_unwind
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\panic.rs:359
+  85:     0x7ff71d011365 - std::thread::lifecycle::spawn_unchecked::closure$1
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\thread\lifecycle.rs:68
+  86:     0x7ff71d011365 - core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<test::run_test::closure_env$1,tuple$<> >,tuple$<> >
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\core\src\ops\function.rs:250
+  87:     0x7ff71d7f90c3 - std::sys::thread::windows::impl$0::new::thread_start
+                               at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library\std\src\sys\thread\windows.rs:58
+  88:     0x7fff2717dda7 - BaseThreadInitThunk
+  89:     0x7fff277b9c5c - RtlUserThreadStart

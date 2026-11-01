@@ -1,0 +1,12 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "8b0393c38190349c03bac768be5b7bf3bfbb93d7ab51f5c0039ddca55a1d233f",
+    "IMPLEMENTATION_PLAN.md": "cdf427d31485ebc8a62096298658a9d1dc833c8a3bd11e5a3f31ca433e53ef54",
+    "RELEASE_READINESS.md": "27bcef276d7b6d6f40523bbfa5b4decc33ea5e1f3fd5d64bf3df5f7aecbbef71",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "53b2d5fddc0f3467070397bad7af4941c8c4018b4a7b810c858474053b3a391b"
+  },
+  "resultSha256": "2432a5020d3b817737ece21947fc5d65153174358fd9d887e1c820c80498bbf9",
+  "next": "A-REFERENCE3-REVALIDATION",
+  "newNativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "scope": "COG adapter only; new Native common/API/GUI qualification and complete raster product remain pending."
+}

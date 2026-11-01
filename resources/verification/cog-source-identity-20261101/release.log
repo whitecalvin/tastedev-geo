@@ -1,0 +1,47 @@
+   Compiling tastegeo-store-geotiff v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff)
+    Finished `release` profile [optimized] target(s) in 47.13s
+     Running unittests src\lib.rs (target\release-gate\release\deps\tastegeo_store_geotiff-b1965f6a6a8a94c6.exe)
+
+running 26 tests
+test tests::bilinear_resampling_uses_pixel_centres_types_and_no_data_weights ... ok
+test tests::component_identifier_is_stable ... ok
+test tests::cubic_resampling_matches_imagen_bicubic2_four_tap_kernel ... ok
+test http_range::identity_tests::production_policy_still_rejects_private_https_before_http ... ok
+test tests::image_mosaic_opens_bounded_tiles_and_offsets_query_chunks ... ok
+test http_range::identity_tests::cancelled_cached_read_exact_is_not_retried_as_an_interrupt ... ok
+test tests::opens_georeferenced_rgb_and_reads_bounded_nearest_window ... ok
+test tests::image_mosaic_reads_time_and_elevation_from_its_index_table ... ok
+test http_range::tests::reads_strict_bounded_ranges_and_rejects_unsafe_urls ... ok
+test tests::preserves_float_samples_as_little_endian_chunks ... ok
+test http_range::identity_tests::failed_transport_consumes_attempt_and_cannot_retry_cached_data ... ok
+test http_range::identity_tests::stable_identity_cached_ranges_and_conditional_reopen_work ... ok
+test tests::image_mosaic_time_and_elevation_select_granules ... ok
+test world::tests::world_image_png_opens_from_its_world_file ... ok
+test tests::selects_coarsest_overview_that_meets_requested_resolution ... ok
+test http_range::identity_tests::cancellation_aborts_headers_and_body_and_does_not_bind_identity ... ok
+test world::tests::arc_grid_opens_with_georeferencing_no_data_and_values ... ok
+test world::tests::world_image_jpeg_opens_from_its_world_file ... ok
+test tests::rejects_forged_dimension_bomb_before_sample_decode ... ok
+test tests::decodes_real_geotiff_through_bounded_http_ranges ... ok
+test http_range::identity_tests::changed_etag_or_date_or_length_poison_reader_and_reopen ... ok
+test http_range::identity_tests::malformed_ranges_encoding_validators_and_redirect_are_rejected ... ok
+test cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable ... ok
+test cog_store_tests::changed_source_cannot_publish_cached_schema_or_mix_pixels_after_reopen ... ok
+test http_range::identity_tests::silent_body_and_resolver_future_have_finite_deadlines ... ok
+test tests::deterministic_malformed_tiff_corpus_never_panics_or_bypasses_limits ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.68s
+
+     Running tests\read_grid.rs (target\release-gate\release\deps\read_grid-001abbd78417a188.exe)
+
+running 2 tests
+test point_samples_and_equivalent_area_pixels_share_bounds_and_window_values ... ok
+test odd_grid_reads_only_inside_samples_and_keeps_query_limits ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests tastegeo_store_geotiff
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

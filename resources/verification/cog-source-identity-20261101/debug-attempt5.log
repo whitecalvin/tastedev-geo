@@ -1,0 +1,78 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_crs-37obxrpfvcoi1\s-hnh5hy9w1w-0zjtkn3-working`
+
+warning: `tastegeo-crs` (lib) generated 1 warning
+   Compiling tastegeo-store-geotiff v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.78s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_store_geotiff-9d88b8c4b533218f.exe)
+
+running 26 tests
+test tests::cubic_resampling_matches_imagen_bicubic2_four_tap_kernel ... ok
+test tests::component_identifier_is_stable ... ok
+test tests::bilinear_resampling_uses_pixel_centres_types_and_no_data_weights ... ok
+test http_range::identity_tests::production_policy_still_rejects_private_https_before_http ... ok
+test cog_store_tests::changed_source_cannot_publish_cached_schema_or_mix_pixels_after_reopen ... FAILED
+test http_range::identity_tests::silent_body_and_resolver_future_have_finite_deadlines ... FAILED
+test tests::opens_georeferenced_rgb_and_reads_bounded_nearest_window ... ok
+test tests::image_mosaic_reads_time_and_elevation_from_its_index_table ... ok
+test http_range::identity_tests::cancelled_cached_read_exact_is_not_retried_as_an_interrupt ... FAILED
+test tests::preserves_float_samples_as_little_endian_chunks ... ok
+test tests::image_mosaic_opens_bounded_tiles_and_offsets_query_chunks ... ok
+test http_range::tests::reads_strict_bounded_ranges_and_rejects_unsafe_urls ... ok
+test tests::image_mosaic_time_and_elevation_select_granules ... ok
+test tests::rejects_forged_dimension_bomb_before_sample_decode ... ok
+test http_range::identity_tests::failed_transport_consumes_attempt_and_cannot_retry_cached_data ... ok
+test http_range::identity_tests::stable_identity_cached_ranges_and_conditional_reopen_work ... ok
+test tests::selects_coarsest_overview_that_meets_requested_resolution ... ok
+test http_range::identity_tests::malformed_ranges_encoding_validators_and_redirect_are_rejected ... FAILED
+test world::tests::arc_grid_opens_with_georeferencing_no_data_and_values ... ok
+test http_range::identity_tests::cancellation_aborts_headers_and_body_and_does_not_bind_identity ... ok
+test cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable ... FAILED
+test world::tests::world_image_png_opens_from_its_world_file ... ok
+test world::tests::world_image_jpeg_opens_from_its_world_file ... ok
+test tests::decodes_real_geotiff_through_bounded_http_ranges ... ok
+test http_range::identity_tests::changed_etag_or_date_or_length_poison_reader_and_reopen ... ok
+test tests::deterministic_malformed_tiff_corpus_never_panics_or_bypasses_limits ... ok
+
+failures:
+
+---- cog_store_tests::changed_source_cannot_publish_cached_schema_or_mix_pixels_after_reopen stdout ----
+
+thread 'cog_store_tests::changed_source_cannot_publish_cached_schema_or_mix_pixels_after_reopen' (195804) panicked at crates\tastegeo-store-geotiff\src\cog_store_tests.rs:44:13:
+open failed: Backend; requests=[]
+
+---- http_range::identity_tests::silent_body_and_resolver_future_have_finite_deadlines stdout ----
+
+thread 'http_range::identity_tests::silent_body_and_resolver_future_have_finite_deadlines' (172988) panicked at crates\tastegeo-store-geotiff\src\http_identity_tests.rs:375:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- http_range::identity_tests::cancelled_cached_read_exact_is_not_retried_as_an_interrupt stdout ----
+
+thread 'http_range::identity_tests::cancelled_cached_read_exact_is_not_retried_as_an_interrupt' (197276) panicked at crates\tastegeo-store-geotiff\src\http_identity_tests.rs:410:10:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "COG range request failed" }
+
+---- http_range::identity_tests::malformed_ranges_encoding_validators_and_redirect_are_rejected stdout ----
+
+thread 'http_range::identity_tests::malformed_ranges_encoding_validators_and_redirect_are_rejected' (110588) panicked at crates\tastegeo-store-geotiff\src\http_identity_tests.rs:308:9:
+assertion `left == right` failed: no redirect/retry for ShortRange
+  left: 0
+ right: 1
+
+---- cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable stdout ----
+
+thread 'cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable' (197112) panicked at crates\tastegeo-store-geotiff\src\cog_store_tests.rs:44:13:
+open failed: Backend; requests=["get /source.tif http/1.1\r\nrange: bytes=0-63\r\naccept-encoding: identity\r\naccept: */*\r\nhost: 127.0.0.1:55341\r\n", "get /source.tif http/1.1\r\nrange: bytes=128-191\r\naccept-encoding: identity\r\nif-match: \"v1\"\r\naccept: */*\r\nhost: 127.0.0.1:55341\r\n", "get /source.tif http/1.1\r\nrange: bytes=192-255\r\naccept-encoding: identity\r\nif-match: \"v1\"\r\naccept: */*\r\nhost: 127.0.0.1:55341\r\n", "get /source.tif http/1.1\r\nrange: bytes=256-319\r\naccept-encoding: identity\r\nif-match: \"v1\"\r\naccept: */*\r\nhost: 127.0.0.1:55341\r\n", "get /source.tif http/1.1\r\nrange: bytes=320-339\r\naccept-encoding: identity\r\nif-match: \"v1\"\r\naccept: */*\r\nhost: 127.0.0.1:55341\r\n", "get /source.tif http/1.1\r\nrange: bytes=64-127\r\naccept-encoding: identity\r\nif-match: \"v1\"\r\naccept: */*\r\nhost: 127.0.0.1:55341\r\n"]
+
+
+failures:
+    cog_store_tests::active_raster_and_metadata_cancellation_leave_store_reusable
+    cog_store_tests::changed_source_cannot_publish_cached_schema_or_mix_pixels_after_reopen
+    http_range::identity_tests::cancelled_cached_read_exact_is_not_retried_as_an_interrupt
+    http_range::identity_tests::malformed_ranges_encoding_validators_and_redirect_are_rejected
+    http_range::identity_tests::silent_body_and_resolver_future_have_finite_deadlines
+
+test result: FAILED. 21 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.80s
+
+error: test failed, to rerun pass `-p tastegeo-store-geotiff --lib`

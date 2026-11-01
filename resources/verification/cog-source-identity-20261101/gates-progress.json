@@ -1,0 +1,71 @@
+[
+  {
+    "name": "clippy",
+    "exit": 0,
+    "command": [
+      "cargo",
+      "clippy",
+      "-p",
+      "tastegeo-store-geotiff",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "seconds": 3.73,
+    "logSha256": "eb11cb02d0f5567f4aa30a72cde7b13592069f2b3e1f2e4d4c1b2c513d01d6e7"
+  },
+  {
+    "name": "debug",
+    "exit": 0,
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "tastegeo-store-geotiff"
+    ],
+    "seconds": 20.33,
+    "logSha256": "8ccef6b55a5410608f59e871efbe355015e8ed9d16ad64ecbce4287b60951e9b"
+  },
+  {
+    "name": "release",
+    "exit": 0,
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "tastegeo-store-geotiff",
+      "--release"
+    ],
+    "seconds": 51.29,
+    "logSha256": "6cb0316680f97f86e321ed6623428f630a685ce35f449bd979ff978d92892809"
+  },
+  {
+    "name": "format",
+    "exit": 0,
+    "command": [
+      "cargo",
+      "fmt",
+      "-p",
+      "tastegeo-store-geotiff",
+      "--",
+      "--check"
+    ],
+    "seconds": 0.86,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "native-release-build",
+    "exit": 0,
+    "command": [
+      "cargo",
+      "build",
+      "-p",
+      "tastegeo-server",
+      "--release"
+    ],
+    "seconds": 413.78,
+    "logSha256": "942cb3bd0f4216b792c8cdeb9f232ffaa7588745c863f2438f6cc010109c31fe"
+  }
+]

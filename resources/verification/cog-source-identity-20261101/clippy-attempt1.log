@@ -1,0 +1,100 @@
+    Checking tastegeo-store-geotiff v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geotiff)
+error: this function has too many lines (153/100)
+   --> crates\tastegeo-store-geotiff\src\http_range.rs:178:5
+    |
+178 |     fn fetch_range(&mut self, start: u64) -> io::Result<()> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#too_many_lines
+    = note: `-D clippy::too-many-lines` implied by `-D clippy::pedantic`
+    = help: to override `-D clippy::pedantic` add `#[allow(clippy::too_many_lines)]`
+
+error: could not compile `tastegeo-store-geotiff` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: this function has too many lines (125/100)
+  --> crates\tastegeo-store-geotiff\src\http_identity_tests.rs:46:5
+   |
+46 |     pub fn new(data: Vec<u8>) -> Self {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#too_many_lines
+
+error: `format!(..)` appended to existing `String`
+   --> crates\tastegeo-store-geotiff\src\http_identity_tests.rs:142:26
+    |
+142 |                     _ => headers.push_str(&format!("ETag: {}\r\n", p.etag)),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: you may need to import the `std::fmt::Write` trait
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#format_push_string
+    = note: `-D clippy::format-push-string` implied by `-D clippy::pedantic`
+    = help: to override `-D clippy::pedantic` add `#[allow(clippy::format_push_string)]`
+help: consider using `write!` to avoid the extra allocation
+    |
+142 -                     _ => headers.push_str(&format!("ETag: {}\r\n", p.etag)),
+142 +                     _ => let _ = write!(headers, "ETag: {}\r\n", p.etag),
+    |
+
+error: `format!(..)` appended to existing `String`
+   --> crates\tastegeo-store-geotiff\src\http_identity_tests.rs:145:21
+    |
+145 |                     headers.push_str(&format!("Last-Modified: {date}\r\n"));
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: you may need to import the `std::fmt::Write` trait
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#format_push_string
+help: consider using `write!` to avoid the extra allocation
+    |
+145 -                     headers.push_str(&format!("Last-Modified: {date}\r\n"));
+145 +                     let _ = write!(headers, "Last-Modified: {date}\r\n");
+    |
+
+error: unused `self` argument
+   --> crates\tastegeo-store-geotiff\src\http_identity_tests.rs:175:18
+    |
+175 |     pub fn hosts(&self) -> BTreeSet<String> {
+    |                  ^^^^^
+    |
+    = help: consider refactoring to an associated function
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unused_self
+    = note: `-D clippy::unused-self` implied by `-D clippy::pedantic`
+    = help: to override `-D clippy::pedantic` add `#[allow(clippy::unused_self)]`
+
+error: unused `self` argument
+   --> crates\tastegeo-store-geotiff\src\http_identity_tests.rs:178:19
+    |
+178 |     pub fn policy(&self) -> CogHttpPolicy {
+    |                   ^^^^^
+    |
+    = help: consider refactoring to an associated function
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unused_self
+
+error: these match arms have identical bodies
+   --> crates\tastegeo-store-geotiff\src\http_identity_tests.rs:208:13
+    |
+208 | /             Ok(0) => {
+209 | |                 closed.store(true, Ordering::Relaxed);
+210 | |                 break;
+211 | |             }
+    | |_____________^
+...
+217 | /             Err(_) => {
+218 | |                 closed.store(true, Ordering::Relaxed);
+219 | |                 break;
+220 | |             }
+    | |_____________^
+    |
+    = help: if this is unintentional make the arms return different values
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#match_same_arms
+    = note: `-D clippy::match-same-arms` implied by `-D clippy::pedantic`
+    = help: to override `-D clippy::pedantic` add `#[allow(clippy::match_same_arms)]`
+help: otherwise merge the patterns into a single arm
+    |
+208 ~             Err(e)
+209 |                 if matches!(
+...
+212 |                 ) => {}
+213 ~             Ok(0) | Err(_) => {
+    |
+
+error: could not compile `tastegeo-store-geotiff` (lib test) due to 7 previous errors

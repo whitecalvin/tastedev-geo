@@ -1018,17 +1018,30 @@
       "dependsOn": [
         "A-GEOTIFF-PIXEL-ANCHOR"
       ],
-      "status": "needs-analysis",
-      "summary": "Specify and verify remote COG schema/data identity across byte ranges and reopen. Current HTTP reader checks total length but has no entity validator binding; source analysis is not fault-injection qualification.",
+      "status": "implemented-scoped",
+      "summary": "Strong-ETag immutable COG identity across metadata/data/clones/reopen, conditional strict ranges and failed-reader/cache invalidation, bounded/cancellable DNS/network with existing production outbound controls.",
       "paths": [
         "crates/tastegeo-store-geotiff/src/http_range.rs",
-        "crates/tastegeo-store-geotiff/src/lib.rs"
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/cog_store_tests.rs"
       ],
       "acceptance": [
         "Reproduce same-length object replacement, ETag/Last-Modified changes, failed/short/encoded responses, retry accounting, DNS/connect deadline and cancellation.",
         "Prevent mixed-version bytes and stale schema/data; preserve HTTPS/public-DNS pinning/no redirects/no proxy and request/cache/size limits.",
         "Do not weaken production outbound policy to use loopback test fixtures."
-      ]
+      ],
+      "receipt": "resources/verification/cog-source-identity-20261101/a-cog-source-identity-receipt.json",
+      "requiredGates": [
+        "cog-debug",
+        "cog-release",
+        "cog-clippy",
+        "cog-format",
+        "native-release-build",
+        "cog-source-identity-faults",
+        "cog-outbound-security"
+      ],
+      "qualificationScope": "Real cfg(test)-only loopback fault server using production reader/decoder path; public production policy rejects loopback HTTPS. Strong ETag required; no LM-only fallback, actual GeoServer remote COG parity, whole-server common or true window IO claim."
     },
     {
       "id": "B-RASTER-METADATA-RESAMPLING-PROFILES",
@@ -1142,7 +1155,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "82d685e869af95624fce5c9ced35eb58044fbf81",
+  "candidateBaselineCommit": "e995cd26f060910f544a0d91e65a9ece2722d350",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

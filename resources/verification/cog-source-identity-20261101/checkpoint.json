@@ -1,0 +1,10 @@
+{
+  "status": "SCOPED_COG_SOURCE_IDENTITY_DEV_VERIFIED",
+  "finding": "A-COG-SOURCE-IDENTITY",
+  "baseline": "e995cd26f060910f544a0d91e65a9ece2722d350",
+  "nativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "next": "A-REFERENCE3-REVALIDATION",
+  "overallComplete": false,
+  "packageInstallDeployment": false,
+  "nextReason": "Actual generated backlog after new Native source binding; unchanged broad receipts are not silently rebound."
+}

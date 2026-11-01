@@ -328,6 +328,7 @@ enum Source {
         allowed_hosts: BTreeSet<String>,
         policy: CogHttpPolicy,
         allow_test_http_and_private: bool,
+        identity: http_range::IdentityBinding,
     },
 }
 
@@ -344,7 +345,7 @@ trait ReadSeek: Read + Seek {}
 impl<T: Read + Seek> ReadSeek for T {}
 
 impl Source {
-    fn open(&self) -> Result<Box<dyn ReadSeek + Send>, StoreError> {
+    fn open(&self, context: Option<QueryContext>) -> Result<Box<dyn ReadSeek + Send>, StoreError> {
         match self {
             Self::Local(path) => Ok(Box::new(File::open(path).map_err(|_| StoreError::Backend)?)),
             Self::Memory(bytes) => Ok(Box::new(std::io::Cursor::new(MemoryBytes(bytes.clone())))),
@@ -353,22 +354,31 @@ impl Source {
                 allowed_hosts,
                 policy,
                 allow_test_http_and_private,
+                identity,
             } => {
                 #[cfg(test)]
                 if *allow_test_http_and_private {
                     return Ok(Box::new(
-                        http_range::HttpRangeReader::open_for_test(
+                        http_range::HttpRangeReader::open_bound_for_test(
                             url,
                             allowed_hosts,
                             policy.clone(),
+                            identity.clone(),
+                            context,
                         )
                         .map_err(|_| StoreError::Backend)?,
                     ));
                 }
                 let _ = allow_test_http_and_private;
                 Ok(Box::new(
-                    http_range::HttpRangeReader::open(url, allowed_hosts, policy.clone())
-                        .map_err(|_| StoreError::Backend)?,
+                    http_range::HttpRangeReader::open(
+                        url,
+                        allowed_hosts,
+                        policy.clone(),
+                        identity.clone(),
+                        context,
+                    )
+                    .map_err(|_| StoreError::Backend)?,
                 ))
             }
         }
@@ -422,6 +432,8 @@ impl GeoTiffStore {
     }
 
     /// Opens an allowlisted HTTPS Cloud Optimized `GeoTIFF` through strict byte-range requests.
+    /// Requires a strong `ETag`; metadata, later queries and clones retain that immutable revision.
+    /// A changed source must be explicitly reopened instead of silently updating its schema.
     ///
     /// # Errors
     ///
@@ -443,6 +455,7 @@ impl GeoTiffStore {
                     .collect(),
                 policy,
                 allow_test_http_and_private: false,
+                identity: http_range::IdentityBinding::default(),
             },
             coverage_name.into(),
             max_source_bytes,
@@ -466,6 +479,7 @@ impl GeoTiffStore {
                 allowed_hosts: BTreeSet::from([host]),
                 policy,
                 allow_test_http_and_private: true,
+                identity: http_range::IdentityBinding::default(),
             },
             coverage_name,
             max_source_bytes,
@@ -477,7 +491,7 @@ impl GeoTiffStore {
         coverage_name: String,
         max_source_bytes: usize,
     ) -> Result<Self, StoreError> {
-        let mut decoder = Decoder::new(source.open()?)
+        let mut decoder = Decoder::new(source.open(None)?)
             .map_err(|_| StoreError::Backend)?
             .with_limits(decoder_limits(max_source_bytes));
         let (width, height) = decoder.dimensions().map_err(|_| StoreError::Backend)?;
@@ -560,8 +574,26 @@ impl GeoTiffStore {
         })
     }
 
-    fn decode(&self, image_index: usize) -> Result<DecodingResult, StoreError> {
-        let mut decoder = Decoder::new(self.source.open()?)
+    async fn validate_remote(&self, context: &QueryContext) -> Result<(), StoreError> {
+        if matches!(self.source, Source::Http { .. }) {
+            let source = self.source.clone();
+            let owned_context = context.clone();
+            let result =
+                tokio::task::spawn_blocking(move || source.open(Some(owned_context)).map(drop))
+                    .await
+                    .map_err(|_| StoreError::Backend)?;
+            cancelled(context)?;
+            result?;
+        }
+        Ok(())
+    }
+
+    fn decode(
+        &self,
+        image_index: usize,
+        context: &QueryContext,
+    ) -> Result<DecodingResult, StoreError> {
+        let mut decoder = Decoder::new(self.source.open(Some(context.clone()))?)
             .map_err(|_| StoreError::Backend)?
             .with_limits(decoder_limits(self.max_source_bytes));
         decoder
@@ -570,9 +602,13 @@ impl GeoTiffStore {
         decoder.read_image().map_err(|_| StoreError::Backend)
     }
 
-    fn window_chunks(&self, query: &RasterQuery) -> Result<Vec<RasterChunk>, StoreError> {
+    fn window_chunks(
+        &self,
+        context: &QueryContext,
+        query: &RasterQuery,
+    ) -> Result<Vec<RasterChunk>, StoreError> {
         let overview = self.select_overview(query)?;
-        let decoded = self.decode(overview.image_index)?;
+        let decoded = self.decode(overview.image_index, context)?;
         let mut chunks = Vec::with_capacity(query.bands.len());
         for &band in &query.bands {
             let mut data = Vec::with_capacity(
@@ -594,6 +630,7 @@ impl GeoTiffStore {
                 (overview.width, overview.height)
             };
             for output_y in 0..query.height {
+                cancelled(context)?;
                 for output_x in 0..query.width {
                     let world_x = query.envelope.min_x
                         + (f64::from(output_x) + pixel_offset) / f64::from(query.width)
@@ -795,6 +832,7 @@ impl RasterStore for GeoTiffStore {
         context: &QueryContext,
     ) -> Result<Vec<CoverageSchema>, StoreError> {
         cancelled(context)?;
+        self.validate_remote(context).await?;
         Ok(vec![self.schema.clone()])
     }
 
@@ -804,6 +842,7 @@ impl RasterStore for GeoTiffStore {
         name: &str,
     ) -> Result<CoverageSchema, StoreError> {
         cancelled(context)?;
+        self.validate_remote(context).await?;
         (name == self.schema.name)
             .then(|| self.schema.clone())
             .ok_or(StoreError::TypeNotFound)
@@ -827,7 +866,22 @@ impl RasterStore for GeoTiffStore {
         {
             return Err(StoreError::InvalidQuery);
         }
-        let chunks = self.window_chunks(&query)?;
+        let chunks = if matches!(self.source, Source::Http { .. }) {
+            let store = self.clone();
+            let owned_context = context.clone();
+            tokio::task::spawn_blocking(move || store.window_chunks(&owned_context, &query))
+                .await
+                .map_err(|_| StoreError::Backend)?
+                .map_err(|error| {
+                    if context.cancellation.is_cancelled() {
+                        StoreError::Cancelled
+                    } else {
+                        error
+                    }
+                })?
+        } else {
+            self.window_chunks(context, &query)?
+        };
         cancelled(context)?;
         Ok(Box::pin(stream::iter(chunks.into_iter().map(Ok))))
     }
@@ -1950,7 +2004,7 @@ mod tests {
                 let body = &payload[start..=end];
                 write!(
                     stream,
-                    "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/{}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/{}\r\nContent-Length: {}\r\nETag: \"sample-v1\"\r\nConnection: close\r\n\r\n",
                     payload.len(),
                     body.len()
                 )
@@ -2285,3 +2339,7 @@ mod tests {
         assert_eq!(source_grid_index(720.0, 720).unwrap(), 719);
     }
 }
+
+#[cfg(test)]
+#[path = "cog_store_tests.rs"]
+mod cog_store_tests;

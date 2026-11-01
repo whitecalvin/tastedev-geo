@@ -1,0 +1,29 @@
+{
+  "result": "PASS",
+  "baselineCommit": "e995cd26f060910f544a0d91e65a9ece2722d350",
+  "nativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "receiptHashesChecked": 1154,
+  "historicalCanonicalFilesUnchanged": 1562,
+  "sourceSnapshotFiles": 1118,
+  "samples": 242,
+  "rawArchiveEntries": 31,
+  "debugPassed": 28,
+  "releasePassed": 28,
+  "clippyFormatAndNativeBuildPassed": true,
+  "releaseLanguages": 25,
+  "productionOutboundPolicyPreserved": true,
+  "oldNativePreserved": true,
+  "operatingDataTouched": false,
+  "cogAdapterQualified": true,
+  "newNativeCommonQualified": false,
+  "allCurrentlyBoundUnits": 1,
+  "nextExecutable": "A-REFERENCE3-REVALIDATION",
+  "wholeProductComplete": false,
+  "packageInstallDeployment": false,
+  "statusDocumentHashes": {
+    "IMPLEMENTATION_STATUS.md": "8b0393c38190349c03bac768be5b7bf3bfbb93d7ab51f5c0039ddca55a1d233f",
+    "IMPLEMENTATION_PLAN.md": "cdf427d31485ebc8a62096298658a9d1dc833c8a3bd11e5a3f31ca433e53ef54",
+    "RELEASE_READINESS.md": "27bcef276d7b6d6f40523bbfa5b4decc33ea5e1f3fd5d64bf3df5f7aecbbef71",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "53b2d5fddc0f3467070397bad7af4941c8c4018b4a7b810c858474053b3a391b"
+  }
+}

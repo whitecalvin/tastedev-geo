@@ -1,0 +1,12 @@
+{
+  "changes": {
+    "crates/tastegeo-store-geotiff/src/lib.rs": {
+      "beforeSha256": "f6825a4d7c340a92e61fc7a36e7feccf14a5e01004bc19b0103c40d6a12734f5",
+      "afterSha256": "801f5056ef9e5435a92d94b61e6af28f97cd86fb6b78487ab0f2212cd701bfb6",
+      "canonicalLfSha256": "f6825a4d7c340a92e61fc7a36e7feccf14a5e01004bc19b0103c40d6a12734f5"
+    }
+  },
+  "semanticSourceUnchanged": true,
+  "debugReleaseAndLintReused": true,
+  "policy": "Only CRLF/LF normalization; no test/build flags, dependencies, fixtures or executable behavior changed."
+}

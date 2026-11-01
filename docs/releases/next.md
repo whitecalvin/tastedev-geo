@@ -6,11 +6,15 @@
 
 ## 이번 판에서 달라진 것
 
+- 원격 COG는 강한 ETag가 있는 원본만 읽고 원본 변경·잘못된 범위 응답을 차단합니다. 메타데이터와 데이터의 원본 버전을 고정하고 읽는 중 취소를 지원합니다.
+
 - GeoTIFF PixelIsPoint 데이터의 지도 위치와 클릭 조회 값을 반 픽셀 지리참조에 맞게 수정했습니다.
 
 - PostGIS 연결·인증 대기와 연결 중 요청 취소 처리를 개선하고, DB 재시작 후 스키마 타입 정보를 유지합니다. 프로세스 전용 CA 파일로 인증서 교체를 지원합니다.
 
 ## What's new [en]
+
+- Remote COG reads require a strong ETag and reject changed sources or invalid byte ranges. Metadata and data stay bound to one source version, with cancellation during reads.
 
 - Corrected map positioning and click query values for GeoTIFF PixelIsPoint data using half-pixel georeferencing.
 
@@ -18,11 +22,15 @@
 
 ## What's new [ja]
 
+- リモートCOGの読み取りには強いETagが必要です。元データの変更や不正なバイト範囲応答を拒否し、メタデータとデータを同じ版に固定して読み取り中のキャンセルに対応します。
+
 - GeoTIFF PixelIsPointデータの地図位置とクリック照会値を、半ピクセルの地理参照に合わせて修正しました。
 
 - PostGISの接続・認証の待機制限と接続中のキャンセルを改善し、DB再起動後もスキーマ型情報を保持します。プロセス専用CAファイルによる証明書更新をサポートします。
 
 ## What's new [zh]
+
+- 远程 COG 读取需要强 ETag，并拒绝已更改的源或无效的字节范围响应。元数据与数据绑定到同一源版本，支持读取期间取消。
 
 - 修正 GeoTIFF PixelIsPoint 数据的半像素地理配准，使地图位置和点击查询值正确。
 
@@ -30,11 +38,15 @@
 
 ## What's new [zh-hant]
 
+- 遠端 COG 讀取需要強 ETag，並拒絕已變更的來源或無效的位元組範圍回應。中繼資料與資料綁定至同一來源版本，支援讀取期間取消。
+
 - 修正 GeoTIFF PixelIsPoint 資料的半像素地理定位，讓地圖位置與點選查詢值正確。
 
 - 改善 PostGIS 連線與驗證逾時及連線期間的取消處理，資料庫重新啟動後保留結構型別資訊。支援使用程序專用 CA 檔案輪替憑證。
 
 ## What's new [de]
+
+- Remote-COG-Lesezugriffe erfordern einen starken ETag und weisen geänderte Quellen oder ungültige Bytebereiche zurück. Metadaten und Daten bleiben an dieselbe Quellversion gebunden; laufende Lesevorgänge lassen sich abbrechen.
 
 - Kartenposition und Klickabfragen für GeoTIFF-PixelIsPoint-Daten berücksichtigen jetzt die Georeferenzierung um einen halben Pixel.
 
@@ -42,11 +54,15 @@
 
 ## What's new [fr]
 
+- La lecture de COG distant exige un ETag fort et rejette les sources modifiées ou les plages d’octets invalides. Métadonnées et données restent liées à la même version, avec annulation pendant la lecture.
+
 - Correction du positionnement et des valeurs interrogées par clic pour les données GeoTIFF PixelIsPoint avec géoréférencement au demi-pixel.
 
 - Amélioration des délais de connexion et d’authentification PostGIS et de leur annulation ; les types du schéma restent disponibles après redémarrage. Un fichier CA propre au processus permet la rotation des certificats.
 
 ## What's new [es]
+
+- La lectura de COG remotos requiere un ETag fuerte y rechaza fuentes modificadas o rangos de bytes no válidos. Los metadatos y datos quedan vinculados a la misma versión y se puede cancelar la lectura en curso.
 
 - Corregidas la posición del mapa y las consultas por clic de datos GeoTIFF PixelIsPoint con georreferenciación de medio píxel.
 
@@ -54,11 +70,15 @@
 
 ## What's new [pt]
 
+- A leitura de COG remoto exige um ETag forte e rejeita fontes alteradas ou intervalos de bytes inválidos. Metadados e dados ficam vinculados à mesma versão, com cancelamento durante a leitura.
+
 - Corrigidos o posicionamento no mapa e os valores consultados por clique em dados GeoTIFF PixelIsPoint com georreferenciamento de meio pixel.
 
 - Melhorados os limites de conexão e autenticação PostGIS e o cancelamento durante a conexão. Os tipos do esquema são preservados após reiniciar o banco, com rotação de certificados por arquivo CA do processo.
 
 ## What's new [it]
+
+- La lettura di COG remoti richiede un ETag forte e rifiuta sorgenti modificate o intervalli di byte non validi. Metadati e dati restano associati alla stessa versione, con annullamento durante la lettura.
 
 - Corretti la posizione sulla mappa e i valori delle interrogazioni con clic per i dati GeoTIFF PixelIsPoint con georeferenziazione di mezzo pixel.
 
@@ -66,11 +86,15 @@
 
 ## What's new [nl]
 
+- Het lezen van externe COG vereist een sterke ETag en weigert gewijzigde bronnen of ongeldige bytebereiken. Metadata en gegevens blijven aan dezelfde bronversie gekoppeld; lezen kan tussentijds worden geannuleerd.
+
 - Kaartposities en klikresultaten voor GeoTIFF PixelIsPoint gebruiken nu de juiste georeferentie met een halve pixel.
 
 - Verbeterde termijnen voor PostGIS-verbindingen en authenticatie en annulering tijdens het verbinden. Schematypen blijven na databaseherstarts beschikbaar; een CA-bestand per proces ondersteunt certificaatrotatie.
 
 ## What's new [sv]
+
+- Läsning av fjärr-COG kräver en stark ETag och avvisar ändrade källor eller ogiltiga byteintervall. Metadata och data binds till samma källversion, och pågående läsning kan avbrytas.
 
 - Kartposition och klickfrågevärden för GeoTIFF PixelIsPoint har korrigerats med georeferering på en halv pixel.
 
@@ -78,11 +102,15 @@
 
 ## What's new [da]
 
+- Læsning af ekstern COG kræver en stærk ETag og afviser ændrede kilder eller ugyldige byteintervaller. Metadata og data bindes til samme kildeversion, og læsningen kan afbrydes undervejs.
+
 - Kortplacering og klikforespørgsler for GeoTIFF PixelIsPoint er rettet med georeferering på en halv pixel.
 
 - Forbedrede tidsgrænser for PostGIS-forbindelse og godkendelse samt annullering under forbindelsen. Skematyper bevares efter databasegenstart; en processpecifik CA-fil understøtter certifikatskift.
 
 ## What's new [fi]
+
+- Etä-COG:n lukeminen edellyttää vahvaa ETag-tunnistetta ja hylkää muuttuneet lähteet tai virheelliset tavuvälit. Metatiedot ja data sidotaan samaan lähdeversioon, ja lukemisen voi keskeyttää.
 
 - GeoTIFF PixelIsPoint -aineiston karttasijainti ja napsautuskyselyjen arvot on korjattu puolen pikselin georeferoinnilla.
 
@@ -90,11 +118,15 @@
 
 ## What's new [nb]
 
+- Lesing av ekstern COG krever en sterk ETag og avviser endrede kilder eller ugyldige byteområder. Metadata og data bindes til samme kildeversjon, og pågående lesing kan avbrytes.
+
 - Kartplassering og klikkoppslag for GeoTIFF PixelIsPoint er rettet med georeferering på en halv piksel.
 
 - Forbedrede tidsgrenser for PostGIS-tilkobling og autentisering og avbrudd under tilkobling. Skjematyper bevares etter omstart av databasen; en prosesslokal CA-fil støtter sertifikatbytte.
 
 ## What's new [pl]
+
+- Odczyt zdalnych COG wymaga silnego ETag i odrzuca zmienione źródła lub nieprawidłowe zakresy bajtów. Metadane i dane pozostają związane z tą samą wersją źródła, a odczyt można anulować w trakcie.
 
 - Poprawiono położenie mapy i wartości zapytań po kliknięciu dla danych GeoTIFF PixelIsPoint, uwzględniając georeferencję o pół piksela.
 
@@ -102,11 +134,15 @@
 
 ## What's new [cs]
 
+- Čtení vzdálených COG vyžaduje silný ETag a odmítá změněné zdroje nebo neplatné rozsahy bajtů. Metadata i data jsou vázána na stejnou verzi zdroje a probíhající čtení lze zrušit.
+
 - Opraveno umístění mapy a hodnoty dotazů po kliknutí pro data GeoTIFF PixelIsPoint pomocí georeference o půl pixelu.
 
 - Vylepšeny časové limity připojení a ověřování PostGIS a rušení během připojování. Typy schématu zůstávají dostupné po restartu databáze; soubor CA procesu podporuje výměnu certifikátů.
 
 ## What's new [hu]
+
+- A távoli COG olvasásához erős ETag szükséges; a megváltozott források és az érvénytelen bájttartományok elutasításra kerülnek. A metaadatok és az adatok ugyanahhoz a forrásverzióhoz kötődnek, az olvasás közben megszakítható.
 
 - Javítottuk a GeoTIFF PixelIsPoint adatok térképi helyzetét és kattintásos lekérdezési értékeit a félpixeles georeferencia alapján.
 
@@ -114,11 +150,15 @@
 
 ## What's new [ro]
 
+- Citirea COG la distanță necesită un ETag puternic și respinge sursele modificate sau intervalele de octeți nevalide. Metadatele și datele rămân legate de aceeași versiune a sursei, iar citirea poate fi anulată în curs.
+
 - Am corectat poziționarea pe hartă și valorile interogate prin clic pentru datele GeoTIFF PixelIsPoint folosind georeferențierea de jumătate de pixel.
 
 - Limite de timp și anulare îmbunătățite pentru conectarea și autentificarea PostGIS. Tipurile schemei se păstrează după repornirea bazei, iar un fișier CA al procesului permite rotația certificatelor.
 
 ## What's new [el]
+
+- Η ανάγνωση απομακρυσμένου COG απαιτεί ισχυρό ETag και απορρίπτει αλλαγμένες πηγές ή μη έγκυρα εύρη byte. Τα μεταδεδομένα και τα δεδομένα συνδέονται με την ίδια έκδοση πηγής και η ανάγνωση μπορεί να ακυρωθεί.
 
 - Διορθώθηκαν η θέση στον χάρτη και οι τιμές αναζήτησης με κλικ για δεδομένα GeoTIFF PixelIsPoint με γεωαναφορά μισού εικονοστοιχείου.
 
@@ -126,11 +166,15 @@
 
 ## What's new [ru]
 
+- Для чтения удалённого COG требуется сильный ETag; изменённые источники и неверные диапазоны байтов отклоняются. Метаданные и данные привязаны к одной версии источника, чтение можно отменить в процессе.
+
 - Исправлены положение на карте и значения запросов по щелчку для данных GeoTIFF PixelIsPoint с учётом геопривязки на половину пикселя.
 
 - Улучшены ограничения времени подключения и аутентификации PostGIS и отмена при подключении. Типы схемы сохраняются после перезапуска БД; файл CA процесса поддерживает смену сертификатов.
 
 ## What's new [tr]
+
+- Uzak COG okumaları güçlü bir ETag gerektirir; değişen kaynaklar veya geçersiz bayt aralıkları reddedilir. Meta veriler ve veriler aynı kaynak sürümüne bağlı kalır ve okuma sırasında iptal desteklenir.
 
 - GeoTIFF PixelIsPoint verilerinin harita konumu ve tıklama sorgusu değerleri, yarım piksel coğrafi referansına göre düzeltildi.
 
@@ -138,17 +182,23 @@
 
 ## What's new [uk]
 
+- Для читання віддаленого COG потрібен сильний ETag; змінені джерела та неправильні діапазони байтів відхиляються. Метадані й дані прив’язані до однієї версії джерела, читання можна скасувати під час виконання.
+
 - Виправлено положення на карті та значення запитів за клацанням для даних GeoTIFF PixelIsPoint з урахуванням геоприв’язки на половину пікселя.
 
 - Поліпшено обмеження часу підключення й автентифікації PostGIS та скасування під час підключення. Типи схеми зберігаються після перезапуску БД; файл CA процесу підтримує зміну сертифікатів.
 
 ## What's new [id]
 
+- Pembacaan COG jarak jauh memerlukan ETag kuat dan menolak sumber yang berubah atau rentang byte yang tidak valid. Metadata dan data terikat pada versi sumber yang sama, dan pembacaan dapat dibatalkan saat berlangsung.
+
 - Memperbaiki posisi peta dan nilai kueri klik data GeoTIFF PixelIsPoint dengan georeferensi setengah piksel.
 
 - Batas waktu koneksi dan autentikasi PostGIS serta pembatalan saat menghubungkan ditingkatkan. Jenis skema dipertahankan setelah basis data dimulai ulang; berkas CA khusus proses mendukung rotasi sertifikat.
 
 ## What's new [vi]
+
+- Đọc COG từ xa yêu cầu ETag mạnh và từ chối nguồn đã thay đổi hoặc phạm vi byte không hợp lệ. Siêu dữ liệu và dữ liệu được gắn với cùng một phiên bản nguồn, hỗ trợ hủy trong khi đọc.
 
 - Đã sửa vị trí trên bản đồ và giá trị truy vấn khi nhấp cho dữ liệu GeoTIFF PixelIsPoint theo tham chiếu địa lý nửa pixel.
 

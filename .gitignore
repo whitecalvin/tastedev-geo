@@ -498,3 +498,8 @@ hs_err_pid*.log
 !/resources/verification/postgis-lifecycle-native38-20261101/
 !/resources/verification/postgis-lifecycle-native38-20261101/**
 /resources/verification/postgis-lifecycle-native38-20261101/*/
+
+# COG identity proofs; compiler cache and runtime/private state are excluded.
+!/resources/verification/cog-source-identity-20261101/
+!/resources/verification/cog-source-identity-20261101/**
+/resources/verification/cog-source-identity-20261101/*/

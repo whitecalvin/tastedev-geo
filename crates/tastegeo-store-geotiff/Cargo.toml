@@ -20,11 +20,11 @@ tastegeo-security = { path = "../tastegeo-security", version = "0.1.0" }
 thiserror.workspace = true
 tiff.workspace = true
 zune-jpeg.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 tempfile.workspace = true
-tokio.workspace = true
 
 [lints]
 workspace = true
