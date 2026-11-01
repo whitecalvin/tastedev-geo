@@ -88,3 +88,5 @@ resources/verification/cog-source-identity-20261101/** -text whitespace=blank-at
 resources/verification/reference3-cog-current-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 resources/verification/postgis-primary-native0098-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/postgis-lifecycle-native0098-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -1,0 +1,12 @@
+[
+  {
+    "product": "native",
+    "cancelledBeforeLockRelease": true,
+    "ms": 74
+  },
+  {
+    "product": "reference",
+    "cancelledBeforeLockRelease": false,
+    "ms": 5043
+  }
+]

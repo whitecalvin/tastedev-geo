@@ -1,0 +1,49 @@
+[
+  {
+    "name": "components-debug",
+    "exit": 0,
+    "reused": true,
+    "evidence": "component-reuse.json"
+  },
+  {
+    "name": "lifecycle-debug",
+    "exit": 0,
+    "seconds": 1.65,
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "tastegeo-store-postgis",
+      "--test",
+      "isolated_lifecycle",
+      "--",
+      "--ignored",
+      "--test-threads=1"
+    ],
+    "logSha256": "2e33ef4b41462557dc475774a8336d00c200848fbf72ffc7bd8c7f42c9979f0b"
+  },
+  {
+    "name": "components-release",
+    "exit": 0,
+    "reused": true,
+    "evidence": "component-reuse.json"
+  },
+  {
+    "name": "lifecycle-release",
+    "exit": 0,
+    "seconds": 1.45,
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "tastegeo-store-postgis",
+      "--release",
+      "--test",
+      "isolated_lifecycle",
+      "--",
+      "--ignored",
+      "--test-threads=1"
+    ],
+    "logSha256": "1ad6ed1a2ffa3d2674f6606816e1c5d33cf35db8c02b80013cd00a0a18255b82"
+  }
+]

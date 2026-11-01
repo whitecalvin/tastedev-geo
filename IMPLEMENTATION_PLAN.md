@@ -1,3 +1,17 @@
+## Native0098 PostGIS 연결 생명주기 재검증 — 2026-11-01
+
+**SCOPED_POSTGIS_LIFECYCLE_CURRENT_REVALIDATED · A-POSTGIS-CONNECTION-LIFECYCLE**. 기준 커밋6a1aeca/0.2.32의 Native0098e374와 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9를 확인했습니다. 실제 WAR·297 JAR·런처 입력/클래스와 Native 소스·실행파일 해시를 확인했고 새 루프백 PostGIS와 두 GeoServer 사본에서 검증했습니다. 기존/운영 DB·원본 샘플·OS 신뢰 저장소는 변경하지 않았습니다.
+
+새 DB에서 연결 획득 취소·메타데이터 세션 단절2건을 Debug/Release 각각 통과했습니다. 별도로 Native/고정 JDBC TLS8쌍·JDBC 무응답 인증/TLS 제한 시간2조건·실제 HTTP25건(DB 중단·재시작·연결 종료14,Native TLS5,GeoServer TLS6)을 통과했습니다. 정상 재조회 값 일치, CA/호스트 거부·인증서 교체·잘못된 CA 뒤 같은 프로세스 복구, 비관리자 life_app 역할과 전후 행 해시 동일성을 확인했습니다. Native 연결 종료 취소와 GeoServer 관찰 결과/소요 시간은 구분해 기록했습니다.
+
+변경 없는 PostGIS 의존성 입력·툴체인/lock·실제 로그 해시로 구성 요소34/34와 린트/Format을 재사용했습니다. 현재 Native 공통436/436(각 ignored8)·Clippy·Format·Release 실행파일과 Admin380/린트/빌드도 입력·로그·산출물 해시로 재사용했습니다. TLS8과 새 환경 의존 생명주기2/2는 새로 실행했습니다. 이전36/36 전체를 새 실행으로 계산하지 않았고 과거 PG50/50·전체 쓰기/복구/UI 검증을 승격하지 않았습니다. Java 검증 도우미의 텍스트 복사 줄바꿈으로 초기 해시가 달라져 원본 바이트를 복원했고 기존 클래스·JDBC 해시가 맞아 재컴파일하지 않았습니다. 기존 양성 JDBC 로그인5초·Native TLS연결2초·무응답 JDBC로그인1초 예산을 유지했습니다.
+
+새 제품 결함/회귀가 없어 제품 소스와25언어 사용자 변경 사항 원고는 유지했습니다. 과거 정본1774개·원본/샘플242·기존 변경·초안/복구 키·캐시·이전 실행파일을 보존했습니다. 검증 인증서를 원래 검증용 인증서로 복원하고 소유 Native·두 GeoServer·PostGIS를 종료했습니다. 현재 제한 범위 바인딩은16개입니다. 생성된 다음 실행 단위는 **A-GEOTIFF-PIXEL-ANCHOR**입니다.
+
+GeoTools 연결 제한은 풀 대기이고 Native는 전체 연결/초기화 제한이라는 차이, JDBC require와 Native 검증 TLS의 차이, DB 장애의 HTTP 상태/XML, 풀 reload와 새 연결 CA 적용 정책 차이는 남아 있습니다. 풀 동등성·DDL 자동 재발견·전체 WFS 쓰기/복구/UI·확장/community·전체 제품·공식 QA는 미완료입니다. 패키지·설치·운영 배포·버전/태그·커밋/푸시는 실행하지 않았습니다.
+
+근거: resources/verification/postgis-lifecycle-native0098-20261101/{RESULT.ko.md,summary.json,native-gates-final.json,component-reuse.json,candidate-http-results.json,tls-results.json,reference-timeouts.json,checkpoint.json,final-audit.json}.
+
 ## Native0098 PostGIS 기본키·WFS 조회 재검증 — 2026-11-01
 
 **SCOPED_POSTGIS_PRIMARY_KEY_CURRENT_REVALIDATED · A-POSTGIS-PRIMARY-KEY-DISCOVERY**. 기준 커밋b966eb8/0.2.32의 Native0098e374를 소스·실행파일 해시 확인 후 그대로 사용했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9와 실제 WAR·297 JAR·런처 입력/클래스를 확인했습니다. 소유 PostGIS의 절대 경로·마커·종료 기록·빈 포트를 확인한 뒤 기존 검증 전용 fixture를 조회했고 GeoServer는 새 격리 data_dir에서 실행했습니다. 운영 연결·데이터는 사용하지 않았습니다.

@@ -7387,7 +7387,8 @@
         "security"
       ],
       "observedContractIds": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-POSTGIS-CONNECTION-LIFECYCLE"
       ],
       "historicalClaims": "unit,integration,differential,security; named-relation PK plus generated/default/identity discovery, parameterized read path, multi-resource public routing, direct dedicated-connection mutations and fail-closed Rustls/platform-root transport policy implemented; one bounded PostGIS catalog backend now discovers all relations for a datastore and delegates their complete write contract through one database transaction, while mixed backend identities remain read-only; live Unicode function parity, rollback-only temporary-table WFS serialization in GeoJSON/GML/CSV, generated identity insert rollback, advisory deadlock classification and mid-statement cancellation verified; current environment has no compatible persistent spatial relation, so live multi-relation routed writes, TLS/private-CA/rotation, pool/restart recovery and reference differential remain pending; exact-main live reference-backed PostGIS parity passes for the configured type with identical HTTP status, XML media type and matched cardinality 3 on reference and Candidate; the same release matrix observes lock wait, disconnect cancellation and successful follow-up recovery on both sides, while hosted image binding remains HOLD; configured live PostGIS now passes five rollback or temporary-object function/WFS/insert/fault/lock cases plus two discovery and multi-route cases against a transactionally created and finally removed runner-owned spatial relation, with operator data untouched; reference-backed differential evidence now materializes one bounded result per feature type with sequential index, strict exact flags, status, base media type and matched count, requiring reference/candidate equality and aggregate cardinality before artifact creation; current-source live execution and signature remain required; ASSESS-STORE-001 decomposes PostGIS into observable connection/discovery/read/write/lock/recovery contracts; single-column primary-key discovery excludes INCLUDE payload columns and automatic discovery rejects composite-key prefixes; isolated ordinary-role INCLUDE FID/read/update/rollback and explicit composite/no-key rejection are covered, while complete composite identifiers, locale-specific filter parity, connection lifecycle/TLS/private-CA/restart and extended type profiles remain explicit backlog items (resources/verification/store-contract-20261031/ASSESSMENT.ko.md)",
       "currentVerification": "not_attested",
@@ -13459,23 +13460,6 @@
   ],
   "backlog": [
     {
-      "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
-      "stage": "A",
-      "risk": 1,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit.",
-      "acceptance": [
-        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
-      ],
-      "status": "invalidated",
-      "blockedBy": [],
-      "executable": true
-    },
-    {
       "id": "A-GEOTIFF-PIXEL-ANCHOR",
       "stage": "A",
       "risk": 3,
@@ -13870,7 +13854,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -13907,7 +13890,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -13944,7 +13926,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -13981,7 +13962,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14018,7 +13998,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14055,7 +14034,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14092,7 +14070,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14129,7 +14106,6 @@
       "action": "Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
@@ -14220,7 +14196,6 @@
       "action": "Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate.",
       "blockedBy": [
         "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-POSTGIS-CONNECTION-LIFECYCLE",
         "A-WFS-GLOBAL-SERVICE-LEVELS",
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES",
@@ -20483,6 +20458,22 @@
       "executable": false
     },
     {
+      "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
+      "stage": "A",
+      "risk": 1,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "action": "Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit.",
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [],
+      "executable": false
+    },
+    {
       "id": "A-CATALOG-VISIBILITY-MODES",
       "stage": "A",
       "risk": 2,
@@ -20888,13 +20879,9 @@
       "receipt": "resources/verification/postgis-primary-native0098-20261101/a-postgis-primary-key-discovery-receipt.json"
     },
     "A-POSTGIS-CONNECTION-LIFECYCLE": {
-      "status": "invalidated",
-      "changed": [
-        "crates/tastegeo-store-geotiff/Cargo.toml",
-        "crates/tastegeo-store-geotiff/src/http_range.rs",
-        "crates/tastegeo-store-geotiff/src/lib.rs"
-      ],
-      "receipt": "resources/verification/postgis-lifecycle-native38-20261101/a-postgis-connection-lifecycle-receipt.json"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/postgis-lifecycle-native0098-20261101/a-postgis-connection-lifecycle-receipt.json"
     },
     "B-POSTGIS-COMPOSITE-FIDS": {
       "status": "pending"
@@ -21691,13 +21678,13 @@
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
     "docs/compatibility/feature-inventory.csv": "4e669aede4ab851b87a27d1defbc8376c2a804fdf6c11cb63e14aadd976c60ac",
-    "docs/compatibility/product-scope.json": "e8870bd602877a83bdd7ad86c3374668e19aaa0b58160d252c83acd2967fabdd",
+    "docs/compatibility/product-scope.json": "6ef865d0c454700b74c9d2e7e3905950b2e1a6bb8db248b5de9f3761f86842c2",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
     "tools/product_roadmap.py": "67767cf08fdfaf962e10c7c9f80e4ac3e9e85a47f9ad553b428c75efbd4d6aeb"
   },
   "candidate": {
-    "baselineCommit": "b966eb8550dc77bba524901c88ce621a1d30439e",
-    "sourceSnapshotSha256": "d6487c8f3e365e5dded62829ad0633710e8eb381bfafb646831babdfa05f3b76",
+    "baselineCommit": "6a1aeca8af518efdc5aeebae9f6c474b3b5fa407",
+    "sourceSnapshotSha256": "18058715576b4f8b1e5056a1572d0f94178342a35bfb73cfa0a189bf245d0b76",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
     "files": 1118,
     "samples": 242

@@ -1,0 +1,14 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "6d073d499415882ea6bc6ee8ffb260dba30898119006e0d14c73842c643da622",
+    "IMPLEMENTATION_PLAN.md": "0afb8cb73946945e12cd42377e6ebd66ab3564e16547c18b31034db1d3b872d2",
+    "RELEASE_READINESS.md": "b1a9051cbc91e453b3744c9c55b7be9c2c375fc514c319792ea6dc2d153dfbf3",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "6a2579e1ed88497138389e90a854989f0dff149f4c776d918ce9f99b6a01c750"
+  },
+  "resultSha256": "f79d2abfc60e812562181e3cd5e9ddb92c71b0636c131ba2ca6702c469a21895",
+  "next": "A-GEOTIFF-PIXEL-ANCHOR",
+  "nativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
+  "userFacingSourceChange": false,
+  "releaseNotesChanged": false,
+  "overallComplete": false
+}

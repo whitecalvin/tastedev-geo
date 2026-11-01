@@ -513,3 +513,8 @@ hs_err_pid*.log
 !/resources/verification/postgis-primary-native0098-20261101/
 !/resources/verification/postgis-primary-native0098-20261101/**
 /resources/verification/postgis-primary-native0098-20261101/*/
+
+# Native0098 PostGIS lifecycle; private DB/keys/runtime excluded.
+!/resources/verification/postgis-lifecycle-native0098-20261101/
+!/resources/verification/postgis-lifecycle-native0098-20261101/**
+/resources/verification/postgis-lifecycle-native0098-20261101/*/

@@ -1,0 +1,50 @@
+[
+  {
+    "case": "tls-trusted",
+    "success": true,
+    "status": 200,
+    "elapsedMs": 563,
+    "sha256": "193b8ed1f605527a434246f7f10397f0696e11fe63d91b5fd1bd29eafc59ca02",
+    "nativeFeaturesEqual": true
+  },
+  {
+    "case": "tls-hostname-mismatch",
+    "success": false,
+    "status": 500,
+    "elapsedMs": 796,
+    "sha256": "ad11aae1f02b96ee520dccf973a0cb7c777f421869dcb8873a253d2a8acce5af",
+    "actualTlsFailure": true
+  },
+  {
+    "case": "tls-untrusted-ca",
+    "success": false,
+    "status": 500,
+    "elapsedMs": 103,
+    "sha256": "7b9b3ebf48ff5f4f922e3f2f2dbba1e5c501a0c66156b591d0e30c52fd47ce2f",
+    "actualTlsFailure": true
+  },
+  {
+    "case": "tls-restored-ca",
+    "success": true,
+    "status": 200,
+    "elapsedMs": 294,
+    "sha256": "54201b72bc4a1d5288a0e1ff9d3345eff324f0ad3ad02fe3b758f3aaa6fc4c54",
+    "nativeFeaturesEqual": true
+  },
+  {
+    "case": "tls-rotated-old-ca",
+    "success": false,
+    "status": 500,
+    "elapsedMs": 80,
+    "sha256": "7b9b3ebf48ff5f4f922e3f2f2dbba1e5c501a0c66156b591d0e30c52fd47ce2f",
+    "actualTlsFailure": true
+  },
+  {
+    "case": "tls-rotated-overlap",
+    "success": true,
+    "status": 200,
+    "elapsedMs": 423,
+    "sha256": "bb270bb368935d482cec9d83b7bb6859d1a0f3013cac9d90ecf86cdc1920ce9a",
+    "nativeFeaturesEqual": true
+  }
+]

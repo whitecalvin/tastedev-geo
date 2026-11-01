@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/rest/workspaces",
+    "status": 201
+  },
+  {
+    "path": "/rest/namespaces/qa.json",
+    "status": 200
+  },
+  {
+    "path": "/rest/workspaces/qa/datastores",
+    "status": 201
+  },
+  {
+    "path": "/rest/workspaces/qa/datastores/life/featuretypes",
+    "status": 201
+  }
+]

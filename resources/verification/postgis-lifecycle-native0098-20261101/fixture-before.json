@@ -1,0 +1,28 @@
+{
+  "rowSha256": "0ab8f7cecac6fe409d4f009e6179c016a89718319528e2d07fcc46ca1ef4e8be",
+  "rows": [
+    {
+      "id": 1,
+      "name": "seed",
+      "geom": "\\x0101000020e61000000000000000c05f400000000000804240"
+    }
+  ],
+  "identityAndMarkerChecked": true,
+  "ordinaryRole": {
+    "rolname": "life_app",
+    "rolsuper": false,
+    "rolcreatedb": false,
+    "rolcreaterole": false,
+    "rolbypassrls": false
+  },
+  "postgresVersion": "PostgreSQL 18.0 on x86_64-windows, compiled by msvc-19.44.35215, 64-bit",
+  "postgisVersion": "POSTGIS=\"3.6.2 3.6.2\" [EXTENSION] PGSQL=\"180\" GEOS=\"3.14.1dev-CAPI-1.20.4\" PROJ=\"8.2.1 NETWORK_ENABLED=OFF URL_ENDPOINT= USER_WRITABLE_DIRECTORY=C:\\Users\\whitecalvin\\AppData\\Local/proj\" (compiled against PROJ 8.2.1) LIBXML=\"2.12.5\" LIBJSON=\"0.12\" LIBPROTOBUF=\"1.2.1\" WAGYU=\"0.5.0 (Internal)\"",
+  "tools": {
+    "resources/verification/windows-integrated-20261014/vendor/pgsql/bin/pg_ctl.exe": "436f0f658c070edaba20dd9505e5c75a15c2a6a5d62cad73e271e9f4fcc55f5f",
+    "resources/verification/windows-integrated-20261014/vendor/pgsql/bin/postgres.exe": "f6d1141efa9cbb8ae209a25e31f748ba1bfe40ec892f0602b01b6cc161ffbfbe",
+    "resources/verification/windows-integrated-20261014/vendor/pgsql/bin/psql.exe": "5a9612603ec375cddd17d3c80a1abce0af2a7ca81027313d86e3343f7bba0595",
+    "resources/verification/windows-integrated-20261014/vendor/pgsql/bin/initdb.exe": "340221ace1b2abcfe036c66da3af6a92839a2bc8d7c5756a5d57d0a64496768b"
+  },
+  "oldClusterUsed": false,
+  "operatingDataTouched": false
+}

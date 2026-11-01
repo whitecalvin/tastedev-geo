@@ -910,7 +910,7 @@
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ],
-      "receipt": "resources/verification/postgis-lifecycle-native38-20261101/a-postgis-connection-lifecycle-receipt.json",
+      "receipt": "resources/verification/postgis-lifecycle-native0098-20261101/a-postgis-connection-lifecycle-receipt.json",
       "requiredGates": [
         "postgis-debug",
         "postgis-release",
@@ -919,7 +919,7 @@
         "postgis-tls",
         "reference3-lifecycle"
       ],
-      "qualificationScope": "Current Native38 fresh lifecycle36 Debug/36 Release, TLS8 pairs, JDBC silent2 and actual HTTP25. Common/Admin/lint/Release artifact unchanged and hash-reused; pool/error policy differences explicit."
+      "qualificationScope": "Current Native0098 lifecycle2 Debug/2 Release plus hash-reused component34/34, TLS8 pairs, JDBC silent2 and actual HTTP25. Common/Admin/lint/Release artifact unchanged and hash-reused; pool/error policy differences explicit."
     },
     {
       "id": "B-POSTGIS-COMPOSITE-FIDS",
@@ -1155,7 +1155,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "b966eb8550dc77bba524901c88ce621a1d30439e",
+  "candidateBaselineCommit": "6a1aeca8af518efdc5aeebae9f6c474b3b5fa407",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

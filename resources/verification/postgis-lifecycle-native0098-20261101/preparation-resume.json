@@ -1,0 +1,6 @@
+{
+  "lastSuccessful": "owned cluster initialized; Native and frozen reference input audit",
+  "failed": "reused Java source exact hash after text-copy newline conversion",
+  "correction": "Restored exact source bytes; existing class and JDBC hashes match; no helper or product recompilation",
+  "rerun": "No successful runtime gate repeated"
+}

@@ -1,0 +1,6 @@
+tls-trusted PASS
+tls-hostname-mismatch PASS
+tls-untrusted-ca PASS
+tls-restored-ca PASS
+tls-rotated-old-ca PASS
+tls-rotated-overlap PASS
