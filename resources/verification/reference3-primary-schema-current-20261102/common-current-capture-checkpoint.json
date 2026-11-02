@@ -1,0 +1,4403 @@
+{
+  "exeSha256": "5053c9943ddc2c5def86f03332da5ec243d5b42be9cab82b78ed4b726be6462f",
+  "cases": [
+    {
+      "case": "WMS-baseline",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-service-space",
+      "path": "/wms?SERVICE=%20WMS%20&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-request-space",
+      "path": "/wms?SERVICE=WMS&REQUEST=%20GetCapabilities%20&VERSION=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-version-space",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=%201.3.0%20",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-short-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "7efe1af830d0c4a12e3133ee5aa3d831497bab4f2f5e45f0447fe18e36b5319c"
+    },
+    {
+      "case": "WMS-empty-service",
+      "path": "/wms?SERVICE=&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-blank-service",
+      "path": "/wms?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-case",
+      "path": "/wms?sErViCe=wms&rEqUeSt=getcapabilities&vErSiOn=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-duplicate-same",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&SERVICE=WMS",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-duplicate-conflict",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&SERVICE=INVALID",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "e231292910071be90f13742ebe77582177391b2412fdda88b8da7befde73d1ca"
+    },
+    {
+      "case": "WMS-missing-request",
+      "path": "/wms?SERVICE=WMS&VERSION=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "e7feec49ec09335faddc8768a709138d06e253b5ef3a7549402d34d4c394528f"
+    },
+    {
+      "case": "WMS-unknown-request",
+      "path": "/wms?SERVICE=WMS&REQUEST=MissingOperation&VERSION=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "9899a5f2e2180a188a6963a71880df298a9d90c5b9bbc7306084f04c4226ad95"
+    },
+    {
+      "case": "WMS-high-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-accept-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-unknown-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            "acceptVersions"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            "acceptVersions"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "eaaca4dd2f538180e81553334492866d4486a08d42747247e1b5739f049ef955"
+    },
+    {
+      "case": "WFS-baseline",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-service-space",
+      "path": "/wfs?SERVICE=%20WFS%20&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-request-space",
+      "path": "/wfs?SERVICE=WFS&REQUEST=%20GetCapabilities%20&VERSION=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-version-space",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=%202.0.0%20",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-short-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "97ae1a9750ad6c1312738c4a37facb2ba50c9a1441b12f64a09ac2db071898a9"
+    },
+    {
+      "case": "WFS-empty-service",
+      "path": "/wfs?SERVICE=&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-blank-service",
+      "path": "/wfs?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-case",
+      "path": "/wfs?sErViCe=wfs&rEqUeSt=getcapabilities&vErSiOn=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-duplicate-same",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&SERVICE=WFS",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-duplicate-conflict",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&SERVICE=INVALID",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "11fe0eaf85f0c3e19480a4eabbc073d557fae9f24ce8cd1c9e45550e1bb8970e"
+    },
+    {
+      "case": "WFS-missing-request",
+      "path": "/wfs?SERVICE=WFS&VERSION=2.0.0",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "7bd67f4c7d572ea5b1ff1daaee1aff680cbd4a40b414fa65dc4d4a86b14a3af4"
+    },
+    {
+      "case": "WFS-unknown-request",
+      "path": "/wfs?SERVICE=WFS&REQUEST=MissingOperation&VERSION=2.0.0",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "69a31e5cc7376eaae59178e03aaa13f63710eff0048ccb1e9acefe8e72009076"
+    },
+    {
+      "case": "WFS-high-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-accept-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-unknown-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            "acceptVersions"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            "acceptVersions"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "eaaca4dd2f538180e81553334492866d4486a08d42747247e1b5739f049ef955"
+    },
+    {
+      "case": "WCS-baseline",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-service-space",
+      "path": "/wcs?SERVICE=%20WCS%20&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-request-space",
+      "path": "/wcs?SERVICE=WCS&REQUEST=%20GetCapabilities%20&VERSION=2.0.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-version-space",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=%202.0.1%20",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-short-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "97ae1a9750ad6c1312738c4a37facb2ba50c9a1441b12f64a09ac2db071898a9"
+    },
+    {
+      "case": "WCS-empty-service",
+      "path": "/wcs?SERVICE=&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            ""
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            ""
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "11e3d8ec6bb80317744bbde680dd2b8c84fff8afa00da80ee70dbd6fc6b57182"
+    },
+    {
+      "case": "WCS-blank-service",
+      "path": "/wcs?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            ""
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            ""
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "11e3d8ec6bb80317744bbde680dd2b8c84fff8afa00da80ee70dbd6fc6b57182"
+    },
+    {
+      "case": "WCS-case",
+      "path": "/wcs?sErViCe=wcs&rEqUeSt=getcapabilities&vErSiOn=2.0.1",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "wcs"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "wcs"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "440b47ffbe11e0412ab41cca971a652456a6e2831bbda520aa066210f7bceffa"
+    },
+    {
+      "case": "WCS-duplicate-same",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&SERVICE=WCS",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-duplicate-conflict",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&SERVICE=INVALID",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "5a630666a4328bd380674b8f61b3954b2adcff25ab85024917456ca4d75d4e8f"
+    },
+    {
+      "case": "WCS-missing-request",
+      "path": "/wcs?SERVICE=WCS&VERSION=2.0.1",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "14af5750ee48603a67739ee011f3dfd7088fefa58426b286ef2d6b945e9be00a"
+    },
+    {
+      "case": "WCS-unknown-request",
+      "path": "/wcs?SERVICE=WCS&REQUEST=MissingOperation&VERSION=2.0.1",
+      "reference": {
+        "status": 501,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "native": {
+        "status": 501,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de1517047ccea8f8e5262f783bd2e5726fd6673ba93245063e81af3e1dcf2a18"
+    },
+    {
+      "case": "WCS-high-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-accept-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,2.0.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-unknown-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            "acceptVersions"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            "acceptVersions"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "eaaca4dd2f538180e81553334492866d4486a08d42747247e1b5739f049ef955"
+    },
+    {
+      "case": "WMTS-baseline",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-service-space",
+      "path": "/gwc/service/wmts?SERVICE=%20WMTS%20&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-request-space",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=%20GetCapabilities%20&VERSION=1.0.0",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "bbf9e0b888cc6c208019659b8f58589eb16198beb696e4126021ff3c9c268ac0"
+    },
+    {
+      "case": "WMTS-version-space",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=%201.0.0%20",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-short-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-empty-service",
+      "path": "/gwc/service/wmts?SERVICE=&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-blank-service",
+      "path": "/gwc/service/wmts?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-case",
+      "path": "/gwc/service/wmts?sErViCe=wmts&rEqUeSt=getcapabilities&vErSiOn=1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-duplicate-same",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&SERVICE=WMTS",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-duplicate-conflict",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&SERVICE=INVALID",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "8e114c7d32ede9a0a9fab81201826d1480bd7f09e69f2026b661314b05f7e5c7"
+    },
+    {
+      "case": "WMTS-missing-request",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "603d77fefc18fd08f19d2fae01aa25a7d84a55f94e4d81de2190eada753570a1"
+    },
+    {
+      "case": "WMTS-unknown-request",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=MissingOperation&VERSION=1.0.0",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "521ba1e1cd6bedbba9ce5481d41b4d2bcbb79384dc972ffdce38d2d8ddd24381"
+    },
+    {
+      "case": "WMTS-high-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-accept-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-unknown-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMS-no-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-empty-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "a7fbe9c53da29945ad71c525cea417632364c3a142857cf1cae685764edf95db"
+    },
+    {
+      "case": "WMS-blank-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "a7fbe9c53da29945ad71c525cea417632364c3a142857cf1cae685764edf95db"
+    },
+    {
+      "case": "WMS-low-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "fe8ea0d2b0f131288b1b4ffddf3d6362232053fb67fab11e437f6673ac2845b6"
+    },
+    {
+      "case": "WMS-middle-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "fe8ea0d2b0f131288b1b4ffddf3d6362232053fb67fab11e437f6673ac2845b6"
+    },
+    {
+      "case": "WMS-malformed-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=bad",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "b7de8310befb8e184cb0b1575bc2865fb7423b6bf20bb23b921dfe311ffc72e9"
+    },
+    {
+      "case": "WMS-long-component",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "f103623670b5286a575376e56de3c7d1aa8db308aa651ab22187648f7ea8a448"
+    },
+    {
+      "case": "WMS-version-before-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1&ACCEPTVERSIONS=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "fe8ea0d2b0f131288b1b4ffddf3d6362232053fb67fab11e437f6673ac2845b6"
+    },
+    {
+      "case": "WMS-version-before-invalid-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-accept-preference",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.1.1,1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "fe8ea0d2b0f131288b1b4ffddf3d6362232053fb67fab11e437f6673ac2845b6"
+    },
+    {
+      "case": "WMS-accept-reversed",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.3.0,1.1.1",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-empty-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-blank-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-invalid-service-high-version",
+      "path": "/wms?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WFS-no-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-empty-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "a7fbe9c53da29945ad71c525cea417632364c3a142857cf1cae685764edf95db"
+    },
+    {
+      "case": "WFS-blank-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "a7fbe9c53da29945ad71c525cea417632364c3a142857cf1cae685764edf95db"
+    },
+    {
+      "case": "WFS-low-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "52e14c05e03d941862175a4db8d373a9cade419e6f5977262622c7441e80f08c"
+    },
+    {
+      "case": "WFS-middle-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "70d9121521001bca224d6c326f2bce206664eea79c6cc1d95af045ecca9b8c41"
+    },
+    {
+      "case": "WFS-malformed-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=bad",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "b7de8310befb8e184cb0b1575bc2865fb7423b6bf20bb23b921dfe311ffc72e9"
+    },
+    {
+      "case": "WFS-long-component",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "f103623670b5286a575376e56de3c7d1aa8db308aa651ab22187648f7ea8a448"
+    },
+    {
+      "case": "WFS-version-before-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTVERSIONS=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.2.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.2.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "3da8d75de4ed11dc52020558a1f7ef6e39779e20f6ffc2dc6c5569d5b926e38c"
+    },
+    {
+      "case": "WFS-version-before-invalid-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-accept-preference",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.0.0,2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.2.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.2.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "3da8d75de4ed11dc52020558a1f7ef6e39779e20f6ffc2dc6c5569d5b926e38c"
+    },
+    {
+      "case": "WFS-accept-reversed",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=2.0.0,1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-empty-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-blank-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WFS-invalid-service-high-version",
+      "path": "/wfs?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WCS-no-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-empty-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "a7fbe9c53da29945ad71c525cea417632364c3a142857cf1cae685764edf95db"
+    },
+    {
+      "case": "WCS-blank-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "a7fbe9c53da29945ad71c525cea417632364c3a142857cf1cae685764edf95db"
+    },
+    {
+      "case": "WCS-low-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-middle-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-malformed-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=bad",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "b7de8310befb8e184cb0b1575bc2865fb7423b6bf20bb23b921dfe311ffc72e9"
+    },
+    {
+      "case": "WCS-long-component",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "f103623670b5286a575376e56de3c7d1aa8db308aa651ab22187648f7ea8a448"
+    },
+    {
+      "case": "WCS-version-before-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTVERSIONS=2.0.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-version-before-invalid-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-accept-preference",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.0.0,2.0.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-accept-reversed",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=2.0.1,1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-empty-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-blank-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0"
+    },
+    {
+      "case": "WCS-invalid-service-high-version",
+      "path": "/wcs?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            ""
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            ""
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "11e3d8ec6bb80317744bbde680dd2b8c84fff8afa00da80ee70dbd6fc6b57182"
+    },
+    {
+      "case": "WMTS-no-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-empty-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-blank-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-low-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-middle-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-malformed-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=bad",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-long-component",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-version-before-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=0.9.0&ACCEPTVERSIONS=1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-version-before-invalid-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTVERSIONS=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-accept-preference",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=0.9.0,1.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-accept-reversed",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.0.0,0.9.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-empty-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-blank-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMTS-invalid-service-high-version",
+      "path": "/gwc/service/wmts?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/wmts/1.0}Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "74dcfd4108d30ed768b33f73c1f4dc1e9e50a6535b69954831a8f399a2ddac7e"
+    },
+    {
+      "case": "WMS-wmtver-legacy",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&WMTVER=1.1.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "fe8ea0d2b0f131288b1b4ffddf3d6362232053fb67fab11e437f6673ac2845b6"
+    },
+    {
+      "case": "WMS-version-before-wmtver",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&WMTVER=1.1.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "fe8ea0d2b0f131288b1b4ffddf3d6362232053fb67fab11e437f6673ac2845b6"
+    },
+    {
+      "case": "WMS-alias-1.1.1-1.3.0",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1&WMTVER=1.3.0",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-alias-1.3.0-9.9.9",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&WMTVER=9.9.9",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WMS-alias-9.9.9-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=9.9.9&WMTVER=1.1.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "fe8ea0d2b0f131288b1b4ffddf3d6362232053fb67fab11e437f6673ac2845b6"
+    },
+    {
+      "case": "WMS-alias-bad-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=bad&WMTVER=1.1.1",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "b7de8310befb8e184cb0b1575bc2865fb7423b6bf20bb23b921dfe311ffc72e9"
+    },
+    {
+      "case": "WMS-alias-1.3.0-bad",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&WMTVER=bad",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de83c10e4aa7520964b0834db634b4689a9b8aec162e4a561bd0089e35083ad6"
+    },
+    {
+      "case": "WFS-stage-2.0.0-1.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&ACCEPTVERSIONS=1.1.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "70d9121521001bca224d6c326f2bce206664eea79c6cc1d95af045ecca9b8c41"
+    },
+    {
+      "case": "WFS-stage-1.1.0-2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0&ACCEPTVERSIONS=2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "70d9121521001bca224d6c326f2bce206664eea79c6cc1d95af045ecca9b8c41"
+    },
+    {
+      "case": "WFS-stage-2.0.0-bad",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&ACCEPTVERSIONS=bad",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "45ccbc18a96e2b0576892a8db1905b775e9294580a167a69113470470180b68d"
+    },
+    {
+      "case": "WFS-stage-1.1.0-bad",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0&ACCEPTVERSIONS=bad",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "VersionNegotiationFailed",
+            null
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "b7de8310befb8e184cb0b1575bc2865fb7423b6bf20bb23b921dfe311ffc72e9"
+    },
+    {
+      "case": "WFS-stage-1.1.0-0.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0&ACCEPTVERSIONS=0.1.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "52e14c05e03d941862175a4db8d373a9cade419e6f5977262622c7441e80f08c"
+    },
+    {
+      "case": "WFS-stage-1.1.0-",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0&ACCEPTVERSIONS=",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "70d9121521001bca224d6c326f2bce206664eea79c6cc1d95af045ecca9b8c41"
+    },
+    {
+      "case": "WFS-stage-2.0.0-1.1.0,2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&ACCEPTVERSIONS=1.1.0,2.0.0",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "398f912af8b9703787756d5288eb319e15af209246829886b111be86f30921cf"
+    },
+    {
+      "case": "WCS-update-legacy",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "reference": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": [],
+        "contentType": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0",
+      "sequenceComparedRelativeToEachCatalog": true
+    },
+    {
+      "case": "WCS-update-equal",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=0",
+      "reference": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": [],
+        "contentType": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "a2fa023362fbada6446a0cb8441b1858efbf224d0e3c0a105f387fb907a34f25",
+      "sequenceComparedRelativeToEachCatalog": true
+    },
+    {
+      "case": "WCS-update-higher",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=1",
+      "reference": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidUpdateSequence",
+            "updateSequence"
+          ]
+        ],
+        "contentType": "application/xml"
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidUpdateSequence",
+            "updateSequence"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "0e8af92d72cb9e427dec81d2c0290234b974f5fb805db96b58d9f795da5b3370",
+      "sequenceComparedRelativeToEachCatalog": true
+    },
+    {
+      "case": "WCS-update-bad",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=bad",
+      "reference": {
+        "status": 400,
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidUpdateSequence",
+            "updateSequence"
+          ]
+        ],
+        "contentType": "application/xml"
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidUpdateSequence",
+            "updateSequence"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "0e8af92d72cb9e427dec81d2c0290234b974f5fb805db96b58d9f795da5b3370",
+      "sequenceComparedRelativeToEachCatalog": true
+    },
+    {
+      "case": "WCS-update-lower",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=-1",
+      "reference": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": [],
+        "contentType": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0",
+      "sequenceComparedRelativeToEachCatalog": true
+    },
+    {
+      "case": "WCS-update-negative",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE=-1",
+      "reference": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": [],
+        "contentType": "application/xml"
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      },
+      "equal": true,
+      "nativeSha256": "422e5133a76894a74b4cf7a2e039c6679d0162c6d72ec304e18a30510a3842f0",
+      "sequenceComparedRelativeToEachCatalog": true
+    },
+    {
+      "case": "WMS-missing-request-GET",
+      "path": "/wms?SERVICE=WMS&VERSION=1.3.0",
+      "method": "GET",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "e7feec49ec09335faddc8768a709138d06e253b5ef3a7549402d34d4c394528f"
+    },
+    {
+      "case": "WMS-missing-request-POST",
+      "path": "/wms?SERVICE=WMS&VERSION=1.3.0",
+      "method": "POST",
+      "reference": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "text/xml;charset=utf-8",
+        "root": "{http://www.opengis.net/ogc}ServiceExceptionReport",
+        "version": "1.3.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "e7feec49ec09335faddc8768a709138d06e253b5ef3a7549402d34d4c394528f"
+    },
+    {
+      "case": "WFS-duplicate-conflict-GET",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&SERVICE=INVALID",
+      "method": "GET",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "11fe0eaf85f0c3e19480a4eabbc073d557fae9f24ce8cd1c9e45550e1bb8970e"
+    },
+    {
+      "case": "WFS-duplicate-conflict-POST",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&SERVICE=INVALID",
+      "method": "POST",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "11fe0eaf85f0c3e19480a4eabbc073d557fae9f24ce8cd1c9e45550e1bb8970e"
+    },
+    {
+      "case": "WFS-missing-request-GET",
+      "path": "/wfs?SERVICE=WFS&VERSION=2.0.0",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "7bd67f4c7d572ea5b1ff1daaee1aff680cbd4a40b414fa65dc4d4a86b14a3af4"
+    },
+    {
+      "case": "WFS-missing-request-POST",
+      "path": "/wfs?SERVICE=WFS&VERSION=2.0.0",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "7bd67f4c7d572ea5b1ff1daaee1aff680cbd4a40b414fa65dc4d4a86b14a3af4"
+    },
+    {
+      "case": "WFS-unknown-request-GET",
+      "path": "/wfs?SERVICE=WFS&REQUEST=MissingOperation&VERSION=2.0.0",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "69a31e5cc7376eaae59178e03aaa13f63710eff0048ccb1e9acefe8e72009076"
+    },
+    {
+      "case": "WFS-unknown-request-POST",
+      "path": "/wfs?SERVICE=WFS&REQUEST=MissingOperation&VERSION=2.0.0",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "69a31e5cc7376eaae59178e03aaa13f63710eff0048ccb1e9acefe8e72009076"
+    },
+    {
+      "case": "WCS-duplicate-conflict-GET",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&SERVICE=INVALID",
+      "method": "GET",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "5a630666a4328bd380674b8f61b3954b2adcff25ab85024917456ca4d75d4e8f"
+    },
+    {
+      "case": "WCS-duplicate-conflict-POST",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&SERVICE=INVALID",
+      "method": "POST",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "5a630666a4328bd380674b8f61b3954b2adcff25ab85024917456ca4d75d4e8f"
+    },
+    {
+      "case": "WCS-missing-request-GET",
+      "path": "/wcs?SERVICE=WCS&VERSION=2.0.1",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "14af5750ee48603a67739ee011f3dfd7088fefa58426b286ef2d6b945e9be00a"
+    },
+    {
+      "case": "WCS-missing-request-POST",
+      "path": "/wcs?SERVICE=WCS&VERSION=2.0.1",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "14af5750ee48603a67739ee011f3dfd7088fefa58426b286ef2d6b945e9be00a"
+    },
+    {
+      "case": "WCS-unknown-request-GET",
+      "path": "/wcs?SERVICE=WCS&REQUEST=MissingOperation&VERSION=2.0.1",
+      "method": "GET",
+      "reference": {
+        "status": 501,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "native": {
+        "status": 501,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de1517047ccea8f8e5262f783bd2e5726fd6673ba93245063e81af3e1dcf2a18"
+    },
+    {
+      "case": "WCS-unknown-request-POST",
+      "path": "/wcs?SERVICE=WCS&REQUEST=MissingOperation&VERSION=2.0.1",
+      "method": "POST",
+      "reference": {
+        "status": 501,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "native": {
+        "status": 501,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/2.0}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "OperationNotSupported",
+            "MissingOperation"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "de1517047ccea8f8e5262f783bd2e5726fd6673ba93245063e81af3e1dcf2a18"
+    },
+    {
+      "case": "WMTS-request-space-GET",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=%20GetCapabilities%20&VERSION=1.0.0",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "bbf9e0b888cc6c208019659b8f58589eb16198beb696e4126021ff3c9c268ac0"
+    },
+    {
+      "case": "WMTS-request-space-POST",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=%20GetCapabilities%20&VERSION=1.0.0",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "bbf9e0b888cc6c208019659b8f58589eb16198beb696e4126021ff3c9c268ac0"
+    },
+    {
+      "case": "WMTS-duplicate-conflict-GET",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&SERVICE=INVALID",
+      "method": "GET",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "8e114c7d32ede9a0a9fab81201826d1480bd7f09e69f2026b661314b05f7e5c7"
+    },
+    {
+      "case": "WMTS-duplicate-conflict-POST",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&SERVICE=INVALID",
+      "method": "POST",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "service"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "8e114c7d32ede9a0a9fab81201826d1480bd7f09e69f2026b661314b05f7e5c7"
+    },
+    {
+      "case": "WMTS-missing-request-GET",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "603d77fefc18fd08f19d2fae01aa25a7d84a55f94e4d81de2190eada753570a1"
+    },
+    {
+      "case": "WMTS-missing-request-POST",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "MissingParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "603d77fefc18fd08f19d2fae01aa25a7d84a55f94e4d81de2190eada753570a1"
+    },
+    {
+      "case": "WMTS-unknown-request-GET",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=MissingOperation&VERSION=1.0.0",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "521ba1e1cd6bedbba9ce5481d41b4d2bcbb79384dc972ffdce38d2d8ddd24381"
+    },
+    {
+      "case": "WMTS-unknown-request-POST",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=MissingOperation&VERSION=1.0.0",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "1.1.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "521ba1e1cd6bedbba9ce5481d41b4d2bcbb79384dc972ffdce38d2d8ddd24381"
+    },
+    {
+      "case": "duplicate-REQUEST-GET",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&REQUEST=GetFeature",
+      "method": "GET",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "151914edb2ee182829b0f5193743bdaee798a8abfe1ea0212356e542ce988512"
+    },
+    {
+      "case": "duplicate-REQUEST-POST",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&REQUEST=GetFeature",
+      "method": "POST",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "request"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "151914edb2ee182829b0f5193743bdaee798a8abfe1ea0212356e542ce988512"
+    },
+    {
+      "case": "duplicate-VERSION-GET",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&VERSION=1.0.0",
+      "method": "GET",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "version"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "version"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "57768fd7a5ae487930dacabce07d845aa62d0deb25d71cdca52ef635626f0293"
+    },
+    {
+      "case": "duplicate-VERSION-POST",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&VERSION=1.0.0",
+      "method": "POST",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "version"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "version"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "57768fd7a5ae487930dacabce07d845aa62d0deb25d71cdca52ef635626f0293"
+    },
+    {
+      "case": "duplicate-WMTVER-GET",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&WMTVER=1.1.1&WMTVER=1.3.0",
+      "method": "GET",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "wmtver"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "wmtver"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "78844ee49177593ddb5114a35dc950a58bc3a34f0aec24a63729ec1f92b4343f"
+    },
+    {
+      "case": "duplicate-WMTVER-POST",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&WMTVER=1.1.1&WMTVER=1.3.0",
+      "method": "POST",
+      "reference": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "wmtver"
+          ]
+        ]
+      },
+      "native": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "wmtver"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "78844ee49177593ddb5114a35dc950a58bc3a34f0aec24a63729ec1f92b4343f"
+    },
+    {
+      "case": "duplicate-ACCEPTVERSIONS-GET",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&ACCEPTVERSIONS=1.0.0&ACCEPTVERSIONS=2.0.0",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "1d2afd4069cf10deb16a50ea7a50579973d8898b5a901a5dd2272cc37827c4f8"
+    },
+    {
+      "case": "duplicate-ACCEPTVERSIONS-POST",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&ACCEPTVERSIONS=1.0.0&ACCEPTVERSIONS=2.0.0",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "ACCEPTVERSIONS"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "1d2afd4069cf10deb16a50ea7a50579973d8898b5a901a5dd2272cc37827c4f8"
+    },
+    {
+      "case": "duplicate-UPDATESEQUENCE-GET",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&UPDATESEQUENCE=1&UPDATESEQUENCE=2",
+      "method": "GET",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "UPDATESEQUENCE"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "UPDATESEQUENCE"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "c835d1a239e9ddbfd2f3adeeaad58d80e63086dc5848ca446115fa2ae5f7760d"
+    },
+    {
+      "case": "duplicate-UPDATESEQUENCE-POST",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&UPDATESEQUENCE=1&UPDATESEQUENCE=2",
+      "method": "POST",
+      "reference": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "UPDATESEQUENCE"
+          ]
+        ]
+      },
+      "native": {
+        "status": 400,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows/1.1}ExceptionReport",
+        "version": "2.0.0",
+        "errors": [
+          [
+            "InvalidParameterValue",
+            "UPDATESEQUENCE"
+          ]
+        ]
+      },
+      "equal": true,
+      "nativeSha256": "c835d1a239e9ddbfd2f3adeeaad58d80e63086dc5848ca446115fa2ae5f7760d"
+    }
+  ]
+}

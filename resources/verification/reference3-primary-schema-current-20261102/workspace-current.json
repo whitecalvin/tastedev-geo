@@ -1,0 +1,4270 @@
+{
+  "cases": [
+    {
+      "case": "wms-missing",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wms-missing-delete",
+      "path": "/rest/services/wms/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-global",
+      "path": "/rest/services/wms/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": true,
+          "title": "wms-global",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "1.3.0"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-fallback-global-auto",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "ab58e0fe01226e3545857d26b6bb3acc681a071f492a8177426b4b782e11c138",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-global-1.3.0",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-global-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "ab58e0fe01226e3545857d26b6bb3acc681a071f492a8177426b4b782e11c138",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-sf-auto",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "a1d2c1e06d13574fca3cc51ab5da4e32a8616e71e94bbe8f5a3d9c9d437e81be",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-sf-1.3.0",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-sf-1.1.1",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "a1d2c1e06d13574fca3cc51ab5da4e32a8616e71e94bbe8f5a3d9c9d437e81be",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-topp-auto",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "649c88d6b1c3b31116a60103041ee3dd27ea9ba35b0f59cca3a9c39233ec9818",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-topp-1.3.0",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-topp-1.1.1",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "649c88d6b1c3b31116a60103041ee3dd27ea9ba35b0f59cca3a9c39233ec9818",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-fallback-ows",
+      "path": "/sf/ows?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "a1d2c1e06d13574fca3cc51ab5da4e32a8616e71e94bbe8f5a3d9c9d437e81be",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override",
+      "path": "/rest/services/wms/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": true,
+          "title": "wms-override",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "1.1.1"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-read",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "6c5e6878d9ef73dead465f571c22fa2c2c80e71497b5a129bddbfc12d532693d",
+      "result": {
+        "status": 200,
+        "enabled": true,
+        "title": "wms-override",
+        "disabled": [
+          "1.1.1"
+        ]
+      }
+    },
+    {
+      "case": "wms-other-read",
+      "path": "/rest/services/wms/workspaces/topp/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wms-override-global-auto",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "ab58e0fe01226e3545857d26b6bb3acc681a071f492a8177426b4b782e11c138",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-global-1.3.0",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-global-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "ab58e0fe01226e3545857d26b6bb3acc681a071f492a8177426b4b782e11c138",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-sf-auto",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "51246a1a0fc0e97791d915ef5bfe5c553a86fe998687692055bab991cf443012",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-sf-1.3.0",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "51246a1a0fc0e97791d915ef5bfe5c553a86fe998687692055bab991cf443012",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-sf-1.1.1",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-topp-auto",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "649c88d6b1c3b31116a60103041ee3dd27ea9ba35b0f59cca3a9c39233ec9818",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-topp-1.3.0",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-topp-1.1.1",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "649c88d6b1c3b31116a60103041ee3dd27ea9ba35b0f59cca3a9c39233ec9818",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-override-ows",
+      "path": "/sf/ows?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "51246a1a0fc0e97791d915ef5bfe5c553a86fe998687692055bab991cf443012",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-partial",
+      "path": "/rest/services/wms/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "title": "wms-patched"
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-partial-read",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9446c2ad4572ee1651b1dfb1ee9ae25148276f6e245e6a529e4fa03b9db27e40",
+      "result": {
+        "status": 200,
+        "enabled": true,
+        "title": "wms-patched",
+        "disabled": [
+          "1.1.1"
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off",
+      "path": "/rest/services/wms/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": false,
+          "title": "wms-global-off",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "1.3.0"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-global-off-global-auto",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-global-1.3.0",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-global-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-sf-auto",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "09c9b11a381a626fbea0267ae962f4f73c0836ae8309f69632fad9e3742b8869",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-sf-1.3.0",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "09c9b11a381a626fbea0267ae962f4f73c0836ae8309f69632fad9e3742b8869",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-sf-1.1.1",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-topp-auto",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-topp-1.3.0",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-topp-1.1.1",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-off-ows",
+      "path": "/sf/ows?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "09c9b11a381a626fbea0267ae962f4f73c0836ae8309f69632fad9e3742b8869",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off",
+      "path": "/rest/services/wms/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": false,
+          "title": "wms-workspace-off",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-workspace-off-global-auto",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-global-1.3.0",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-global-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-sf-auto",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-sf-1.3.0",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-sf-1.1.1",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-topp-auto",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-topp-1.3.0",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-topp-1.1.1",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-workspace-off-ows",
+      "path": "/sf/ows?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-on",
+      "path": "/rest/services/wms/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": true,
+          "title": "wms-global-on",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-delete",
+      "path": "/rest/services/wms/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-deleted-read",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wms-deleted-global-auto",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d9959d8c3dafb47a38f13246566290cd516a8622be82aa1ee2328bf4eee85ec4",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-global-1.3.0",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d9959d8c3dafb47a38f13246566290cd516a8622be82aa1ee2328bf4eee85ec4",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-global-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "83d5a72be32b66ba2a047757b5dc9fea8c4f971f41c2f31629084c917ef37bf0",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-sf-auto",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9611adfb8e0ff0275a78d9e020d4399814837e9acee48a0ac5244885a4fd80f8",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-sf-1.3.0",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9611adfb8e0ff0275a78d9e020d4399814837e9acee48a0ac5244885a4fd80f8",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-sf-1.1.1",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "f39593c4664606c21365e9cdcb28aec5cf1f2ad1cf1f04852b4e9e4bce8c5f94",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-topp-auto",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9613e7e15a3a8c212af03c13c830690efb0a3102c4138492e856a05b8ece3b6f",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-topp-1.3.0",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9613e7e15a3a8c212af03c13c830690efb0a3102c4138492e856a05b8ece3b6f",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-topp-1.1.1",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "6bf1305403794ac514947b835e998eac869a87108550765f8b5bda0b5ad56794",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-deleted-ows",
+      "path": "/sf/ows?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9611adfb8e0ff0275a78d9e020d4399814837e9acee48a0ac5244885a4fd80f8",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-global-again",
+      "path": "/rest/services/wms/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": true,
+          "title": "wms-global-again",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "1.3.0"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-empty-override",
+      "path": "/rest/services/wms/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": true,
+          "title": "wms-empty-override",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-empty-global-auto",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "33de7b8ee90f8e65a19688858f6d9ec62ea29afeb3604024b38bb9c63b5ca06f",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-global-1.3.0",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-global-1.1.1",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "33de7b8ee90f8e65a19688858f6d9ec62ea29afeb3604024b38bb9c63b5ca06f",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-sf-auto",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "c0ab9d651f29ddbec50f0d579774cc441181a2a013077a8e5b1d33eafb5c0096",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-sf-1.3.0",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "c0ab9d651f29ddbec50f0d579774cc441181a2a013077a8e5b1d33eafb5c0096",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-sf-1.1.1",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "79e44c227f912af6760c4d1abc4957a166f5b556ddc3ada5a33429f17b142dd3",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-topp-auto",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "69df9b370563623d026f87cef6673761ee9b4f25e9b6c8a71b96f31d228e5da8",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-topp-1.3.0",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-topp-1.1.1",
+      "path": "/topp/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "69df9b370563623d026f87cef6673761ee9b4f25e9b6c8a71b96f31d228e5da8",
+      "result": {
+        "status": 200,
+        "contentType": "application/vnd.ogc.wms_xml",
+        "root": "WMT_MS_Capabilities",
+        "version": "1.1.1",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-empty-ows",
+      "path": "/sf/ows?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "c0ab9d651f29ddbec50f0d579774cc441181a2a013077a8e5b1d33eafb5c0096",
+      "result": {
+        "status": 200,
+        "contentType": "text/xml",
+        "root": "{http://www.opengis.net/wms}WMS_Capabilities",
+        "version": "1.3.0",
+        "errors": [
+          [
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wms-clear",
+      "path": "/rest/services/wms/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-reset",
+      "path": "/rest/services/wms/settings",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": true,
+          "title": "wms-reset",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-unknown-get",
+      "path": "/rest/services/wms/workspaces/missing/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wms-unknown-delete",
+      "path": "/rest/services/wms/workspaces/missing/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wfs-missing",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wfs-missing-delete",
+      "path": "/rest/services/wfs/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-global",
+      "path": "/rest/services/wfs/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": true,
+          "title": "wfs-global",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.0"
+              }
+            ]
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-fallback-global-auto",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "638b130ce4c121eadbcd53bb238be62568361fbe8eb456c8408c8e664fb53e17",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-fallback-global-2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-fallback-global-1.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "638b130ce4c121eadbcd53bb238be62568361fbe8eb456c8408c8e664fb53e17",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-fallback-sf-auto",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d5ea89c49a961ad33249e77e881957ab14ddd60356a63fbdbca8d7bad9bb6496",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-fallback-sf-2.0.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-fallback-sf-1.1.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d5ea89c49a961ad33249e77e881957ab14ddd60356a63fbdbca8d7bad9bb6496",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-fallback-topp-auto",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "add7ef7df546eb9e84528279fe117d6f30714400221b9afb4fb11ef0bea645a0",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-fallback-topp-2.0.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-fallback-topp-1.1.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "add7ef7df546eb9e84528279fe117d6f30714400221b9afb4fb11ef0bea645a0",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-fallback-ows",
+      "path": "/sf/ows?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d5ea89c49a961ad33249e77e881957ab14ddd60356a63fbdbca8d7bad9bb6496",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-override",
+      "path": "/rest/services/wfs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": true,
+          "title": "wfs-override",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "1.1.0"
+              }
+            ]
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-read",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "09c2106869b986bbef8599161aa845f67602fad98407d768ce46800715c54582",
+      "result": {
+        "status": 200,
+        "enabled": true,
+        "title": "wfs-override",
+        "disabled": [
+          "1.1.0"
+        ]
+      }
+    },
+    {
+      "case": "wfs-other-read",
+      "path": "/rest/services/wfs/workspaces/topp/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wfs-override-global-auto",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "638b130ce4c121eadbcd53bb238be62568361fbe8eb456c8408c8e664fb53e17",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-override-global-2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-override-global-1.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "638b130ce4c121eadbcd53bb238be62568361fbe8eb456c8408c8e664fb53e17",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-override-sf-auto",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "56eecf2be3a9bbf7b9130afc1e7758b3cde733afff71db650ad63ea133684dc2",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-override-sf-2.0.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "56eecf2be3a9bbf7b9130afc1e7758b3cde733afff71db650ad63ea133684dc2",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-override-sf-1.1.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-override-topp-auto",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "add7ef7df546eb9e84528279fe117d6f30714400221b9afb4fb11ef0bea645a0",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-override-topp-2.0.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-override-topp-1.1.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "add7ef7df546eb9e84528279fe117d6f30714400221b9afb4fb11ef0bea645a0",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-override-ows",
+      "path": "/sf/ows?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "56eecf2be3a9bbf7b9130afc1e7758b3cde733afff71db650ad63ea133684dc2",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-partial",
+      "path": "/rest/services/wfs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "title": "wfs-patched"
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-partial-read",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "c445123de2cecd2818b77b2f45877b2a2bf00c31ad028de8acccbeb3344cedd7",
+      "result": {
+        "status": 200,
+        "enabled": true,
+        "title": "wfs-patched",
+        "disabled": [
+          "1.1.0"
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off",
+      "path": "/rest/services/wfs/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": false,
+          "title": "wfs-global-off",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.0"
+              }
+            ]
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-global-off-global-auto",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off-global-2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off-global-1.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off-sf-auto",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d1f93e9d345eee62b5a68a82abebf48516dd0239ec05a05e2435367ede6fa878",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-global-off-sf-2.0.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d1f93e9d345eee62b5a68a82abebf48516dd0239ec05a05e2435367ede6fa878",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-global-off-sf-1.1.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off-topp-auto",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off-topp-2.0.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off-topp-1.1.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-off-ows",
+      "path": "/sf/ows?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "d1f93e9d345eee62b5a68a82abebf48516dd0239ec05a05e2435367ede6fa878",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-workspace-off",
+      "path": "/rest/services/wfs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": false,
+          "title": "wfs-workspace-off",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-workspace-off-global-auto",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-global-2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-global-1.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-sf-auto",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-sf-2.0.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-sf-1.1.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-topp-auto",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-topp-2.0.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-topp-1.1.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-workspace-off-ows",
+      "path": "/sf/ows?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-global-on",
+      "path": "/rest/services/wfs/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": true,
+          "title": "wfs-global-on",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-delete",
+      "path": "/rest/services/wfs/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-deleted-read",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wfs-deleted-global-auto",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "6941dc9ac7ab67bf475a6313dc77f49b34b7f4dbbfa62db9dac1a7e1cddc5e75",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-global-2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "6941dc9ac7ab67bf475a6313dc77f49b34b7f4dbbfa62db9dac1a7e1cddc5e75",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-global-1.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "cd54e735cf9210627f62aa1ae818337d3778ff4f83cd52a66e66cdabc70b3371",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-sf-auto",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9f033d497f6b7ec7c3c3c385e37be7d04e5fa2b67bd1ea9551ff2fc903404f5b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-sf-2.0.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9f033d497f6b7ec7c3c3c385e37be7d04e5fa2b67bd1ea9551ff2fc903404f5b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-sf-1.1.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "81d4c57624308f1ce353888832f446a19356134a6935fa6743188479414f8906",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-topp-auto",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "19068a307522af640f5e0046dd813e3dbba039c18d258e4bd1d9f5645c752f24",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-topp-2.0.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "19068a307522af640f5e0046dd813e3dbba039c18d258e4bd1d9f5645c752f24",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-topp-1.1.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "30f8af3c1d0f450acc4ca51a5ad8b51f69ab8e4eab616285983d884178c71dba",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-deleted-ows",
+      "path": "/sf/ows?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9f033d497f6b7ec7c3c3c385e37be7d04e5fa2b67bd1ea9551ff2fc903404f5b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-global-again",
+      "path": "/rest/services/wfs/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": true,
+          "title": "wfs-global-again",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.0"
+              }
+            ]
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-empty-override",
+      "path": "/rest/services/wfs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": true,
+          "title": "wfs-empty-override",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-empty-global-auto",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9c5e6c3c5006608524c18faafd48510fd8b0fe37fa435e65947608245541e3a6",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-empty-global-2.0.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-empty-global-1.1.0",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9c5e6c3c5006608524c18faafd48510fd8b0fe37fa435e65947608245541e3a6",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-empty-sf-auto",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "ffc7b5065efebe2c28cf99d166c856f8874e411d7d6cf43e56f159a1f1706e68",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-empty-sf-2.0.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "ffc7b5065efebe2c28cf99d166c856f8874e411d7d6cf43e56f159a1f1706e68",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-empty-sf-1.1.0",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "4e584ba8abe2bd0ed28fed23a9bed4f810fd26c9e40073ecfbf61ac955b53b2b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-empty-topp-auto",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "0dbfb372d04e9f556cde6287b616cfdd6a7451c49aca596f8f4e7e420c5e9138",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-empty-topp-2.0.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wfs-empty-topp-1.1.0",
+      "path": "/topp/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.1.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "0dbfb372d04e9f556cde6287b616cfdd6a7451c49aca596f8f4e7e420c5e9138",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs}WFS_Capabilities",
+        "version": "1.1.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-empty-ows",
+      "path": "/sf/ows?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "ffc7b5065efebe2c28cf99d166c856f8874e411d7d6cf43e56f159a1f1706e68",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wfs/2.0}WFS_Capabilities",
+        "version": "2.0.0",
+        "errors": []
+      }
+    },
+    {
+      "case": "wfs-clear",
+      "path": "/rest/services/wfs/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-reset",
+      "path": "/rest/services/wfs/settings",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": true,
+          "title": "wfs-reset",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-unknown-get",
+      "path": "/rest/services/wfs/workspaces/missing/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wfs-unknown-delete",
+      "path": "/rest/services/wfs/workspaces/missing/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wcs-missing",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wcs-missing-delete",
+      "path": "/rest/services/wcs/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-global",
+      "path": "/rest/services/wcs/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": true,
+          "title": "wcs-global",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.1"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-fallback-global-auto",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-global-2.0.1",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-global-1.0.0",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-sf-auto",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-sf-2.0.1",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-sf-1.0.0",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-topp-auto",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-topp-2.0.1",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-topp-1.0.0",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-fallback-ows",
+      "path": "/sf/ows?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-override",
+      "path": "/rest/services/wcs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": true,
+          "title": "wcs-override",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "1.0.0"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-read",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "f83a8822bcee8be798a7d23e73f2464beb12faef937c39641ff7414c265e7611",
+      "result": {
+        "status": 200,
+        "enabled": true,
+        "title": "wcs-override",
+        "disabled": [
+          "1.0.0"
+        ]
+      }
+    },
+    {
+      "case": "wcs-other-read",
+      "path": "/rest/services/wcs/workspaces/topp/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wcs-override-global-auto",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-override-global-2.0.1",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-override-global-1.0.0",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-override-sf-auto",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "91e5d3bf7a91d54127c160f186c41b47fb26c07c59c2258e848a0346177cadd2",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-override-sf-2.0.1",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "91e5d3bf7a91d54127c160f186c41b47fb26c07c59c2258e848a0346177cadd2",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-override-sf-1.0.0",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "91e5d3bf7a91d54127c160f186c41b47fb26c07c59c2258e848a0346177cadd2",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-override-topp-auto",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-override-topp-2.0.1",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-override-topp-1.0.0",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-override-ows",
+      "path": "/sf/ows?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "91e5d3bf7a91d54127c160f186c41b47fb26c07c59c2258e848a0346177cadd2",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-partial",
+      "path": "/rest/services/wcs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "title": "wcs-patched"
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-partial-read",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e817f0cf2b5198a4c9e4c727774ba50cc3481699a6e331e5b23bc2e9653645c7",
+      "result": {
+        "status": 200,
+        "enabled": true,
+        "title": "wcs-patched",
+        "disabled": [
+          "1.0.0"
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-off",
+      "path": "/rest/services/wcs/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": false,
+          "title": "wcs-global-off",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.1"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-global-off-global-auto",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-off-global-2.0.1",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-off-global-1.0.0",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-off-sf-auto",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "14db26c82e2e5d7666e50bfd9994b6c103907ec19445245fd296a29755a9232b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-global-off-sf-2.0.1",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "14db26c82e2e5d7666e50bfd9994b6c103907ec19445245fd296a29755a9232b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-global-off-sf-1.0.0",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "14db26c82e2e5d7666e50bfd9994b6c103907ec19445245fd296a29755a9232b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-global-off-topp-auto",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-off-topp-2.0.1",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-off-topp-1.0.0",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-off-ows",
+      "path": "/sf/ows?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "14db26c82e2e5d7666e50bfd9994b6c103907ec19445245fd296a29755a9232b",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-workspace-off",
+      "path": "/rest/services/wcs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": false,
+          "title": "wcs-workspace-off",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-workspace-off-global-auto",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-global-2.0.1",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-global-1.0.0",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-sf-auto",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-sf-2.0.1",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-sf-1.0.0",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-topp-auto",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-topp-2.0.1",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-topp-1.0.0",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-workspace-off-ows",
+      "path": "/sf/ows?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-global-on",
+      "path": "/rest/services/wcs/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": true,
+          "title": "wcs-global-on",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-delete",
+      "path": "/rest/services/wcs/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-deleted-read",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wcs-deleted-global-auto",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9bbb83e60e67ff8d27f781c83b991e22c11e76952b42ab3654a2e8c1338db99c",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-global-2.0.1",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9bbb83e60e67ff8d27f781c83b991e22c11e76952b42ab3654a2e8c1338db99c",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-global-1.0.0",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "9bbb83e60e67ff8d27f781c83b991e22c11e76952b42ab3654a2e8c1338db99c",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-sf-auto",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "469c774c0135adfecff57e292857fca8bb57d5b5713b67b669651051602d7db8",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-sf-2.0.1",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "469c774c0135adfecff57e292857fca8bb57d5b5713b67b669651051602d7db8",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-sf-1.0.0",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "469c774c0135adfecff57e292857fca8bb57d5b5713b67b669651051602d7db8",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-topp-auto",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e2185b3552af807dc1be2a3b6b853ab0719aac0ab2be98becb251c01c16ce1fa",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-topp-2.0.1",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e2185b3552af807dc1be2a3b6b853ab0719aac0ab2be98becb251c01c16ce1fa",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-topp-1.0.0",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e2185b3552af807dc1be2a3b6b853ab0719aac0ab2be98becb251c01c16ce1fa",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-deleted-ows",
+      "path": "/sf/ows?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "469c774c0135adfecff57e292857fca8bb57d5b5713b67b669651051602d7db8",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-global-again",
+      "path": "/rest/services/wcs/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": true,
+          "title": "wcs-global-again",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.1"
+              }
+            ]
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-empty-override",
+      "path": "/rest/services/wcs/workspaces/sf/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": true,
+          "title": "wcs-empty-override",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-empty-global-auto",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-empty-global-2.0.1",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-empty-global-1.0.0",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-empty-sf-auto",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "a44c2b6ca1a26061f410f440e9215b3f3c3674af7f160343d390363c6dafc72c",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-empty-sf-2.0.1",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "a44c2b6ca1a26061f410f440e9215b3f3c3674af7f160343d390363c6dafc72c",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-empty-sf-1.0.0",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "a44c2b6ca1a26061f410f440e9215b3f3c3674af7f160343d390363c6dafc72c",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-empty-topp-auto",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-empty-topp-2.0.1",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-empty-topp-1.0.0",
+      "path": "/topp/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "05ffcd10c56bc2d865917ccab3852cdd55b7a24319105692b27c756f58f67450",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0",
+        "errors": [
+          [
+            "ServiceUnavailable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "case": "wcs-empty-ows",
+      "path": "/sf/ows?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "a44c2b6ca1a26061f410f440e9215b3f3c3674af7f160343d390363c6dafc72c",
+      "result": {
+        "status": 200,
+        "contentType": "application/xml",
+        "root": "{http://www.opengis.net/wcs/2.0}Capabilities",
+        "version": "2.0.1",
+        "errors": []
+      }
+    },
+    {
+      "case": "wcs-clear",
+      "path": "/rest/services/wcs/workspaces/sf/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-reset",
+      "path": "/rest/services/wcs/settings",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": true,
+          "title": "wcs-reset",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-unknown-get",
+      "path": "/rest/services/wcs/workspaces/missing/settings.json",
+      "method": "GET",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    },
+    {
+      "case": "wcs-unknown-delete",
+      "path": "/rest/services/wcs/workspaces/missing/settings",
+      "method": "DELETE",
+      "body": null,
+      "mime": "application/json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": {
+        "status": 404
+      }
+    }
+  ],
+  "reference": "3.1.0-SNAPSHOT/43aad8a",
+  "scope": "Settings status/selected fields and OWS envelope/version, not full XML or data rendering."
+}

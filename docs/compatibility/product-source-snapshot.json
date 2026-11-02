@@ -1,8 +1,8 @@
 {
-  "baselineCommit": "57116a3dfa9a27106218bdbcbb6f232b9c36fb1e",
+  "baselineCommit": "0bdacd3a5f60443de3236bff4ef874a9769d71db",
   "files": {
-    "Cargo.lock": "ba5beb0641b3c70711bfd8957b1743bd52b0fa3ee46a2fa904075f9d00ee6d4f",
-    "Cargo.toml": "80fe51f3a9836bca342a5b4d5562959099a3a9a2f765b1ada56d21c92ca915fe",
+    "Cargo.lock": "9037a53c11df0499a267b8bb420f34e4fb834d15cfe54f717778871490830c48",
+    "Cargo.toml": "d543147649f6e7c2cdaac8f23dc22d6a9f92872221d7d1fc8e7fdf923bea1a13",
     "apps/admin/.dockerignore": "f6c4e9b53f023b1bfb064a5ee82ee72a5abc46ed2ec836575cc94b0115286f27",
     "apps/admin/.gitignore": "f53f83a66a971f0c0aec8f741235dcb5f50c9d5fddbfdbc3d85f87db2c01b337",
     "apps/admin/Dockerfile": "ec385b936d6c66fd695df4078c04797eb3e665a888858582fec673204cd3421a",
@@ -413,8 +413,8 @@
     "apps/admin/lib/workspace-recovery.ts": "dab508846bfb4dc0e4c96c3991cc9f942fe75a1ba864c91f31b3fe3c1fd00d7d",
     "apps/admin/lib/xml-highlight.ts": "defae65d93d1c3e3e6f253878d044615339222d0bc4a28812993e05383af1758",
     "apps/admin/next.config.ts": "c894588f2758a63b32b5b96f8965a6c8bafeaeb2bcd8aa75ae7946672f8725fe",
-    "apps/admin/package-lock.json": "985cd4a96eb90c68e8deb5cd6642fed1117d591c89569c179aab7ffd308258a9",
-    "apps/admin/package.json": "06ce9d9364a11e4ca5ffb61b7d6db6f0599c175cf050a6ff80653eb7e6889d11",
+    "apps/admin/package-lock.json": "57f017982358d6432e807b37b658c18585c53f7c9b4df008d271fb0413de7c0e",
+    "apps/admin/package.json": "f320856734feb6791c579292df714f502ce45ccd5bbe5766252a3fc1c6e181af",
     "apps/admin/playwright.config.ts": "8e50121e22c50e8d3d5c080db3b0513e27ccfa8928d9be737f9efcffb0f15a0d",
     "apps/admin/postcss.config.mjs": "a0338a0ce9afaa667d62b668a166b6f9860a862965c609caa3b5950416e51524",
     "apps/admin/proxy.ts": "d3af1c5fe141e48eb14552f56c1910fc964a32687f27188e20e56acc8acad2af",

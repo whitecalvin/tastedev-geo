@@ -1,0 +1,26 @@
+[
+  {
+    "name": "server-lib-socket-retry",
+    "exit": 0,
+    "seconds": 0.11,
+    "logSha256": "25e0757958010ba507e9e308867f4137548ce96024d07fd4a18059609d247092"
+  },
+  {
+    "name": "server-bins",
+    "exit": 0,
+    "seconds": 1.19,
+    "logSha256": "f186ee8e3d7ae31f3aeedb27f7f84e0ced6370f173c37ba46001deeb31c509a4"
+  },
+  {
+    "name": "server-doc",
+    "exit": 0,
+    "seconds": 1.92,
+    "logSha256": "835fc8a6af7b8885e426704ef504857444c4d895a8ebb8da0994c129e9f1427c"
+  },
+  {
+    "name": "geopackage",
+    "exit": 0,
+    "seconds": 106.94,
+    "logSha256": "cc973aa5b7cab80ac70c5b20f96bf233a48770ca5671caddc1e184a027ed0735"
+  }
+]

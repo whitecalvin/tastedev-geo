@@ -1,0 +1,11 @@
+{
+  "allSixGroupsComplete": true,
+  "legacy6Complete": true,
+  "matrix": "matrix-resume.json",
+  "adminBuild": "admin-build-progress.json",
+  "ownedOrphan": "fixture-orphan-cleanup.json",
+  "originalWrapperExit": 1,
+  "originalWrapperReason": "First matrix attempt failed on missing fixture; later successful groups retained. Legacy6 executed separately after wrapper skipped it.",
+  "productDefectsClaimedFromFixtureFailures": 0,
+  "sourceCodeChanged": false
+}

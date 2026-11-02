@@ -1,0 +1,6 @@
+{
+  "stoppedOwnedPids": [
+    24596
+  ],
+  "scope": "Exact isolated executable with exited parent only"
+}

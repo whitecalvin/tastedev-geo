@@ -1,0 +1,4 @@
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\reference3-primary-schema-current-20261102\measure-root-resume.py", line 82
+    except urllib.error.HTTPError as e:return e.code,dict(e.headers),e.read()
+                                                                             ^
+IndentationError: unindent does not match any outer indentation level

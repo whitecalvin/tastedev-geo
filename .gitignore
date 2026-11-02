@@ -578,3 +578,8 @@ hs_err_pid*.log
 
 !/resources/guides/file-primary-key-schema-20261102/
 !/resources/guides/file-primary-key-schema-20261102/README.ko.md
+
+# Current0.2.33 common contract proof; owned runtime/private subdirectories stay local.
+!/resources/verification/reference3-primary-schema-current-20261102/
+!/resources/verification/reference3-primary-schema-current-20261102/**
+/resources/verification/reference3-primary-schema-current-20261102/*/
