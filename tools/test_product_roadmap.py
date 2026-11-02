@@ -133,6 +133,65 @@ class RoadmapTests(unittest.TestCase):
         receipt.write_text(json.dumps(record))
         self.assertIn("missing", roadmap.verify_receipt(self.root, finding, self.scope["reference"])["reason"])
 
+    def backend_receipt(self):
+        (self.root / "input").write_text("candidate")
+        (self.root / "output").write_text("PASS")
+        finding = {"id": "A-STORE", "receipt": "receipt.json", "verificationProfile": "server-only",
+                   "verificationRationale": "Owned backend HTTP contract only; Admin is not qualified.",
+                   "paths": ["crates/tastegeo-store-postgis/src/lib.rs"],
+                   "requiredGates": ["postgis-debug", "postgis-release", "native-release-build"]}
+        record = {"findingId": finding["id"], "verificationProfile": "server-only", "reference": self.scope["reference"],
+                  "inputs": {"input": hashlib.sha256(b"candidate").hexdigest()},
+                  "outputs": {"output": hashlib.sha256(b"PASS").hexdigest()},
+                  "gates": [{"name": name, "exit": 0} for name in ["live-http", *finding["requiredGates"]]]}
+        (self.root / "receipt.json").write_text(json.dumps(record))
+        return finding, record
+
+    def test_explicit_server_only_contract_does_not_invent_admin_success(self):
+        finding, record = self.backend_receipt()
+        self.assertFalse(any(g["name"].startswith("admin-") for g in record["gates"]))
+        self.assertEqual(roadmap.verify_receipt(self.root, finding, self.scope["reference"])["status"], "dev_verified_bound")
+        record["gates"].pop()
+        (self.root / "receipt.json").write_text(json.dumps(record))
+        self.assertIn("missing", roadmap.verify_receipt(self.root, finding, self.scope["reference"])["reason"])
+
+    def test_server_only_profile_cannot_cover_applications_or_omit_scope(self):
+        finding, _ = self.backend_receipt()
+        for change in [{"paths": ["apps/admin/lib/client.ts"]}, {"paths": ["APPS\\admin\\lib.ts"]},
+                       {"paths": ["../apps/admin"]}, {"paths": ["C:/apps/admin"]},
+                       {"paths": []}, {"requiredGates": []}, {"verificationRationale": " "}]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                roadmap.verify_receipt(self.root, {**finding, **change}, self.scope["reference"])
+
+    def test_verification_profiles_must_match_and_unknown_profiles_fail_closed(self):
+        finding, record = self.backend_receipt()
+        record.pop("verificationProfile")
+        (self.root / "receipt.json").write_text(json.dumps(record))
+        self.assertIn("profile mismatch", roadmap.verify_receipt(self.root, finding, self.scope["reference"])["reason"])
+        with self.assertRaisesRegex(ValueError, "Unknown"):
+            roadmap.verify_receipt(self.root, {**finding, "verificationProfile": "skip-all"}, self.scope["reference"])
+
+    def test_changed_inputs_invalidate_before_reading_expensive_outputs(self):
+        finding, _ = self.backend_receipt()
+        (self.root / "input").write_text("changed")
+        original = Path.read_bytes
+        def guarded(path):
+            if path == self.root / "output":
+                raise AssertionError("invalid candidate must not revalidate old outputs")
+            return original(path)
+        with patch.object(Path, "read_bytes", guarded):
+            result = roadmap.verify_receipt(self.root, finding, self.scope["reference"])
+        self.assertEqual(result["status"], "invalidated")
+        self.assertEqual(result["changed"], ["input"])
+        self.assertIn("outputsNotChecked", result)
+
+    def test_server_only_contract_still_checks_current_output_hashes(self):
+        finding, _ = self.backend_receipt()
+        (self.root / "output").write_text("changed result")
+        result = roadmap.verify_receipt(self.root, finding, self.scope["reference"])
+        self.assertEqual(result["status"], "invalidated")
+        self.assertEqual(result["changed"], ["output"])
+
     def test_receipt_rejects_wrong_or_missing_reference_even_when_hashes_and_gates_match(self):
         self.scope["reference"] = {"version": "3.1.0-SNAPSHOT", "commit": "c" * 40}
         self.snapshot.update(self.scope["reference"])
@@ -282,6 +341,61 @@ class RoadmapTests(unittest.TestCase):
         self.scope["referencePrerequisite"] = "MISSING"
         with self.assertRaisesRegex(ValueError, "Unknown reference prerequisite"):
             self.build()
+
+    def historical_finding(self):
+        finding, record = self.backend_receipt()
+        finding.update(stage="A", risk=1, features=["SEC-001"], dependsOn=[],
+                       summary="scope", acceptance=[], status="implemented-scoped")
+        record.update(baseline="b" * 40, scope="backend contract only")
+        (self.root / finding["receipt"]).write_text(json.dumps(record))
+        self.scope["findings"] = [finding]
+        return finding, record
+
+    def test_candidate_invalidation_preserves_implementation_and_scoped_history(self):
+        finding, _ = self.historical_finding()
+        (self.root / "input").write_text("new candidate")
+        report = self.build()
+        state = report["implementationRecords"][finding["id"]]
+        self.assertEqual(state["declaredStatus"], "implemented-scoped")
+        self.assertEqual(state["currentVerification"], "invalidated")
+        self.assertEqual(state["retainedQualification"]["status"], "retained_scoped_pass_record")
+        task = next(t for t in report["backlog"] if t["id"] == finding["id"])
+        self.assertEqual(task["workType"], "candidate-revalidation")
+        self.assertFalse(report["overallComplete"])
+        self.assertEqual(report["progressAccounting"]["retainedScopedPassRecords"], 1)
+
+    def test_other_reference_record_survives_without_becoming_current_pass(self):
+        finding, record = self.historical_finding()
+        record["reference"] = {"version": "older", "commit": "d" * 40}
+        (self.root / finding["receipt"]).write_text(json.dumps(record))
+        report = self.build()
+        state = report["implementationRecords"][finding["id"]]
+        self.assertFalse(state["retainedQualification"]["referenceMatchesActive"])
+        self.assertEqual(state["currentVerification"], "invalidated")
+        self.assertEqual(report["features"][0]["currentVerification"], "not_attested")
+
+    def test_decomposition_labels_do_not_report_historical_work_as_missing(self):
+        report = self.build()
+        text = roadmap.render(report)
+        self.assertIn("범위 미분해", text)
+        self.assertIn("미구현 판정이 아닙니다", text)
+        self.assertIn("기존 조사: verified", text)
+        self.assertFalse(report["overallComplete"])
+        self.assertEqual(report["progressAccounting"]["workTypes"]["integration-acceptance"], 6)
+
+    def test_preserved_assessment_is_separate_from_current_prerequisite_pass(self):
+        finding, _ = self.historical_finding()
+        document = self.root / "review.json"
+        document.write_text(json.dumps({"reference": self.scope["reference"]}))
+        self.scope["assessments"] = [{"id": "ASSESS-SEC-001", "path": document.name,
+            "sha256": hashlib.sha256(document.read_bytes()).hexdigest(),
+            "findingIds": [finding["id"]], "remainingFindings": []}]
+        (self.root / "input").write_text("new candidate")
+        report = self.build()
+        review = next(t for t in report["backlog"] if t["id"] == "ASSESS-SEC-001")
+        self.assertEqual(review["status"], "invalidated")
+        self.assertEqual(review["workType"], "candidate-revalidation")
+        self.assertFalse(report["overallComplete"])
 
     def test_stage_cycles_fail_and_all_backlog_dependencies_resolve(self):
         report = self.build()

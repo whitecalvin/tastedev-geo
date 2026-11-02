@@ -10,6 +10,9 @@ Reference: GeoServer 3.1.0-SNAPSHOT / `43aad8a81dec0d5376ad58f7929b3cac60a7dbbb`
 ## 집계
 
 Legacy discovery rows: 221; profiles: {'core': 97, 'future': 67, 'extension': 57}.
+기존 구현·검증 기록과 현재 후보의 재검증 상태를 분리합니다. A~F는 계약·인수 영역이며 현재 실행 영역 A가 제품 전체의 구현 진척을 뜻하지 않습니다.
+백로그에는 조사·재검증·기능 격차·통합 인수가 함께 들어 있습니다. 백로그 수는 실제 미구현 기능 수가 아닙니다.
+작업 종류별 집계: {'candidate-revalidation': 14, 'contract-analysis': 293, 'implementation-gap': 3, 'verification-pending': 1, 'integration-acceptance': 6, 'current-scope-verified': 15}. 보존된 범위별 통과 기록: 23.
 Additional source discoveries: 65; Java mapping candidates: 475.
 Java annotations are candidates, not resolved endpoint contracts. Extension/community remain required for final completion.
 
@@ -22,33 +25,33 @@ A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표�
 
 | 순서 | ID | 단계 | 종류 | 상태 | 작업 |
 |---|---|---|---|---|---|
-| 1 | A-POSTGIS-PRIMARY-KEY-DISCOVERY | A | confirmed-finding | invalidated | Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison. |
-| 2 | A-FILE-PRIMARY-KEY-VISIBILITY | A | confirmed-finding | invalidated | Match GeoPackage PK visibility, AUTOINCREMENT and declared NOT NULL semantics in public WFS schemas while preserving internal PK/FID constraints. |
+| 1 | A-FILE-PRIMARY-KEY-VISIBILITY | A | confirmed-finding | invalidated | Match GeoPackage PK visibility, AUTOINCREMENT and declared NOT NULL semantics in public WFS schemas while preserving internal PK/FID constraints. |
+| 2 | A-POSTGIS-CONNECTION-LIFECYCLE | A | confirmed-finding | invalidated | Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit. |
 | 3 | A-GEOTIFF-PIXEL-ANCHOR | A | confirmed-finding | invalidated | Translate PixelIsPoint sample-centre tiepoints to cell-edge coverage bounds; preserve Area/default anchoring, nonzero raster tiepoints and map/query/export consistency. |
 | 4 | A-WFS-GLOBAL-SERVICE-LEVELS | A | confirmed-finding | invalidated | Supported WFS2 global BASIC/TRANSACTIONAL/COMPLETE now persists, imports and gates actual DML; minimum-role PostGIS workflows96 and restart/concurrency pass. Global explicit locking follows measured3.x behavior independently of advertised level. Legacy profiles, routed atomic backend limits and error-envelope differences remain separate open contracts. |
 | 5 | B-OWS-DATA-MEDIA-PROFILES | B | confirmed-finding | pending | Complete normal response media, payload/schema and virtual-service data profiles; current selected exception metadata is not whole-document equality. Preserve Native aliases and URI safety boundaries; Java binding failures remain diagnostic. |
-| 6 | C-ADMIN-CONNECTION-DELETE | C | confirmed-finding | invalidated | Native Admin connection removal from tree/summary with fresh revision confirmation, builtin/admin restrictions, stale CAS denial, draft preservation and bodyless HTTP response correction. No upstream data removal. |
-| 7 | ASSESS-CAT-001 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 8 | ASSESS-SEC-001 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 9 | ASSESS-OWS-001 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 10 | ASSESS-STORE-001 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 11 | ASSESS-STORE-003 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 12 | ASSESS-STORE-002 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 13 | A-LOCAL-VECTOR-SOURCE-LIFECYCLE | A | confirmed-finding | invalidated | Pin one immutable local vector file bundle for schema/index/query including WFS DescribeFeatureType and reject changed source generations until reopen; cancel source checks/readers without mixing file versions. |
-| 14 | A-POSTGIS-CONNECTION-LIFECYCLE | A | confirmed-finding | invalidated | Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit. |
-| 15 | ASSESS-MOD-CORE-005 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 16 | ASSESS-MOD-CORE-006 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 17 | ASSESS-MOD-CORE-007 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 18 | ASSESS-MOD-CORE-008 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 19 | ASSESS-MOD-CORE-015 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 20 | ASSESS-OWS-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 21 | ASSESS-PLUGIN-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 22 | A-COG-SOURCE-IDENTITY | A | confirmed-finding | invalidated | Strong-ETag immutable COG identity across metadata/data/clones/reopen, conditional strict ranges and failed-reader/cache invalidation, bounded/cancellable DNS/network with existing production outbound controls. |
-| 23 | A-WFS-LEGACY-WRITE-PROFILES | A | confirmed-finding | invalidated | Bounded legacy1.0/1.1 CRUD, XML/KVP locks and default GML profiles measured on minimum-role writable PostGIS;108+24+10 cases per product, capabilities12 equal. Permission envelopes/account-bound ownership intentionally retained; full payload and error profiles remain separate. |
-| 24 | A-WFS-ROUTED-WRITE-PROFILES | A | confirmed-finding | invalidated | One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys. |
-| 25 | STAGE-A | A | stage-acceptance | pending | Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate. |
-| 26 | B-LOCAL-VECTOR-QUERY-PROFILES | B | confirmed-finding | pending | Resolve observed unsupported sort9 and query/filter/paging/projection behavior against pinned3.x. |
-| 27 | B-POSTGIS-COMPOSITE-FIDS | B | confirmed-finding | pending | Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference. |
+| 6 | B-POSTGIS-COMPOSITE-FIDS | B | confirmed-finding | pending | Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference. |
+| 7 | B-POSTGIS-COLLATION-PARITY | B | confirmed-finding | pending | Specify and differentially verify locale-dependent lower/upper/sort/filter semantics for C and ICU databases and shared in-memory evaluation. The initial C Unicode assertion failure remains evidence, not a product-wide pass. |
+| 8 | B-POSTGIS-TYPE-DISCOVERY-PROFILES | B | confirmed-finding | pending | Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility. |
+| 9 | C-ADMIN-CONNECTION-DELETE | C | confirmed-finding | invalidated | Native Admin connection removal from tree/summary with fresh revision confirmation, builtin/admin restrictions, stale CAS denial, draft preservation and bodyless HTTP response correction. No upstream data removal. |
+| 10 | ASSESS-CAT-001 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 11 | ASSESS-SEC-001 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 12 | ASSESS-OWS-001 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 13 | ASSESS-STORE-003 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 14 | ASSESS-STORE-002 | A | contract-assessment | invalidated | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 15 | A-LOCAL-VECTOR-SOURCE-LIFECYCLE | A | confirmed-finding | invalidated | Pin one immutable local vector file bundle for schema/index/query including WFS DescribeFeatureType and reject changed source generations until reopen; cancel source checks/readers without mixing file versions. |
+| 16 | ASSESS-MOD-CORE-005 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 17 | ASSESS-MOD-CORE-006 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 18 | ASSESS-MOD-CORE-007 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 19 | ASSESS-MOD-CORE-008 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 20 | ASSESS-MOD-CORE-015 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 21 | ASSESS-OWS-002 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 22 | ASSESS-PLUGIN-001 | A | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 23 | A-COG-SOURCE-IDENTITY | A | confirmed-finding | invalidated | Strong-ETag immutable COG identity across metadata/data/clones/reopen, conditional strict ranges and failed-reader/cache invalidation, bounded/cancellable DNS/network with existing production outbound controls. |
+| 24 | A-WFS-LEGACY-WRITE-PROFILES | A | confirmed-finding | invalidated | Bounded legacy1.0/1.1 CRUD, XML/KVP locks and default GML profiles measured on minimum-role writable PostGIS;108+24+10 cases per product, capabilities12 equal. Permission envelopes/account-bound ownership intentionally retained; full payload and error profiles remain separate. |
+| 25 | A-WFS-ROUTED-WRITE-PROFILES | A | confirmed-finding | invalidated | One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys. |
+| 26 | STAGE-A | A | stage-acceptance | pending | Accept every observable contract and required workflow in Common foundations; discovery and source presence cannot release this gate. |
+| 27 | B-LOCAL-VECTOR-QUERY-PROFILES | B | confirmed-finding | pending | Resolve observed unsupported sort9 and query/filter/paging/projection behavior against pinned3.x. |
 | 28 | B-WFS-LEGACY-PAYLOAD-PARITY | B | confirmed-finding | pending | Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity. |
 | 29 | ASSESS-RENDER-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 30 | ASSESS-STYLE-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
@@ -73,277 +76,277 @@ A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표�
 | 49 | ASSESS-WMS-004 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 50 | ASSESS-WMTS-001 | B | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 51 | B-LOCAL-VECTOR-TYPES-ENCODINGS | B | confirmed-finding | pending | Qualify DBF/SQLite types, nulls, encodings, geometry/CRS and observed six road-coordinate precision differences. |
-| 52 | B-POSTGIS-COLLATION-PARITY | B | confirmed-finding | pending | Specify and differentially verify locale-dependent lower/upper/sort/filter semantics for C and ICU databases and shared in-memory evaluation. The initial C Unicode assertion failure remains evidence, not a product-wide pass. |
-| 53 | B-POSTGIS-TYPE-DISCOVERY-PROFILES | B | confirmed-finding | pending | Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility. |
-| 54 | B-RASTER-METADATA-RESAMPLING-PROFILES | B | confirmed-finding | pending | Complete TIFF georeferencing, types/bands, NoData/mask/palette, compression and resampling boundary profiles against pinned3.x; point anchoring does not qualify the whole format. |
-| 55 | B-RASTER-WINDOW-IO-PROFILES | B | confirmed-finding | pending | Read only required source tiles/strips and overviews within bounded memory/HTTP work; current decoder materializes the selected full image before output window chunks. |
-| 56 | STAGE-B | B | stage-acceptance | pending | Accept every observable contract and required workflow in Query and rendering; discovery and source presence cannot release this gate. |
-| 57 | C-LOCAL-VECTOR-WRITE-PROFILES | C | confirmed-finding | pending | Implement currently read-only local vector writes with transaction/lock/recovery safety. |
-| 58 | C-LOCAL-VECTOR-ADMIN-WORKFLOW | C | confirmed-finding | pending | Complete register/publish/preview/edit/delete local vector workflow and primary-key setting administration. |
-| 59 | ASSESS-JAVA-REST-4ac54bd771e9 | C | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 60 | ASSESS-JAVA-REST-4c702ec8c07c | C | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 61 | ASSESS-MOD-CORE-004 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 62 | ASSESS-MOD-CORE-009 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 63 | ASSESS-MOD-CORE-010 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 64 | ASSESS-MOD-CORE-011 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 65 | ASSESS-MOD-CORE-012 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 66 | ASSESS-MOD-CORE-013 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 67 | ASSESS-MOD-CORE-014 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 68 | ASSESS-REST-001 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 69 | ASSESS-REST-DISC-001 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 70 | ASSESS-REST-DISC-002 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 71 | ASSESS-REST-DISC-003 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 72 | ASSESS-REST-DISC-004 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 73 | ASSESS-REST-DISC-005 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 74 | ASSESS-REST-DISC-006 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 75 | ASSESS-REST-DISC-007 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 76 | ASSESS-REST-DISC-008 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 77 | ASSESS-REST-DISC-009 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 78 | ASSESS-REST-DISC-010 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 79 | ASSESS-REST-DISC-011 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 80 | ASSESS-REST-DISC-012 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 81 | ASSESS-REST-DISC-013 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 82 | ASSESS-REST-DISC-014 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 83 | ASSESS-REST-DISC-015 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 84 | ASSESS-REST-DISC-016 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 85 | ASSESS-REST-DISC-017 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 86 | ASSESS-REST-DISC-018 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 87 | ASSESS-REST-DISC-019 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 88 | ASSESS-REST-DISC-020 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 89 | ASSESS-REST-DISC-021 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 90 | ASSESS-REST-DISC-022 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 91 | ASSESS-REST-DISC-023 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 92 | ASSESS-REST-DISC-024 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 93 | ASSESS-REST-DISC-025 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 94 | ASSESS-REST-DISC-026 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 95 | ASSESS-REST-DISC-027 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 96 | ASSESS-REST-DISC-028 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 97 | ASSESS-REST-DISC-029 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 98 | ASSESS-REST-DISC-030 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 99 | ASSESS-REST-DISC-031 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 100 | ASSESS-REST-DISC-032 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 101 | ASSESS-REST-DISC-033 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 102 | ASSESS-REST-DISC-034 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 103 | ASSESS-REST-DISC-035 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 104 | ASSESS-REST-DISC-036 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 105 | ASSESS-REST-DISC-037 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 106 | ASSESS-REST-DISC-038 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 107 | ASSESS-REST-DISC-039 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 108 | ASSESS-REST-DISC-040 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 109 | ASSESS-REST-DISC-041 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 110 | ASSESS-REST-DISC-042 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 111 | ASSESS-REST-DISC-043 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 112 | ASSESS-REST-DISC-044 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 113 | ASSESS-REST-DISC-045 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 114 | ASSESS-REST-DISC-046 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 115 | ASSESS-REST-DISC-047 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 116 | ASSESS-REST-DISC-048 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 117 | ASSESS-REST-DISC-049 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 118 | ASSESS-REST-DISC-050 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 119 | ASSESS-REST-DISC-051 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 120 | ASSESS-REST-DISC-052 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 121 | ASSESS-WFS-004 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 122 | C-ADMIN-RASTER-WORKFLOW | C | confirmed-finding | pending | Qualify raster registration/publication/style/map/query/delete as an Admin and REST workflow including account/connection/draft boundaries. |
-| 123 | C-I18N-COVERAGE | C | confirmed-finding | pending | Strict current and HEAD baseline:188 missing for most non-Korean locales,185 for English. New visibility strings translated; remaining baseline is not qualified. |
-| 124 | STAGE-C | C | stage-acceptance | pending | Accept every observable contract and required workflow in Administration and editing; discovery and source presence cannot release this gate. |
-| 125 | D-LOCAL-VECTOR-BUNDLE-RECOVERY | D | confirmed-finding | pending | Bind local file bundles and catalog generations for consistent restore and safe restart. |
-| 126 | ASSESS-MIG-001 | D | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 127 | D-MULTI-BACKEND-EDIT-RECOVERY | D | confirmed-finding | pending | Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit. |
-| 128 | D-RASTER-SOURCE-LIFECYCLE | D | confirmed-finding | pending | Bind raster source identity/revisions to reload, cache invalidation, source interruption/replacement and restore-safe recovery. |
-| 129 | STAGE-D | D | stage-acceptance | pending | Accept every observable contract and required workflow in Migration, recovery and operations; discovery and source presence cannot release this gate. |
-| 130 | ASSESS-JAVA-REST-02f50bc46a4e | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 131 | ASSESS-JAVA-REST-095314e760b8 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 132 | ASSESS-JAVA-REST-0a32d4cbbcf7 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 133 | ASSESS-JAVA-REST-0de421951061 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 134 | ASSESS-JAVA-REST-0fafc88dd0a8 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 135 | ASSESS-JAVA-REST-10d4d8f2b38e | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 136 | ASSESS-JAVA-REST-10e669d0f31d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 137 | ASSESS-JAVA-REST-1965493c4ab2 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 138 | ASSESS-JAVA-REST-1a0fd2e6a9b2 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 139 | ASSESS-JAVA-REST-2163cb653e5d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 140 | ASSESS-JAVA-REST-232e93ee34e8 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 141 | ASSESS-JAVA-REST-25c0761249e0 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 142 | ASSESS-JAVA-REST-2b48ae530307 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 143 | ASSESS-JAVA-REST-35c2119868d7 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 144 | ASSESS-JAVA-REST-37b5903a8e90 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 145 | ASSESS-JAVA-REST-37cc4b8a2f32 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 146 | ASSESS-JAVA-REST-4a0cb737aa29 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 147 | ASSESS-JAVA-REST-4b43bf4c7403 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 148 | ASSESS-JAVA-REST-536675656e67 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 149 | ASSESS-JAVA-REST-55ca15424e23 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 150 | ASSESS-JAVA-REST-5d663ccae5fc | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 151 | ASSESS-JAVA-REST-6371275b7c23 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 152 | ASSESS-JAVA-REST-6a6e9535a922 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 153 | ASSESS-JAVA-REST-7a6eed662b9a | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 154 | ASSESS-JAVA-REST-7b74bf3181e2 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 155 | ASSESS-JAVA-REST-7c6b4fa2a12e | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 156 | ASSESS-JAVA-REST-80f4fecf78c4 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 157 | ASSESS-JAVA-REST-827b373d7f4f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 158 | ASSESS-JAVA-REST-85c7e49faaca | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 159 | ASSESS-JAVA-REST-864bc4a28ffe | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 160 | ASSESS-JAVA-REST-878cd50bd0ce | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 161 | ASSESS-JAVA-REST-89373dd1b62f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 162 | ASSESS-JAVA-REST-89ada50de77b | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 163 | ASSESS-JAVA-REST-8cbab1c71a5b | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 164 | ASSESS-JAVA-REST-8d44379c4316 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 165 | ASSESS-JAVA-REST-8eb2635e9973 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 166 | ASSESS-JAVA-REST-920f13ea116f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 167 | ASSESS-JAVA-REST-9321ca667920 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 168 | ASSESS-JAVA-REST-9d9d5d5f0112 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 169 | ASSESS-JAVA-REST-a1e8fb3236d6 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 170 | ASSESS-JAVA-REST-a93700b0299f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 171 | ASSESS-JAVA-REST-ab4b7716d7ae | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 172 | ASSESS-JAVA-REST-abde10f8954d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 173 | ASSESS-JAVA-REST-ad461893e650 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 174 | ASSESS-JAVA-REST-b1de0e509098 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 175 | ASSESS-JAVA-REST-b268f533c299 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 176 | ASSESS-JAVA-REST-b55a21e54333 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 177 | ASSESS-JAVA-REST-ba7ed7d4f52f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 178 | ASSESS-JAVA-REST-bea3547bcd4d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 179 | ASSESS-JAVA-REST-bf6c15d23b61 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 180 | ASSESS-JAVA-REST-ccc33a16baa9 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 181 | ASSESS-JAVA-REST-cd1a2bfe2b8c | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 182 | ASSESS-JAVA-REST-cf96b98e437b | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 183 | ASSESS-JAVA-REST-d034aa29e266 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 184 | ASSESS-JAVA-REST-d4304f07826c | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 185 | ASSESS-JAVA-REST-d4aae95510e1 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 186 | ASSESS-JAVA-REST-d79784c17e22 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 187 | ASSESS-JAVA-REST-dbb7554999fd | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 188 | ASSESS-JAVA-REST-e5336167d38d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 189 | ASSESS-JAVA-REST-ea9decd7b4fc | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 190 | ASSESS-JAVA-REST-f80f65e43bb5 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 191 | ASSESS-JAVA-REST-f97d78cba4b5 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 192 | ASSESS-JAVA-REST-fde7c664bdc0 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
-| 193 | ASSESS-MOD-COM-001 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 194 | ASSESS-MOD-COM-002 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 195 | ASSESS-MOD-COM-003 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 196 | ASSESS-MOD-COM-004 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 197 | ASSESS-MOD-COM-005 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 198 | ASSESS-MOD-COM-006 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 199 | ASSESS-MOD-COM-007 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 200 | ASSESS-MOD-COM-008 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 201 | ASSESS-MOD-COM-009 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 202 | ASSESS-MOD-COM-010 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 203 | ASSESS-MOD-COM-011 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 204 | ASSESS-MOD-COM-012 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 205 | ASSESS-MOD-COM-013 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 206 | ASSESS-MOD-COM-014 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 207 | ASSESS-MOD-COM-015 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 208 | ASSESS-MOD-COM-016 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 209 | ASSESS-MOD-COM-017 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 210 | ASSESS-MOD-COM-018 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 211 | ASSESS-MOD-COM-019 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 212 | ASSESS-MOD-COM-020 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 213 | ASSESS-MOD-COM-021 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 214 | ASSESS-MOD-COM-022 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 215 | ASSESS-MOD-COM-023 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 216 | ASSESS-MOD-COM-024 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 217 | ASSESS-MOD-COM-025 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 218 | ASSESS-MOD-COM-026 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 219 | ASSESS-MOD-COM-027 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 220 | ASSESS-MOD-COM-028 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 221 | ASSESS-MOD-COM-029 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 222 | ASSESS-MOD-COM-030 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 223 | ASSESS-MOD-COM-031 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 224 | ASSESS-MOD-COM-032 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 225 | ASSESS-MOD-COM-033 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 226 | ASSESS-MOD-COM-034 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 227 | ASSESS-MOD-COM-035 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 228 | ASSESS-MOD-COM-036 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 229 | ASSESS-MOD-COM-037 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 230 | ASSESS-MOD-COM-038 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 231 | ASSESS-MOD-COM-039 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 232 | ASSESS-MOD-COM-040 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 233 | ASSESS-MOD-COM-041 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 234 | ASSESS-MOD-COM-042 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 235 | ASSESS-MOD-COM-043 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 236 | ASSESS-MOD-COM-044 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 237 | ASSESS-MOD-COM-045 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 238 | ASSESS-MOD-COM-046 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 239 | ASSESS-MOD-COM-047 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 240 | ASSESS-MOD-COM-048 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 241 | ASSESS-MOD-COM-049 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 242 | ASSESS-MOD-COM-050 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 243 | ASSESS-MOD-COM-051 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 244 | ASSESS-MOD-COM-052 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 245 | ASSESS-MOD-COM-053 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 246 | ASSESS-MOD-COM-054 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 247 | ASSESS-MOD-COM-055 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 248 | ASSESS-MOD-COM-056 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 249 | ASSESS-MOD-COM-057 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 250 | ASSESS-MOD-COM-058 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 251 | ASSESS-MOD-COM-059 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 252 | ASSESS-MOD-COM-060 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 253 | ASSESS-MOD-COM-061 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 254 | ASSESS-MOD-COM-062 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 255 | ASSESS-MOD-COM-063 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 256 | ASSESS-MOD-COM-064 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 257 | ASSESS-MOD-CORE-001 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 258 | ASSESS-MOD-CORE-002 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 259 | ASSESS-MOD-CORE-016 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 260 | ASSESS-MOD-CORE-019 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 261 | ASSESS-MOD-EXT-001 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 262 | ASSESS-MOD-EXT-002 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 263 | ASSESS-MOD-EXT-003 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 264 | ASSESS-MOD-EXT-004 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 265 | ASSESS-MOD-EXT-005 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 266 | ASSESS-MOD-EXT-006 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 267 | ASSESS-MOD-EXT-007 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 268 | ASSESS-MOD-EXT-008 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 269 | ASSESS-MOD-EXT-009 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 270 | ASSESS-MOD-EXT-010 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 271 | ASSESS-MOD-EXT-011 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 272 | ASSESS-MOD-EXT-012 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 273 | ASSESS-MOD-EXT-013 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 274 | ASSESS-MOD-EXT-014 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 275 | ASSESS-MOD-EXT-015 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 276 | ASSESS-MOD-EXT-016 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 277 | ASSESS-MOD-EXT-017 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 278 | ASSESS-MOD-EXT-018 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 279 | ASSESS-MOD-EXT-019 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 280 | ASSESS-MOD-EXT-020 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 281 | ASSESS-MOD-EXT-021 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 282 | ASSESS-MOD-EXT-022 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 283 | ASSESS-MOD-EXT-023 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 284 | ASSESS-MOD-EXT-024 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 285 | ASSESS-MOD-EXT-025 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 286 | ASSESS-MOD-EXT-026 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 287 | ASSESS-MOD-EXT-027 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 288 | ASSESS-MOD-EXT-028 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 289 | ASSESS-MOD-EXT-029 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 290 | ASSESS-MOD-EXT-030 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 291 | ASSESS-MOD-EXT-031 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 292 | ASSESS-MOD-EXT-032 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 293 | ASSESS-MOD-EXT-033 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 294 | ASSESS-MOD-EXT-034 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 295 | ASSESS-MOD-EXT-035 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 296 | ASSESS-MOD-EXT-036 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 297 | ASSESS-MOD-EXT-037 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 298 | ASSESS-MOD-EXT-038 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 299 | ASSESS-MOD-EXT-039 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 300 | ASSESS-MOD-EXT-040 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 301 | ASSESS-MOD-EXT-041 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 302 | ASSESS-MOD-EXT-042 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 303 | ASSESS-MOD-EXT-043 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 304 | ASSESS-MOD-EXT-044 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 305 | ASSESS-MOD-EXT-045 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 306 | ASSESS-MOD-EXT-046 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 307 | ASSESS-MOD-EXT-047 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 308 | ASSESS-MOD-EXT-048 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 309 | ASSESS-MOD-EXT-049 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 310 | ASSESS-MOD-EXT-050 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 311 | ASSESS-MOD-EXT-051 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 312 | ASSESS-MOD-EXT-052 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 313 | ASSESS-MOD-EXT-053 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 314 | ASSESS-MOD-EXT-054 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 315 | ASSESS-MOD-EXT-055 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 316 | ASSESS-MOD-EXT-056 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
-| 317 | E-COG-SETTINGS-AUTH-PROFILES | E | confirmed-finding | pending | Implement COG community settings, URL conversion and required authenticated/cloud source contracts with explicit security boundaries and a qualified community oracle. |
-| 318 | STAGE-E | E | stage-acceptance | pending | Accept every observable contract and required workflow in All extensions and community modules; discovery and source presence cannot release this gate. |
-| 319 | STAGE-F | F | stage-acceptance | pending | Accept every observable contract and required workflow in Integrated acceptance; discovery and source presence cannot release this gate. |
-| 320 | A-CATALOG-SECURITY-BOUNDARY | A | confirmed-finding | dev_verified_bound | Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback. |
-| 321 | A-CREDENTIAL-INTEGRITY | A | confirmed-finding | dev_verified_bound | Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request. |
-| 322 | A-REFERENCE3-REVALIDATION | A | confirmed-finding | dev_verified_bound | Active3.x core inputs scoped-equivalent to unchanged WAR; fresh CAT/SEC/OWS HTTP and current Native/Admin gates bound. Extensions remain unqualified. |
+| 52 | B-RASTER-METADATA-RESAMPLING-PROFILES | B | confirmed-finding | pending | Complete TIFF georeferencing, types/bands, NoData/mask/palette, compression and resampling boundary profiles against pinned3.x; point anchoring does not qualify the whole format. |
+| 53 | B-RASTER-WINDOW-IO-PROFILES | B | confirmed-finding | pending | Read only required source tiles/strips and overviews within bounded memory/HTTP work; current decoder materializes the selected full image before output window chunks. |
+| 54 | STAGE-B | B | stage-acceptance | pending | Accept every observable contract and required workflow in Query and rendering; discovery and source presence cannot release this gate. |
+| 55 | C-LOCAL-VECTOR-WRITE-PROFILES | C | confirmed-finding | pending | Implement currently read-only local vector writes with transaction/lock/recovery safety. |
+| 56 | C-LOCAL-VECTOR-ADMIN-WORKFLOW | C | confirmed-finding | pending | Complete register/publish/preview/edit/delete local vector workflow and primary-key setting administration. |
+| 57 | ASSESS-JAVA-REST-4ac54bd771e9 | C | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 58 | ASSESS-JAVA-REST-4c702ec8c07c | C | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 59 | ASSESS-MOD-CORE-004 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 60 | ASSESS-MOD-CORE-009 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 61 | ASSESS-MOD-CORE-010 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 62 | ASSESS-MOD-CORE-011 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 63 | ASSESS-MOD-CORE-012 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 64 | ASSESS-MOD-CORE-013 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 65 | ASSESS-MOD-CORE-014 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 66 | ASSESS-REST-001 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 67 | ASSESS-REST-DISC-001 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 68 | ASSESS-REST-DISC-002 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 69 | ASSESS-REST-DISC-003 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 70 | ASSESS-REST-DISC-004 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 71 | ASSESS-REST-DISC-005 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 72 | ASSESS-REST-DISC-006 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 73 | ASSESS-REST-DISC-007 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 74 | ASSESS-REST-DISC-008 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 75 | ASSESS-REST-DISC-009 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 76 | ASSESS-REST-DISC-010 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 77 | ASSESS-REST-DISC-011 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 78 | ASSESS-REST-DISC-012 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 79 | ASSESS-REST-DISC-013 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 80 | ASSESS-REST-DISC-014 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 81 | ASSESS-REST-DISC-015 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 82 | ASSESS-REST-DISC-016 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 83 | ASSESS-REST-DISC-017 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 84 | ASSESS-REST-DISC-018 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 85 | ASSESS-REST-DISC-019 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 86 | ASSESS-REST-DISC-020 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 87 | ASSESS-REST-DISC-021 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 88 | ASSESS-REST-DISC-022 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 89 | ASSESS-REST-DISC-023 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 90 | ASSESS-REST-DISC-024 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 91 | ASSESS-REST-DISC-025 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 92 | ASSESS-REST-DISC-026 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 93 | ASSESS-REST-DISC-027 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 94 | ASSESS-REST-DISC-028 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 95 | ASSESS-REST-DISC-029 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 96 | ASSESS-REST-DISC-030 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 97 | ASSESS-REST-DISC-031 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 98 | ASSESS-REST-DISC-032 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 99 | ASSESS-REST-DISC-033 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 100 | ASSESS-REST-DISC-034 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 101 | ASSESS-REST-DISC-035 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 102 | ASSESS-REST-DISC-036 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 103 | ASSESS-REST-DISC-037 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 104 | ASSESS-REST-DISC-038 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 105 | ASSESS-REST-DISC-039 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 106 | ASSESS-REST-DISC-040 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 107 | ASSESS-REST-DISC-041 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 108 | ASSESS-REST-DISC-042 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 109 | ASSESS-REST-DISC-043 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 110 | ASSESS-REST-DISC-044 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 111 | ASSESS-REST-DISC-045 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 112 | ASSESS-REST-DISC-046 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 113 | ASSESS-REST-DISC-047 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 114 | ASSESS-REST-DISC-048 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 115 | ASSESS-REST-DISC-049 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 116 | ASSESS-REST-DISC-050 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 117 | ASSESS-REST-DISC-051 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 118 | ASSESS-REST-DISC-052 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 119 | ASSESS-WFS-004 | C | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 120 | C-ADMIN-RASTER-WORKFLOW | C | confirmed-finding | pending | Qualify raster registration/publication/style/map/query/delete as an Admin and REST workflow including account/connection/draft boundaries. |
+| 121 | C-I18N-COVERAGE | C | confirmed-finding | pending | Strict current and HEAD baseline:188 missing for most non-Korean locales,185 for English. New visibility strings translated; remaining baseline is not qualified. |
+| 122 | STAGE-C | C | stage-acceptance | pending | Accept every observable contract and required workflow in Administration and editing; discovery and source presence cannot release this gate. |
+| 123 | D-LOCAL-VECTOR-BUNDLE-RECOVERY | D | confirmed-finding | pending | Bind local file bundles and catalog generations for consistent restore and safe restart. |
+| 124 | ASSESS-MIG-001 | D | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 125 | D-MULTI-BACKEND-EDIT-RECOVERY | D | confirmed-finding | pending | Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit. |
+| 126 | D-RASTER-SOURCE-LIFECYCLE | D | confirmed-finding | pending | Bind raster source identity/revisions to reload, cache invalidation, source interruption/replacement and restore-safe recovery. |
+| 127 | STAGE-D | D | stage-acceptance | pending | Accept every observable contract and required workflow in Migration, recovery and operations; discovery and source presence cannot release this gate. |
+| 128 | ASSESS-JAVA-REST-02f50bc46a4e | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 129 | ASSESS-JAVA-REST-095314e760b8 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 130 | ASSESS-JAVA-REST-0a32d4cbbcf7 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 131 | ASSESS-JAVA-REST-0de421951061 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 132 | ASSESS-JAVA-REST-0fafc88dd0a8 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 133 | ASSESS-JAVA-REST-10d4d8f2b38e | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 134 | ASSESS-JAVA-REST-10e669d0f31d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 135 | ASSESS-JAVA-REST-1965493c4ab2 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 136 | ASSESS-JAVA-REST-1a0fd2e6a9b2 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 137 | ASSESS-JAVA-REST-2163cb653e5d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 138 | ASSESS-JAVA-REST-232e93ee34e8 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 139 | ASSESS-JAVA-REST-25c0761249e0 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 140 | ASSESS-JAVA-REST-2b48ae530307 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 141 | ASSESS-JAVA-REST-35c2119868d7 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 142 | ASSESS-JAVA-REST-37b5903a8e90 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 143 | ASSESS-JAVA-REST-37cc4b8a2f32 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 144 | ASSESS-JAVA-REST-4a0cb737aa29 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 145 | ASSESS-JAVA-REST-4b43bf4c7403 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 146 | ASSESS-JAVA-REST-536675656e67 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 147 | ASSESS-JAVA-REST-55ca15424e23 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 148 | ASSESS-JAVA-REST-5d663ccae5fc | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 149 | ASSESS-JAVA-REST-6371275b7c23 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 150 | ASSESS-JAVA-REST-6a6e9535a922 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 151 | ASSESS-JAVA-REST-7a6eed662b9a | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 152 | ASSESS-JAVA-REST-7b74bf3181e2 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 153 | ASSESS-JAVA-REST-7c6b4fa2a12e | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 154 | ASSESS-JAVA-REST-80f4fecf78c4 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 155 | ASSESS-JAVA-REST-827b373d7f4f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 156 | ASSESS-JAVA-REST-85c7e49faaca | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 157 | ASSESS-JAVA-REST-864bc4a28ffe | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 158 | ASSESS-JAVA-REST-878cd50bd0ce | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 159 | ASSESS-JAVA-REST-89373dd1b62f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 160 | ASSESS-JAVA-REST-89ada50de77b | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 161 | ASSESS-JAVA-REST-8cbab1c71a5b | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 162 | ASSESS-JAVA-REST-8d44379c4316 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 163 | ASSESS-JAVA-REST-8eb2635e9973 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 164 | ASSESS-JAVA-REST-920f13ea116f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 165 | ASSESS-JAVA-REST-9321ca667920 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 166 | ASSESS-JAVA-REST-9d9d5d5f0112 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 167 | ASSESS-JAVA-REST-a1e8fb3236d6 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 168 | ASSESS-JAVA-REST-a93700b0299f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 169 | ASSESS-JAVA-REST-ab4b7716d7ae | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 170 | ASSESS-JAVA-REST-abde10f8954d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 171 | ASSESS-JAVA-REST-ad461893e650 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 172 | ASSESS-JAVA-REST-b1de0e509098 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 173 | ASSESS-JAVA-REST-b268f533c299 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 174 | ASSESS-JAVA-REST-b55a21e54333 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 175 | ASSESS-JAVA-REST-ba7ed7d4f52f | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 176 | ASSESS-JAVA-REST-bea3547bcd4d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 177 | ASSESS-JAVA-REST-bf6c15d23b61 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 178 | ASSESS-JAVA-REST-ccc33a16baa9 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 179 | ASSESS-JAVA-REST-cd1a2bfe2b8c | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 180 | ASSESS-JAVA-REST-cf96b98e437b | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 181 | ASSESS-JAVA-REST-d034aa29e266 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 182 | ASSESS-JAVA-REST-d4304f07826c | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 183 | ASSESS-JAVA-REST-d4aae95510e1 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 184 | ASSESS-JAVA-REST-d79784c17e22 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 185 | ASSESS-JAVA-REST-dbb7554999fd | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 186 | ASSESS-JAVA-REST-e5336167d38d | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 187 | ASSESS-JAVA-REST-ea9decd7b4fc | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 188 | ASSESS-JAVA-REST-f80f65e43bb5 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 189 | ASSESS-JAVA-REST-f97d78cba4b5 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 190 | ASSESS-JAVA-REST-fde7c664bdc0 | E | new-discovery | pending | Resolve class/inherited mappings and bind each public operation. |
+| 191 | ASSESS-MOD-COM-001 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 192 | ASSESS-MOD-COM-002 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 193 | ASSESS-MOD-COM-003 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 194 | ASSESS-MOD-COM-004 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 195 | ASSESS-MOD-COM-005 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 196 | ASSESS-MOD-COM-006 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 197 | ASSESS-MOD-COM-007 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 198 | ASSESS-MOD-COM-008 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 199 | ASSESS-MOD-COM-009 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 200 | ASSESS-MOD-COM-010 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 201 | ASSESS-MOD-COM-011 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 202 | ASSESS-MOD-COM-012 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 203 | ASSESS-MOD-COM-013 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 204 | ASSESS-MOD-COM-014 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 205 | ASSESS-MOD-COM-015 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 206 | ASSESS-MOD-COM-016 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 207 | ASSESS-MOD-COM-017 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 208 | ASSESS-MOD-COM-018 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 209 | ASSESS-MOD-COM-019 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 210 | ASSESS-MOD-COM-020 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 211 | ASSESS-MOD-COM-021 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 212 | ASSESS-MOD-COM-022 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 213 | ASSESS-MOD-COM-023 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 214 | ASSESS-MOD-COM-024 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 215 | ASSESS-MOD-COM-025 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 216 | ASSESS-MOD-COM-026 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 217 | ASSESS-MOD-COM-027 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 218 | ASSESS-MOD-COM-028 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 219 | ASSESS-MOD-COM-029 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 220 | ASSESS-MOD-COM-030 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 221 | ASSESS-MOD-COM-031 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 222 | ASSESS-MOD-COM-032 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 223 | ASSESS-MOD-COM-033 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 224 | ASSESS-MOD-COM-034 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 225 | ASSESS-MOD-COM-035 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 226 | ASSESS-MOD-COM-036 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 227 | ASSESS-MOD-COM-037 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 228 | ASSESS-MOD-COM-038 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 229 | ASSESS-MOD-COM-039 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 230 | ASSESS-MOD-COM-040 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 231 | ASSESS-MOD-COM-041 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 232 | ASSESS-MOD-COM-042 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 233 | ASSESS-MOD-COM-043 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 234 | ASSESS-MOD-COM-044 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 235 | ASSESS-MOD-COM-045 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 236 | ASSESS-MOD-COM-046 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 237 | ASSESS-MOD-COM-047 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 238 | ASSESS-MOD-COM-048 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 239 | ASSESS-MOD-COM-049 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 240 | ASSESS-MOD-COM-050 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 241 | ASSESS-MOD-COM-051 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 242 | ASSESS-MOD-COM-052 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 243 | ASSESS-MOD-COM-053 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 244 | ASSESS-MOD-COM-054 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 245 | ASSESS-MOD-COM-055 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 246 | ASSESS-MOD-COM-056 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 247 | ASSESS-MOD-COM-057 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 248 | ASSESS-MOD-COM-058 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 249 | ASSESS-MOD-COM-059 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 250 | ASSESS-MOD-COM-060 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 251 | ASSESS-MOD-COM-061 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 252 | ASSESS-MOD-COM-062 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 253 | ASSESS-MOD-COM-063 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 254 | ASSESS-MOD-COM-064 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 255 | ASSESS-MOD-CORE-001 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 256 | ASSESS-MOD-CORE-002 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 257 | ASSESS-MOD-CORE-016 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 258 | ASSESS-MOD-CORE-019 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 259 | ASSESS-MOD-EXT-001 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 260 | ASSESS-MOD-EXT-002 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 261 | ASSESS-MOD-EXT-003 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 262 | ASSESS-MOD-EXT-004 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 263 | ASSESS-MOD-EXT-005 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 264 | ASSESS-MOD-EXT-006 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 265 | ASSESS-MOD-EXT-007 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 266 | ASSESS-MOD-EXT-008 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 267 | ASSESS-MOD-EXT-009 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 268 | ASSESS-MOD-EXT-010 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 269 | ASSESS-MOD-EXT-011 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 270 | ASSESS-MOD-EXT-012 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 271 | ASSESS-MOD-EXT-013 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 272 | ASSESS-MOD-EXT-014 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 273 | ASSESS-MOD-EXT-015 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 274 | ASSESS-MOD-EXT-016 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 275 | ASSESS-MOD-EXT-017 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 276 | ASSESS-MOD-EXT-018 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 277 | ASSESS-MOD-EXT-019 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 278 | ASSESS-MOD-EXT-020 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 279 | ASSESS-MOD-EXT-021 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 280 | ASSESS-MOD-EXT-022 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 281 | ASSESS-MOD-EXT-023 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 282 | ASSESS-MOD-EXT-024 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 283 | ASSESS-MOD-EXT-025 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 284 | ASSESS-MOD-EXT-026 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 285 | ASSESS-MOD-EXT-027 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 286 | ASSESS-MOD-EXT-028 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 287 | ASSESS-MOD-EXT-029 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 288 | ASSESS-MOD-EXT-030 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 289 | ASSESS-MOD-EXT-031 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 290 | ASSESS-MOD-EXT-032 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 291 | ASSESS-MOD-EXT-033 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 292 | ASSESS-MOD-EXT-034 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 293 | ASSESS-MOD-EXT-035 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 294 | ASSESS-MOD-EXT-036 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 295 | ASSESS-MOD-EXT-037 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 296 | ASSESS-MOD-EXT-038 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 297 | ASSESS-MOD-EXT-039 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 298 | ASSESS-MOD-EXT-040 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 299 | ASSESS-MOD-EXT-041 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 300 | ASSESS-MOD-EXT-042 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 301 | ASSESS-MOD-EXT-043 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 302 | ASSESS-MOD-EXT-044 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 303 | ASSESS-MOD-EXT-045 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 304 | ASSESS-MOD-EXT-046 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 305 | ASSESS-MOD-EXT-047 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 306 | ASSESS-MOD-EXT-048 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 307 | ASSESS-MOD-EXT-049 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 308 | ASSESS-MOD-EXT-050 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 309 | ASSESS-MOD-EXT-051 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 310 | ASSESS-MOD-EXT-052 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 311 | ASSESS-MOD-EXT-053 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 312 | ASSESS-MOD-EXT-054 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 313 | ASSESS-MOD-EXT-055 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 314 | ASSESS-MOD-EXT-056 | E | contract-assessment | pending | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
+| 315 | E-COG-SETTINGS-AUTH-PROFILES | E | confirmed-finding | pending | Implement COG community settings, URL conversion and required authenticated/cloud source contracts with explicit security boundaries and a qualified community oracle. |
+| 316 | STAGE-E | E | stage-acceptance | pending | Accept every observable contract and required workflow in All extensions and community modules; discovery and source presence cannot release this gate. |
+| 317 | STAGE-F | F | stage-acceptance | pending | Accept every observable contract and required workflow in Integrated acceptance; discovery and source presence cannot release this gate. |
+| 318 | A-CATALOG-SECURITY-BOUNDARY | A | confirmed-finding | dev_verified_bound | Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback. |
+| 319 | A-CREDENTIAL-INTEGRITY | A | confirmed-finding | dev_verified_bound | Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request. |
+| 320 | A-POSTGIS-PRIMARY-KEY-DISCOVERY | A | confirmed-finding | dev_verified_bound | Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison. |
+| 321 | A-REFERENCE3-REVALIDATION | A | confirmed-finding | dev_verified_bound | Active3.x core inputs scoped-equivalent to unchanged WAR; fresh CAT/SEC/OWS HTTP and current Native/Admin gates bound. Extensions remain unqualified. |
+| 322 | ASSESS-STORE-001 | A | contract-assessment | reviewed_partial_bound | Extract observable requests/configuration, bind implementation and scenario evidence; do not mark aggregate complete. |
 | 323 | A-CATALOG-VISIBILITY-MODES | A | confirmed-finding | dev_verified_bound | Durable HIDE/CHALLENGE/MIXED and connection-bound management, pinned GeoServer126 differential conditions and11 browser scenarios. |
 | 324 | A-OWS-KVP-NORMALIZATION | A | confirmed-finding | dev_verified_bound | Normalize common service/request/version spaces with Java trim semantics, preserve resource text, reject duplicates before normalization, retain WMTS operation whitespace semantics. |
 | 325 | A-OWS-SERVICE-VALIDATION | A | confirmed-finding | dev_verified_bound | Reject empty/blank/lowercase WCS2 SERVICE after policy approval using the measured OWS2 namespace/version/locator contract. |
@@ -355,230 +358,232 @@ A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표�
 | 331 | A-OWS-CONFIGURED-VERSIONS | A | confirmed-finding | dev_verified_bound | Global WMS/WFS/WCS disabledVersions import, JSON/XML settings, durable negotiation and actual Admin version/error display;117 measured comparisons. Workspace overrides remain separate. |
 | 332 | A-OWS-EXCEPTION-PROFILES | A | confirmed-finding | dev_verified_bound | Measured default/legacy/XML dispatcher and reader exception metadata on frozen3.x; authorization and resource isolation preserved. Normal payload/schema and explicit Native safety/extension differences remain separate. |
 
-## 전체 기존 항목
+## 전체 기존 항목 — 계약 분해 범위
 
-| ID | 단계 | 상태 | 호환 수준(기존) | Java 파일 | Rust 후보 | 근거 |
+미분해 표시는 미구현 판정이 아닙니다. 기존 구현 선언과 보존된 범위별 검증은 implementationRecords에서 확인합니다.
+
+| ID | 영역 | 계약 분해 | 기존 구현 선언 | 보존된 검증 기록 | 현재 범위 검증 | Rust 후보 |
 |---|---|---|---|---|---|---|
-| CACHE-001 | B | 미분석 | partial | 145 | crates/tastegeo-tile-cache | not_attested |
-| CAT-001 | A | 부분 구현 | partial | 1503 | crates/tastegeo-catalog | not_attested |
-| MIG-001 | D | 미분석 | partial | 1409 | crates/tastegeo-config | not_attested |
-| MOD-COM-001 | E | 미분석 | partial | 160 | unbound | not_attested |
-| MOD-COM-002 | E | 미분석 | partial | 128 | unbound | not_attested |
-| MOD-COM-003 | E | 미분석 | partial | 49 | unbound | not_attested |
-| MOD-COM-004 | E | 미분석 | partial | 16 | unbound | not_attested |
-| MOD-COM-005 | E | 미분석 | partial | 16 | unbound | not_attested |
-| MOD-COM-006 | E | 미분석 | partial | 30 | unbound | not_attested |
-| MOD-COM-007 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-COM-008 | E | 미분석 | partial | 19 | unbound | not_attested |
-| MOD-COM-009 | E | 미분석 | partial | 27 | unbound | not_attested |
-| MOD-COM-010 | E | 미분석 | partial | 9 | unbound | not_attested |
-| MOD-COM-011 | E | 미분석 | partial | 373 | unbound | not_attested |
-| MOD-COM-012 | E | 미분석 | partial | 6 | unbound | not_attested |
-| MOD-COM-013 | E | 미분석 | partial | 28 | unbound | not_attested |
-| MOD-COM-014 | E | 미분석 | partial | 23 | unbound | not_attested |
-| MOD-COM-015 | E | 미분석 | partial | 47 | unbound | not_attested |
-| MOD-COM-016 | E | 미분석 | partial | 24 | unbound | not_attested |
-| MOD-COM-017 | E | 미분석 | partial | 13 | unbound | not_attested |
-| MOD-COM-018 | E | 미분석 | partial | 309 | unbound | not_attested |
-| MOD-COM-019 | E | 미분석 | partial | 11 | unbound | not_attested |
-| MOD-COM-020 | E | 미분석 | partial | 12 | unbound | not_attested |
-| MOD-COM-021 | E | 미분석 | partial | 4 | unbound | not_attested |
-| MOD-COM-022 | E | 미분석 | partial | 14 | unbound | not_attested |
-| MOD-COM-023 | E | 미분석 | partial | 47 | unbound | not_attested |
-| MOD-COM-024 | E | 미분석 | partial | 16 | unbound | not_attested |
-| MOD-COM-025 | E | 미분석 | partial | 68 | unbound | not_attested |
-| MOD-COM-026 | E | 미분석 | partial | 28 | unbound | not_attested |
-| MOD-COM-027 | E | 미분석 | partial | 122 | unbound | not_attested |
-| MOD-COM-028 | E | 미분석 | partial | 45 | unbound | not_attested |
-| MOD-COM-029 | E | 미분석 | partial | 19 | unbound | not_attested |
-| MOD-COM-030 | E | 미분석 | partial | 13 | unbound | not_attested |
-| MOD-COM-031 | E | 미분석 | partial | 16 | unbound | not_attested |
-| MOD-COM-032 | E | 미분석 | partial | 2 | unbound | not_attested |
-| MOD-COM-033 | E | 미분석 | partial | 10 | unbound | not_attested |
-| MOD-COM-034 | E | 미분석 | partial | 10 | unbound | not_attested |
-| MOD-COM-035 | E | 미분석 | partial | 28 | unbound | not_attested |
-| MOD-COM-036 | E | 미분석 | partial | 13 | unbound | not_attested |
-| MOD-COM-037 | E | 미분석 | partial | 407 | unbound | not_attested |
-| MOD-COM-038 | E | 미분석 | partial | 57 | unbound | not_attested |
-| MOD-COM-039 | E | 미분석 | partial | 3 | unbound | not_attested |
-| MOD-COM-040 | E | 미분석 | partial | 373 | unbound | not_attested |
-| MOD-COM-041 | E | 미분석 | partial | 23 | unbound | not_attested |
-| MOD-COM-042 | E | 미분석 | partial | 18 | unbound | not_attested |
-| MOD-COM-043 | E | 미분석 | partial | 9 | unbound | not_attested |
-| MOD-COM-044 | E | 미분석 | partial | 31 | unbound | not_attested |
-| MOD-COM-045 | E | 미분석 | partial | 10 | unbound | not_attested |
-| MOD-COM-046 | E | 미분석 | partial | 87 | unbound | not_attested |
-| MOD-COM-047 | E | 미분석 | partial | 9 | unbound | not_attested |
-| MOD-COM-048 | E | 미분석 | partial | 6 | unbound | not_attested |
-| MOD-COM-049 | E | 미분석 | partial | 61 | unbound | not_attested |
-| MOD-COM-050 | E | 미분석 | partial | 3 | unbound | not_attested |
-| MOD-COM-051 | E | 미분석 | partial | 148 | unbound | not_attested |
-| MOD-COM-052 | E | 미분석 | partial | 17 | unbound | not_attested |
-| MOD-COM-053 | E | 미분석 | partial | 7 | unbound | not_attested |
-| MOD-COM-054 | E | 미분석 | partial | 2 | unbound | not_attested |
-| MOD-COM-055 | E | 미분석 | partial | 288 | unbound | not_attested |
-| MOD-COM-056 | E | 미분석 | partial | 19 | unbound | not_attested |
-| MOD-COM-057 | E | 미분석 | partial | 7 | unbound | not_attested |
-| MOD-COM-058 | E | 미분석 | partial | 4 | unbound | not_attested |
-| MOD-COM-059 | E | 미분석 | partial | 18 | unbound | not_attested |
-| MOD-COM-060 | E | 미분석 | partial | 6 | unbound | not_attested |
-| MOD-COM-061 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-COM-062 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-COM-063 | E | 미분석 | partial | 17 | unbound | not_attested |
-| MOD-COM-064 | E | 미분석 | partial | 15 | unbound | not_attested |
-| MOD-CORE-001 | E | 미분석 | partial | 3383 | unbound | not_attested |
-| MOD-CORE-002 | E | 미분석 | partial | 4335 | crates/tastegeo-plugin-api | not_attested |
-| MOD-CORE-003 | B | 미분석 | partial | 145 | crates/tastegeo-wmts, crates/tastegeo-tile-cache | not_attested |
-| MOD-CORE-004 | C | 미분석 | partial | 4 | crates/tastegeo-wmts, crates/tastegeo-rest-api | not_attested |
-| MOD-CORE-005 | A | 미분석 | partial | 1409 | crates/tastegeo-server, crates/tastegeo-catalog, crates/tastegeo-config | not_attested |
-| MOD-CORE-006 | A | 미분석 | partial | 157 | crates/tastegeo-ogc-common | not_attested |
-| MOD-CORE-007 | A | 미분석 | partial | 94 | crates/tastegeo-catalog, crates/tastegeo-config | not_attested |
-| MOD-CORE-008 | A | 미분석 | partial | 112 | crates/tastegeo-server | not_attested |
-| MOD-CORE-009 | C | 미분석 | partial | 49 | crates/tastegeo-rest-api | not_attested |
-| MOD-CORE-010 | C | 미분석 | partial | 236 | crates/tastegeo-rest-api | not_attested |
-| MOD-CORE-011 | C | 미분석 | partial | 8 | crates/tastegeo-rest-api, crates/tastegeo-wcs | not_attested |
-| MOD-CORE-012 | C | 미분석 | partial | 8 | crates/tastegeo-rest-api, crates/tastegeo-wfs | not_attested |
-| MOD-CORE-013 | C | 미분석 | partial | 9 | crates/tastegeo-rest-api, crates/tastegeo-wms | not_attested |
-| MOD-CORE-014 | C | 미분석 | partial | 6 | crates/tastegeo-rest-api, crates/tastegeo-wmts | not_attested |
-| MOD-CORE-015 | A | 미분석 | partial | 266 | crates/tastegeo-security | not_attested |
-| MOD-CORE-016 | E | 미분석 | partial | 104 | unbound | not_attested |
-| MOD-CORE-017 | B | 미분석 | partial | 23 | crates/tastegeo-wcs | not_attested |
-| MOD-CORE-018 | B | 미분석 | partial | 249 | crates/tastegeo-wcs | not_attested |
-| MOD-CORE-019 | E | 미분석 | partial | 1920 | unbound | not_attested |
-| MOD-CORE-020 | B | 미분석 | partial | 216 | crates/tastegeo-wfs | not_attested |
-| MOD-CORE-021 | B | 미분석 | partial | 188 | crates/tastegeo-wfs | not_attested |
-| MOD-CORE-022 | B | 미분석 | partial | 78 | crates/tastegeo-wfs | not_attested |
-| MOD-CORE-023 | B | 미분석 | partial | 630 | crates/tastegeo-wms, crates/tastegeo-render, crates/tastegeo-style | not_attested |
-| MOD-CORE-024 | B | 미분석 | partial | 21 | crates/tastegeo-wms | not_attested |
-| MOD-CORE-025 | B | 미분석 | partial | 164 | crates/tastegeo-wms | not_attested |
-| MOD-CORE-026 | B | 미분석 | partial | 64 | crates/tastegeo-wms | not_attested |
-| MOD-EXT-001 | E | 미분석 | partial | 489 | unbound | not_attested |
-| MOD-EXT-002 | E | 미분석 | partial | 4 | unbound | not_attested |
-| MOD-EXT-003 | E | 미분석 | partial | 54 | unbound | not_attested |
-| MOD-EXT-004 | E | 미분석 | partial | 4 | unbound | not_attested |
-| MOD-EXT-005 | E | 미분석 | partial | 47 | unbound | not_attested |
-| MOD-EXT-006 | E | 미분석 | partial | 25 | unbound | not_attested |
-| MOD-EXT-007 | E | 미분석 | partial | 322 | unbound | not_attested |
-| MOD-EXT-008 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-EXT-009 | E | 미분석 | partial | 34 | unbound | not_attested |
-| MOD-EXT-010 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-EXT-011 | E | 미분석 | partial | 12 | unbound | not_attested |
-| MOD-EXT-012 | E | 미분석 | partial | 6 | unbound | not_attested |
-| MOD-EXT-013 | E | 미분석 | partial | 8 | unbound | not_attested |
-| MOD-EXT-014 | E | 미분석 | partial | 6 | unbound | not_attested |
-| MOD-EXT-015 | E | 미분석 | partial | 42 | unbound | not_attested |
-| MOD-EXT-016 | E | 미분석 | partial | 11 | unbound | not_attested |
-| MOD-EXT-017 | E | 미분석 | partial | 15 | unbound | not_attested |
-| MOD-EXT-018 | E | 미분석 | partial | 4 | unbound | not_attested |
-| MOD-EXT-019 | E | 미분석 | partial | 4 | unbound | not_attested |
-| MOD-EXT-020 | E | 미분석 | partial | 311 | unbound | not_attested |
-| MOD-EXT-021 | E | 미분석 | partial | 71 | unbound | not_attested |
-| MOD-EXT-022 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-EXT-023 | E | 미분석 | partial | 93 | unbound | not_attested |
-| MOD-EXT-024 | E | 미분석 | partial | 11 | unbound | not_attested |
-| MOD-EXT-025 | E | 미분석 | partial | 165 | unbound | not_attested |
-| MOD-EXT-026 | E | 미분석 | partial | 17 | unbound | not_attested |
-| MOD-EXT-027 | E | 미분석 | partial | 189 | unbound | not_attested |
-| MOD-EXT-028 | E | 미분석 | partial | 7 | unbound | not_attested |
-| MOD-EXT-029 | E | 미분석 | partial | 141 | unbound | not_attested |
-| MOD-EXT-030 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-EXT-031 | E | 미분석 | partial | 18 | unbound | not_attested |
-| MOD-EXT-032 | E | 미분석 | partial | 83 | unbound | not_attested |
-| MOD-EXT-033 | E | 미분석 | partial | 221 | unbound | not_attested |
-| MOD-EXT-034 | E | 미분석 | partial | 118 | unbound | not_attested |
-| MOD-EXT-035 | E | 미분석 | partial | 64 | unbound | not_attested |
-| MOD-EXT-036 | E | 미분석 | partial | 10 | unbound | not_attested |
-| MOD-EXT-037 | E | 미분석 | partial | 26 | unbound | not_attested |
-| MOD-EXT-038 | E | 미분석 | partial | 49 | unbound | not_attested |
-| MOD-EXT-039 | E | 미분석 | partial | 5 | unbound | not_attested |
-| MOD-EXT-040 | E | 미분석 | partial | 66 | unbound | not_attested |
-| MOD-EXT-041 | E | 미분석 | partial | 38 | unbound | not_attested |
-| MOD-EXT-042 | E | 미분석 | partial | 3 | unbound | not_attested |
-| MOD-EXT-043 | E | 미분석 | partial | 12 | unbound | not_attested |
-| MOD-EXT-044 | E | 미분석 | partial | 23 | unbound | not_attested |
-| MOD-EXT-045 | E | 미분석 | partial | 204 | crates/tastegeo-security | not_attested |
-| MOD-EXT-046 | E | 미분석 | partial | 51 | unbound | not_attested |
-| MOD-EXT-047 | E | 미분석 | partial | 4 | unbound | not_attested |
-| MOD-EXT-048 | E | 미분석 | partial | 50 | unbound | not_attested |
-| MOD-EXT-049 | E | 미분석 | partial | 396 | crates/tastegeo-wcs | not_attested |
-| MOD-EXT-050 | E | 미분석 | partial | 69 | unbound | not_attested |
-| MOD-EXT-051 | E | 미분석 | partial | 54 | unbound | not_attested |
-| MOD-EXT-052 | E | 미분석 | partial | 53 | unbound | not_attested |
-| MOD-EXT-053 | E | 미분석 | partial | 481 | unbound | not_attested |
-| MOD-EXT-054 | E | 미분석 | partial | 156 | unbound | not_attested |
-| MOD-EXT-055 | E | 미분석 | partial | 12 | unbound | not_attested |
-| MOD-EXT-056 | E | 미분석 | partial | 14 | unbound | not_attested |
-| OWS-001 | A | 부분 구현 | partial | 157 | crates/tastegeo-ogc-common | not_attested |
-| OWS-002 | A | 미분석 | partial | 157 | crates/tastegeo-ogc-common | not_attested |
-| PLUGIN-001 | A | 미분석 | partial | 7718 | crates/tastegeo-plugin-api | not_attested |
-| RENDER-001 | B | 미분석 | partial | 630 | crates/tastegeo-render | not_attested |
-| REST-001 | C | 부분 구현 | partial | 49 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-001 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-002 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-003 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-004 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-005 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-006 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-007 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-008 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-009 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-010 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-011 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-012 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-013 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-014 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-015 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-016 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-017 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-018 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-019 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-020 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-021 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-022 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-023 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-024 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-025 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-026 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-027 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-028 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-029 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-030 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-031 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-032 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-033 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-034 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-035 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-036 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-037 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-038 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-039 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-040 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-041 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-042 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-043 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-044 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-045 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-046 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-047 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-048 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-049 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-050 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-051 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| REST-DISC-052 | C | 미분석 | partial | 1 | crates/tastegeo-rest-api | not_attested |
-| SEC-001 | A | 부분 구현 | partial | 266 | crates/tastegeo-security | not_attested |
-| STORE-001 | A | 미분석 | partial | 3 | crates/tastegeo-store-postgis | not_attested |
-| STORE-002 | A | 미분석 | partial | 0 | crates/tastegeo-store-geopackage, crates/tastegeo-store-shapefile | not_attested |
-| STORE-003 | A | 미분석 | partial | 49 | crates/tastegeo-store-geotiff | not_attested |
-| STYLE-001 | B | 미분석 | partial | 630 | crates/tastegeo-style | not_attested |
-| WCS-001 | B | 미분석 | partial | 272 | crates/tastegeo-wcs | not_attested |
-| WFS-001 | B | 미분석 | partial | 482 | crates/tastegeo-wfs | not_attested |
-| WFS-002 | B | 미분석 | partial | 482 | crates/tastegeo-wfs | not_attested |
-| WFS-003 | B | 미분석 | partial | 482 | crates/tastegeo-wfs | not_attested |
-| WFS-004 | C | 부분 구현 | partial | 482 | crates/tastegeo-wfs | not_attested |
-| WMS-001 | B | 미분석 | partial | 228 | crates/tastegeo-wms | not_attested |
-| WMS-002 | B | 미분석 | partial | 858 | crates/tastegeo-wms | not_attested |
-| WMS-003 | B | 미분석 | partial | 858 | crates/tastegeo-wms | not_attested |
-| WMS-004 | B | 미분석 | partial | 858 | crates/tastegeo-wms | not_attested |
-| WMTS-001 | B | 미분석 | partial | 149 | crates/tastegeo-wmts | not_attested |
+| CACHE-001 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-tile-cache |
+| CAT-001 | A | 일부 범위 연결 | confirmed-baseline-gap, implemented-scoped, implemented-scoped-dev-verified, needs-analysis | 10 | 7개 한정 범위 | crates/tastegeo-catalog |
+| MIG-001 | D | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-config |
+| MOD-COM-001 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-002 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-003 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-004 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-005 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-006 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-007 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-008 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-009 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-010 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-011 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-012 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-013 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-014 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-015 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-016 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-017 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-018 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-019 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-020 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-021 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-022 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-023 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-024 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-025 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-026 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-027 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-028 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-029 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-030 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-031 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-032 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-033 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-034 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-035 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-036 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-037 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-038 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-039 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-040 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-041 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-042 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-043 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-044 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-045 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-046 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-047 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-048 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-049 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-050 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-051 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-052 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-053 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-054 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-055 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-056 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-057 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-058 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-059 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-060 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-061 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-062 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-063 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-COM-064 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-CORE-001 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-CORE-002 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-plugin-api |
+| MOD-CORE-003 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wmts, crates/tastegeo-tile-cache |
+| MOD-CORE-004 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wmts, crates/tastegeo-rest-api |
+| MOD-CORE-005 | A | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-server, crates/tastegeo-catalog, crates/tastegeo-config |
+| MOD-CORE-006 | A | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-ogc-common |
+| MOD-CORE-007 | A | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-catalog, crates/tastegeo-config |
+| MOD-CORE-008 | A | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-server |
+| MOD-CORE-009 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| MOD-CORE-010 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| MOD-CORE-011 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api, crates/tastegeo-wcs |
+| MOD-CORE-012 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api, crates/tastegeo-wfs |
+| MOD-CORE-013 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api, crates/tastegeo-wms |
+| MOD-CORE-014 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api, crates/tastegeo-wmts |
+| MOD-CORE-015 | A | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-security |
+| MOD-CORE-016 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-CORE-017 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wcs |
+| MOD-CORE-018 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wcs |
+| MOD-CORE-019 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-CORE-020 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wfs |
+| MOD-CORE-021 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wfs |
+| MOD-CORE-022 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wfs |
+| MOD-CORE-023 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wms, crates/tastegeo-render, crates/tastegeo-style |
+| MOD-CORE-024 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wms |
+| MOD-CORE-025 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wms |
+| MOD-CORE-026 | B | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wms |
+| MOD-EXT-001 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-002 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-003 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-004 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-005 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-006 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-007 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-008 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-009 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-010 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-011 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-012 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-013 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-014 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-015 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-016 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-017 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-018 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-019 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-020 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-021 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-022 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-023 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-024 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-025 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-026 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-027 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-028 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-029 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-030 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-031 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-032 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-033 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-034 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-035 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-036 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-037 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-038 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-039 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-040 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-041 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-042 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-043 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-044 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-045 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-security |
+| MOD-EXT-046 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-047 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-048 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-049 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-wcs |
+| MOD-EXT-050 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-051 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-052 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-053 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-054 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-055 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| MOD-EXT-056 | E | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | unbound |
+| OWS-001 | A | 일부 범위 연결 | implemented-scoped, implemented-scoped-dev-verified, needs-analysis | 10 | 8개 한정 범위 | crates/tastegeo-ogc-common |
+| OWS-002 | A | 범위 미분해 | needs-analysis | 0 | 0개 한정 범위 | crates/tastegeo-ogc-common |
+| PLUGIN-001 | A | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-plugin-api |
+| RENDER-001 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-render |
+| REST-001 | C | 일부 범위 연결 | confirmed-baseline-gap, implemented-scoped, implemented-scoped-dev-verified, needs-analysis | 6 | 4개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-001 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-002 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-003 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-004 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-005 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-006 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-007 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-008 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-009 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-010 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-011 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-012 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-013 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-014 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-015 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-016 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-017 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-018 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-019 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-020 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-021 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-022 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-023 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-024 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-025 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-026 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-027 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-028 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-029 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-030 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-031 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-032 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-033 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-034 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-035 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-036 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-037 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-038 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-039 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-040 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-041 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-042 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-043 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-044 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-045 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-046 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-047 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-048 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-049 | C | 범위 미분해 | 기존 조사: analyzed | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-050 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-051 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| REST-DISC-052 | C | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-rest-api |
+| SEC-001 | A | 일부 범위 연결 | confirmed-baseline-gap, implemented-scoped, implemented-scoped-dev-verified | 8 | 6개 한정 범위 | crates/tastegeo-security |
+| STORE-001 | A | 일부 범위 연결 | implemented-scoped, not_implemented, partial, verification_pending | 2 | 1개 한정 범위 | crates/tastegeo-store-postgis |
+| STORE-002 | A | 범위 미분해 | implemented-scoped, needs-analysis | 2 | 0개 한정 범위 | crates/tastegeo-store-geopackage, crates/tastegeo-store-shapefile |
+| STORE-003 | A | 범위 미분해 | implemented-scoped, needs-analysis | 2 | 0개 한정 범위 | crates/tastegeo-store-geotiff |
+| STYLE-001 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-style |
+| WCS-001 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wcs |
+| WFS-001 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wfs |
+| WFS-002 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wfs |
+| WFS-003 | B | 범위 미분해 | needs-analysis | 0 | 0개 한정 범위 | crates/tastegeo-wfs |
+| WFS-004 | C | 일부 범위 연결 | implemented-scoped, implemented-scoped-dev-verified, needs-analysis | 4 | 1개 한정 범위 | crates/tastegeo-wfs |
+| WMS-001 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wms |
+| WMS-002 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wms |
+| WMS-003 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wms |
+| WMS-004 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wms |
+| WMTS-001 | B | 범위 미분해 | 기존 조사: verified | 0 | 0개 한정 범위 | crates/tastegeo-wmts |
 
 Detailed Java objects, mapping expressions, Admin workflows, dependencies, native ownership and pending checks are in product-roadmap.json.

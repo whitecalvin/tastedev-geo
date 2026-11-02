@@ -123,7 +123,34 @@ def local_input(root, name):
     return path
 
 
+def required_verification_gates(finding):
+    additional = finding.get("requiredGates", [])
+    if not isinstance(additional, list) or any(not isinstance(name, str) or not name for name in additional):
+        raise ValueError("Invalid required verification gates")
+    profile = finding.get("verificationProfile", "server-admin")
+    required = {"live-http"}
+    if profile == "server-admin":
+        required.update({"admin-tests", "admin-lint", "admin-production-build"})
+    elif profile == "server-only":
+        paths = finding.get("paths")
+        rationale = finding.get("verificationRationale")
+        if (not additional or not isinstance(rationale, str) or not rationale.strip()
+                or not isinstance(paths, list) or not paths):
+            raise ValueError("Server-only verification requires source paths, component gates and a rationale")
+        for path in paths:
+            if not isinstance(path, str) or not path or path != path.strip():
+                raise ValueError("Invalid server-only source path")
+            parts = path.replace("\\", "/").split("/")
+            if (":" in path or any(part in ("", ".", "..") for part in parts)
+                    or parts[0].casefold() == "apps"):
+                raise ValueError("Server-only verification cannot qualify application/UI source paths")
+    else:
+        raise ValueError("Unknown verification profile")
+    return required | set(additional)
+
+
 def verify_receipt(root, finding, reference):
+    required = required_verification_gates(finding)
     name = finding.get("receipt")
     if not name or not local_input(root, name).is_file():
         return {"status": "pending"}
@@ -146,18 +173,22 @@ def verify_receipt(root, finding, reference):
         binding = local_input(root, binding_name)
         if not binding.is_file() or digest(binding.read_bytes()) != expected:
             return {"status": "invalidated", "reason": "Reference binding hash mismatch"}
+    if record.get("verificationProfile", "server-admin") != finding.get("verificationProfile", "server-admin"):
+        return {"status": "invalidated", "reason": "Verification profile mismatch"}
+    if not required <= {g["name"] for g in record.get("gates", []) if g.get("exit") == 0}:
+        return {"status": "invalidated", "reason": "Required gates missing"}
     changed = []
-    for path, expected in {**record["inputs"], **record["outputs"]}.items():
+    for path, expected in record["inputs"].items():
         file = local_input(root, path)
         if not file.is_file() or digest(file.read_bytes()) != expected:
             changed.append(path)
-    required = {"live-http", "admin-tests", "admin-lint", "admin-production-build"}
-    additional = finding.get("requiredGates", [])
-    if not isinstance(additional, list) or any(not isinstance(name, str) or not name for name in additional):
-        raise ValueError("Invalid required verification gates")
-    required.update(additional)
-    if not required <= {g["name"] for g in record.get("gates", []) if g.get("exit") == 0}:
-        return {"status": "invalidated", "reason": "Required gates missing"}
+    if changed:
+        return {"status": "invalidated", "changed": changed, "receipt": name,
+                "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"}
+    for path, expected in record["outputs"].items():
+        file = local_input(root, path)
+        if not file.is_file() or digest(file.read_bytes()) != expected:
+            changed.append(path)
     return {"status": "invalidated" if changed else "dev_verified_bound", "changed": changed, "receipt": name}
 
 
@@ -188,6 +219,37 @@ def evidence_bindings(root, candidates):
     return output
 
 
+def retained_qualification_record(root, finding, reference):
+    """Describe a retained scoped pass record, without attesting today's inputs."""
+    name = finding.get("receipt")
+    if not name:
+        return None
+    path = local_input(root, name)
+    if not path.is_file():
+        return None
+    try:
+        data = path.read_bytes()
+        record = json.loads(data.decode("utf-8-sig"))
+    except (ValueError, UnicodeError):
+        return None
+    if not isinstance(record, dict):
+        return None
+    gates = record.get("gates")
+    if (record.get("findingId") != finding["id"] or not record.get("inputs")
+            or not record.get("outputs") or not record.get("baseline")
+            or not isinstance(record.get("reference"), dict)
+            or not isinstance(gates, list) or not gates
+            or any(not isinstance(gate, dict) or gate.get("exit") != 0 for gate in gates)):
+        return None
+    old_reference = record["reference"]
+    return {"status": "retained_scoped_pass_record", "receipt": name,
+            "receiptSha256": digest(data), "baseline": record["baseline"],
+            "reference": {k: old_reference.get(k) for k in ("version", "commit")},
+            "referenceMatchesActive": all(old_reference.get(k) == reference.get(k) for k in ("version", "commit")),
+            "scope": record.get("scope"),
+            "meaning": "Receipt records an earlier scoped pass. Current inputs/outputs and aggregate feature completion are not inferred."}
+
+
 def build_report(root, rows, scope, snapshot):
     ids = [row["feature_id"] for row in rows]
     if len(ids) != len(set(ids)):
@@ -198,6 +260,12 @@ def build_report(root, rows, scope, snapshot):
         if not set(finding["features"]) <= known:
             raise ValueError("Finding refers to unknown feature")
     units = {f["id"]: verify_receipt(root, f, scope["reference"]) for f in findings}
+    implementation_records = {
+        f["id"]: {"declaredStatus": f.get("status", "unspecified"),
+                  "presentPaths": [p for p in f.get("paths", []) if local_input(root, p).exists()],
+                  "retainedQualification": retained_qualification_record(root, f, scope["reference"]),
+                  "currentVerification": units[f["id"]]["status"]}
+        for f in findings}
     assessments = {}
     for review in scope.get("assessments", []):
         if review["id"] in assessments or review["id"].removeprefix("ASSESS-") not in known:
@@ -205,11 +273,12 @@ def build_report(root, rows, scope, snapshot):
         if not review.get("findingIds") or not set(review["findingIds"] + review["remainingFindings"]) <= units.keys():
             raise ValueError("Assessment findings are unresolved")
         path = local_input(root, review["path"])
-        bound = path.is_file() and digest(path.read_bytes()) == review["sha256"]
-        bound = bound and all(units[f]["status"] == "dev_verified_bound" for f in review["findingIds"])
+        document_preserved = path.is_file() and digest(path.read_bytes()) == review["sha256"]
+        prerequisites_bound = all(units[f]["status"] == "dev_verified_bound" for f in review["findingIds"])
+        bound = document_preserved and prerequisites_bound
         reference_matches = False
         evidence_reference = None
-        if bound:
+        if document_preserved:
             try:
                 record = json.loads(path.read_text(encoding="utf-8-sig"))
                 evidence_reference = record.get("reference")
@@ -219,6 +288,8 @@ def build_report(root, rows, scope, snapshot):
                 bound = False
         status = "invalidated" if not bound else "reviewed_partial_bound" if reference_matches else "reference_revalidation_required"
         assessments[review["id"]] = {**review, "status": status,
+                                      "reviewDocumentPreserved": document_preserved,
+                                      "currentPrerequisitesBound": prerequisites_bound,
                                       "evidenceReference": evidence_reference,
                                       "activeReference": {k: scope["reference"][k] for k in ("version", "commit")}}
     tree, texts = snapshot["tree"], snapshot["texts"]
@@ -246,9 +317,13 @@ def build_report(root, rows, scope, snapshot):
                 deps.update(scope["foundationGroups"][token])
         # These are candidate implementation paths, not a claim of semantic equivalence.
         observed = [f["id"] for f in findings if fid in f["features"] and units[f["id"]]["status"] == "dev_verified_bound"]
+        declared = [{"id": f["id"], **implementation_records[f["id"]]} for f in findings if fid in f["features"]]
         state = "partial" if observed else "unanalyzed"
         features.append({"id": fid, "name": row["name"], "profile": row["profile"], "stage": stage_for(row),
-                         "status": state, "compatibility": row["compatibility"], "legacyStatus": row["status"],
+                         "status": state, "contractDecompositionStatus": state,
+                         "implementationRecords": declared,
+                         "statusMeaning": "Contract decomposition/current evidence coverage; not a count of missing implementations.",
+                         "compatibility": row["compatibility"], "legacyStatus": row["status"],
                          "javaRoots": roots, "javaFileCount": len(java_files), "javaObjects": {p: tree[p] for p in exact},
                          "referenceGap": None if java_files else "No exact reference source match; source/GeoTools contract decomposition required.",
                          "rustCandidates": crates, "missingRustCandidates": sorted(set(requested) - {Path(p).name for p in crates}),
@@ -327,6 +402,29 @@ def build_report(root, rows, scope, snapshot):
     for task in backlog:
         task["blockedBy"] = sorted(set(task["dependsOn"]) - completed)
         task["executable"] = task["id"] not in completed and not task["blockedBy"]
+        if task["id"] in completed:
+            task["workType"] = "current-scope-verified"
+        elif task["kind"] == "confirmed-finding":
+            record = implementation_records[task["id"]]
+            if record["retainedQualification"] or record["declaredStatus"].startswith("implemented"):
+                task["workType"] = "candidate-revalidation"
+            elif record["declaredStatus"] in {"partial", "not_implemented", "confirmed-baseline-gap"}:
+                task["workType"] = "implementation-gap"
+            elif record["declaredStatus"] == "verification_pending":
+                task["workType"] = "verification-pending"
+            else:
+                task["workType"] = "contract-analysis"
+        elif task["id"] in assessments and assessments[task["id"]]["reviewDocumentPreserved"]:
+            review = assessments[task["id"]]
+            task["workType"] = "candidate-revalidation" if review["evidenceReference"] == scope["reference"] else "reference-reassessment"
+            # The active reference may carry extra provenance fields.
+            if isinstance(review["evidenceReference"], dict) and all(
+                    review["evidenceReference"].get(k) == scope["reference"][k] for k in ("version", "commit")):
+                task["workType"] = "candidate-revalidation"
+        elif task["kind"] == "stage-acceptance":
+            task["workType"] = "integration-acceptance"
+        else:
+            task["workType"] = "contract-analysis"
     backlog.sort(key=lambda b: (b["id"] in completed, not b["executable"], b["stage"], b["risk"], -sum(b["id"].removeprefix("ASSESS-") in f["dependencyFeatures"] for f in features), b["id"]))
     tasks = {task["id"] for task in backlog}
     if len(tasks) != len(backlog) or any(not set(task["dependsOn"]) <= tasks for task in backlog):
@@ -350,7 +448,16 @@ def build_report(root, rows, scope, snapshot):
             "legacyCounts": dict(Counter(f["profile"] for f in features)), "features": features,
             "newDiscoveries": discoveries, "javaOperationCandidates": contracts, "backlog": backlog,
             "stages": scope["stages"], "mutualDependencyGroups": cycles,
-            "implementationUnits": units, "evidenceCandidates": evidence_bindings(root, scope.get("evidenceCandidates", [])),
+            "implementationUnits": units, "implementationRecords": implementation_records,
+            "progressAccounting": {
+                "scheduledItems": len(backlog), "currentScopeStepsVerified": len(completed),
+                "pendingScheduledItems": len(backlog) - len(completed),
+                "workTypes": dict(Counter(task["workType"] for task in backlog)),
+                "declaredImplementationStatuses": dict(Counter(f.get("status", "unspecified") for f in findings)),
+                "retainedScopedPassRecords": sum(r["retainedQualification"] is not None for r in implementation_records.values()),
+                "meaning": "Scheduling and evidence accounting, not product completion percentage or remaining unimplemented feature count.",
+                "currentExecution": [{k: task[k] for k in ("id", "stage", "workType")} for task in backlog if task["executable"]]},
+            "evidenceCandidates": evidence_bindings(root, scope.get("evidenceCandidates", [])),
             "dependencyPolicy": "Mutual catalog/security foundations are reviewed together; stage gates are not released by one feature passing.",
             "nativeOwnership": native_manifest["features"],
             "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
@@ -363,6 +470,9 @@ def render(report):
              "전체 완료: 아니오. 발견·소스 존재·과거 성공은 현재 검증 완료가 아닙니다. 완료율을 산출하지 않습니다.", "",
              "로컬 개발 게이트와 활성 기준 버전의 호환성은 별개입니다. 다른 버전 또는 커밋의 비교 결과는 활성 기준으로 재검증해야 합니다.", "",
              "## 집계", "", f"Legacy discovery rows: {len(report['features'])}; profiles: {report['legacyCounts']}.",
+             "기존 구현·검증 기록과 현재 후보의 재검증 상태를 분리합니다. A~F는 계약·인수 영역이며 현재 실행 영역 A가 제품 전체의 구현 진척을 뜻하지 않습니다.",
+             "백로그에는 조사·재검증·기능 격차·통합 인수가 함께 들어 있습니다. 백로그 수는 실제 미구현 기능 수가 아닙니다.",
+             f"작업 종류별 집계: {report['progressAccounting']['workTypes']}. 보존된 범위별 통과 기록: {report['progressAccounting']['retainedScopedPassRecords']}.",
              f"Additional source discoveries: {len(report['newDiscoveries'])}; Java mapping candidates: {len(report['javaOperationCandidates'])}.",
              "Java annotations are candidates, not resolved endpoint contracts. Extension/community remain required for final completion.", "",
              "## 단계별 종료 조건", "", "A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표현 → C 관리·편집 업무 → D 전환·복구·운영 → E 모든 확장·community → F 동일 후보 통합 인수.",
@@ -370,10 +480,13 @@ def render(report):
              "## 실행 순서", "", "| 순서 | ID | 단계 | 종류 | 상태 | 작업 |", "|---|---|---|---|---|---|"]
     for index, task in enumerate(report["backlog"], 1):
         lines.append(f"| {index} | {task['id']} | {task['stage']} | {task['kind']} | {task.get('status', 'pending')} | {task['action'].replace('|', '/')} |")
-    lines += ["", "## 전체 기존 항목", "", "| ID | 단계 | 상태 | 호환 수준(기존) | Java 파일 | Rust 후보 | 근거 |", "|---|---|---|---|---|---|---|"]
+    lines += ["", "## 전체 기존 항목 — 계약 분해 범위", "", "미분해 표시는 미구현 판정이 아닙니다. 기존 구현 선언과 보존된 범위별 검증은 implementationRecords에서 확인합니다.", "", "| ID | 영역 | 계약 분해 | 기존 구현 선언 | 보존된 검증 기록 | 현재 범위 검증 | Rust 후보 |", "|---|---|---|---|---|---|---|"]
     for f in report["features"]:
-        label = {"unanalyzed": "미분석", "partial": "부분 구현"}[f['status']]
-        lines.append(f"| {f['id']} | {f['stage']} | {label} | {f['compatibility']} | {f['javaFileCount']} | {', '.join(f['rustCandidates']) or 'unbound'} | not_attested |")
+        label = {"unanalyzed": "범위 미분해", "partial": "일부 범위 연결"}[f['status']]
+        records = f["implementationRecords"]
+        declarations = ", ".join(sorted({r["declaredStatus"] for r in records})) or "기존 조사: " + f["legacyStatus"]
+        retained = sum(r["retainedQualification"] is not None for r in records)
+        lines.append(f"| {f['id']} | {f['stage']} | {label} | {declarations} | {retained} | {len(f['observedContractIds'])}개 한정 범위 | {', '.join(f['rustCandidates']) or 'unbound'} |")
     lines += ["", "Detailed Java objects, mapping expressions, Admin workflows, dependencies, native ownership and pending checks are in product-roadmap.json.", ""]
     return "\n".join(lines)
 

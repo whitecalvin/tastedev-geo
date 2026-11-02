@@ -114,3 +114,7 @@ resources/verification/local-vector-source-20261102/** -text whitespace=blank-at
 /resources/verification/file-primary-native29dc-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 /resources/verification/reference3-primary-schema-current-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+/resources/verification/postgis-primary-current-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/reference3-v034-current-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

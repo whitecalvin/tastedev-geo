@@ -224,7 +224,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-credential-integrity-receipt.json",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-credential-integrity-receipt.json",
       "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
       "paths": [
         "apps/admin/lib/servers/connections.ts",
@@ -235,7 +235,7 @@
         "Explicit anonymous mode still works; valid Basic/Bearer and stored bytes remain intact.",
         "No credential, path or upstream result leaks in the error."
       ],
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-CATALOG-SECURITY-BOUNDARY",
@@ -248,7 +248,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-catalog-security-boundary-receipt.json",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-catalog-security-boundary-receipt.json",
       "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
       "paths": [
         "apps/admin/lib/auth/roles.ts",
@@ -262,7 +262,7 @@
         "Corrupt stored credentials do not reactivate the initial password; explicit repair preserves recovery.",
         "Real Native catalog conflicts and restart versions fail closed."
       ],
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "C-I18N-COVERAGE",
@@ -311,7 +311,7 @@
       "acceptance": [
         "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-catalog-visibility-modes-receipt.json",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-catalog-visibility-modes-receipt.json",
       "requiredGates": [
         "native-debug",
         "native-lint",
@@ -320,7 +320,7 @@
         "geoserver-differential",
         "browser"
       ],
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-REQUEST-RESOURCE-BOUNDS",
@@ -348,13 +348,13 @@
       "acceptance": [
         "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-request-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-request-resource-bounds-receipt.json",
       "requiredGates": [
         "request-boundary-http",
         "stream-cancellation",
         "upstream-error-tests"
       ],
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-RESPONSE-RESOURCE-BOUNDS",
@@ -383,13 +383,13 @@
         "Define per-response limits and allowed streaming downloads without truncating successful data.",
         "Reject oversized declared/chunked success before exposing body, preserve target revalidation, null/binary/status contracts and cleanup on cancellation."
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-response-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-response-resource-bounds-receipt.json",
       "requiredGates": [
         "response-boundary-http",
         "spool-cleanup",
         "browser"
       ],
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-OWS-KVP-NORMALIZATION",
@@ -416,8 +416,8 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-ows-kvp-normalization-receipt.json",
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-kvp-normalization-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-OWS-SERVICE-VALIDATION",
@@ -444,8 +444,8 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-ows-service-validation-receipt.json",
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-service-validation-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-OWS-VERSION-NEGOTIATION",
@@ -475,8 +475,8 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-ows-version-negotiation-receipt.json",
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-version-negotiation-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-OWS-EXCEPTION-CONTRACT",
@@ -505,7 +505,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-ows-exception-contract-receipt.json",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-exception-contract-receipt.json",
       "requiredGates": [
         "ows-differential",
         "ows-auth-http",
@@ -515,7 +515,7 @@
         "native-related-release-tests",
         "native-format-changed"
       ],
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-REFERENCE3-REVALIDATION",
@@ -538,8 +538,8 @@
         "Reject same-version/different-commit and cross-major evidence promotion.",
         "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-reference3-revalidation-receipt.json",
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-reference3-revalidation-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-OWS-CONFIGURED-VERSIONS",
@@ -577,8 +577,8 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-ows-configured-versions-receipt.json",
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-configured-versions-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-OWS-EXCEPTION-PROFILES",
@@ -606,14 +606,14 @@
         "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
         "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
       ],
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate.",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate.",
       "requiredGates": [
         "native-debug",
         "native-clippy",
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-ows-exception-profiles-receipt.json"
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-exception-profiles-receipt.json"
     },
     {
       "id": "A-OWS-WORKSPACE-SERVICES",
@@ -655,8 +655,8 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-primary-schema-current-20261102/a-ows-workspace-services-receipt.json",
-      "qualificationScope": "Native5053/0.2.33 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-workspace-services-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
     },
     {
       "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
@@ -864,6 +864,8 @@
     },
     {
       "id": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+      "verificationProfile": "server-only",
+      "verificationRationale": "Qualify the isolated Server/GeoServer/PostGIS primary-key read and anonymous-denial contract with component tests and a matching Native build. No Admin UI or unrelated prior-candidate gate is promoted.",
       "stage": "A",
       "risk": 0,
       "features": [
@@ -876,19 +878,22 @@
       "summary": "Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison.",
       "paths": [
         "crates/tastegeo-store-postgis/src/lib.rs",
-        "crates/tastegeo-store-postgis/tests/isolated_discovery.rs"
+        "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ],
-      "receipt": "resources/verification/postgis-primary-native29dc-20261102/a-postgis-primary-key-discovery-receipt.json",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-postgis-primary-key-discovery-policy-receipt.json",
       "requiredGates": [
         "postgis-debug",
         "postgis-release",
         "postgis-clippy",
-        "native-release-build"
+        "native-release-build",
+        "roadmap-tests"
       ],
-      "qualificationScope": "Current0.2.32 Native and frozen GeoServer fresh WFS6 equality plus anonymous3, real ordinary DB role and INCLUDE index. Unchanged current Server/API/local442 and WFS/OWS134 tests per mode and Admin380/lint/build reused; whole PostGIS lifecycle and write profiles not promoted. Composite full implementation remains separate."
+      "qualificationScope": "Native0.2.34 fresh WFS1.0/1.1/2.0 full/FID6 and anonymous3; ordinary-role INCLUDE/composite rejection/one-row rollback direct discovery1 each mode; component28 each mode, remaining opt-in16 each; strict lint and matching development build. Backend-only profile; no Admin or prior033 whole-candidate promotion."
     },
     {
       "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
@@ -1327,7 +1332,7 @@
       ]
     }
   ],
-  "candidateBaselineCommit": "0bdacd3a5f60443de3236bff4ef874a9769d71db",
+  "candidateBaselineCommit": "83d67b755e53ff286a6eedc57659181e35b4bf44",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

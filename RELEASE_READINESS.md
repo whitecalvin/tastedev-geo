@@ -1,3 +1,37 @@
+## Native0.2.34 공통 계약 재검증과 진척 표시 정정 — 2026-11-02
+
+**SCOPED_REFERENCE3_COMMON_REVALIDATED · A-REFERENCE3-REVALIDATION**. 현재 실행 항목의 A는 공통 계약 재검증 영역입니다. 전체 제품이 A까지만 구현됐거나 B~F의 기능을 처음부터 개발해야 한다는 뜻이 아닙니다. 기존 지도·스타일·조회·편집·발행·SSO·복구·운영 진단의 구현·검증 이력을 보존합니다. 아래 과거 시점의 기록은 당시 후보의 결과이며, 이 머리글과 현재 생성 보고서가 최신 판정을 설명합니다.
+
+기준 커밋83d67b75/0.2.34, Native **c43fd8904757a22d61e6c26b21e1cc56d9d3206d95fef67bb51c4685ca78a30f**, 격리 Admin **hSOqXfuOfDT_oE2wx7xuV**입니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9와 297JAR·15런처 입력을 확인했습니다. 같은 요청627조건 중597동일/기존 차이30이며 이전0.2.33 후보 대비 정규화 판정 변화0입니다. 공통168, 설정117/추가6, HIDE·CHALLENGE·MIXED126/추가6, 워크스페이스282, 레거시 기본XML6, XML 안전성9를 확인했습니다. 차이30은 WMTS 별칭16·엄격한 네임스페이스8·WCS AcceptFormats6으로 유지하고 B-OWS-DATA-MEDIA-PROFILES에 연결합니다. 누락된 기준 어댑터를 따라 동작을 제거하거나 안전 검사를 완화하지 않았습니다.
+
+현재 Server/GeoPackage Debug412·Release412(각9 ignored)·엄격Clippy를 확인했습니다. 기존 Native 개발 실행 파일은 실제 산출물과 현재 소스 해시를 대조해 재사용했습니다. WFS/OWS134/134는 의존성 폐쇄·소스·도구·잠금 의존 그래프와 버전 메타데이터 차이를 확인해 재사용했습니다. Admin은 원본 앱과 분리한 소스 복사본에서380테스트·린트·새 webpack production 개발 빌드를 통과했습니다. 실제 격리 HTTP63건과 Chromium 응답 주입3건을 확인했으며 전체 두 브라우저 업무 인수로 확대하지 않습니다. 소유 프로세스 종료를 확인했습니다.
+
+이미 현재0.2.34에서 성공한 PostGIS 기본키의 Debug28/Release28·실제 탐색1/1·WFS6쌍·익명3쌍 거부는 원래 입력·산출물 해시가 유지돼 반복하지 않았습니다. 보고 도구 수정은 판정 함수4개의 AST가 동일함을 확인하고 새 보고 회귀30건을 실행했습니다. 원래 영수증과26건 결과는 그대로 보존하고, 새 정책 연결 영수증에서 보고 입력 변경과 백엔드 근거 재사용을 명시했습니다. 이 재사용으로 연결 수명/TLS/쓰기 검증까지 합격 처리하지 않습니다.
+
+보고 모델은 기존 구현 선언·보존된 한정 통과 기록·현재 후보 검증·실제 격차를 분리합니다. 221개 조사 항목과 생성 백로그332개는 미구현 기능 수나 완성률이 아닙니다. 원천에 선언된 상태 집계는 {'implemented-scoped-dev-verified': 12, 'confirmed-baseline-gap': 1, 'implemented-scoped': 11, 'needs-analysis': 13, 'not_implemented': 1, 'verification_pending': 1, 'partial': 1}이며, 보존된 한정 통과 기록은23개입니다. 이 숫자 역시 전체 기능 완료 수가 아닙니다. 계약 범위 미분해와 미구현을 구분하며 현재 근거 무효화가 과거 구현 취소로 표시되지 않게 했습니다. 설명은 docs/compatibility/PROGRESS_SEMANTICS.ko.md에 연결했습니다.
+
+새 애플리케이션 결함은 관찰되지 않았습니다. 변경은 검증·진척 보고 도구와 문서이며 사용자용 기능 변경이 없어 기존 출시 원고를 보존했습니다. 실제 미구현·부분 구현·호환 차이와 확장/community·성능/내구성·외부 인수의 잔여 범위를 전체 계약별로 확정해야 합니다. 현재 표의 미분해 항목을 전부 미구현으로 계산하지 않습니다. 전체 제품 완료, 전체 지도/스키마/GML 동등성, 전체 Admin 업무, 다른OS와 공식QA는 선언하지 않습니다.
+
+다음 의존성 실행 지점은 **A-FILE-PRIMARY-KEY-VISIBILITY**입니다. 기존 변경·운영 데이터·샘플·초안·복구 키·유효한 과거 근거·캐시는 보존했습니다. 패키지·설치·운영 배포·버전/태그 변경·커푸는 수행하지 않았습니다.
+
+근거: resources/verification/reference3-v034-current-20261102/{RESULT.ko.md,summary.json,candidate-delta.json,progress-policy-proof.json,checkpoint.json,final-audit.json}.
+
+## Native0.2.34 PostGIS 기본키 검증과 검증 범위 수정 — 2026-11-02
+
+**SCOPED_POSTGIS_PRIMARY_KEY_CURRENT_REVALIDATED · A-POSTGIS-PRIMARY-KEY-DISCOVERY**. 기준 커밋e30ba9f6/0.2.34와 현재 Native **c43fd8904757a22d61e6c26b21e1cc56d9d3206d95fef67bb51c4685ca78a30f**를 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처와 비교했습니다. 다른 세션의0.2.34 버전 변경은 보존하고, 버전 입력이 달라진 Server 개발 빌드만 기존 target/release-gate 캐시로 수행했습니다. 패키지·설치·운영 배포·버전/태그 변경·커푸는 하지 않았습니다.
+
+중지된 기존 테스트 PostGIS의 control 상태·4771파일 해시·심볼릭 링크 부재를 확인하고 새 private 경로·별도 포트에 복사했습니다. TLS 테스트 인증서도 private 복사본으로 분리했습니다. 원래 클러스터는 시작하거나 변경하지 않았습니다. 복사본의 원래 DB와 Debug fixture는 이름 변경으로 보존하고, 새 테스트 DB에서 비관리자 store_app 역할의 실제 기본키 자동 탐색·INCLUDE 제외·복합키/키 없음 거부·단일 행 수정·FID 안정성·롤백을 Debug/Release 각1건 확인했습니다. 원본·현재 fixture의 행 해시를 대조했습니다.
+
+현재 PostGIS 컴포넌트 Debug28/Release28·엄격Clippy를 통과했습니다. 기본 실행의17 ignored 중 해당 기본키 회귀1건은 각 모드에서 별도 실행했고, 나머지16건의 TLS/연결수명 등 opt-in 조건은 이번 합격으로 올리지 않았습니다. 실제 Native/GeoServer의 WFS1.0·1.1·2.0 전체/FID 조회6쌍에서 ID·전체 속성·기하·건수·선택 메타데이터/CRS가 같았습니다. 익명3쌍은 모두401이며 피처가 노출되지 않았습니다. HTTP18요청과 기준 REST설정4요청을 구분했고, PK1열/INCLUDE2열·일반 역할·전후 행 동일과 소유 프로세스 종료를 확인했습니다.
+
+로드맵 검증 도구가 서버 전용 단위에도 Admin3게이트를 강제하고, 입력이 이미 달라진 과거 산출물 전체를 반복 검사하던 문제를 수정했습니다. 기본 server-admin 계약은 유지하며, 명시적인 server-only 프로필은 백엔드 경로·컴포넌트 게이트·사유·동일한 영수증 프로필을 요구합니다. 앱/UI 경로와 미등록 프로필은 거부합니다. 입력 불일치는 산출물 재사용을 승인하지 않고 즉시 무효화하며, 현재 입력이면 산출물 해시를 계속 검사합니다. 기존21+새5=26회귀가 통과했습니다. 이 단위는 Admin 테스트·빌드·UI 성공을 선언하지 않습니다.
+
+공유 캐시의 다른 빌드 잠금 오류32는 보존하고 잠금을 강제로 풀지 않은 채 실패 지점만 재개했습니다. PostgreSQL 진단의 CP949 출력 처리도 검증 스크립트에만 반영했습니다. 새로운 애플리케이션 결함은0건이며 내부 검증 정책만 수정했으므로 사용자용 출시 항목을 만들지 않고 기존 원고를 유지했습니다. 0.2.33 공통13계약은 해당 후보의 역사적 근거로 보존하며0.2.34에 자동 승격하지 않았습니다.
+
+복합키 전체FID·스키마/GML·연결 중단/TLS/취소·WFS 쓰기/잠금/복구·Admin 전체 업무·다른OS·공식QA·전체제품 완료는 별도입니다. 다음 생성 실행 지점은 **A-REFERENCE3-REVALIDATION**입니다.
+
+근거: resources/verification/postgis-primary-current-20261102/{RESULT.ko.md,summary.json,results.json,discovery-gates.json,pg-proof.json,tool-fix.json,checkpoint.json,final-audit.json}.
+
 ## Native0.2.33 공통 계약 재검증 — 2026-11-02
 
 **SCOPED_REFERENCE3_COMMON_REVALIDATED · A-REFERENCE3-REVALIDATION**. 기준 커밋0bdacd3a, 현재 Native **5053c9943ddc2c5def86f03332da5ec243d5b42be9cab82b78ed4b726be6462f**와 Admin 빌드 **XXGcFCLXho2-y8djC-kei**를 격리 환경에서 확인했습니다. 별도 세션이 올린0.2.33의 기존 소스·설치 산출물은 보존했습니다. 기존에 컴파일된 Native는 소스 커밋·현재 Rust 입력·실제 산출물 SHA를 확인해 복사 후 사용했으며, 이 작업에서는 패키지·설치·운영 배포·버전/태그·커푸를 수행하지 않았습니다.

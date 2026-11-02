@@ -583,3 +583,11 @@ hs_err_pid*.log
 !/resources/verification/reference3-primary-schema-current-20261102/
 !/resources/verification/reference3-primary-schema-current-20261102/**
 /resources/verification/reference3-primary-schema-current-20261102/*/
+
+!/resources/verification/postgis-primary-current-20261102/
+!/resources/verification/postgis-primary-current-20261102/**
+/resources/verification/postgis-primary-current-20261102/*/
+
+!/resources/verification/reference3-v034-current-20261102/
+!/resources/verification/reference3-v034-current-20261102/**
+/resources/verification/reference3-v034-current-20261102/*/
