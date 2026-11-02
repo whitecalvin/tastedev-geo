@@ -1,0 +1,9 @@
+{
+  "status": "SCOPED_LEGACY_WRITE_CURRENT_REVALIDATED",
+  "finding": "A-WFS-LEGACY-WRITE-PROFILES",
+  "next": "A-WFS-ROUTED-WRITE-PROFILES",
+  "allOwnedProcessesStopped": true,
+  "overallComplete": false,
+  "summary": "summary.json",
+  "nextReason": "Actual generated dependency/risk order; continuing without stage-by-stage approval."
+}

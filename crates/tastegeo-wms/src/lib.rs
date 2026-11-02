@@ -5747,6 +5747,7 @@ mod tests {
                 },
                 kind: tastegeo_catalog::StoreKind::Vector,
                 native_schema: None,
+                expose_primary_keys: None,
             },
         );
         let plan=plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png"),&catalog,map_limits()).unwrap();
@@ -5796,6 +5797,7 @@ mod tests {
                 },
                 kind: tastegeo_catalog::StoreKind::Vector,
                 native_schema: None,
+                expose_primary_keys: None,
             },
         );
         let plan = plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,20&WIDTH=16&HEIGHT=16&FORMAT=image/png"), &catalog, map_limits()).unwrap();
@@ -5833,6 +5835,7 @@ mod tests {
                 },
                 kind: tastegeo_catalog::StoreKind::Vector,
                 native_schema: None,
+                expose_primary_keys: None,
             },
         );
         let plan = plan_get_map(&context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=16&HEIGHT=16&FORMAT=image/png"), &catalog, map_limits()).unwrap();

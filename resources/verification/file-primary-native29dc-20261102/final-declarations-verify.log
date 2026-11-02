@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\file-primary-native29dc-20261102\verify-declarations-final.py", line 22, in <module>
+    status,h,b=call(product,'/rest/workspaces/ne/datastores/NaturalEarth/featuretypes','POST',{'featureType':{'name':name,'nativeName':name,'srs':'EPSG:4326'}});assert status in [200,201],(product,name,status,b[:200])
+                                                                                                                                                                        ^^^^^^^^^^^^^^^^^^^
+AssertionError: ('native', 'pk_optional', 405, b'')

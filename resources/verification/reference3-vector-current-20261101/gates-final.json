@@ -1,0 +1,54 @@
+[
+  {
+    "name": "configured",
+    "exit": 0,
+    "seconds": 7.51,
+    "logSha256": "effdd58599e9aa842b5db4351fdbe138d06ad9306d1ee89a81a6e193b41fb678"
+  },
+  {
+    "name": "common",
+    "exit": 0,
+    "seconds": 8.22,
+    "logSha256": "b99b86913623c47e53100d6393ee360f4fc2b7a2100be04645c4d7f596e1c97d"
+  },
+  {
+    "name": "visibility",
+    "command": [
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\node-security-20261029\\node.exe",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-vector-current-20261101\\native-matrix.mjs",
+      "visibility-current"
+    ],
+    "exit": 0,
+    "seconds": 45.25
+  },
+  {
+    "name": "admin",
+    "exit": 0,
+    "seconds": 45.57,
+    "logSha256": "591936a211c13e36c9ff036684e9986f6c8c376ba783fccfd6972861d4263299",
+    "priorFailure": "Windows EPERM replacing owned test connection file. Failed process group stopped and private original fixture retained. No application source or retry policy change without reproducible evidence.",
+    "scope": "Only incomplete Admin gate repeated; passed Native matrix/visibility/workspace/configuration/common groups are retained."
+  },
+  {
+    "name": "workspace",
+    "command": [
+      "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+      "-B",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-vector-current-20261101\\workspace-run.py"
+    ],
+    "exit": 0,
+    "seconds": 6.85
+  },
+  {
+    "name": "matrix",
+    "command": [
+      "C:\\Users\\whitecalvin\\anaconda3\\python.exe",
+      "-B",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-vector-current-20261101\\measure-root.py",
+      "current",
+      "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\artifacts\\build\\store002-20261101\\tastegeo-server.exe"
+    ],
+    "exit": 0,
+    "seconds": 55.99
+  }
+]

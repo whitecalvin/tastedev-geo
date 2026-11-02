@@ -1,0 +1,11 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "c4c9b3341a3d69d7e66e130b0614a018913c4a0180c506fae71769d6082ef78d",
+    "IMPLEMENTATION_PLAN.md": "6adaf28886ab8b2413ffb1fc88b31ff3f4232f430d6fd757d9b0eb9bff919fc9",
+    "RELEASE_READINESS.md": "f01a7020741e42bce52389967b2dff36aabf198ca58f2b3b5874a966afe0f7ff",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "bdfcfa3ce10fc14a7e8b6bf45648ddc57c9fd5c6367689cbba2ddeeea8e46c17"
+  },
+  "resultSha256": "85693caee5bdfa55bdb0f40930a6889de8c66c75fb87e804b8ddb7494c8a1dc0",
+  "next": "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+  "wholeProductComplete": false
+}

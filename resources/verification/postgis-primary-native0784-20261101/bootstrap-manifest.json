@@ -1,0 +1,41 @@
+{
+  "files": {
+    "prepare.py": {
+      "source": "resources/verification/postgis-primary-native0098-20261101/prepare.py",
+      "sourceSha256": "5dbda2a456602e51d110634ae088c8ead0683926ae0b45cedb7ca857a75e2942",
+      "currentSha256": "9a9394962389e822edc2052d8a5eeab2d61a71996c661648146dcf6844499719",
+      "change": "Owned evidence path/current candidate and exact current468/WFS-OGC closure reuse; no product source change."
+    },
+    "reference-live.py": {
+      "source": "resources/verification/postgis-primary-native0098-20261101/reference-live.py",
+      "sourceSha256": "3d03ff20eb5d5653d76903ee75cd721636e336fb9f446c5b676041604939edf9",
+      "currentSha256": "74226ba3b23001e8221fea1bdee4a01f02e742faa579df821da8d7ee04ad3d5b",
+      "change": "Owned evidence path/current candidate and exact current468/WFS-OGC closure reuse; no product source change."
+    },
+    "verify.py": {
+      "source": "resources/verification/postgis-primary-native0098-20261101/verify.py",
+      "sourceSha256": "1d2d2194b9fab555a41219dc7243264085e6dbcb598c00fe9d3b438f60dee43e",
+      "currentSha256": "1d2d2194b9fab555a41219dc7243264085e6dbcb598c00fe9d3b438f60dee43e",
+      "change": "Owned evidence path/current candidate and exact current468/WFS-OGC closure reuse; no product source change."
+    },
+    "finish-runtime.py": {
+      "source": "resources/verification/postgis-primary-native0098-20261101/finish-runtime.py",
+      "sourceSha256": "97e5d7332f3b034278e9d9df07a1f013099c8b820a315f6ef1c316c2eada4019",
+      "currentSha256": "97e5d7332f3b034278e9d9df07a1f013099c8b820a315f6ef1c316c2eada4019",
+      "change": "Owned evidence path/current candidate and exact current468/WFS-OGC closure reuse; no product source change."
+    },
+    "audit-inputs.py": {
+      "source": "resources/verification/postgis-primary-native0098-20261101/audit-inputs.py",
+      "sourceSha256": "4e0abfef72b7dee533303b118fa6b1f0af61cf6501230230f2274836106d7ced",
+      "currentSha256": "4e0abfef72b7dee533303b118fa6b1f0af61cf6501230230f2274836106d7ced",
+      "change": "Owned evidence path/current candidate and exact current468/WFS-OGC closure reuse; no product source change."
+    },
+    "qualify.py": {
+      "source": "resources/verification/postgis-primary-native0098-20261101/qualify.py",
+      "sourceSha256": "4331b9ff0231f4bfa4e9848b491b7e9b5a1a29a19d99433301337288fa88f78a",
+      "currentSha256": "fcef008d8b872eafb4226ee2739258637db8a6caf679a1326c59739d76a9451e",
+      "change": "Owned evidence path/current candidate and exact current468/WFS-OGC closure reuse; no product source change."
+    }
+  },
+  "scope": "Fresh current-candidate read-only PostGIS WFS/anonymous scope. No old runtime-result promotion."
+}

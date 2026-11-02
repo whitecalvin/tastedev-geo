@@ -1,0 +1,30 @@
+[
+  {
+    "name": "format-delta",
+    "command": [
+      "cargo",
+      "fmt",
+      "-p",
+      "tastegeo-store-geopackage",
+      "--",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.53,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "debug-local",
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "tastegeo-store-geopackage",
+      "-p",
+      "tastegeo-store-shapefile"
+    ],
+    "exit": 101,
+    "seconds": 51.6,
+    "logSha256": "611483fc968409f36085abf6ecdcd1feabf5a7491ff9d5c561565fd2b5fa9ed1"
+  }
+]

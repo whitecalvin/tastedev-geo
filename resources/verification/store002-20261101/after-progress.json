@@ -1,0 +1,4724 @@
+[
+  {
+    "layer": "sf:archsites",
+    "version": "1.0.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "21abc08b0f987ab1a580c8a8da58e1b556bee3355e090b534e62ebd840028e9a",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "coordinates": [
+                593493.0,
+                4914730.0
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "archsites.2",
+            "properties": {
+              "cat": 2,
+              "str1": "No Name"
+            },
+            "geometry": {
+              "coordinates": [
+                591950.0,
+                4923000.0
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "coordinates": [
+                589860.0,
+                4922000.0
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "fa95a38951578ec1d275cdd402a5b83ab08fc3a17d7543fef0aa7fd0f9b29a97",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                593493,
+                4914730
+              ]
+            }
+          },
+          {
+            "id": "archsites.2",
+            "properties": {
+              "cat": 2,
+              "str1": "No Name"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                591950,
+                4923000
+              ]
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                589860,
+                4922000
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "1.0.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&FEATUREID=archsites.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "161c7a28519d7c177ee68c9c9e923ca5603984efcc543f0dbbd13b2516f238da",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "coordinates": [
+                593493.0,
+                4914730.0
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "547b8b58fd15ecd66d4619aff31de2ecf4bb125b5e4bfcba7bb26b9396c9aafd",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                593493,
+                4914730
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "1.0.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=str1+A",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "text/xml;charset=UTF-8",
+        "sha256": "2f7d826003a1e30f2c6aa3feffb9cc49162ca41a7c05ea9f7f0d52c04a0eab1d",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ogc:ServiceExceptionReport xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.2.0\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://schemas.opengis.net/wfs/1.0.0/OGC-exception.xsd\"><ogc:ServiceException code=\"OperationProcessingFailed\">WFS query or feature stream is invalid</ogc:ServiceException></ogc:ServiceExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "0bf3a675e2906b6b01f16255697c871d9490599b509494db0a90dbd242589826",
+        "features": [
+          {
+            "id": "archsites.22",
+            "properties": {
+              "cat": 22,
+              "str1": "Bob Miller"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                597945,
+                4918950
+              ]
+            }
+          },
+          {
+            "id": "archsites.16",
+            "properties": {
+              "cat": 16,
+              "str1": "Boulder Creek Cabin"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                608200,
+                4915900
+              ]
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                589860,
+                4922000
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "1.1.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "063ad99b1f22bca918be88207460a65315ddc186ea66cdf9dfb3224f8528c819",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "coordinates": [
+                593493.0,
+                4914730.0
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "archsites.2",
+            "properties": {
+              "cat": 2,
+              "str1": "No Name"
+            },
+            "geometry": {
+              "coordinates": [
+                591950.0,
+                4923000.0
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "coordinates": [
+                589860.0,
+                4922000.0
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "ed5c4fbbf17b327b3527d36921e31afa3f7c1e65a08adfc6a04a04d8cdf49039",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                593493,
+                4914730
+              ]
+            }
+          },
+          {
+            "id": "archsites.2",
+            "properties": {
+              "cat": 2,
+              "str1": "No Name"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                591950,
+                4923000
+              ]
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                589860,
+                4922000
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "1.1.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&FEATUREID=archsites.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "8d3615642fca22f763a9072a04670644463497bcc12114d3589d8ef359dbde69",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "coordinates": [
+                593493.0,
+                4914730.0
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "0aa03237c98caa2754085cbeeac8b317dc25134a5fced014360969d96f60eaf5",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                593493,
+                4914730
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "1.1.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=str1+A",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/xml",
+        "sha256": "237e191635a61b3cf917b99089d5c6d48e6fca14ad69d05cda9d0a057ca94460",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows http://schemas.opengis.net/ows/1.0.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"OperationProcessingFailed\"><ows:ExceptionText>WFS query or feature stream is invalid</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "a93bf3c87838c037a8ae0bc5d3ef020f724020f1cc2c07c2f62bad4a1c7a7e04",
+        "features": [
+          {
+            "id": "archsites.22",
+            "properties": {
+              "cat": 22,
+              "str1": "Bob Miller"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                597945,
+                4918950
+              ]
+            }
+          },
+          {
+            "id": "archsites.16",
+            "properties": {
+              "cat": 16,
+              "str1": "Boulder Creek Cabin"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                608200,
+                4915900
+              ]
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                589860,
+                4922000
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "2.0.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&COUNT=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "3a03302528a9dda9a353fc96af7afed30870ff76e8f03a908f0572896583d7fe",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "coordinates": [
+                593493.0,
+                4914730.0
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "archsites.2",
+            "properties": {
+              "cat": 2,
+              "str1": "No Name"
+            },
+            "geometry": {
+              "coordinates": [
+                591950.0,
+                4923000.0
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "coordinates": [
+                589860.0,
+                4922000.0
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "0654b5244fa0ec9b35ec851427979feb078021190b2ef51a33c2916fd6707a24",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                593493,
+                4914730
+              ]
+            }
+          },
+          {
+            "id": "archsites.2",
+            "properties": {
+              "cat": 2,
+              "str1": "No Name"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                591950,
+                4923000
+              ]
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                589860,
+                4922000
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "2.0.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&COUNT=3&RESOURCEID=archsites.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "6db0c7a33b4184620dfee347bc08ad1892289a937993f7eb5d3d90d3227591f5",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "coordinates": [
+                593493.0,
+                4914730.0
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "4109502e2722d72b88f70c7daad867bf4f689886749ede36d3e746186f0f0caf",
+        "features": [
+          {
+            "id": "archsites.1",
+            "properties": {
+              "cat": 1,
+              "str1": "Signature Rock"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                593493,
+                4914730
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "sf:archsites",
+    "version": "2.0.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=str1+A",
+    "products": {
+      "native": {
+        "status": 400,
+        "mime": "application/xml",
+        "sha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows/1.1 http://schemas.opengis.net/ows/1.1.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"OperationProcessingFailed\"><ows:ExceptionText>WFS query or feature stream is invalid</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "85d1727e09a92400e16ba0c29220e612c1b626013d0db44e577da03e16e510a0",
+        "features": [
+          {
+            "id": "archsites.22",
+            "properties": {
+              "cat": 22,
+              "str1": "Bob Miller"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                597945,
+                4918950
+              ]
+            }
+          },
+          {
+            "id": "archsites.16",
+            "properties": {
+              "cat": 16,
+              "str1": "Boulder Creek Cabin"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                608200,
+                4915900
+              ]
+            }
+          },
+          {
+            "id": "archsites.3",
+            "properties": {
+              "cat": 3,
+              "str1": "Canyon Station"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                589860,
+                4922000
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "1.0.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "a2a16246542672c769d3fac2fecaec52acec93a0cc1622a89c65a36fb52a250e",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.64041099999997,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.76612899999998,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.79418900000002,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.82217400000002,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.86343399999998,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.26466399999998,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.28448500000002,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.30058300000002,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          },
+          {
+            "id": "tasmania_roads.3",
+            "properties": {
+              "TYPE": "lane"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    147.30058300000002,
+                    -41.637878,
+                    -41.637878
+                  ],
+                  [
+                    147.225815,
+                    -41.626938,
+                    -41.626938
+                  ],
+                  [
+                    147.18331899999998,
+                    -41.619236,
+                    -41.619236
+                  ],
+                  [
+                    147.08236699999998,
+                    -41.577755,
+                    -41.577755
+                  ],
+                  [
+                    147.03132599999998,
+                    -41.565205,
+                    -41.565205
+                  ],
+                  [
+                    146.96148699999998,
+                    -41.564186,
+                    -41.564186
+                  ],
+                  [
+                    146.92454500000002,
+                    -41.568565,
+                    -41.568565
+                  ],
+                  [
+                    146.876328,
+                    -41.569614,
+                    -41.569614
+                  ],
+                  [
+                    146.783722,
+                    -41.56073,
+                    -41.56073
+                  ],
+                  [
+                    146.684937,
+                    -41.536232,
+                    -41.536232
+                  ],
+                  [
+                    146.614258,
+                    -41.478153,
+                    -41.478153
+                  ],
+                  [
+                    146.61999500000002,
+                    -41.423958,
+                    -41.423958
+                  ],
+                  [
+                    146.582581,
+                    -41.365482,
+                    -41.365482
+                  ],
+                  [
+                    146.52478000000002,
+                    -41.29541,
+                    -41.29541
+                  ],
+                  [
+                    146.47749299999998,
+                    -41.277622,
+                    -41.277622
+                  ],
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "081d5d8e5bfae5403772e1d3866156e7a9034a872223e351a9b88423e9631a76",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.264664,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.284485,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.3",
+            "properties": {
+              "TYPE": "lane"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ],
+                  [
+                    147.225815,
+                    -41.626938,
+                    -41.626938
+                  ],
+                  [
+                    147.183319,
+                    -41.619236,
+                    -41.619236
+                  ],
+                  [
+                    147.082367,
+                    -41.577755,
+                    -41.577755
+                  ],
+                  [
+                    147.031326,
+                    -41.565205,
+                    -41.565205
+                  ],
+                  [
+                    146.961487,
+                    -41.564186,
+                    -41.564186
+                  ],
+                  [
+                    146.924545,
+                    -41.568565,
+                    -41.568565
+                  ],
+                  [
+                    146.876328,
+                    -41.569614,
+                    -41.569614
+                  ],
+                  [
+                    146.783722,
+                    -41.56073,
+                    -41.56073
+                  ],
+                  [
+                    146.684937,
+                    -41.536232,
+                    -41.536232
+                  ],
+                  [
+                    146.614258,
+                    -41.478153,
+                    -41.478153
+                  ],
+                  [
+                    146.619995,
+                    -41.423958,
+                    -41.423958
+                  ],
+                  [
+                    146.582581,
+                    -41.365482,
+                    -41.365482
+                  ],
+                  [
+                    146.52478,
+                    -41.29541,
+                    -41.29541
+                  ],
+                  [
+                    146.477493,
+                    -41.277622,
+                    -41.277622
+                  ],
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "1.0.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&FEATUREID=tasmania_roads.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "49f89da4b058acd1e3ccf8e9341fc5f510a8871738d5688c00283c0784b4ef34",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.64041099999997,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.76612899999998,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.79418900000002,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.82217400000002,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.86343399999998,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "2303db676155bac4536e4725b246c03804805a1a01aa8e2f7fcdd0c531bf27f7",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "1.0.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=TYPE+A",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "text/xml;charset=UTF-8",
+        "sha256": "2f7d826003a1e30f2c6aa3feffb9cc49162ca41a7c05ea9f7f0d52c04a0eab1d",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ogc:ServiceExceptionReport xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.2.0\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://schemas.opengis.net/wfs/1.0.0/OGC-exception.xsd\"><ogc:ServiceException code=\"OperationProcessingFailed\">WFS query or feature stream is invalid</ogc:ServiceException></ogc:ServiceExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "b0cb5492d4534d254cc84b170903dd5aa3114c20f57a640d759e1742b4572c08",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.5",
+            "properties": {
+              "TYPE": "gravel"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.103699,
+                    -41.171677,
+                    -41.171677
+                  ],
+                  [
+                    146.303619,
+                    -41.237202,
+                    -41.237202
+                  ],
+                  [
+                    146.362228,
+                    -41.236279,
+                    -41.236279
+                  ],
+                  [
+                    146.39418,
+                    -41.245384,
+                    -41.245384
+                  ],
+                  [
+                    146.443726,
+                    -41.244308,
+                    -41.244308
+                  ],
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.264664,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.284485,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "1.1.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "09a9d0fe2a6fe8567a1842790e342d8b01125a7fd91f75d6ae0cac234c2641f6",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.64041099999997,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.76612899999998,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.79418900000002,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.82217400000002,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.86343399999998,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.26466399999998,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.28448500000002,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.30058300000002,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          },
+          {
+            "id": "tasmania_roads.3",
+            "properties": {
+              "TYPE": "lane"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    147.30058300000002,
+                    -41.637878,
+                    -41.637878
+                  ],
+                  [
+                    147.225815,
+                    -41.626938,
+                    -41.626938
+                  ],
+                  [
+                    147.18331899999998,
+                    -41.619236,
+                    -41.619236
+                  ],
+                  [
+                    147.08236699999998,
+                    -41.577755,
+                    -41.577755
+                  ],
+                  [
+                    147.03132599999998,
+                    -41.565205,
+                    -41.565205
+                  ],
+                  [
+                    146.96148699999998,
+                    -41.564186,
+                    -41.564186
+                  ],
+                  [
+                    146.92454500000002,
+                    -41.568565,
+                    -41.568565
+                  ],
+                  [
+                    146.876328,
+                    -41.569614,
+                    -41.569614
+                  ],
+                  [
+                    146.783722,
+                    -41.56073,
+                    -41.56073
+                  ],
+                  [
+                    146.684937,
+                    -41.536232,
+                    -41.536232
+                  ],
+                  [
+                    146.614258,
+                    -41.478153,
+                    -41.478153
+                  ],
+                  [
+                    146.61999500000002,
+                    -41.423958,
+                    -41.423958
+                  ],
+                  [
+                    146.582581,
+                    -41.365482,
+                    -41.365482
+                  ],
+                  [
+                    146.52478000000002,
+                    -41.29541,
+                    -41.29541
+                  ],
+                  [
+                    146.47749299999998,
+                    -41.277622,
+                    -41.277622
+                  ],
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "791a96c0507053b0df693859d6056439131a6cae0914cb1790f27f415c65f713",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.264664,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.284485,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.3",
+            "properties": {
+              "TYPE": "lane"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ],
+                  [
+                    147.225815,
+                    -41.626938,
+                    -41.626938
+                  ],
+                  [
+                    147.183319,
+                    -41.619236,
+                    -41.619236
+                  ],
+                  [
+                    147.082367,
+                    -41.577755,
+                    -41.577755
+                  ],
+                  [
+                    147.031326,
+                    -41.565205,
+                    -41.565205
+                  ],
+                  [
+                    146.961487,
+                    -41.564186,
+                    -41.564186
+                  ],
+                  [
+                    146.924545,
+                    -41.568565,
+                    -41.568565
+                  ],
+                  [
+                    146.876328,
+                    -41.569614,
+                    -41.569614
+                  ],
+                  [
+                    146.783722,
+                    -41.56073,
+                    -41.56073
+                  ],
+                  [
+                    146.684937,
+                    -41.536232,
+                    -41.536232
+                  ],
+                  [
+                    146.614258,
+                    -41.478153,
+                    -41.478153
+                  ],
+                  [
+                    146.619995,
+                    -41.423958,
+                    -41.423958
+                  ],
+                  [
+                    146.582581,
+                    -41.365482,
+                    -41.365482
+                  ],
+                  [
+                    146.52478,
+                    -41.29541,
+                    -41.29541
+                  ],
+                  [
+                    146.477493,
+                    -41.277622,
+                    -41.277622
+                  ],
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "1.1.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&FEATUREID=tasmania_roads.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "436d69e5538f0a177edc28b31a4f16a606a1af8c72675dadd658c530e062b741",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.64041099999997,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.76612899999998,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.79418900000002,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.82217400000002,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.86343399999998,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "88a22ada5d980f3a525cde2435b5034bf0cb08bb4131d1f6b271e4c197edbbe0",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "1.1.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=TYPE+A",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/xml",
+        "sha256": "237e191635a61b3cf917b99089d5c6d48e6fca14ad69d05cda9d0a057ca94460",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows http://schemas.opengis.net/ows/1.0.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"OperationProcessingFailed\"><ows:ExceptionText>WFS query or feature stream is invalid</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "1570fc65bcaff63b7d39008765b6c51e2a35116f6f675002f7d3fabfe5d1f109",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.5",
+            "properties": {
+              "TYPE": "gravel"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.103699,
+                    -41.171677,
+                    -41.171677
+                  ],
+                  [
+                    146.303619,
+                    -41.237202,
+                    -41.237202
+                  ],
+                  [
+                    146.362228,
+                    -41.236279,
+                    -41.236279
+                  ],
+                  [
+                    146.39418,
+                    -41.245384,
+                    -41.245384
+                  ],
+                  [
+                    146.443726,
+                    -41.244308,
+                    -41.244308
+                  ],
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.264664,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.284485,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "2.0.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&COUNT=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "39a3259991fdb0c1bff97050c9001eb1eaf5ede4af0424daededd341d1ff6234",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.64041099999997,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.76612899999998,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.79418900000002,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.82217400000002,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.86343399999998,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.26466399999998,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.28448500000002,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.30058300000002,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          },
+          {
+            "id": "tasmania_roads.3",
+            "properties": {
+              "TYPE": "lane"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    147.30058300000002,
+                    -41.637878,
+                    -41.637878
+                  ],
+                  [
+                    147.225815,
+                    -41.626938,
+                    -41.626938
+                  ],
+                  [
+                    147.18331899999998,
+                    -41.619236,
+                    -41.619236
+                  ],
+                  [
+                    147.08236699999998,
+                    -41.577755,
+                    -41.577755
+                  ],
+                  [
+                    147.03132599999998,
+                    -41.565205,
+                    -41.565205
+                  ],
+                  [
+                    146.96148699999998,
+                    -41.564186,
+                    -41.564186
+                  ],
+                  [
+                    146.92454500000002,
+                    -41.568565,
+                    -41.568565
+                  ],
+                  [
+                    146.876328,
+                    -41.569614,
+                    -41.569614
+                  ],
+                  [
+                    146.783722,
+                    -41.56073,
+                    -41.56073
+                  ],
+                  [
+                    146.684937,
+                    -41.536232,
+                    -41.536232
+                  ],
+                  [
+                    146.614258,
+                    -41.478153,
+                    -41.478153
+                  ],
+                  [
+                    146.61999500000002,
+                    -41.423958,
+                    -41.423958
+                  ],
+                  [
+                    146.582581,
+                    -41.365482,
+                    -41.365482
+                  ],
+                  [
+                    146.52478000000002,
+                    -41.29541,
+                    -41.29541
+                  ],
+                  [
+                    146.47749299999998,
+                    -41.277622,
+                    -41.277622
+                  ],
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "39b2926e14aec9461e1cd8a885d38cdf096466df871258351a1d2bf92d24e5b3",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.264664,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.284485,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.3",
+            "properties": {
+              "TYPE": "lane"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ],
+                  [
+                    147.225815,
+                    -41.626938,
+                    -41.626938
+                  ],
+                  [
+                    147.183319,
+                    -41.619236,
+                    -41.619236
+                  ],
+                  [
+                    147.082367,
+                    -41.577755,
+                    -41.577755
+                  ],
+                  [
+                    147.031326,
+                    -41.565205,
+                    -41.565205
+                  ],
+                  [
+                    146.961487,
+                    -41.564186,
+                    -41.564186
+                  ],
+                  [
+                    146.924545,
+                    -41.568565,
+                    -41.568565
+                  ],
+                  [
+                    146.876328,
+                    -41.569614,
+                    -41.569614
+                  ],
+                  [
+                    146.783722,
+                    -41.56073,
+                    -41.56073
+                  ],
+                  [
+                    146.684937,
+                    -41.536232,
+                    -41.536232
+                  ],
+                  [
+                    146.614258,
+                    -41.478153,
+                    -41.478153
+                  ],
+                  [
+                    146.619995,
+                    -41.423958,
+                    -41.423958
+                  ],
+                  [
+                    146.582581,
+                    -41.365482,
+                    -41.365482
+                  ],
+                  [
+                    146.52478,
+                    -41.29541,
+                    -41.29541
+                  ],
+                  [
+                    146.477493,
+                    -41.277622,
+                    -41.277622
+                  ],
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "2.0.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&COUNT=3&RESOURCEID=tasmania_roads.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "36b8eb2128cf8dcc19f52c2e3f02a5703a9ed3c37afd9b2f43bb836a664682fe",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    146.46858200000003,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.64041099999997,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.76612899999998,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.79418900000002,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.82217400000002,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.86343399999998,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "dea4474b8e874f04e10a956b8cc66a2491dea2b5eaaa33cf7c06b9624f759dac",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "topp:tasmania_roads",
+    "version": "2.0.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=TYPE+A",
+    "products": {
+      "native": {
+        "status": 400,
+        "mime": "application/xml",
+        "sha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows/1.1 http://schemas.opengis.net/ows/1.1.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"OperationProcessingFailed\"><ows:ExceptionText>WFS query or feature stream is invalid</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "91ba2a0076f948e68fec44da28064de7788ed7229532eff523252bb3735c9fd7",
+        "features": [
+          {
+            "id": "tasmania_roads.1",
+            "properties": {
+              "TYPE": "alley"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ],
+                  [
+                    146.574768,
+                    -41.251186,
+                    -41.251186
+                  ],
+                  [
+                    146.640411,
+                    -41.255154,
+                    -41.255154
+                  ],
+                  [
+                    146.766129,
+                    -41.332348,
+                    -41.332348
+                  ],
+                  [
+                    146.794189,
+                    -41.34417,
+                    -41.34417
+                  ],
+                  [
+                    146.822174,
+                    -41.362988,
+                    -41.362988
+                  ],
+                  [
+                    146.863434,
+                    -41.380234,
+                    -41.380234
+                  ],
+                  [
+                    146.899521,
+                    -41.379452,
+                    -41.379452
+                  ],
+                  [
+                    146.929504,
+                    -41.378227,
+                    -41.378227
+                  ],
+                  [
+                    147.008041,
+                    -41.356079,
+                    -41.356079
+                  ],
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.5",
+            "properties": {
+              "TYPE": "gravel"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    146.103699,
+                    -41.171677,
+                    -41.171677
+                  ],
+                  [
+                    146.303619,
+                    -41.237202,
+                    -41.237202
+                  ],
+                  [
+                    146.362228,
+                    -41.236279,
+                    -41.236279
+                  ],
+                  [
+                    146.39418,
+                    -41.245384,
+                    -41.245384
+                  ],
+                  [
+                    146.443726,
+                    -41.244308,
+                    -41.244308
+                  ],
+                  [
+                    146.468582,
+                    -41.241478,
+                    -41.241478
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "id": "tasmania_roads.2",
+            "properties": {
+              "TYPE": "highway"
+            },
+            "geometry": {
+              "type": "MultiLineString",
+              "coordinates": [
+                [
+                  [
+                    147.098343,
+                    -41.362919,
+                    -41.362919
+                  ],
+                  [
+                    147.17305,
+                    -41.452778,
+                    -41.452778
+                  ],
+                  [
+                    147.213867,
+                    -41.503773,
+                    -41.503773
+                  ],
+                  [
+                    147.234894,
+                    -41.546661,
+                    -41.546661
+                  ],
+                  [
+                    147.251129,
+                    -41.573826,
+                    -41.573826
+                  ],
+                  [
+                    147.264664,
+                    -41.602474,
+                    -41.602474
+                  ],
+                  [
+                    147.284485,
+                    -41.617554,
+                    -41.617554
+                  ],
+                  [
+                    147.300583,
+                    -41.637878,
+                    -41.637878
+                  ]
+                ]
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "1.0.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "1c8ac72499392fce3fa47e0878b37c59d2702e5593a07211ecdfac259d3cfdf4",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Bamunanika",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Bombo",
+              "namealt": null,
+              "nameascii": "Bombo",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113923,
+              "note": null,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "populated_places.2",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Kabarole",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.671004,
+              "longitude": 30.275002,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Fort Portal",
+              "namealt": null,
+              "nameascii": "Fort Portal",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113959,
+              "note": null,
+              "pop_max": 42670,
+              "pop_min": 42670,
+              "pop_other": 0,
+              "rank_max": 7,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                30.2750016,
+                0.6710041
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "populated_places.3",
+            "properties": {
+              "adm0_a3": "ITA",
+              "adm0cap": 0,
+              "adm0name": "Italy",
+              "adm1name": "Basilicata",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "IT",
+              "labelrank": 3,
+              "latitude": 40.642002,
+              "longitude": 15.798997,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Potenza",
+              "namealt": null,
+              "nameascii": "Potenza",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159117259,
+              "note": null,
+              "pop_max": 69060,
+              "pop_min": 69060,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 8,
+              "scalerank": 10,
+              "sov0name": "Italy",
+              "sov_a3": "ITA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                15.7989965,
+                40.6420021
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "388d99df8fadf78278def0dcd4c9340fc72acec541ad17149ea3d36a6a19a4b7",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Bombo",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Bombo",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Bamunanika",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113923
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ]
+            }
+          },
+          {
+            "id": "populated_places.2",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Fort Portal",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Fort Portal",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Kabarole",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.671004,
+              "longitude": 30.275002,
+              "pop_max": 42670,
+              "pop_min": 42670,
+              "pop_other": 0,
+              "rank_max": 7,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113959
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                30.2750016,
+                0.6710041
+              ]
+            }
+          },
+          {
+            "id": "populated_places.3",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 3,
+              "featurecla": "Admin-1 region capital",
+              "name": "Potenza",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Potenza",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Italy",
+              "sov_a3": "ITA",
+              "adm0name": "Italy",
+              "adm0_a3": "ITA",
+              "adm1name": "Basilicata",
+              "iso_a2": "IT",
+              "note": null,
+              "latitude": 40.642002,
+              "longitude": 15.798997,
+              "pop_max": 69060,
+              "pop_min": 69060,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 8,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159117259
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                15.7989965,
+                40.6420021
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "1.0.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&FEATUREID=populated_places.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "47b18a205e96e596feac0fe81f38af3bc1d3c2f9fde8a675914f4ab777439de3",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Bamunanika",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Bombo",
+              "namealt": null,
+              "nameascii": "Bombo",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113923,
+              "note": null,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "6a67f70f792a2cc0064e4a21c326bb65a1cd99dd21eb381f6aa2cf9a6da0c0e9",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Bombo",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Bombo",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Bamunanika",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113923
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "1.0.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=name+A",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "text/xml;charset=UTF-8",
+        "sha256": "2f7d826003a1e30f2c6aa3feffb9cc49162ca41a7c05ea9f7f0d52c04a0eab1d",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ogc:ServiceExceptionReport xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.2.0\" xsi:schemaLocation=\"http://www.opengis.net/ogc http://schemas.opengis.net/wfs/1.0.0/OGC-exception.xsd\"><ogc:ServiceException code=\"OperationProcessingFailed\">WFS query or feature stream is invalid</ogc:ServiceException></ogc:ServiceExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "d4f33e0cae24496427f736166f3b07406ece3342e5efc99be6d639fc884236dc",
+        "features": [
+          {
+            "id": "populated_places.347",
+            "properties": {
+              "scalerank": 4,
+              "natscale": 50,
+              "labelrank": 2,
+              "featurecla": "Admin-1 capital",
+              "name": "Abakan",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Abakan",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Russia",
+              "sov_a3": "RUS",
+              "adm0name": "Russia",
+              "adm0_a3": "RUS",
+              "adm1name": "Krasnoyarsk",
+              "iso_a2": "RU",
+              "note": null,
+              "latitude": 53.703685,
+              "longitude": 91.445002,
+              "pop_max": 167289,
+              "pop_min": 155465,
+              "pop_other": 152359,
+              "rank_max": 9,
+              "rank_min": 9,
+              "meganame": null,
+              "ls_name": "Abakan",
+              "min_zoom": 5.6,
+              "ne_id": 1159149615
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                91.445002,
+                53.7036845
+              ]
+            }
+          },
+          {
+            "id": "populated_places.1166",
+            "properties": {
+              "scalerank": 2,
+              "natscale": 200,
+              "labelrank": 8,
+              "featurecla": "Admin-0 capital",
+              "name": "Abidjan",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Abidjan",
+              "adm0cap": 1,
+              "capalt": 0,
+              "capin": "De facto, admin",
+              "worldcity": 0,
+              "megacity": 1,
+              "sov0name": "Ivory Coast",
+              "sov_a3": "CIV",
+              "adm0name": "Ivory Coast",
+              "adm0_a3": "CIV",
+              "adm1name": "Lagunes",
+              "iso_a2": "CI",
+              "note": null,
+              "latitude": 5.321943,
+              "longitude": -4.041994,
+              "pop_max": 3802000,
+              "pop_min": 3190395,
+              "pop_other": 3181637,
+              "rank_max": 12,
+              "rank_min": 12,
+              "meganame": "Abidjan",
+              "ls_name": "Abidjan",
+              "min_zoom": 4,
+              "ne_id": 1159151439
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -4.02020684,
+                5.32312607
+              ]
+            }
+          },
+          {
+            "id": "populated_places.84",
+            "properties": {
+              "scalerank": 7,
+              "natscale": 20,
+              "labelrank": 0,
+              "featurecla": "Scientific station",
+              "name": "Aboa Station",
+              "namepar": "Finland",
+              "namealt": null,
+              "nameascii": "Aboa Station",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Indeterminate",
+              "sov_a3": "ATA",
+              "adm0name": "Antarctica",
+              "adm0_a3": "ATA",
+              "adm1name": null,
+              "iso_a2": "AQ",
+              "note": null,
+              "latitude": -75.049594,
+              "longitude": -13.416711,
+              "pop_max": 18,
+              "pop_min": 12,
+              "pop_other": 0,
+              "rank_max": 1,
+              "rank_min": 1,
+              "meganame": null,
+              "ls_name": "Aboa Station (Finland)",
+              "min_zoom": 6.1,
+              "ne_id": 1159146145
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -13.4167111,
+                -75.0495935
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "1.1.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "674f47a32ed6c40ff5bbf0fde90cbc0cd0878e500ac816f868fc3e6cca2d3b9a",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Bamunanika",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Bombo",
+              "namealt": null,
+              "nameascii": "Bombo",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113923,
+              "note": null,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "populated_places.2",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Kabarole",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.671004,
+              "longitude": 30.275002,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Fort Portal",
+              "namealt": null,
+              "nameascii": "Fort Portal",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113959,
+              "note": null,
+              "pop_max": 42670,
+              "pop_min": 42670,
+              "pop_other": 0,
+              "rank_max": 7,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                30.2750016,
+                0.6710041
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "populated_places.3",
+            "properties": {
+              "adm0_a3": "ITA",
+              "adm0cap": 0,
+              "adm0name": "Italy",
+              "adm1name": "Basilicata",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "IT",
+              "labelrank": 3,
+              "latitude": 40.642002,
+              "longitude": 15.798997,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Potenza",
+              "namealt": null,
+              "nameascii": "Potenza",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159117259,
+              "note": null,
+              "pop_max": 69060,
+              "pop_min": 69060,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 8,
+              "scalerank": 10,
+              "sov0name": "Italy",
+              "sov_a3": "ITA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                15.7989965,
+                40.6420021
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "714357cee10993333ef443acbef8f5511997d411db5e8d66a41b3349272e3e39",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Bombo",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Bombo",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Bamunanika",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113923
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ]
+            }
+          },
+          {
+            "id": "populated_places.2",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Fort Portal",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Fort Portal",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Kabarole",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.671004,
+              "longitude": 30.275002,
+              "pop_max": 42670,
+              "pop_min": 42670,
+              "pop_other": 0,
+              "rank_max": 7,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113959
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                30.2750016,
+                0.6710041
+              ]
+            }
+          },
+          {
+            "id": "populated_places.3",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 3,
+              "featurecla": "Admin-1 region capital",
+              "name": "Potenza",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Potenza",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Italy",
+              "sov_a3": "ITA",
+              "adm0name": "Italy",
+              "adm0_a3": "ITA",
+              "adm1name": "Basilicata",
+              "iso_a2": "IT",
+              "note": null,
+              "latitude": 40.642002,
+              "longitude": 15.798997,
+              "pop_max": 69060,
+              "pop_min": 69060,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 8,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159117259
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                15.7989965,
+                40.6420021
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "1.1.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&FEATUREID=populated_places.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "aa5463be9be9b2437846b97faf1fb8e47e35ebd852a4fc1a11442b8721bedea7",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Bamunanika",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Bombo",
+              "namealt": null,
+              "nameascii": "Bombo",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113923,
+              "note": null,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "bcd4d03eec81151819e1e8b2df2fb10e7dff79ba32c941c86b2b2db21bf99e1e",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Bombo",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Bombo",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Bamunanika",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113923
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "1.1.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=name+A",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/xml",
+        "sha256": "237e191635a61b3cf917b99089d5c6d48e6fca14ad69d05cda9d0a057ca94460",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"1.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows http://schemas.opengis.net/ows/1.0.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"OperationProcessingFailed\"><ows:ExceptionText>WFS query or feature stream is invalid</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "7b53c0eadf8a67d1fae3be2cd9a0ed6032c58d68c13f81418886f338e1f13b64",
+        "features": [
+          {
+            "id": "populated_places.347",
+            "properties": {
+              "scalerank": 4,
+              "natscale": 50,
+              "labelrank": 2,
+              "featurecla": "Admin-1 capital",
+              "name": "Abakan",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Abakan",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Russia",
+              "sov_a3": "RUS",
+              "adm0name": "Russia",
+              "adm0_a3": "RUS",
+              "adm1name": "Krasnoyarsk",
+              "iso_a2": "RU",
+              "note": null,
+              "latitude": 53.703685,
+              "longitude": 91.445002,
+              "pop_max": 167289,
+              "pop_min": 155465,
+              "pop_other": 152359,
+              "rank_max": 9,
+              "rank_min": 9,
+              "meganame": null,
+              "ls_name": "Abakan",
+              "min_zoom": 5.6,
+              "ne_id": 1159149615
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                91.445002,
+                53.7036845
+              ]
+            }
+          },
+          {
+            "id": "populated_places.1166",
+            "properties": {
+              "scalerank": 2,
+              "natscale": 200,
+              "labelrank": 8,
+              "featurecla": "Admin-0 capital",
+              "name": "Abidjan",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Abidjan",
+              "adm0cap": 1,
+              "capalt": 0,
+              "capin": "De facto, admin",
+              "worldcity": 0,
+              "megacity": 1,
+              "sov0name": "Ivory Coast",
+              "sov_a3": "CIV",
+              "adm0name": "Ivory Coast",
+              "adm0_a3": "CIV",
+              "adm1name": "Lagunes",
+              "iso_a2": "CI",
+              "note": null,
+              "latitude": 5.321943,
+              "longitude": -4.041994,
+              "pop_max": 3802000,
+              "pop_min": 3190395,
+              "pop_other": 3181637,
+              "rank_max": 12,
+              "rank_min": 12,
+              "meganame": "Abidjan",
+              "ls_name": "Abidjan",
+              "min_zoom": 4,
+              "ne_id": 1159151439
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -4.02020684,
+                5.32312607
+              ]
+            }
+          },
+          {
+            "id": "populated_places.84",
+            "properties": {
+              "scalerank": 7,
+              "natscale": 20,
+              "labelrank": 0,
+              "featurecla": "Scientific station",
+              "name": "Aboa Station",
+              "namepar": "Finland",
+              "namealt": null,
+              "nameascii": "Aboa Station",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Indeterminate",
+              "sov_a3": "ATA",
+              "adm0name": "Antarctica",
+              "adm0_a3": "ATA",
+              "adm1name": null,
+              "iso_a2": "AQ",
+              "note": null,
+              "latitude": -75.049594,
+              "longitude": -13.416711,
+              "pop_max": 18,
+              "pop_min": 12,
+              "pop_other": 0,
+              "rank_max": 1,
+              "rank_min": 1,
+              "meganame": null,
+              "ls_name": "Aboa Station (Finland)",
+              "min_zoom": 6.1,
+              "ne_id": 1159146145
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -13.4167111,
+                -75.0495935
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "2.0.0",
+    "mode": "first",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&COUNT=3",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "405034b6b821405849f9ca5f88f95d3a3d9bd9caeac4e4b6ca65aa62d5289806",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Bamunanika",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Bombo",
+              "namealt": null,
+              "nameascii": "Bombo",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113923,
+              "note": null,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "populated_places.2",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Kabarole",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.671004,
+              "longitude": 30.275002,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Fort Portal",
+              "namealt": null,
+              "nameascii": "Fort Portal",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113959,
+              "note": null,
+              "pop_max": 42670,
+              "pop_min": 42670,
+              "pop_other": 0,
+              "rank_max": 7,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                30.2750016,
+                0.6710041
+              ],
+              "type": "Point"
+            }
+          },
+          {
+            "id": "populated_places.3",
+            "properties": {
+              "adm0_a3": "ITA",
+              "adm0cap": 0,
+              "adm0name": "Italy",
+              "adm1name": "Basilicata",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "IT",
+              "labelrank": 3,
+              "latitude": 40.642002,
+              "longitude": 15.798997,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Potenza",
+              "namealt": null,
+              "nameascii": "Potenza",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159117259,
+              "note": null,
+              "pop_max": 69060,
+              "pop_min": 69060,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 8,
+              "scalerank": 10,
+              "sov0name": "Italy",
+              "sov_a3": "ITA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                15.7989965,
+                40.6420021
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "0d02dd29d3012acebfe0089bb20f7a93b91ddd43397585a33df208c6de279981",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Bombo",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Bombo",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Bamunanika",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113923
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ]
+            }
+          },
+          {
+            "id": "populated_places.2",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Fort Portal",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Fort Portal",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Kabarole",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.671004,
+              "longitude": 30.275002,
+              "pop_max": 42670,
+              "pop_min": 42670,
+              "pop_other": 0,
+              "rank_max": 7,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113959
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                30.2750016,
+                0.6710041
+              ]
+            }
+          },
+          {
+            "id": "populated_places.3",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 3,
+              "featurecla": "Admin-1 region capital",
+              "name": "Potenza",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Potenza",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Italy",
+              "sov_a3": "ITA",
+              "adm0name": "Italy",
+              "adm0_a3": "ITA",
+              "adm1name": "Basilicata",
+              "iso_a2": "IT",
+              "note": null,
+              "latitude": 40.642002,
+              "longitude": 15.798997,
+              "pop_max": 69060,
+              "pop_min": 69060,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 8,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159117259
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                15.7989965,
+                40.6420021
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "2.0.0",
+    "mode": "fid",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&COUNT=3&RESOURCEID=populated_places.1",
+    "products": {
+      "native": {
+        "status": 200,
+        "mime": "application/json",
+        "sha256": "88b6f8887fdd962659a80cbe62b5d5ecd952cfc96bde23b054cc7ba10431415e",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "adm0_a3": "UGA",
+              "adm0cap": 0,
+              "adm0name": "Uganda",
+              "adm1name": "Bamunanika",
+              "capalt": 0,
+              "capin": null,
+              "featurecla": "Admin-1 region capital",
+              "iso_a2": "UG",
+              "labelrank": 5,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "ls_name": null,
+              "megacity": 0,
+              "meganame": null,
+              "min_zoom": 7.0,
+              "name": "Bombo",
+              "namealt": null,
+              "nameascii": "Bombo",
+              "namepar": null,
+              "natscale": 1,
+              "ne_id": 1159113923,
+              "note": null,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "scalerank": 10,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "worldcity": 0
+            },
+            "geometry": {
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ],
+              "type": "Point"
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "1e7845a53709286396ecbf2986f1e860f83befb15c6839c0ad874805126e0d4d",
+        "features": [
+          {
+            "id": "populated_places.1",
+            "properties": {
+              "scalerank": 10,
+              "natscale": 1,
+              "labelrank": 5,
+              "featurecla": "Admin-1 region capital",
+              "name": "Bombo",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Bombo",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Uganda",
+              "sov_a3": "UGA",
+              "adm0name": "Uganda",
+              "adm0_a3": "UGA",
+              "adm1name": "Bamunanika",
+              "iso_a2": "UG",
+              "note": null,
+              "latitude": 0.583299,
+              "longitude": 32.5333,
+              "pop_max": 75000,
+              "pop_min": 21000,
+              "pop_other": 0,
+              "rank_max": 8,
+              "rank_min": 7,
+              "meganame": null,
+              "ls_name": null,
+              "min_zoom": 7,
+              "ne_id": 1159113923
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                32.5332995,
+                0.5832991
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": true
+  },
+  {
+    "layer": "ne:populated_places",
+    "version": "2.0.0",
+    "mode": "sort",
+    "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=name+A",
+    "products": {
+      "native": {
+        "status": 400,
+        "mime": "application/xml",
+        "sha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40",
+        "exception": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.0.0\" xsi:schemaLocation=\"http://www.opengis.net/ows/1.1 http://schemas.opengis.net/ows/1.1.0/owsExceptionReport.xsd\"><ows:Exception exceptionCode=\"OperationProcessingFailed\"><ows:ExceptionText>WFS query or feature stream is invalid</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"
+      },
+      "reference": {
+        "status": 200,
+        "mime": "application/json;charset=utf-8",
+        "sha256": "d63c45706654a7a515fb003b593b8ef6ffece5f26ab1b99057ca866a257be9cd",
+        "features": [
+          {
+            "id": "populated_places.347",
+            "properties": {
+              "scalerank": 4,
+              "natscale": 50,
+              "labelrank": 2,
+              "featurecla": "Admin-1 capital",
+              "name": "Abakan",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Abakan",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Russia",
+              "sov_a3": "RUS",
+              "adm0name": "Russia",
+              "adm0_a3": "RUS",
+              "adm1name": "Krasnoyarsk",
+              "iso_a2": "RU",
+              "note": null,
+              "latitude": 53.703685,
+              "longitude": 91.445002,
+              "pop_max": 167289,
+              "pop_min": 155465,
+              "pop_other": 152359,
+              "rank_max": 9,
+              "rank_min": 9,
+              "meganame": null,
+              "ls_name": "Abakan",
+              "min_zoom": 5.6,
+              "ne_id": 1159149615
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                91.445002,
+                53.7036845
+              ]
+            }
+          },
+          {
+            "id": "populated_places.1166",
+            "properties": {
+              "scalerank": 2,
+              "natscale": 200,
+              "labelrank": 8,
+              "featurecla": "Admin-0 capital",
+              "name": "Abidjan",
+              "namepar": null,
+              "namealt": null,
+              "nameascii": "Abidjan",
+              "adm0cap": 1,
+              "capalt": 0,
+              "capin": "De facto, admin",
+              "worldcity": 0,
+              "megacity": 1,
+              "sov0name": "Ivory Coast",
+              "sov_a3": "CIV",
+              "adm0name": "Ivory Coast",
+              "adm0_a3": "CIV",
+              "adm1name": "Lagunes",
+              "iso_a2": "CI",
+              "note": null,
+              "latitude": 5.321943,
+              "longitude": -4.041994,
+              "pop_max": 3802000,
+              "pop_min": 3190395,
+              "pop_other": 3181637,
+              "rank_max": 12,
+              "rank_min": 12,
+              "meganame": "Abidjan",
+              "ls_name": "Abidjan",
+              "min_zoom": 4,
+              "ne_id": 1159151439
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -4.02020684,
+                5.32312607
+              ]
+            }
+          },
+          {
+            "id": "populated_places.84",
+            "properties": {
+              "scalerank": 7,
+              "natscale": 20,
+              "labelrank": 0,
+              "featurecla": "Scientific station",
+              "name": "Aboa Station",
+              "namepar": "Finland",
+              "namealt": null,
+              "nameascii": "Aboa Station",
+              "adm0cap": 0,
+              "capalt": 0,
+              "capin": null,
+              "worldcity": 0,
+              "megacity": 0,
+              "sov0name": "Indeterminate",
+              "sov_a3": "ATA",
+              "adm0name": "Antarctica",
+              "adm0_a3": "ATA",
+              "adm1name": null,
+              "iso_a2": "AQ",
+              "note": null,
+              "latitude": -75.049594,
+              "longitude": -13.416711,
+              "pop_max": 18,
+              "pop_min": 12,
+              "pop_other": 0,
+              "rank_max": 1,
+              "rank_min": 1,
+              "meganame": null,
+              "ls_name": "Aboa Station (Finland)",
+              "min_zoom": 6.1,
+              "ne_id": 1159146145
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -13.4167111,
+                -75.0495935
+              ]
+            }
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    "equal": false
+  }
+]

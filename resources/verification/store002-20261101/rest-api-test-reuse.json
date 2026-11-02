@@ -1,0 +1,11 @@
+{
+  "testedSourceSha256": "aa45ddd86f70d1f761c6fc95c8979bb9ab8d9e58f4acaf021426ba0d148c590b",
+  "currentSourceSha256": "cc3b7c3b8b4c368363b436b973534e6e39e63b2e7a7dae69fc107d63f9132725",
+  "nonRustdocTextSha256": "f9b8353f9eceb19f55932190eeab44eb56237db37045a65d1d8c93570f4ac525",
+  "change": "Rustdoc allowlist description only; implementation/dependencies/test source unchanged since successful29 Debug/29 Release",
+  "debugLog": "before-lint-refactor-debug.log",
+  "releaseLog": "before-lint-refactor-release-tests.log",
+  "testsEach": 29,
+  "preFormatSourceSha256": "bfe3cdb82ba468113848a2addb17d4cfe893f3d47b8ac87307d57b13344253e3",
+  "formatBoundary": "Formatting changed raw line endings only; non-Rustdoc source remains byte-identical after line normalization."
+}

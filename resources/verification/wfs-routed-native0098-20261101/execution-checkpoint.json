@@ -1,0 +1,22 @@
+[
+  {
+    "gate": "run-routed",
+    "exit": 0
+  },
+  {
+    "gate": "compare",
+    "exit": 0
+  },
+  {
+    "gate": "verify-fids-current",
+    "exit": 0
+  },
+  {
+    "gate": "verify-ownership",
+    "exit": 0
+  },
+  {
+    "gate": "verify-recovery",
+    "exit": 0
+  }
+]

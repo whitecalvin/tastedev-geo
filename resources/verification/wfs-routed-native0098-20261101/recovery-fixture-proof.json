@@ -1,0 +1,8 @@
+{
+  "ownedDatabases": 2,
+  "runtimeDdl": false,
+  "role": "wfs_routed_0098_app",
+  "receiptSelectInsert": true,
+  "generationSelectUpdate": true,
+  "scope": "Ordinary execute/lookup/generation only; no full restore-set acceptance; synthetic generation stored only under private fixture directory"
+}

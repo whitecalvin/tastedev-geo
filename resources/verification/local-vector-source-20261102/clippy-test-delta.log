@@ -1,0 +1,12 @@
+    Checking windows-sys v0.61.2
+    Checking socket2 v0.6.5
+    Checking mio v1.2.2
+    Checking tokio v1.53.1
+    Checking winapi-util v0.1.11
+    Checking tempfile v3.27.0
+    Checking tokio-util v0.7.19
+    Checking same-file v1.0.6
+    Checking tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+    Checking tokio-stream v0.1.19
+    Checking tastegeo-store-geopackage v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geopackage)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.12s

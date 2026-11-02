@@ -189,6 +189,7 @@ mod tests {
                 },
                 kind: tastegeo_catalog::StoreKind::Vector,
                 native_schema: None,
+                expose_primary_keys: None,
             },
         );
         catalog.stores.insert(
@@ -201,6 +202,7 @@ mod tests {
                 },
                 kind: tastegeo_catalog::StoreKind::Raster,
                 native_schema: None,
+                expose_primary_keys: None,
             },
         );
         let counts = store_kind_counts(&catalog);

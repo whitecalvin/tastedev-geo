@@ -1,0 +1,199 @@
+{
+  "cases": [
+    {
+      "layer": "sf:archsites",
+      "version": "1.0.0",
+      "mode": "first",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "1.0.0",
+      "mode": "fid",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "1.0.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "1.1.0",
+      "mode": "first",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "1.1.0",
+      "mode": "fid",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "1.1.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "2.0.0",
+      "mode": "first",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "2.0.0",
+      "mode": "fid",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "2.0.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.0.0",
+      "mode": "first",
+      "classification": "coordinate-precision-within-1e-7",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.0.0",
+      "mode": "fid",
+      "classification": "coordinate-precision-within-1e-7",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.0.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.1.0",
+      "mode": "first",
+      "classification": "coordinate-precision-within-1e-7",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.1.0",
+      "mode": "fid",
+      "classification": "coordinate-precision-within-1e-7",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.1.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "2.0.0",
+      "mode": "first",
+      "classification": "coordinate-precision-within-1e-7",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "2.0.0",
+      "mode": "fid",
+      "classification": "coordinate-precision-within-1e-7",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "2.0.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.0.0",
+      "mode": "first",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.0.0",
+      "mode": "fid",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.0.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.1.0",
+      "mode": "first",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.1.0",
+      "mode": "fid",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.1.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "2.0.0",
+      "mode": "first",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "2.0.0",
+      "mode": "fid",
+      "classification": "exact-features",
+      "bothFeatureCollections": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "2.0.0",
+      "mode": "sort",
+      "classification": "unsupported-sort",
+      "bothFeatureCollections": false
+    }
+  ],
+  "counts": {
+    "exact-features": 12,
+    "unsupported-sort": 9,
+    "coordinate-precision-within-1e-7": 6
+  },
+  "scope": "Semantic features only; HTTP200 legacy XML exceptions are not successful queries. Coordinate tolerance is diagnostic, not an exact-parity pass."
+}

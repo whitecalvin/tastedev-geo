@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "level": "BASIC",
+      "dataUnchanged": true,
+      "responseSha256": "4e7fd1ad850c95a670c4d37b29c0d984bc8ef40b6d9e7193a69a2ceb61b53038",
+      "mechanism": "BASIC guard before DML"
+    },
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "level": "TRANSACTIONAL",
+      "dataUnchanged": true,
+      "responseSha256": "72c86d1c70f58380cf13939ee15fec596a7fe5cbd773acb7bd87bf5beffd5be4",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    },
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "level": "COMPLETE",
+      "dataUnchanged": true,
+      "responseSha256": "72c86d1c70f58380cf13939ee15fec596a7fe5cbd773acb7bd87bf5beffd5be4",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "level": "BASIC",
+      "dataUnchanged": true,
+      "responseSha256": "adc30c6246c04686065a7a2ebe5e57403c1dbb216169c7084458da8b9a48dcb2",
+      "mechanism": "BASIC guard before DML"
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "level": "TRANSACTIONAL",
+      "dataUnchanged": true,
+      "responseSha256": "1a9d5c9ad6e83d964697f84c67d90f6a4697800f3fc3aa2816704022eb2ce110",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "level": "COMPLETE",
+      "dataUnchanged": true,
+      "responseSha256": "1a9d5c9ad6e83d964697f84c67d90f6a4697800f3fc3aa2816704022eb2ce110",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.0.0",
+      "level": "BASIC",
+      "dataUnchanged": true,
+      "responseSha256": "d89c20952c8f03013f931decbe434130ccfd4abc7468e95b29527e13a022f419",
+      "mechanism": "BASIC guard before DML"
+    },
+    {
+      "product": "native",
+      "version": "1.0.0",
+      "level": "TRANSACTIONAL",
+      "dataUnchanged": true,
+      "responseSha256": "09463d306e322e0c380634d2e40f487930f8342dcc26d757d80dfc66473ff2f4",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.0.0",
+      "level": "COMPLETE",
+      "dataUnchanged": true,
+      "responseSha256": "09463d306e322e0c380634d2e40f487930f8342dcc26d757d80dfc66473ff2f4",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.1.0",
+      "level": "BASIC",
+      "dataUnchanged": true,
+      "responseSha256": "1eddb2627950de027ca297d79da8e85040d335007142d0619f8ab7bcb449d56d",
+      "mechanism": "BASIC guard before DML"
+    },
+    {
+      "product": "native",
+      "version": "1.1.0",
+      "level": "TRANSACTIONAL",
+      "dataUnchanged": true,
+      "responseSha256": "ba09b02e0fa86d611961fa14e3d86557c2bdc439185c834b8bb5d52c6642feeb",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.1.0",
+      "level": "COMPLETE",
+      "dataUnchanged": true,
+      "responseSha256": "ba09b02e0fa86d611961fa14e3d86557c2bdc439185c834b8bb5d52c6642feeb",
+      "mechanism": "Valid update followed by real SQL CHECK failure"
+    }
+  ],
+  "realCheckFailureSeenInOwnedPgLog": true,
+  "perRequestBeforeAfterDbEqualityAssertionsPassed": 12,
+  "priorSuccessfulGateReused": true,
+  "resumeReason": "All12 requests and byte-identical per-request DB rollback checks passed. Summary now follows the actual last successful owner-commit gate and sub-ULP geometry tolerance. Only final comparison resumed; DML gates not repeated.",
+  "otherBusinessRowsMatchAt1eMinus7": true,
+  "seedState": "Both match last owner-commit tokenless-write marker; per-request rollback checks preserved.",
+  "wholePayloadBitEquality": false
+}

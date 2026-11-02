@@ -1,0 +1,9 @@
+{
+  "status": "SCOPED_FILE_PRIMARY_KEY_SCHEMA_DEV_VERIFIED",
+  "finding": "A-FILE-PRIMARY-KEY-VISIBILITY",
+  "nativeSha256": "79783ada8c454225b6978bbc11bbb3ebd082a9f6b5526343a92fa4b310589523",
+  "next": "A-REFERENCE3-REVALIDATION",
+  "overallComplete": false,
+  "allOwnedProcessesStopped": true,
+  "nextReason": "Actual regenerated candidate/dependency order; scoped PK correction only."
+}

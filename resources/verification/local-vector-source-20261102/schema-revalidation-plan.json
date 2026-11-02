@@ -1,0 +1,17 @@
+{
+  "finding": "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+  "trigger": "Actual HTTP accepted stale DescribeFeatureType after GPKG source mutation",
+  "invalidated": [
+    "Server Debug/Release tests",
+    "Server strict lint",
+    "Server executable",
+    "Current-candidate HTTP lifecycle checks"
+  ],
+  "reuse": [
+    "API and local datastore source/dependency hashes unchanged; 140 Debug/Release successes retain their proof",
+    "Fixed GeoServer source, WAR, 297 libraries and launcher unchanged",
+    "Admin inputs and compiled outputs unchanged; no fresh browser acceptance claim"
+  ],
+  "preservation": "Previous f8d2349f candidate and failed HTTP bodies remain historical; new schema candidate has separate artifact directory.",
+  "packageInstallDeployment": false
+}

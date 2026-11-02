@@ -202,10 +202,13 @@ struct GeoPackageGeometryMetadata {
 #[derive(Debug, Clone)]
 pub struct GeoPackageStore {
     path: PathBuf,
+    source: tastegeo_datastore_api::local_source::LocalSourceSnapshot,
     schemas: BTreeMap<String, FeatureType>,
     geometry_columns: BTreeMap<String, String>,
     geometry_metadata: BTreeMap<String, GeoPackageGeometryMetadata>,
     id_columns: BTreeMap<String, String>,
+    expose_primary_keys: bool,
+    optional_public_primary_keys: BTreeSet<String>,
     value_constraints: BTreeMap<String, BTreeMap<String, GeoPackageValueConstraint>>,
     rtree_hints: BTreeSet<String>,
 }
@@ -225,6 +228,16 @@ impl GeoPackageStore {
             return Err(StoreError::InvalidSchema);
         }
         let path = path.canonicalize().map_err(|_| StoreError::Backend)?;
+        let sidecar = |suffix: &str| {
+            let mut name = path.as_os_str().to_os_string();
+            name.push(suffix);
+            PathBuf::from(name)
+        };
+        let source = tastegeo_datastore_api::local_source::LocalSourceSnapshot::capture(
+            std::slice::from_ref(&path),
+            &[sidecar("-wal"), sidecar("-journal")],
+        )?;
+        let path = source.reader_path(&path)?;
         let connection = read_only(&path)?;
         validate_container_header(&connection)?;
         validate_file_integrity(&connection)?;
@@ -239,15 +252,63 @@ impl GeoPackageStore {
         if schemas.is_empty() {
             return Err(StoreError::InvalidSchema);
         }
+        // JDBC reports the declared NOT NULL bit, independently of the
+        // implicit non-null rowid/primary-key constraint used for feature IDs.
+        let mut optional_public_primary_keys = BTreeSet::new();
+        for (table, identifier) in &id_columns {
+            let optional = connection
+                .query_row(
+                    r#"SELECT "notnull" = 0 FROM pragma_table_info(?1) WHERE name = ?2"#,
+                    params![table, identifier],
+                    |row| row.get::<_, bool>(0),
+                )
+                .map_err(|_| StoreError::InvalidSchema)?;
+            if optional || has_auto_increment_key(&connection, table)? {
+                optional_public_primary_keys.insert(table.clone());
+            }
+        }
         Ok(Self {
             path,
+            source,
             schemas,
             geometry_columns,
             geometry_metadata,
             id_columns,
+            expose_primary_keys: true,
+            optional_public_primary_keys,
             value_constraints,
             rtree_hints,
         })
+    }
+
+    /// Selects whether the storage identifier is also a public feature attribute.
+    /// Feature IDs keep using the internal identifier in either mode.
+    #[must_use]
+    pub fn with_primary_keys_exposed(mut self, exposed: bool) -> Self {
+        self.expose_primary_keys = exposed;
+        self
+    }
+
+    fn public_schema(&self, schema: &FeatureType) -> FeatureType {
+        let mut schema = schema.clone();
+        if let Some(identifier) = self.id_columns.get(&schema.name) {
+            if self.expose_primary_keys {
+                // Match JDBC declared nullability, while keeping the physical
+                // schema and FID constraints intact.
+                if let Some(attribute) = schema
+                    .attributes
+                    .iter_mut()
+                    .find(|attribute| attribute.name == *identifier)
+                {
+                    attribute.nullable = self.optional_public_primary_keys.contains(&schema.name);
+                }
+            } else {
+                schema
+                    .attributes
+                    .retain(|attribute| attribute.name != *identifier);
+            }
+        }
+        schema
     }
 
     fn query_type_metadata(
@@ -9346,6 +9407,67 @@ fn build_descriptors(
     Ok((descriptors, constraints))
 }
 
+// SQLite allows AUTOINCREMENT only for its single INTEGER rowid primary key.
+// Inspect real tokens, not substrings in quoted names, literals or comments.
+fn has_auto_increment_key(connection: &Connection, table: &str) -> Result<bool, StoreError> {
+    let sql = connection
+        .query_row(
+            "SELECT sql FROM sqlite_schema WHERE type='table' AND name=?1",
+            [table],
+            |row| row.get::<_, String>(0),
+        )
+        .map_err(|_| StoreError::InvalidSchema)?;
+    let bytes = sql.as_bytes();
+    let mut i = 0;
+    let mut depth = 0_u32;
+    while i < bytes.len() {
+        if bytes[i..].starts_with(b"--") {
+            i += 2;
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+        } else if bytes[i..].starts_with(b"/*") {
+            i += 2;
+            while i + 1 < bytes.len() && !bytes[i..].starts_with(b"*/") {
+                i += 1;
+            }
+            i = (i + 2).min(bytes.len());
+        } else if matches!(bytes[i], b'\'' | b'"' | b'`' | b'[') {
+            let end = if bytes[i] == b'[' { b']' } else { bytes[i] };
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == end {
+                    i += 1;
+                    if i < bytes.len() && bytes[i] == end {
+                        i += 1;
+                    } else {
+                        break;
+                    }
+                } else {
+                    i += 1;
+                }
+            }
+        } else if bytes[i] == b'(' {
+            depth += 1;
+            i += 1;
+        } else if bytes[i] == b')' {
+            depth = depth.saturating_sub(1);
+            i += 1;
+        } else if bytes[i].is_ascii_alphabetic() || bytes[i] == b'_' {
+            let start = i;
+            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            if depth == 1 && bytes[start..i].eq_ignore_ascii_case(b"AUTOINCREMENT") {
+                return Ok(true);
+            }
+        } else {
+            i += 1;
+        }
+    }
+    Ok(false)
+}
+
 fn discover_columns(
     connection: &Connection,
     table: &str,
@@ -9574,7 +9696,12 @@ impl VectorStore for GeoPackageStore {
 
     async fn feature_types(&self, context: &QueryContext) -> Result<Vec<FeatureType>, StoreError> {
         cancelled(context)?;
-        Ok(self.schemas.values().cloned().collect())
+        self.source.verify_async(&context.cancellation).await?;
+        Ok(self
+            .schemas
+            .values()
+            .map(|schema| self.public_schema(schema))
+            .collect())
     }
 
     async fn schema(
@@ -9583,9 +9710,10 @@ impl VectorStore for GeoPackageStore {
         type_name: &str,
     ) -> Result<FeatureType, StoreError> {
         cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
         self.schemas
             .get(type_name)
-            .cloned()
+            .map(|schema| self.public_schema(schema))
             .ok_or(StoreError::TypeNotFound)
     }
 
@@ -9595,10 +9723,12 @@ impl VectorStore for GeoPackageStore {
         query: Query,
     ) -> Result<FeatureStream, StoreError> {
         cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
         let schema = self
             .schemas
             .get(&query.type_name)
             .ok_or(StoreError::TypeNotFound)?;
+        let schema = &self.public_schema(schema);
         query.validate(schema)?;
         let projected = query.properties.clone().unwrap_or_else(|| {
             schema
@@ -9664,6 +9794,7 @@ impl VectorStore for GeoPackageStore {
             .flatten();
         let offset = if fallback_predicate { query.offset } else { 0 };
         let (sender, receiver) = tokio::sync::mpsc::channel(8);
+        let source = self.source.clone();
         tokio::task::spawn_blocking(move || {
             let result = stream_rows(
                 &path,
@@ -9682,6 +9813,7 @@ impl VectorStore for GeoPackageStore {
                 scan_limit,
                 &cancellation,
                 &sender,
+                &source,
             );
             if let Err(error) = result {
                 let _ = sender.blocking_send(Err(error));
@@ -10128,6 +10260,41 @@ fn decoded_fallback_predicate(query: &Query, geometry_column: &str) -> Option<Pr
     }
 }
 
+fn cancellable_read_only(
+    path: &Path,
+    cancellation: &tokio_util::sync::CancellationToken,
+    sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
+) -> Result<Connection, StoreError> {
+    let connection = read_only(path)?;
+    let observed_cancel = cancellation.clone();
+    let observed_sender = sender.clone();
+    connection.progress_handler(
+        1000,
+        Some(move || observed_cancel.is_cancelled() || observed_sender.is_closed()),
+    );
+    Ok(connection)
+}
+
+fn active_stream(
+    cancellation: &tokio_util::sync::CancellationToken,
+    sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
+) -> Result<(), StoreError> {
+    if cancellation.is_cancelled() || sender.is_closed() {
+        Err(StoreError::Cancelled)
+    } else {
+        Ok(())
+    }
+}
+
+fn stream_failure(
+    cancellation: &tokio_util::sync::CancellationToken,
+    sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
+) -> StoreError {
+    active_stream(cancellation, sender)
+        .err()
+        .unwrap_or(StoreError::Backend)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn stream_rows(
     path: &Path,
@@ -10146,8 +10313,10 @@ fn stream_rows(
     scan_limit: Option<u64>,
     cancellation: &tokio_util::sync::CancellationToken,
     sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
+    source: &tastegeo_datastore_api::local_source::LocalSourceSnapshot,
 ) -> Result<(), StoreError> {
-    let connection = read_only(path)?;
+    source.verify_fast(cancellation)?;
+    let connection = cancellable_read_only(path, cancellation, sender)?;
     let mut statement = connection.prepare(sql).map_err(|_| StoreError::Backend)?;
     let mut rows = statement
         .query(params_from_iter(parameters.iter()))
@@ -10155,10 +10324,11 @@ fn stream_rows(
     let mut emitted = 0_u64;
     let mut matched = 0_u64;
     let mut scanned = 0_u64;
-    while let Some(row) = rows.next().map_err(|_| StoreError::Backend)? {
-        if cancellation.is_cancelled() {
-            return Err(StoreError::Cancelled);
-        }
+    while let Some(row) = rows
+        .next()
+        .map_err(|_| stream_failure(cancellation, sender))?
+    {
+        active_stream(cancellation, sender)?;
         if emitted == limit {
             if enforce_feature_limit {
                 sender
@@ -10244,7 +10414,7 @@ fn stream_rows(
             return Ok(());
         }
     }
-    Ok(())
+    source.verify_fast(cancellation)
 }
 
 fn value_ref_bytes(value: ValueRef<'_>) -> usize {
@@ -10971,6 +11141,58 @@ mod tests {
             .unwrap();
     }
 
+    #[tokio::test]
+    async fn changed_database_rejects_old_schema_and_inflight_stream_never_mixes_rows() {
+        use futures_util::{StreamExt, TryStreamExt};
+        let (_directory, path) = fixture();
+        let store = GeoPackageStore::open(&path).unwrap();
+        let context = QueryContext::new("database-generation", 32);
+        let query = Query {
+            type_name: "roads".to_owned(),
+            properties: Some(vec!["name".to_owned()]),
+            predicate: None,
+            bbox: None,
+            sort: vec![],
+            offset: 0,
+            limit: Some(32),
+        };
+        let mut stream = store.query(&context, query.clone()).await.unwrap();
+        assert!(stream.next().await.unwrap().is_ok());
+        Connection::open(&path).unwrap().execute_batch("ALTER TABLE roads ADD COLUMN fresh TEXT; UPDATE roads SET name='changed', fresh='new';").unwrap();
+        let rest: Vec<_> = stream.collect().await;
+        assert!(rest.iter().any(Result::is_err));
+        for row in rest.into_iter().filter_map(Result::ok) {
+            assert_ne!(
+                row.values.get("name"),
+                Some(&Value::String("changed".to_owned()))
+            );
+        }
+        assert!(store.schema(&context, "roads").await.is_err());
+        assert!(store.query(&context, query.clone()).await.is_err());
+        let reopened = GeoPackageStore::open(&path).unwrap();
+        assert!(
+            reopened
+                .schema(&context, "roads")
+                .await
+                .unwrap()
+                .attributes
+                .iter()
+                .any(|a| a.name == "fresh")
+        );
+        let rows: Vec<_> = reopened
+            .query(&context, query)
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 32);
+        assert!(
+            rows.iter()
+                .all(|r| r.values.get("name") == Some(&Value::String("changed".to_owned())))
+        );
+    }
+
     fn fixture() -> (tempfile::TempDir, PathBuf) {
         fixture_with_geometry_type("POINT")
     }
@@ -11014,6 +11236,181 @@ mod tests {
         }
         drop(connection);
         (directory, path)
+    }
+
+    #[tokio::test]
+    async fn hidden_primary_keys_preserve_resource_ids_and_reject_attribute_access() {
+        use futures_util::TryStreamExt;
+        let (_directory, path) = fixture();
+        let store = GeoPackageStore::open(&path)
+            .unwrap()
+            .with_primary_keys_exposed(false);
+        let context = QueryContext::new("hidden-primary-key", 2);
+        let schema = store.schema(&context, "roads").await.unwrap();
+        assert!(!schema.attributes.iter().any(|column| column.name == "fid"));
+        assert!(
+            !store.feature_types(&context).await.unwrap()[0]
+                .attributes
+                .iter()
+                .any(|column| column.name == "fid")
+        );
+        let query = Query {
+            type_name: "roads".to_owned(),
+            properties: None,
+            predicate: Some(Predicate::ResourceId("1".to_owned())),
+            bbox: None,
+            sort: vec![],
+            offset: 0,
+            limit: Some(1),
+        };
+        let rows: Vec<_> = store
+            .query(&context, query.clone())
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "1");
+        assert!(!rows[0].values.contains_key("fid"));
+        assert_eq!(
+            rows[0].values.get("name"),
+            Some(&Value::String("main-0".to_owned()))
+        );
+        let mut spatial = query.clone();
+        spatial.bbox = Some((
+            tastegeo_geometry::Envelope::new(0.0, 1.0, 2.0, 3.0),
+            "EPSG:4326".parse().unwrap(),
+        ));
+        let spatial_rows: Vec<_> = store
+            .query(&context, spatial)
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(spatial_rows, rows);
+        let mut requested = query.clone();
+        requested.properties = Some(vec!["fid".to_owned()]);
+        assert!(store.query(&context, requested).await.is_err());
+        let exposed = store.with_primary_keys_exposed(true);
+        assert!(
+            exposed
+                .schema(&context, "roads")
+                .await
+                .unwrap()
+                .attributes
+                .iter()
+                .any(|column| column.name == "fid")
+        );
+        let public = exposed.schema(&context, "roads").await.unwrap();
+        assert!(
+            public
+                .attributes
+                .iter()
+                .find(|a| a.name == "fid")
+                .unwrap()
+                .nullable
+        );
+        assert_eq!(exposed.feature_types(&context).await.unwrap()[0], public);
+        assert!(
+            !exposed.schemas["roads"]
+                .attributes
+                .iter()
+                .find(|a| a.name == "fid")
+                .unwrap()
+                .nullable
+        );
+        let rows: Vec<_> = exposed
+            .query(&context, query)
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(rows[0].id, "1");
+        assert_eq!(rows[0].values.get("fid"), Some(&Value::Int64(1)));
+    }
+
+    #[tokio::test]
+    async fn explicit_not_null_primary_key_remains_required_in_public_schema() {
+        use futures_util::TryStreamExt;
+        let (_directory, path) = fixture();
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE required_keys (fid INTEGER PRIMARY KEY NOT NULL, geom POINT);
+             INSERT INTO required_keys SELECT fid, geom FROM roads WHERE fid=1;",
+            )
+            .unwrap();
+        insert_feature_metadata(&connection, "required_keys", "geom", "POINT");
+        connection.execute_batch("CREATE TABLE automatic_keys(fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, geom POINT);").unwrap();
+        insert_feature_metadata(&connection, "automatic_keys", "geom", "POINT");
+        drop(connection);
+        let store = GeoPackageStore::open(&path)
+            .unwrap()
+            .with_primary_keys_exposed(true);
+        let context = QueryContext::new("required-primary-key", 1);
+        let automatic = store.schema(&context, "automatic_keys").await.unwrap();
+        assert!(
+            automatic
+                .attributes
+                .iter()
+                .find(|a| a.name == "fid")
+                .unwrap()
+                .nullable
+        );
+        assert!(
+            !store.schemas["automatic_keys"]
+                .attributes
+                .iter()
+                .find(|a| a.name == "fid")
+                .unwrap()
+                .nullable
+        );
+        let schema = store.schema(&context, "required_keys").await.unwrap();
+        let id = schema.attributes.iter().find(|a| a.name == "fid").unwrap();
+        assert!(!id.nullable);
+        assert_eq!(id.data_type, DataType::Int64);
+        assert!(
+            !store.schemas["required_keys"]
+                .attributes
+                .iter()
+                .find(|a| a.name == "fid")
+                .unwrap()
+                .nullable
+        );
+        let query = Query {
+            type_name: "required_keys".to_owned(),
+            properties: None,
+            predicate: Some(Predicate::ResourceId("1".to_owned())),
+            bbox: None,
+            sort: vec![],
+            offset: 0,
+            limit: Some(1),
+        };
+        let rows: Vec<_> = store
+            .query(&context, query)
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "1");
+        assert_eq!(rows[0].values.get("fid"), Some(&Value::Int64(1)));
+    }
+
+    #[test]
+    fn auto_increment_metadata_does_not_match_literals_or_comments() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE ordinary(fid INTEGER PRIMARY KEY NOT NULL, note TEXT DEFAULT 'AUTOINCREMENT', [AUTOINCREMENT] TEXT /* AUTOINCREMENT */);
+             CREATE TABLE automatic(fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL);"
+        ).unwrap();
+        assert!(!has_auto_increment_key(&db, "ordinary").unwrap());
+        assert!(has_auto_increment_key(&db, "automatic").unwrap());
+        assert!(has_auto_increment_key(&db, "missing").is_err());
     }
 
     #[test]
@@ -14537,7 +14934,15 @@ mod tests {
             .find(|item| item.name == "fid")
             .unwrap();
         assert_eq!(identifier.data_type, DataType::Int64);
-        assert!(!identifier.nullable);
+        assert!(identifier.nullable);
+        assert!(
+            !store.schemas["roads"]
+                .attributes
+                .iter()
+                .find(|attribute| attribute.name == "fid")
+                .unwrap()
+                .nullable
+        );
         let features = store
             .query(
                 &context,
@@ -15505,6 +15910,13 @@ mod tests {
             )
             .unwrap();
         drop(connection);
+        assert!(
+            store
+                .schema(&QueryContext::new("changed-temporal-source", 1), "roads")
+                .await
+                .is_err()
+        );
+        let store = GeoPackageStore::open(&path).unwrap();
         assert_eq!(
             store
                 .query(&QueryContext::new("gpkg-non-finite", 1), query("lanes"),)
@@ -15652,7 +16064,6 @@ mod tests {
         use futures_util::TryStreamExt;
 
         let (_directory, path) = fixture();
-        let store = GeoPackageStore::open(&path).unwrap();
         let query = |property: &str| Query {
             type_name: "roads".to_owned(),
             properties: Some(vec![property.to_owned()]),
@@ -15673,6 +16084,7 @@ mod tests {
                 .execute(&format!("UPDATE roads SET {assignment} WHERE fid=1"), [])
                 .unwrap();
             drop(connection);
+            let store = GeoPackageStore::open(&path).unwrap();
             assert_eq!(
                 store
                     .query(&QueryContext::new("gpkg-subtype-range", 1), query(property),)
@@ -15821,6 +16233,13 @@ mod tests {
             )
             .unwrap();
         drop(connection);
+        assert!(
+            mandatory
+                .schema(&QueryContext::new("changed-z-source", 1), "roads")
+                .await
+                .is_err()
+        );
+        let mandatory = GeoPackageStore::open(&path).unwrap();
         assert_eq!(
             mandatory
                 .query(&QueryContext::new("gpkg-z-required-2d", 1), query())
@@ -16072,17 +16491,17 @@ mod tests {
             offset: 0,
             limit: Some(1),
         };
-        let stale = stale_store
-            .query(
-                &QueryContext::new("gpkg-stale-rtree", 1).with_max_scan_features(2),
-                query.clone(),
-            )
-            .await
-            .unwrap()
-            .try_collect::<Vec<_>>()
-            .await
-            .unwrap();
-        assert_eq!(stale[0].id, "2");
+        assert!(
+            stale_store
+                .query(&QueryContext::new("changed-index-source", 1), query.clone())
+                .await
+                .is_err()
+        );
+        // Changed originals cannot reuse the former hint; invalid index declarations still fail closed.
+        assert!(matches!(
+            GeoPackageStore::open(&path),
+            Err(StoreError::InvalidSchema)
+        ));
 
         let (_missing_directory, missing_path) = fixture();
         let connection = Connection::open(&missing_path).unwrap();

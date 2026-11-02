@@ -1,0 +1,23 @@
+[
+  {
+    "profile": "explicit",
+    "exit": 0,
+    "seconds": 40.93,
+    "logSha256": "13352140a60d48b8cdf71e58fdc5e30cdfe5eb885ed24e3ee24da9891e260531",
+    "nativeSha256": "79783ada8c454225b6978bbc11bbb3ebd082a9f6b5526343a92fa4b310589523"
+  },
+  {
+    "profile": "absent",
+    "exit": 0,
+    "seconds": 26.22,
+    "logSha256": "874be455475b792ebec55e69fea1eadb87291f9b74fc89d92461c3dbda263e6a",
+    "nativeSha256": "79783ada8c454225b6978bbc11bbb3ebd082a9f6b5526343a92fa4b310589523"
+  },
+  {
+    "profile": "declarations",
+    "exit": 1,
+    "seconds": 20.6,
+    "logSha256": "dff334db1cb35b7d9586cb80e3961bbe884d61ec829de293a9038af553896054",
+    "nativeSha256": "79783ada8c454225b6978bbc11bbb3ebd082a9f6b5526343a92fa4b310589523"
+  }
+]

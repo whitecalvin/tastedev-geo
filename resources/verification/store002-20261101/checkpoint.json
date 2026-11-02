@@ -1,0 +1,10 @@
+{
+  "status": "SCOPED_LOCAL_PRIMARY_KEYS_DEV_VERIFIED",
+  "finding": "A-FILE-PRIMARY-KEY-VISIBILITY",
+  "assessment": "ASSESS-STORE-002",
+  "next": "A-REFERENCE3-REVALIDATION",
+  "nextReason": "Actual generated dependency/risk order; no stage approval wait.",
+  "allOwnedProcessesStopped": true,
+  "overallComplete": false,
+  "summary": "summary.json"
+}

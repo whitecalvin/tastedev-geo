@@ -11,6 +11,7 @@ use async_trait::async_trait;
 use rstar::{AABB, RTree, RTreeObject};
 use shapefile::dbase::{FieldType, FieldValue};
 use shapefile::{PolygonRing, Shape, ShapeType};
+use tastegeo_datastore_api::local_source::LocalSourceSnapshot;
 use tastegeo_datastore_api::{
     AttributeDescriptor, Capabilities, Capability, DataType, Feature, FeatureStream, FeatureType,
     Predicate, Query, QueryContext, SchemaTypeHint, SchemaTypeHints, StoreError, Transaction,
@@ -71,6 +72,7 @@ impl ShapefileEncoding {
 #[derive(Debug, Clone)]
 pub struct ShapefileStore {
     path: PathBuf,
+    source: LocalSourceSnapshot,
     schema: FeatureType,
     encoding: ShapefileEncoding,
     schema_type_hints: SchemaTypeHints,
@@ -159,6 +161,8 @@ impl ShapefileStore {
         {
             return Err(StoreError::InvalidSchema);
         }
+        let source = pin_shapefile(&path)?;
+        let path = source.reader_path(&path)?;
         let dbf = sidecar(&path, "dbf")?;
         let prj = sidecar(&path, "prj")?;
         sidecar(&path, "shx")?;
@@ -208,12 +212,31 @@ impl ShapefileStore {
         let spatial_index = Arc::new(build_spatial_index(&path)?);
         Ok(Self {
             path,
+            source,
             schema,
             encoding,
             schema_type_hints,
             spatial_index,
         })
     }
+}
+
+fn pin_shapefile(path: &Path) -> Result<LocalSourceSnapshot, StoreError> {
+    // Preserve small metadata limits before copying any potentially hostile sidecar.
+    cpg_encoding(path)?;
+    let prj = sidecar(path, "prj")?;
+    if prj.metadata().map_err(|_| StoreError::Backend)?.len() > 64 * 1024 {
+        return Err(StoreError::InvalidSchema);
+    }
+    LocalSourceSnapshot::capture(
+        &[
+            path.to_owned(),
+            path.with_extension("dbf"),
+            path.with_extension("shx"),
+            path.with_extension("prj"),
+        ],
+        &[path.with_extension("cpg")],
+    )
 }
 
 fn read_schema_type_hints(path: &Path, dbf: &Path) -> Result<SchemaTypeHints, StoreError> {
@@ -441,6 +464,7 @@ impl VectorStore for ShapefileStore {
 
     async fn feature_types(&self, context: &QueryContext) -> Result<Vec<FeatureType>, StoreError> {
         cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
         Ok(vec![self.schema.clone()])
     }
 
@@ -450,6 +474,7 @@ impl VectorStore for ShapefileStore {
         type_name: &str,
     ) -> Result<FeatureType, StoreError> {
         cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
         if type_name == self.schema.name {
             Ok(self.schema.clone())
         } else {
@@ -463,6 +488,7 @@ impl VectorStore for ShapefileStore {
         type_name: &str,
     ) -> Result<SchemaTypeHints, StoreError> {
         cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
         if type_name != self.schema.name {
             return Err(StoreError::TypeNotFound);
         }
@@ -475,6 +501,7 @@ impl VectorStore for ShapefileStore {
         query: Query,
     ) -> Result<FeatureStream, StoreError> {
         cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
         if query.type_name != self.schema.name {
             return Err(StoreError::TypeNotFound);
         }
@@ -542,6 +569,7 @@ impl VectorStore for ShapefileStore {
         let max_scan_features = context.max_scan_features;
         let cancellation = context.cancellation.clone();
         let (sender, receiver) = tokio::sync::mpsc::channel(8);
+        let source = self.source.clone();
         tokio::task::spawn_blocking(move || {
             let result = stream_file(
                 &path,
@@ -556,6 +584,7 @@ impl VectorStore for ShapefileStore {
                 max_scan_features,
                 &cancellation,
                 &sender,
+                &source,
             );
             if let Err(error) = result {
                 let _ = sender.blocking_send(Err(error));
@@ -679,7 +708,9 @@ fn stream_file(
     max_scan_features: u64,
     cancellation: &tokio_util::sync::CancellationToken,
     sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
+    source: &LocalSourceSnapshot,
 ) -> Result<(), StoreError> {
+    source.verify_fast(cancellation)?;
     let geometry_only = schema
         .attributes
         .iter()
@@ -709,6 +740,9 @@ fn stream_file(
     };
     let max_scan_features = usize::try_from(max_scan_features).unwrap_or(usize::MAX);
     for (scanned, index) in records.enumerate() {
+        if sender.is_closed() {
+            return Err(StoreError::Cancelled);
+        }
         if cancellation.is_cancelled() {
             return Err(StoreError::Cancelled);
         }
@@ -798,7 +832,7 @@ fn stream_file(
             return Ok(());
         }
     }
-    Ok(())
+    source.verify_fast(cancellation)
 }
 
 fn shape_value(shape: &Shape) -> Result<Value, StoreError> {
@@ -950,6 +984,30 @@ mod tests {
     use tastegeo_datastore_api::{Arithmetic, Comparison, Literal, SpatialRelation};
     use tastegeo_store_geopackage::GeoPackageStore;
     use tastegeo_store_postgis::{Relation, plan_query};
+
+    #[tokio::test]
+    async fn changed_sidecar_requires_reopen_and_preserves_snapshot() {
+        let (directory, path) = fixture();
+        let store = ShapefileStore::open_within(directory.path(), &path).unwrap();
+        let context = QueryContext::new("sidecar-generation", 10);
+        let schema = store.schema(&context, "states").await.unwrap();
+        let snapshot_bytes = std::fs::read(&store.path).unwrap();
+        let prj = path.with_extension("prj");
+        let mut bytes = std::fs::read(&prj).unwrap();
+        bytes.push(b'\n');
+        std::fs::write(&prj, bytes).unwrap();
+        assert!(store.schema(&context, "states").await.is_err());
+        assert!(store.feature_types(&context).await.is_err());
+        assert!(store.schema_type_hints(&context, "states").await.is_err());
+        assert_eq!(std::fs::read(&store.path).unwrap(), snapshot_bytes);
+        let reopened = ShapefileStore::open_within(directory.path(), &path).unwrap();
+        assert_eq!(reopened.schema(&context, "states").await.unwrap(), schema);
+        context.cancellation.cancel();
+        assert!(matches!(
+            reopened.schema(&context, "states").await,
+            Err(StoreError::Cancelled)
+        ));
+    }
 
     fn fixture() -> (tempfile::TempDir, PathBuf) {
         let directory = tempfile::tempdir().unwrap();

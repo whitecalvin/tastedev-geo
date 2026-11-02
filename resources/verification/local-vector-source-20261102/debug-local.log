@@ -1,0 +1,152 @@
+   Compiling tastegeo-store-geopackage v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geopackage)
+   Compiling tastegeo-store-shapefile v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-shapefile)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.56s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_store_geopackage-85e8f9b8e7e66a53.exe)
+
+running 108 tests
+test tests::accepts_only_core_attribute_type_declarations ... ok
+test tests::accepts_only_exactly_representable_float32_values ... ok
+test tests::accepts_only_utc_millisecond_geopackage_datetimes ... ok
+test tests::accepts_supported_and_rejects_missing_or_future_container_versions ... ok
+test tests::bbox_uses_decoded_geometry_when_rtree_is_stale_or_missing ... ok
+test tests::changed_database_rejects_old_schema_and_inflight_stream_never_mixes_rows ... ok
+test tests::complete_rtree_is_a_bounded_hint_and_incomplete_rows_fall_back ... ok
+test tests::conjunctive_predicate_bbox_uses_hint_but_disjunction_does_not ... ok
+test tests::core_geometry_metadata_unique_constraint_prevents_duplicate_tables ... ok
+test tests::custom_named_rtree_is_ignored_and_cannot_satisfy_standard_registration ... ok
+test tests::discovers_and_reads_projection_without_writes ... ok
+test tests::hidden_primary_keys_preserve_resource_ids_and_reject_attribute_access ... ok
+test tests::integration_reads_existing_geopackage_without_writes ... ignored, requires GEOPACKAGE_FIXTURE pointing to a readable existing container
+test tests::maps_a_distinct_local_srs_id_to_its_epsg_authority_code ... ok
+test tests::opens_with_defensive_read_only_sqlite_policy ... ok
+test tests::publishes_and_queries_bounded_attribute_tables_and_views ... ok
+test tests::rejects_aggregate_row_bytes_before_copying_all_values ... ok
+test tests::rejects_core_metadata_column_and_constraint_drift ... ok
+test tests::rejects_core_metadata_views ... ok
+test tests::rejects_crs_wkt_column_drift_and_parser_bombs ... ok
+test tests::rejects_ewkb_payload_even_when_embedded_srid_matches_header ... ok
+test tests::rejects_excessive_attribute_count_during_discovery ... ok
+test tests::rejects_excessive_attribute_rows_and_columns ... ok
+test tests::rejects_excessive_contents_count_and_metadata_width ... ok
+test tests::rejects_excessive_feature_type_count_during_discovery ... ok
+test tests::rejects_extension_declared_attribute_types_without_a_supported_reader ... ok
+test tests::rejects_extension_table_definition_and_resource_drift ... ok
+test tests::rejects_geometry_declaration_mismatch_and_non_rowid_primary_keys ... ok
+test tests::rejects_geometry_header_envelope_drift_during_streaming ... ok
+test tests::rejects_geometry_header_srid_drift_during_streaming ... ok
+test tests::rejects_inconsistent_missing_or_non_epsg_spatial_reference ... ok
+test tests::rejects_invalid_attribute_table_definitions ... ok
+test tests::rejects_invalid_attribute_view_keys ... ok
+test tests::rejects_invalid_derived_engineering_parametric_and_temporal_roots ... ok
+test tests::rejects_invalid_derived_geodetic_and_geographic_roots ... ok
+test tests::rejects_invalid_direct_geodetic_geographic_and_projected_roots ... ok
+test tests::rejects_invalid_direct_non_geodetic_roots ... ok
+test tests::rejects_invalid_feature_contents_type_and_timestamp ... ok
+test tests::rejects_invalid_or_unsupported_dimension_metadata ... ok
+test tests::rejects_invalid_wkt1_geodetic_projected_and_compound_crs_roots ... ok
+test tests::rejects_invalid_wkt1_vertical_and_local_crs_roots ... ok
+test tests::rejects_invalid_wkt_bound_crs_and_abridged_transformation_productions ... ok
+test tests::rejects_invalid_wkt_compound_crs_root_production ... ok
+test tests::rejects_invalid_wkt_derived_projected_crs_root_production ... ok
+test tests::rejects_metadata_extension_definition_drift_and_accepts_legacy_registration_gap ... ok
+test tests::rejects_missing_and_orphan_feature_geometry_metadata ... ok
+test tests::rejects_missing_non_integer_or_composite_feature_primary_key ... ok
+test tests::rejects_mixed_root_and_nested_wkb_dimensions ... ok
+test tests::rejects_non_finite_and_invalid_temporal_rows ... ok
+test tests::rejects_non_geopackage_and_malformed_geometry_header ... ok
+test tests::rejects_out_of_range_boolean_integer_and_float_values ... ok
+test tests::rejects_oversized_scalar_before_copying ... ok
+test tests::rejects_schema_extension_table_definition_drift ... ok
+test tests::rejects_tile_metadata_definition_drift_and_partial_objects ... ok
+test tests::rejects_unsupported_geometry_type_metadata ... ok
+test tests::requires_zoom_other_registration_for_non_factor_two_intervals ... ok
+test tests::spatial_fallback_scans_past_non_matches_or_fails_at_explicit_budget ... ok
+test tests::validates_all_contents_rows_before_feature_publication ... ok
+test tests::validates_all_required_core_srs_records ... ok
+test tests::validates_attribute_table_and_view_contracts ... ok
+test tests::validates_bounded_mime_type_syntax ... ok
+test tests::validates_builtin_axis_order_and_per_axis_units ... ok
+test tests::validates_builtin_conversion_method_identity ... ok
+test tests::validates_builtin_conversion_parameter_semantics ... ok
+test tests::validates_builtin_datum_and_ellipsoid_semantics ... ok
+test tests::validates_builtin_prime_meridian_semantics ... ok
+test tests::validates_crs_wkt_extension_declaration_and_rows ... ok
+test tests::validates_declared_geometry_type_during_streaming ... ok
+test tests::validates_declared_rtree_extension_objects_and_triggers ... ok
+test tests::validates_declared_z_dimension_including_empty_geometry ... ok
+test tests::validates_integrity_and_foreign_keys_with_a_bounded_progress_handler ... ok
+test tests::validates_known_wkt_abridged_method_parameter_profiles ... ok
+test tests::validates_metadata_extension_scopes_references_and_limits ... ok
+test tests::validates_only_top_level_wkt_authority_against_epsg_metadata ... ok
+test tests::validates_optional_extension_table_and_rows ... ok
+test tests::validates_png_jpeg_and_registered_webp_tile_payloads ... ok
+test tests::validates_schema_extension_tables_references_values_and_limits ... ok
+test tests::validates_structured_metadata_payload_semantics_and_limits ... ok
+test tests::validates_tile_matrix_set_and_zoom_metadata_contracts ... ok
+test tests::validates_tile_view_key_like_column_and_rows ... ok
+test tests::validates_wkt1_crs_axis_direction_semantics ... ok
+test tests::validates_wkt1_geodetic_projected_and_compound_crs_roots ... ok
+test tests::validates_wkt1_vertical_and_local_crs_roots ... ok
+test tests::validates_wkt_axis_productions ... ok
+test tests::validates_wkt_base_geodetic_crs_productions ... ok
+test tests::validates_wkt_base_non_geodetic_crs_productions ... ok
+test tests::validates_wkt_base_projected_crs_productions ... ok
+test tests::validates_wkt_bound_crs_and_abridged_transformation_productions ... ok
+test tests::validates_wkt_compound_crs_root_production ... ok
+test tests::validates_wkt_conversion_container_productions ... ok
+test tests::validates_wkt_coordinate_system_productions ... ok
+test tests::validates_wkt_crs_axis_direction_semantics ... ok
+test tests::validates_wkt_datum_and_ensemble_productions ... ok
+test tests::validates_wkt_derived_engineering_parametric_and_temporal_roots ... ok
+test tests::validates_wkt_derived_geodetic_and_geographic_roots ... ok
+test tests::validates_wkt_derived_projected_crs_root_production ... ok
+test tests::validates_wkt_derived_vertical_crs_root_production ... ok
+test tests::validates_wkt_direct_geodetic_geographic_and_projected_roots ... ok
+test tests::validates_wkt_direct_non_geodetic_roots ... ok
+test tests::validates_wkt_dynamic_frame_productions ... ok
+test tests::validates_wkt_ellipsoid_productions ... ok
+test tests::validates_wkt_identifier_productions ... ok
+test tests::validates_wkt_method_productions ... ok
+test tests::validates_wkt_non_geodetic_datum_productions ... ok
+test tests::validates_wkt_parameter_productions ... ok
+test tests::validates_wkt_prime_meridian_productions ... ok
+test tests::validates_wkt_unit_productions ... ok
+test tests::validates_wkt_usage_and_extent_productions ... ok
+
+test result: ok. 107 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 47.75s
+
+     Running tests\source_generation.rs (target/release-gate\debug\deps\source_generation-c63939d692f18e6b.exe)
+
+running 1 test
+test committed_wal_is_pinned_and_checkpoint_requires_reopen ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.09s
+
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_store_shapefile-844e236b572b97bf.exe)
+
+running 11 tests
+test tests::changed_sidecar_requires_reopen_and_preserves_snapshot ... ok
+test tests::cpg_and_explicit_fallback_decode_without_lossy_replacement ... ok
+test tests::exposes_bounded_dbf_and_multipart_schema_hints ... ok
+test tests::identical_query_has_same_geopackage_and_shapefile_meaning ... ok
+test tests::null_shapes_are_valid_but_have_no_spatial_index_entry ... ok
+test tests::point_z_preserves_height_and_rejects_measure_values ... ok
+test tests::reads_real_geoserver_fixture_with_projection_and_paging ... ok
+test tests::rejects_path_escape_missing_sidecars_and_unknown_prj ... ok
+test tests::resource_id_uses_direct_record_candidates_without_scan_amplification ... ok
+test tests::spatial_candidates_keep_only_smallest_budget_plus_one_and_cancel ... ok
+test tests::streams_geometry_only_shapes_without_requiring_dbf_records ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+   Doc-tests tastegeo_store_geopackage
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tastegeo_store_shapefile
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

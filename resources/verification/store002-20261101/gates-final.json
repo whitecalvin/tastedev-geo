@@ -1,0 +1,94 @@
+[
+  {
+    "name": "clippy-applicable",
+    "exit": 0,
+    "logSha256": "5fedd83513f9dc90c8c760a925dca89cc8b32fadc5310496d7623d049b4704d8",
+    "scope": "Six affected packages; updated GeoPackage test then checked separately."
+  },
+  {
+    "name": "clippy-test-delta",
+    "exit": 0,
+    "logSha256": "66a0f421044ff24cccc3f25720dec289271096dcb6e2cc75c62ae65852eb275b",
+    "scope": "Only subsequent source delta is the GeoPackage bbox test."
+  },
+  {
+    "name": "debug",
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "tastegeo-catalog",
+      "-p",
+      "tastegeo-store-geopackage",
+      "-p",
+      "tastegeo-server"
+    ],
+    "exit": 0,
+    "seconds": 300.2,
+    "logSha256": "9c73aca083c80a8fe677b5cc73dff61e753b5f0c0fa3157cd26567e79144f2c3",
+    "freshPassed": 439,
+    "reusedRestApi": 29,
+    "totalScoped": 468,
+    "ignored": 12
+  },
+  {
+    "name": "release-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--release",
+      "-p",
+      "tastegeo-catalog",
+      "-p",
+      "tastegeo-store-geopackage",
+      "-p",
+      "tastegeo-server"
+    ],
+    "exit": 0,
+    "seconds": 775.68,
+    "logSha256": "7c85568e9143d018de828b0148fa7eb2edb426d0d5f3d18476fa8a3102566fda",
+    "freshPassed": 439,
+    "reusedRestApi": 29,
+    "totalScoped": 468,
+    "ignored": 12
+  },
+  {
+    "name": "format",
+    "command": [
+      "cargo",
+      "fmt",
+      "-p",
+      "tastegeo-catalog",
+      "-p",
+      "tastegeo-store-geopackage",
+      "-p",
+      "tastegeo-server",
+      "-p",
+      "tastegeo-rest-api",
+      "-p",
+      "tastegeo-external-services",
+      "-p",
+      "tastegeo-wms",
+      "--",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 1.69,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "native-release-build",
+    "command": [
+      "cargo",
+      "build",
+      "--release",
+      "-p",
+      "tastegeo-server",
+      "--bin",
+      "tastegeo-server"
+    ],
+    "exit": 0,
+    "seconds": 81.69,
+    "logSha256": "287830a547553fc0e2c5e2cfbaa04c74c32f8aa805cc9c0381b20c0d0466ef82"
+  }
+]

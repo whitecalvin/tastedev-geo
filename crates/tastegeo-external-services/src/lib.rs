@@ -2742,6 +2742,7 @@ pub fn catalog_with_external_wms(
             },
             kind: tastegeo_catalog::StoreKind::Raster,
             native_schema: None,
+            expose_primary_keys: None,
         },
     );
     for remote in &capabilities.layers {
@@ -2816,6 +2817,7 @@ pub fn catalog_with_external_wfs(
             },
             kind: tastegeo_catalog::StoreKind::Vector,
             native_schema: None,
+            expose_primary_keys: None,
         },
     );
     for remote in &capabilities.feature_types {

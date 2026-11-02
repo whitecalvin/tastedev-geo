@@ -1,0 +1,26 @@
+{
+  "reason": "Correct copied status prose: the15 currently bound units include LOCAL-VECTOR-SOURCE-LIFECYCLE, not FILE-PRIMARY-KEY-VISIBILITY. The generated roadmap correctly lists file PK visibility as next. No runtime/test/source result changes.",
+  "frozenOriginalGenerator": "finalize-docs.py in raw-evidence.zip preserved",
+  "changes": {
+    "IMPLEMENTATION_STATUS.md": {
+      "beforeSha256": "31a6b22cb658df5329d3780c94ab6a8022ebf4f22ec1d8ac18e5d21cc2d8fb62",
+      "afterSha256": "aba36f0c7bffae6db4dc0495fc6fe7c0b3c21a7251dff2caa3c75d7ba1584688"
+    },
+    "IMPLEMENTATION_PLAN.md": {
+      "beforeSha256": "65c8523190bb5d67c682c5af61f911c936f93c2bef678a3da261686623a5a15c",
+      "afterSha256": "658d96907542d1f7c828108413af92b9d746cb327c93e22415f523500edb5f38"
+    },
+    "RELEASE_READINESS.md": {
+      "beforeSha256": "0629bd70569db4bf9eb87f7c79b94ccac4a74ba6e40b804376e5a59026500844",
+      "afterSha256": "defea3590f6eedf7eddc09060a204b0342d946671bd472b9707780e112b0004f"
+    },
+    "docs/PRODUCT_COMPLETION_PLAN.md": {
+      "beforeSha256": "61f57596033aed0f8bb0535f4c77e842f163852486b19aa126913c4b26cee9e6",
+      "afterSha256": "296ae59dbd01712608a58580fb78f93ccdf7823e7538375c088c411315d6076e"
+    },
+    "resources\\verification\\postgis-primary-native29dc-20261102\\RESULT.ko.md": {
+      "beforeSha256": "31b8ec23f40910349ad78fd3671d3a9a1925c579387e9c16594c6e3db9c16a50",
+      "afterSha256": "bc0f85a687f90681e0d7cd9fae143cfeb156ec034131c72e319742b4164e9082"
+    }
+  }
+}

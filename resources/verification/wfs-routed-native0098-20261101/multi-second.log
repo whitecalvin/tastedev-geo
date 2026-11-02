@@ -1,0 +1,23 @@
+CREATE EXTENSION
+CREATE SCHEMA
+CREATE TABLE
+INSERT 0 1
+ setval
+--------
+     10
+(1 row)
+
+GRANT
+GRANT
+GRANT
+CREATE SCHEMA
+CREATE TABLE
+INSERT 0 1
+ setval
+--------
+     10
+(1 row)
+
+GRANT
+GRANT
+GRANT

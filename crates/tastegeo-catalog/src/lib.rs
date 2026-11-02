@@ -78,6 +78,8 @@ pub struct Store {
     pub kind: StoreKind,
     #[serde(default)]
     pub native_schema: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expose_primary_keys: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -2240,6 +2242,12 @@ fn import_stores(
         } else {
             None
         };
+        let Ok(expose_primary_keys) =
+            file_primary_key_exposure(&root.join(&entry.relative_path), max_bytes, &endpoint)?
+        else {
+            issues.push(issue(entry, "invalid-primary-key-exposure"));
+            continue;
+        };
         catalog.stores.insert(
             qualified.clone(),
             Store {
@@ -2248,10 +2256,29 @@ fn import_stores(
                 endpoint,
                 kind: StoreKind::Vector,
                 native_schema,
+                expose_primary_keys,
             },
         );
     }
     Ok(())
+}
+
+fn file_primary_key_exposure(
+    path: &Path,
+    max_bytes: usize,
+    endpoint: &StoreEndpoint,
+) -> Result<Result<Option<bool>, ()>, CatalogImportError> {
+    if !matches!(endpoint, StoreEndpoint::File { .. }) {
+        return Ok(Ok(None));
+    }
+    Ok(
+        match xml_allowlisted_entry(path, max_bytes, "Expose primary keys")? {
+            Some(value) if value.trim().eq_ignore_ascii_case("true") => Ok(Some(true)),
+            Some(value) if value.trim().eq_ignore_ascii_case("false") => Ok(Some(false)),
+            Some(_) => Err(()),
+            None => Ok(None),
+        },
+    )
 }
 
 fn vector_file_endpoint(root: &Path, source: Option<&str>) -> Option<StoreEndpoint> {
@@ -2438,6 +2465,7 @@ fn import_coverage_stores(
                 endpoint,
                 kind: StoreKind::Raster,
                 native_schema: None,
+                expose_primary_keys: None,
             },
         );
     }
@@ -4186,6 +4214,7 @@ mod tests {
                     },
                     kind: StoreKind::Vector,
                     native_schema: None,
+                    expose_primary_keys: None,
                 },
             )]),
             resources: BTreeMap::from([(
@@ -4934,6 +4963,46 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
     }
 
     #[test]
+    fn imports_and_persists_file_primary_key_visibility_without_changing_old_catalogs() {
+        let directory = tempfile::tempdir().unwrap();
+        let workspace = directory.path().join("workspaces/demo");
+        fs::create_dir_all(workspace.join("file")).unwrap();
+        fs::create_dir_all(directory.path().join("data")).unwrap();
+        fs::write(directory.path().join("data/sample.gpkg"), b"fixture").unwrap();
+        fs::write(
+            workspace.join("workspace.xml"),
+            "<workspace><name>demo</name></workspace>",
+        )
+        .unwrap();
+        let path = workspace.join("file/datastore.xml");
+        for (entry, expected) in [("", None), ("false", Some(false)), ("true", Some(true))] {
+            let parameter = if entry.is_empty() {
+                String::new()
+            } else {
+                format!("<entry key=\"Expose primary keys\">{entry}</entry>")
+            };
+            fs::write(&path, format!("<dataStore><name>file</name><type>GeoPackage</type><connectionParameters><entry key=\"database\">file:data/sample.gpkg</entry>{parameter}</connectionParameters></dataStore>")).unwrap();
+            let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+            let store = &imported.catalog.stores["demo:file"];
+            assert_eq!(store.expose_primary_keys, expected);
+            let encoded = serde_json::to_vec(store).unwrap();
+            let decoded: Store = serde_json::from_slice(&encoded).unwrap();
+            assert_eq!(decoded.expose_primary_keys, expected);
+        }
+        let old: Store = serde_json::from_str(r#"{"name":"demo:file","workspace":"demo","endpoint":{"kind":"file","root":"safe"},"kind":"vector","native_schema":null}"#).unwrap();
+        assert_eq!(old.expose_primary_keys, None);
+        fs::write(path, "<dataStore><name>file</name><type>GeoPackage</type><connectionParameters><entry key=\"database\">file:data/sample.gpkg</entry><entry key=\"Expose primary keys\">invalid</entry></connectionParameters></dataStore>").unwrap();
+        let imported = import_geoserver_data_dir(directory.path(), 4096).unwrap();
+        assert!(!imported.catalog.stores.contains_key("demo:file"));
+        assert!(
+            imported
+                .issues
+                .iter()
+                .any(|issue| issue.code == "invalid-primary-key-exposure")
+        );
+    }
+
+    #[test]
     fn data_dir_import_rejects_unsafe_xml() {
         let directory = tempfile::tempdir().unwrap();
         let workspace = directory.path().join("workspaces/demo");
@@ -5177,6 +5246,7 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
                 },
                 kind: StoreKind::Raster,
                 native_schema: None,
+                expose_primary_keys: None,
             },
         );
         assert_eq!(

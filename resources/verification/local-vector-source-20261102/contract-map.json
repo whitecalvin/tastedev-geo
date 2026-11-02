@@ -1,0 +1,34 @@
+{
+  "finding": "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+  "reference": "input-audit.json",
+  "priorSourceMap": "resources/verification/store002-20261101/java-source-map.json",
+  "priorSourceMapSha256": "428e91f04d1398610630c51a9ea763db3daeb6cabfa0bc68593c310d1a71266d",
+  "contracts": [
+    {
+      "id": "LOCAL-SOURCE-IDENTITY",
+      "implementation": "crates/tastegeo-datastore-api/src/local_source.rs",
+      "behavior": "Bounded private immutable copy; SHA256, native file ID, canonical path, size/mtime and optional-sidecar presence. Schema/query entry checks full source content; streams use one copy and fence completion."
+    },
+    {
+      "id": "SHAPEFILE-BUNDLE",
+      "implementation": "crates/tastegeo-store-shapefile/src/lib.rs",
+      "behavior": "One SHP/DBF/SHX/PRJ/optional CPG generation supplies encoding, schema, hints, spatial index and records. Preserve existing small metadata limits before copying."
+    },
+    {
+      "id": "GEOPACKAGE-BUNDLE",
+      "implementation": "crates/tastegeo-store-geopackage/src/lib.rs",
+      "behavior": "DB/WAL/rollback journal copied together and validated; cached descriptors, RTree hints, FID and SQL queries read the pinned snapshot. SQLite VM cancellation/closed-consumer interruption."
+    },
+    {
+      "id": "EXPLICIT-RELOAD",
+      "implementation": "Existing Server /rest/reload and catalog rebuilder",
+      "behavior": "Administrator reopens current source; reader403 cannot bypass stale-generation rejection. Compare actual normal/reopened WFS versions1.0/1.1/2.0 against fixed3.x."
+    }
+  ],
+  "referencePolicy": "GeoServer hot-source status may differ. Native intentionally fails closed rather than combining previous metadata with newly opened source bytes.",
+  "limits": [
+    "Canonical file paths, local Windows runtime only",
+    "2GiB/8files per adapter; private disk copy required",
+    "Not logical backup-set consistency, parent alias/mount switching, crash orphan reclamation, full SQL cancellation SLO, whole local writes/UI/raster/compatibility qualification"
+  ]
+}

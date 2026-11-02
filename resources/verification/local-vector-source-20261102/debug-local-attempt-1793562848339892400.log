@@ -1,0 +1,20 @@
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+   Compiling tastegeo-store-geopackage v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geopackage)
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+   Compiling tastegeo-store-shapefile v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-shapefile)
+error[E0425]: cannot find value `query` in this scope
+     --> crates\tastegeo-store-geopackage\src\lib.rs:16288:17
+      |
+16288 |                 query.clone(),
+      |                 ^^^^^ not found in this scope
+
+error[E0425]: cannot find value `query` in this scope
+     --> crates\tastegeo-store-geopackage\src\lib.rs:16300:21
+      |
+16300 |                     query,
+      |                     ^^^^^ not found in this scope
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `tastegeo-store-geopackage` (lib test) due to 2 previous errors

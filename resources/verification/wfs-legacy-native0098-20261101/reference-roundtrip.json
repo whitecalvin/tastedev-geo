@@ -1,0 +1,147 @@
+{
+  "cases": [
+    {
+      "case": "1.0.0-gml2-xy-insert",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "fidMatchesDb": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-gml2-xy-get-by-fid",
+      "result": {
+        "status": 200,
+        "count": 1,
+        "fidMatches": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-gml3-xy-insert",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "fidMatchesDb": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-gml3-xy-get-by-fid",
+      "result": {
+        "status": 200,
+        "count": 1,
+        "fidMatches": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-gml3-urn-yx-insert",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "fidMatchesDb": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-gml3-urn-yx-get-by-fid",
+      "result": {
+        "status": 200,
+        "count": 1,
+        "fidMatches": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-gml2-reproject-insert",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "fidMatchesDb": true,
+        "geometry": [
+          127.00000000000001,
+          36.99999999999998
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.0.0-gml2-reproject-get-by-fid",
+      "result": {
+        "status": 200,
+        "count": 1,
+        "fidMatches": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-gml3-reproject-insert",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 1,
+        "totalUpdated": 0,
+        "totalDeleted": 0,
+        "fidMatchesDb": true,
+        "geometry": [
+          127.00000000000001,
+          36.99999999999998
+        ],
+        "functionalPass": true
+      }
+    },
+    {
+      "case": "1.1.0-gml3-reproject-get-by-fid",
+      "result": {
+        "status": 200,
+        "count": 1,
+        "fidMatches": true,
+        "geometry": [
+          127,
+          37
+        ],
+        "functionalPass": true
+      }
+    }
+  ],
+  "count": 10,
+  "functionalFailures": []
+}

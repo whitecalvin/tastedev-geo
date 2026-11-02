@@ -1,6 +1,8 @@
 #![doc = "Capability-negotiated streaming vector and raster data-store interfaces."]
 #![forbid(unsafe_code)]
 
+pub mod local_source;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::pin::Pin;
 use std::sync::Arc;

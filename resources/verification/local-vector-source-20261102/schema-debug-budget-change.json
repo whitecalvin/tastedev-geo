@@ -1,0 +1,18 @@
+{
+  "beforeSha256": "4f169fd379cbd4070860b83cb81ee9ba54da75274924deb08bafed253c6fe294",
+  "source": "crates/tastegeo-server/src/lib.rs",
+  "test": "admin_samples_register_geoserver_samples_into_a_running_catalog",
+  "beforeSnippet": "AppState::new(RequestLimits::default())",
+  "afterSnippet": "AppState::new(RequestLimits {\n                // Debug hashes the real sample bundles without optimization. Keep the\n                // production/Release deadline while giving this correctness fixture\n                // a separate bounded development budget.\n                timeout: Duration::from_secs(if cfg!(debug_assertions) { 120 } else { 30 }),\n                ..RequestLimits::default()\n            })",
+  "debugBudgetSeconds": 120,
+  "releaseAndProductionBudgetSeconds": 30,
+  "reason": "Actual single-case Debug fixture timeout42.61s with complete immutable-copy SHA verification; original 408 outcomes preserved. No value, count, authorization, schema or status expectation removed.",
+  "productionPrefixUnchanged": true,
+  "observedBoundedDebugCase": {
+    "log": "schema-budget-debug-0.log",
+    "sha256": "b1a40a39ffdf8a6ab3faddb851870d6ee713f91d8ffc7f72da094fddab418ba8",
+    "testSeconds": 47.8,
+    "status": "PASS",
+    "assertionsPreserved": true
+  }
+}

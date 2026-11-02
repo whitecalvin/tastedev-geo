@@ -1,0 +1,7 @@
+{
+  "previousSourceSha256": "d7beeebd00adaf0e75d431fc81015ffb183edf8c787f7be8bfa405def94ee7df",
+  "productionPrefixSha256": "02df5ef6ad79154dcb5caabb52d1ff250679507f9c0a44d801250b9a818a0d52",
+  "productionBytesUnchanged": true,
+  "testContract": "Changed original rejected before query; reopening an unregistered RTree must remain InvalidSchema. Existing missing-index row2 and scan-limit assertions preserved. This does not weaken index/schema validation.",
+  "reuse": "Current Debug API21 and server302 remain valid by exact production prefix and unchanged other inputs; full GeoPackage/Shapefile Debug still required."
+}

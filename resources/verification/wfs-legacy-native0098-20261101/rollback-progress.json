@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "level": "BASIC",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "BASIC before DML"
+    },
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "level": "TRANSACTIONAL",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    },
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "level": "COMPLETE",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "level": "BASIC",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "BASIC before DML"
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "level": "TRANSACTIONAL",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "level": "COMPLETE",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.0.0",
+      "level": "BASIC",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "BASIC before DML"
+    },
+    {
+      "product": "native",
+      "version": "1.0.0",
+      "level": "TRANSACTIONAL",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.0.0",
+      "level": "COMPLETE",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.1.0",
+      "level": "BASIC",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "BASIC before DML"
+    },
+    {
+      "product": "native",
+      "version": "1.1.0",
+      "level": "TRANSACTIONAL",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    },
+    {
+      "product": "native",
+      "version": "1.1.0",
+      "level": "COMPLETE",
+      "status": 200,
+      "dataUnchanged": true,
+      "mechanism": "Valid update followed by actual SQL CHECK failure"
+    }
+  ]
+}

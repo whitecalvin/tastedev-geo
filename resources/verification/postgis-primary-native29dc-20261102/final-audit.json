@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "receiptHashesChecked": 1170,
+  "historicalCanonicalFilesUnchanged": 2687,
+  "rawArchiveEntries": 45,
+  "sourceSnapshotFiles": 1120,
+  "freshWfsEqualPairs": 6,
+  "freshAnonymousDeniedPairs": 3,
+  "dataUnchanged": true,
+  "allOwnedProcessesStopped": true,
+  "newProductDefectsObserved": 0,
+  "nextExecutable": "A-FILE-PRIMARY-KEY-VISIBILITY",
+  "wholeProductComplete": false
+}

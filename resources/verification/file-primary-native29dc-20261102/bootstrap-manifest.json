@@ -1,0 +1,17 @@
+{
+  "native-live.py": {
+    "source": "resources/verification/store002-20261101/native-live.py",
+    "sourceSha256": "b2d42f043b046f2632499658bca6aaaca65dcb05b01a7e1eb9878103e429f4ee",
+    "initialCopySha256": "174caf03e6204f7083c998fbb7ee413d270fd3cc77408643673a53584338c4d7"
+  },
+  "reference-live.py": {
+    "source": "resources/verification/store002-20261101/reference-live.py",
+    "sourceSha256": "a9761ce811654f2cf5f7bdf538f38f5893e237121da0cf9112da3d02aed27124",
+    "initialCopySha256": "6b6645389262a54ab41e0644c6771c3424ec441e0a62af53bc208a14993ff768"
+  },
+  "verify-primary-keys.py": {
+    "source": "resources/verification/store002-20261101/verify-primary-keys.py",
+    "sourceSha256": "4cad58204c4cfc5901d6c62ecc7a85827880cc2ba54945d8b3923fd201bfa5da",
+    "initialCopySha256": "4cad58204c4cfc5901d6c62ecc7a85827880cc2ba54945d8b3923fd201bfa5da"
+  }
+}

@@ -1,0 +1,18 @@
+node:fs:1073
+  binding.rename(
+          ^
+
+Error: EPERM: operation not permitted, rename 'D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\reference3-vector-current-20261101\admin-current\connections.json.132976.1793541850048.tmp' -> 'D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\reference3-vector-current-20261101\admin-current\connections.json'
+    at renameSync (node:fs:1073:11)
+    at writeStored (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:198:5)
+    at Object.update (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\lib\servers\connections.ts:280:7)
+    at <anonymous> (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\reference3-vector-current-20261101\contracts.mjs:232:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  errno: -4048,
+  code: 'EPERM',
+  syscall: 'rename',
+  path: 'D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-vector-current-20261101\\admin-current\\connections.json.132976.1793541850048.tmp',
+  dest: 'D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-vector-current-20261101\\admin-current\\connections.json'
+}
+
+Node.js v24.22.2

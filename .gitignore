@@ -523,3 +523,58 @@ hs_err_pid*.log
 !/resources/verification/geotiff-anchor-native0098-20261101/
 !/resources/verification/geotiff-anchor-native0098-20261101/**
 /resources/verification/geotiff-anchor-native0098-20261101/*/
+
+# Current Native0098 global WFS; private runtime/DB/auth stay local.
+!/resources/verification/wfs-global-native0098-20261101/
+!/resources/verification/wfs-global-native0098-20261101/**
+/resources/verification/wfs-global-native0098-20261101/*/
+
+# Native0098 legacy WFS proof; private state excluded.
+!/resources/verification/wfs-legacy-native0098-20261101/
+!/resources/verification/wfs-legacy-native0098-20261101/**
+/resources/verification/wfs-legacy-native0098-20261101/*/
+
+# Native0098 routed WFS proof; private state excluded.
+!/resources/verification/wfs-routed-native0098-20261101/
+!/resources/verification/wfs-routed-native0098-20261101/**
+/resources/verification/wfs-routed-native0098-20261101/*/
+
+# Local vector assessment; private runtime/auth excluded.
+!/resources/verification/store002-20261101/
+!/resources/verification/store002-20261101/**
+/resources/verification/store002-20261101/*/
+
+!/resources/guides/local-vector-primary-keys-20261101/
+!/resources/guides/local-vector-primary-keys-20261101/README.ko.md
+
+# Current vector-fix candidate common contracts; private fixtures excluded.
+!/resources/verification/reference3-vector-current-20261101/
+!/resources/verification/reference3-vector-current-20261101/**
+/resources/verification/reference3-vector-current-20261101/*/
+
+!/resources/verification/postgis-primary-native0784-20261101/
+!/resources/verification/postgis-primary-native0784-20261101/**
+/resources/verification/postgis-primary-native0784-20261101/*/
+
+!/resources/verification/local-vector-source-20261102/
+!/resources/verification/local-vector-source-20261102/**
+/resources/verification/local-vector-source-20261102/*/
+
+!/resources/guides/local-vector-source-lifecycle-20261102/
+!/resources/guides/local-vector-source-lifecycle-20261102/README.ko.md
+
+# Current local-vector candidate common revalidation; private child folders excluded.
+!/resources/verification/reference3-local-vector-current-20261102/
+!/resources/verification/reference3-local-vector-current-20261102/**
+/resources/verification/reference3-local-vector-current-20261102/*/
+
+!/resources/verification/postgis-primary-native29dc-20261102/
+!/resources/verification/postgis-primary-native29dc-20261102/**
+/resources/verification/postgis-primary-native29dc-20261102/*/
+
+!/resources/verification/file-primary-native29dc-20261102/
+!/resources/verification/file-primary-native29dc-20261102/**
+/resources/verification/file-primary-native29dc-20261102/*/
+
+!/resources/guides/file-primary-key-schema-20261102/
+!/resources/guides/file-primary-key-schema-20261102/README.ko.md

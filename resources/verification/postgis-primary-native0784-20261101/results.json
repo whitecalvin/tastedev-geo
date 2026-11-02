@@ -1,0 +1,579 @@
+{
+  "pass": true,
+  "nativeSha256": "07848394a08575e14c52082dd46e605cd59d40f79bca19d801d9df50139250ba",
+  "equalFeaturePairs": 6,
+  "anonymousDenialPairs": 3,
+  "cases": [
+    {
+      "case": "1.0.0-all",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson",
+      "equal": true,
+      "products": {
+        "native": {
+          "status": 200,
+          "mime": "application/json",
+          "sha256": "a7971319d39788e429c99d0f67eb25dd162d2bb8841ea3d5c6bf86632fa83016",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  127.0,
+                  37.0
+                ],
+                "type": "Point"
+              }
+            },
+            {
+              "id": "included.8",
+              "properties": {
+                "id": 8,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  128.0,
+                  38.0
+                ],
+                "type": "Point"
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 2,
+            "numberReturned": 2,
+            "totalFeatures": 2,
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            }
+          }
+        },
+        "reference": {
+          "status": 200,
+          "mime": "application/json;charset=utf-8",
+          "sha256": "d28bdea51b537541999e9299dadc51a4ca0778e983c363078e996de3811129c9",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  127,
+                  37
+                ]
+              }
+            },
+            {
+              "id": "included.8",
+              "properties": {
+                "id": 8,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  128,
+                  38
+                ]
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 2,
+            "numberReturned": 2,
+            "totalFeatures": 2,
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "1.0.0-fid",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson&FEATUREID=included.7",
+      "equal": true,
+      "products": {
+        "native": {
+          "status": 200,
+          "mime": "application/json",
+          "sha256": "60d0f60c41c9c26d58da054a1164034fb674cb0a8b2653cf0ef4978dcf5c0258",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  127.0,
+                  37.0
+                ],
+                "type": "Point"
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "totalFeatures": 1,
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            }
+          }
+        },
+        "reference": {
+          "status": 200,
+          "mime": "application/json;charset=utf-8",
+          "sha256": "8a01946a49d0081a0a6f52b6c899676400699710beb94a2444b4bbaf7f912ea9",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  127,
+                  37
+                ]
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "totalFeatures": 1,
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "1.0.0-anonymous",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson",
+      "denied": true,
+      "sameStatus": true,
+      "products": {
+        "native": {
+          "status": 401,
+          "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+          "featureDataAbsent": true,
+          "challenge": null
+        },
+        "reference": {
+          "status": 401,
+          "sha256": "227fac3badedd8f117835a56c9c4c6174244a96ceaddc6854a1bcd1fcd52c6d2",
+          "featureDataAbsent": true,
+          "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\""
+        }
+      }
+    },
+    {
+      "case": "1.1.0-all",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson",
+      "equal": true,
+      "products": {
+        "native": {
+          "status": 200,
+          "mime": "application/json",
+          "sha256": "9a5dcf109f9d39126ac2807855bf8781783f453e2bdba6fc530363057c33275f",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  127.0,
+                  37.0
+                ],
+                "type": "Point"
+              }
+            },
+            {
+              "id": "included.8",
+              "properties": {
+                "id": 8,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  128.0,
+                  38.0
+                ],
+                "type": "Point"
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 2,
+            "numberReturned": 2,
+            "totalFeatures": 2,
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            }
+          }
+        },
+        "reference": {
+          "status": 200,
+          "mime": "application/json;charset=utf-8",
+          "sha256": "e9609b76df93de1fd8eed3ca9087979c66f2d0da795899a7c0775a54f2251970",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  127,
+                  37
+                ]
+              }
+            },
+            {
+              "id": "included.8",
+              "properties": {
+                "id": 8,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  128,
+                  38
+                ]
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 2,
+            "numberReturned": 2,
+            "totalFeatures": 2,
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "1.1.0-fid",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson&FEATUREID=included.7",
+      "equal": true,
+      "products": {
+        "native": {
+          "status": 200,
+          "mime": "application/json",
+          "sha256": "5c860d78d5c66608a94436ea7920119bdbf6236632b82dff76a5af4ace315c0e",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  127.0,
+                  37.0
+                ],
+                "type": "Point"
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "totalFeatures": 1,
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            }
+          }
+        },
+        "reference": {
+          "status": 200,
+          "mime": "application/json;charset=utf-8",
+          "sha256": "f7b2b57f7672ad537ebfcf329a61961945465b0e7b33ea65c88fbdb89c0a0a01",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  127,
+                  37
+                ]
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "totalFeatures": 1,
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "1.1.0-anonymous",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson",
+      "denied": true,
+      "sameStatus": true,
+      "products": {
+        "native": {
+          "status": 401,
+          "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+          "featureDataAbsent": true,
+          "challenge": null
+        },
+        "reference": {
+          "status": 401,
+          "sha256": "bb48870c83daa821489c05fabad019b9caefda1bbfe777c43285443e499b0880",
+          "featureDataAbsent": true,
+          "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\""
+        }
+      }
+    },
+    {
+      "case": "2.0.0-all",
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson",
+      "equal": true,
+      "products": {
+        "native": {
+          "status": 200,
+          "mime": "application/json",
+          "sha256": "129dcac40c313689f2a1e6713b11216ba4377b4f00305be5dbe16d526bd85793",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  127.0,
+                  37.0
+                ],
+                "type": "Point"
+              }
+            },
+            {
+              "id": "included.8",
+              "properties": {
+                "id": 8,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  128.0,
+                  38.0
+                ],
+                "type": "Point"
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 2,
+            "numberReturned": 2,
+            "totalFeatures": 2,
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            }
+          }
+        },
+        "reference": {
+          "status": 200,
+          "mime": "application/json;charset=utf-8",
+          "sha256": "e0d881d702d72f073c7c4ab05ea422e926fab68651a1246aecf5489345bcad45",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  127,
+                  37
+                ]
+              }
+            },
+            {
+              "id": "included.8",
+              "properties": {
+                "id": 8,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  128,
+                  38
+                ]
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 2,
+            "numberReturned": 2,
+            "totalFeatures": 2,
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "2.0.0-fid",
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson&RESOURCEID=included.7",
+      "equal": true,
+      "products": {
+        "native": {
+          "status": 200,
+          "mime": "application/json",
+          "sha256": "9bd20ff9f1c1f60f8716a5c0761c7ea49091f0bc7f5c3e78011721740cfef343",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "coordinates": [
+                  127.0,
+                  37.0
+                ],
+                "type": "Point"
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "totalFeatures": 1,
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            }
+          }
+        },
+        "reference": {
+          "status": 200,
+          "mime": "application/json;charset=utf-8",
+          "sha256": "d7743b9e3fa03a5f8869ee1230186b5ae64ddd2a084dcdfb169a79bbf7a5d0c6",
+          "features": [
+            {
+              "id": "included.7",
+              "properties": {
+                "id": 7,
+                "label": "same"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  127,
+                  37
+                ]
+              }
+            }
+          ],
+          "metadata": {
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "totalFeatures": 1,
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "case": "2.0.0-anonymous",
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aincluded&OUTPUTFORMAT=application%2Fjson",
+      "denied": true,
+      "sameStatus": true,
+      "products": {
+        "native": {
+          "status": 401,
+          "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+          "featureDataAbsent": true,
+          "challenge": null
+        },
+        "reference": {
+          "status": 401,
+          "sha256": "c8991aa6186f3b7d7241117507d914992b34670a1a946939960a522cf98d88d1",
+          "featureDataAbsent": true,
+          "challenge": "Basic realm=\"GeoServer Realm\", charset=\"UTF-8\""
+        }
+      }
+    }
+  ],
+  "scope": "Primary key/FID, full attribute and geometry values, cardinality and data-denial. Raw metadata preserved; not full JSON/schema/alias/composite parity."
+}

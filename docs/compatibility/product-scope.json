@@ -224,7 +224,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-credential-integrity-receipt.json",
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-credential-integrity-receipt.json",
       "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
       "paths": [
         "apps/admin/lib/servers/connections.ts",
@@ -235,7 +235,7 @@
         "Explicit anonymous mode still works; valid Basic/Bearer and stored bytes remain intact.",
         "No credential, path or upstream result leaks in the error."
       ],
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-CATALOG-SECURITY-BOUNDARY",
@@ -248,7 +248,7 @@
       ],
       "dependsOn": [],
       "status": "implemented-scoped-dev-verified",
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-catalog-security-boundary-receipt.json",
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-catalog-security-boundary-receipt.json",
       "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
       "paths": [
         "apps/admin/lib/auth/roles.ts",
@@ -262,7 +262,7 @@
         "Corrupt stored credentials do not reactivate the initial password; explicit repair preserves recovery.",
         "Real Native catalog conflicts and restart versions fail closed."
       ],
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "C-I18N-COVERAGE",
@@ -311,7 +311,7 @@
       "acceptance": [
         "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-catalog-visibility-modes-receipt.json",
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-catalog-visibility-modes-receipt.json",
       "requiredGates": [
         "native-debug",
         "native-lint",
@@ -320,7 +320,7 @@
         "geoserver-differential",
         "browser"
       ],
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-REQUEST-RESOURCE-BOUNDS",
@@ -348,13 +348,13 @@
       "acceptance": [
         "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-request-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-request-resource-bounds-receipt.json",
       "requiredGates": [
         "request-boundary-http",
         "stream-cancellation",
         "upstream-error-tests"
       ],
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-RESPONSE-RESOURCE-BOUNDS",
@@ -383,13 +383,13 @@
         "Define per-response limits and allowed streaming downloads without truncating successful data.",
         "Reject oversized declared/chunked success before exposing body, preserve target revalidation, null/binary/status contracts and cleanup on cancellation."
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-response-resource-bounds-receipt.json",
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-response-resource-bounds-receipt.json",
       "requiredGates": [
         "response-boundary-http",
         "spool-cleanup",
         "browser"
       ],
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-OWS-KVP-NORMALIZATION",
@@ -416,8 +416,8 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-ows-kvp-normalization-receipt.json",
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-ows-kvp-normalization-receipt.json",
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-OWS-SERVICE-VALIDATION",
@@ -444,8 +444,8 @@
         "crates/tastegeo-ogc-common/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs"
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-ows-service-validation-receipt.json",
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-ows-service-validation-receipt.json",
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-OWS-VERSION-NEGOTIATION",
@@ -475,8 +475,8 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-ows-version-negotiation-receipt.json",
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-ows-version-negotiation-receipt.json",
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-OWS-EXCEPTION-CONTRACT",
@@ -505,7 +505,7 @@
         "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
         "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
       },
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-ows-exception-contract-receipt.json",
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-ows-exception-contract-receipt.json",
       "requiredGates": [
         "ows-differential",
         "ows-auth-http",
@@ -515,7 +515,7 @@
         "native-related-release-tests",
         "native-format-changed"
       ],
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-REFERENCE3-REVALIDATION",
@@ -538,8 +538,8 @@
         "Reject same-version/different-commit and cross-major evidence promotion.",
         "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-reference3-revalidation-receipt.json",
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-reference3-revalidation-receipt.json",
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-OWS-CONFIGURED-VERSIONS",
@@ -577,8 +577,8 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-ows-configured-versions-receipt.json",
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-ows-configured-versions-receipt.json",
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-OWS-EXCEPTION-PROFILES",
@@ -606,14 +606,14 @@
         "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
         "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
       ],
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate.",
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate.",
       "requiredGates": [
         "native-debug",
         "native-clippy",
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-ows-exception-profiles-receipt.json"
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-ows-exception-profiles-receipt.json"
     },
     {
       "id": "A-OWS-WORKSPACE-SERVICES",
@@ -655,8 +655,8 @@
         "ows-auth-http",
         "browser"
       ],
-      "receipt": "resources/verification/reference3-cog-current-20261101/a-ows-workspace-services-receipt.json",
-      "qualificationScope": "Current0.2.32 Native common decisions and component gates, Admin HTTP63/browser3. Actual PostGIS WFS profiles and complete deletion UI remain separate."
+      "receipt": "resources/verification/reference3-local-vector-current-20261102/a-ows-workspace-services-receipt.json",
+      "qualificationScope": "Native29dcff7b common decisions:627/168/117/126/282 +legacy6, AdminHTTP63/browser-injection3; hash-bound current/reused component gates. PostGIS runtime and complete UI separate."
     },
     {
       "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
@@ -688,7 +688,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-global-current-20261101/a-wfs-global-service-levels-receipt.json"
+      "receipt": "resources/verification/wfs-global-native0098-20261101/a-wfs-global-service-levels-receipt.json"
     },
     {
       "id": "A-WFS-LEGACY-WRITE-PROFILES",
@@ -721,7 +721,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-legacy-current-20261101/a-wfs-legacy-write-profiles-receipt.json"
+      "receipt": "resources/verification/wfs-legacy-native0098-20261101/a-wfs-legacy-write-profiles-receipt.json"
     },
     {
       "id": "A-WFS-ROUTED-WRITE-PROFILES",
@@ -754,7 +754,7 @@
         "native-release-build",
         "native-release-tests"
       ],
-      "receipt": "resources/verification/wfs-routed-current-20261101/a-wfs-routed-write-profiles-receipt.json"
+      "receipt": "resources/verification/wfs-routed-native0098-20261101/a-wfs-routed-write-profiles-receipt.json"
     },
     {
       "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
@@ -880,14 +880,14 @@
       "acceptance": [
         "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
       ],
-      "receipt": "resources/verification/postgis-primary-native0098-20261101/a-postgis-primary-key-discovery-receipt.json",
+      "receipt": "resources/verification/postgis-primary-native29dc-20261102/a-postgis-primary-key-discovery-receipt.json",
       "requiredGates": [
         "postgis-debug",
         "postgis-release",
         "postgis-clippy",
         "native-release-build"
       ],
-      "qualificationScope": "Current0.2.32 Native and frozen GeoServer fresh WFS6 equality plus anonymous3, real ordinary DB role and INCLUDE index. Unchanged Native436/436 and Admin380/lint/build reused; whole PostGIS lifecycle and write profiles not promoted. Composite full implementation remains separate."
+      "qualificationScope": "Current0.2.32 Native and frozen GeoServer fresh WFS6 equality plus anonymous3, real ordinary DB role and INCLUDE index. Unchanged current Server/API/local442 and WFS/OWS134 tests per mode and Admin380/lint/build reused; whole PostGIS lifecycle and write profiles not promoted. Composite full implementation remains separate."
     },
     {
       "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
@@ -1153,9 +1153,180 @@
         "Test source replacement/removal, restart/interrupted reads and cache/source revision consistency.",
         "Preserve original sources and keys; distinguish ordinary reload from operator restore-set acceptance."
       ]
+    },
+    {
+      "id": "A-FILE-PRIMARY-KEY-VISIBILITY",
+      "stage": "A",
+      "risk": 1,
+      "features": [
+        "STORE-002",
+        "CAT-001",
+        "REST-001"
+      ],
+      "dependsOn": [],
+      "status": "implemented-scoped",
+      "summary": "Match GeoPackage PK visibility, AUTOINCREMENT and declared NOT NULL semantics in public WFS schemas while preserving internal PK/FID constraints.",
+      "paths": [
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-rest-api/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "acceptance": [
+        "Default and explicit false omit ordinary primary-key attributes; explicit true exposes them, preserving ResourceId/FID.",
+        "Persist explicit changes through restart; reject invalid booleans and reader updates without changing state; preserve source file bytes.",
+        "Match GeoServer XSD PK minOccurs/nillable using AUTOINCREMENT and declared NOT NULL, independently of implicit physical rowid non-nullability; preserve FID values and physical constraints."
+      ],
+      "requiredGates": [
+        "native-debug",
+        "native-release-tests",
+        "native-clippy",
+        "native-release-build",
+        "local-primary-key-live"
+      ],
+      "receipt": "resources/verification/file-primary-native29dc-20261102/a-file-primary-key-visibility-receipt.json",
+      "qualificationScope": "Current Native public PK contract:412 Debug/412 Release,42 actual feature pairs and54 schema responses across WFS1.0/1.1/2.0, absent/false/true/restart, explicit NOT NULL and AUTOINCREMENT including empty tables, denied/invalid5; no complete schema/GML/write/UI parity."
+    },
+    {
+      "id": "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+      "stage": "A",
+      "risk": 1,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Pin one immutable local vector file bundle for schema/index/query including WFS DescribeFeatureType and reject changed source generations until reopen; cancel source checks/readers without mixing file versions.",
+      "paths": [
+        "crates/tastegeo-datastore-api/src/local_source.rs",
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geopackage/tests/source_generation.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "acceptance": [
+        "Match pinned3.x normal/reopened WFS1.0/1.1/2.0 values/FIDs. Reject old schema/query after original or sidecar change, including same-byte atomic replacement; preserve original inputs.",
+        "Prove SHA identity for restored-timestamp edits, optional sidecar presence/deletion, native file identity, committed WAL/checkpoint and explicit authorized reopen.",
+        "Keep one reader snapshot during in-flight edits; verify cancellation, closed consumer, snapshot lifetime and bounded2GiB/8files. Do not claim semantic backup-set or crash cleanup equivalence."
+      ],
+      "requiredGates": [
+        "local-source-debug",
+        "local-source-release-tests",
+        "local-source-clippy",
+        "server-release-build",
+        "local-source-http-differential"
+      ],
+      "receipt": "resources/verification/local-vector-source-20261102/a-local-vector-source-lifecycle-receipt.json",
+      "qualificationScope": "Current Windows Native:442 Debug/442 Release, private source snapshots, WFS30 equal pairs/54 blocked schema+query requests, explicit reload/reader403, WAL/checkpoint and identity/cancellation/lifetime tests. No whole-product or hot-replacement status parity."
+    },
+    {
+      "id": "B-LOCAL-VECTOR-QUERY-PROFILES",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Resolve observed unsupported sort9 and query/filter/paging/projection behavior against pinned3.x.",
+      "paths": [
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs"
+      ],
+      "acceptance": [
+        "Compare actual FeatureCollection results for sorting/filtering/paging/FID and failures across all WFS versions.",
+        "Qualify large-file behavior beyond the current local-source 2GiB/8-file bound and record disk/verification latency before claiming general local-vector parity."
+      ]
+    },
+    {
+      "id": "B-LOCAL-VECTOR-TYPES-ENCODINGS",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Qualify DBF/SQLite types, nulls, encodings, geometry/CRS and observed six road-coordinate precision differences.",
+      "paths": [
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-wfs/src/lib.rs"
+      ],
+      "acceptance": [
+        "Use immutable edge fixtures and compare schema/JSON/GML values and coordinate serialization without claiming diagnostic tolerance is parity.",
+        "Resolve observed public XSD column order, non-PK integer widths and concrete geometry types across WFS1.0/1.1/2.0; PK-only equality is not full schema parity. Evidence: resources/verification/file-primary-native29dc-20261102/final-schema-differences.json"
+      ]
+    },
+    {
+      "id": "C-LOCAL-VECTOR-WRITE-PROFILES",
+      "stage": "C",
+      "risk": 1,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Implement currently read-only local vector writes with transaction/lock/recovery safety.",
+      "paths": [
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs"
+      ],
+      "acceptance": [
+        "Test write/lock/rollback/concurrency/account isolation and process interruption on owned writable copies."
+      ]
+    },
+    {
+      "id": "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
+      "stage": "C",
+      "risk": 2,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Complete register/publish/preview/edit/delete local vector workflow and primary-key setting administration.",
+      "paths": [
+        "apps/admin",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "acceptance": [
+        "Exercise two browsers, accounts, connections, expiration, conflicts and recoverable drafts against real servers.",
+        "Qualify empty-table publication/import including GeoServer inverted empty bounds; current PK descriptor comparison uses explicitly identical finite bounds. Evidence: resources/verification/file-primary-native29dc-20261102/fixture-corrections.json"
+      ]
+    },
+    {
+      "id": "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
+      "stage": "D",
+      "risk": 1,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Bind local file bundles and catalog generations for consistent restore and safe restart.",
+      "paths": [
+        "crates/tastegeo-server/src/recovery_catalog.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs"
+      ],
+      "acceptance": [
+        "Reject mixed database/sidecar/catalog restore; verify interrupted restore and old-key fences before explicit resume."
+      ]
     }
   ],
-  "candidateBaselineCommit": "ed9f575fcac8c3f5bfec060ddcb11b57bafcbed0",
+  "candidateBaselineCommit": "57116a3dfa9a27106218bdbcbb6f232b9c36fb1e",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",
@@ -1253,6 +1424,23 @@
         "E-COG-SETTINGS-AUTH-PROFILES",
         "C-ADMIN-RASTER-WORKFLOW",
         "D-RASTER-SOURCE-LIFECYCLE",
+        "B-OWS-DATA-MEDIA-PROFILES"
+      ]
+    },
+    {
+      "id": "ASSESS-STORE-002",
+      "path": "resources/verification/store002-20261101/assess-store-002-review.json",
+      "sha256": "a047fd2e1c9986a5c7e7bcaf5aad95a73da38fc65b9c3bda751f3072995a7f7d",
+      "findingIds": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "remainingFindings": [
+        "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+        "B-LOCAL-VECTOR-QUERY-PROFILES",
+        "B-LOCAL-VECTOR-TYPES-ENCODINGS",
+        "C-LOCAL-VECTOR-WRITE-PROFILES",
+        "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
+        "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
         "B-OWS-DATA-MEDIA-PROFILES"
       ]
     }

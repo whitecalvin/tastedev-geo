@@ -1,0 +1,26 @@
+{
+  "ownedStages": [
+    {
+      "pid": 183096,
+      "stage": "release",
+      "ownedScript": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\file-primary-native29dc-20261102\\gates.py",
+      "children": [
+        {
+          "pid": 25856,
+          "name": "cargo.exe"
+        },
+        {
+          "pid": 8140,
+          "name": "cargo.exe"
+        },
+        {
+          "pid": 169024,
+          "name": "rustc.exe"
+        }
+      ],
+      "reason": "Oracle revealed explicit NOT NULL must stay required; GP source changed after initial gate input capture. Cancel only this invalidated own stage, preserve target and redo current-source gates."
+    }
+  ],
+  "targetsDeleted": false,
+  "otherSessionsTouched": false
+}

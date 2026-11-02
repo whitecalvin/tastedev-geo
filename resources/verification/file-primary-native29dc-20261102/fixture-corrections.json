@@ -1,0 +1,14 @@
+{
+  "scope": "Verification fixture corrections, not additional product defects or successful publication workflow qualification.",
+  "preservedAttempts": [
+    "Unsuffixed Native POST was 405; supported .json endpoint was then used.",
+    "Python sqlite3 context committed generated tables but kept the connection alive in WAL mode. Copying the main file alone omitted those tables. Native consequently had no discovered schema; this was not a runtime catalog-refresh defect.",
+    "GeoServer's default empty-table bounds were inverted (0,-1). The seeded catalog was rejected at import. Final comparison specifies the same finite world bounds on both products. Unmodified empty-bound import parity remains unqualified."
+  ],
+  "finalFixture": "reference-declarations-checkpoint; private/native-declarations-checkpoint",
+  "correction": "After fixture SQL commit, explicitly checkpoint WAL and close SQLite before starting GeoServer or copying the main database. Publish four tables with explicit identical finite bounds, then import the owned published configuration before Native startup. Expose primary keys in that configuration.",
+  "finalProof": "final-declaration-results.json and declaration-checkpoint-bodies, archived in raw-evidence.zip",
+  "previousGreenProfilesReused": ["explicit", "absent"],
+  "productWalProtectionChanged": false,
+  "operationalDataTouched": false
+}

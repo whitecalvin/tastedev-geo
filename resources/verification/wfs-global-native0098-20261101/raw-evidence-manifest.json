@@ -1,0 +1,434 @@
+{
+  "archiveSha256": "eee2229ccb4d7c521b2fd38cd1c177dd459539952f64fc10768eb17487464135",
+  "files": {
+    "artifact-reuse.json": "dbbea7c478e517eebf5df173b7710a40497f51ab347b64fb0b3e26a668b684d4",
+    "audit-inputs.py": "087dfb2dfd21e94e0d286030f3b05bbf1a0611a2b517222594c1a4177eef2817",
+    "audit.py": "c6d9d76135dd8520ff470c817c776b5e793266d1f9802fe6e558bfc058f6601c",
+    "bootstrap-manifest.json": "7284bba4e4e01490563f19fce63fba2ca079b59bb7525e8a7e2c924543dd2a24",
+    "core-equivalence.json": "1aa2b4e3b7801999183ccc38ea23ecc18dc08ed9c288b6c7594fce7fe55fb86e",
+    "database-final-proof.json": "1fc6b87a4537b1149b3999ba4f9bc3a77fcc30aba89ff180c5822cf274a469b1",
+    "database.json": "e8ee41fbd13c54800c20424893010806f18e790fbf50e36336494eca0a933f34",
+    "finish-runtime.py": "bd5f871b28828536ac1e1987bcfda33925ac6092da6865936b4c80c870c9434a",
+    "followup-profiles.json": "6f9f2982dff2ee61794c20e0db6e8a5054cf595fef714f5824c62946ed5e7aaf",
+    "gate-reuse.json": "6af1bf53279aadb18f5235436db2366bfa2bf15c422f91a84fa04ebe10716c1f",
+    "input-audit.json": "7bec1c3eb33b9cbaff41a0dd4a7978e18765edcd4200ebff5158d9c9580c32b0",
+    "lock-and-role.log": "33e588d0d073517dc6bb948d6451387a222dbcd59d91faf614173735f1d70885",
+    "lock-and-role.sql": "86d9ea3a7dfd6cd7088da5e89e7d27c4a9ef30d889efe34172dbff9a37a21c0d",
+    "minimum-role-proof.json": "7118d6e0de6a7ba205504b32237950a0caf982e7023dcb9fb5533a2cebe60a59",
+    "native-BASIC-invalid-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-BASIC-rollback.bin": "690da70c1e2906bb20ace6941bc27ef2d157ef08a5d102742871878f418f3322",
+    "native-COMPLETE-invalid-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-COMPLETE-rollback.bin": "8b06629e903276201c25f2af705cf6297e4e0e8c5e19386afa475ab92c3fc6fa",
+    "native-current-progress.json": "dbbc54aea65005e3982833120aefb5853e92a67b2ce72478c57c1e9f02778f77",
+    "native-current.json": "24078d53b770d70403318de3348745792663a9e780f12502f533ae02d12e5d5e",
+    "native-live.py": "991bedd749806ac1077b131bae11f38fc8a843fdc56cf06e710cb5221c1465a9",
+    "native-restart-concurrency.json": "906fba377adc78775baaf266c3ee7ed0ff07bfdbc653cd0f319eadd4e35b8df2",
+    "native-setup-precondition.json": "f72f6c4e180c8e3e57048b5c83b241b63261ec7bd6c5bbae887a97b8ab55394c",
+    "native-TRANSACTIONAL-invalid-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-TRANSACTIONAL-rollback.bin": "8b06629e903276201c25f2af705cf6297e4e0e8c5e19386afa475ab92c3fc6fa",
+    "native-workflow.log": "7898967af69139a08580208c9ce7b0dd4d4af1c93e78066c585e1d9f35874671",
+    "native-write-current-live.json": "20c3ab73f1e880918ebeab798d0b97d1ee441cd7bc85a5a8000ac3919ccf810b",
+    "native-write-current-shutdown.json": "a96c2fb0a8921d004137f97b78c8e3ae56f4db53e54fe8caf688105e9483f5d7",
+    "owned-shutdown.json": "3d9207b84975b8b7de5ff48d27bb0ed9739c80a1e5ac129abaf2ca03daa85788",
+    "pg-shutdown.log": "3589d2bd01f8295cc7c9ec3f5e07625fcd347ccb6f33f2d80edafe5f5217c1fb",
+    "pg-start.log": "13b184ce1725055a93c17c772022848662a44771db6272bffc8032c7b05cd9f0",
+    "prepare.py": "fed3922e53eb27833a9bebad1242a78e5aa6dc2299dabb5a1429d4835eedbefb",
+    "preservation-reuse.json": "58ddfa7c42e3c5e844c00d3e54e4e4f1d7205fb04fe1662cc06fd2813ad9249c",
+    "provision-role.py": "ae450f8c64b580d57cc65658c9071b48fa2473e8350cfeabd93b64caca1c5ce2",
+    "qualify.py": "b764cc823a50274b7a5e1d41174f79e921ba9a9fd1cf1494b25530743813f09d",
+    "reader-preflight.json": "4466b6ee716ebb8d4ad2252af7cd1196f48019fa4cb6d712935329992579fc0d",
+    "reference-BASIC-invalid-settings.bin": "297e4fa88ddb06b0f4c7c6028c57a574d3fb6394a2058e24cd85d8e7d6601a90",
+    "reference-BASIC-rollback.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-COMPLETE-invalid-settings.bin": "297e4fa88ddb06b0f4c7c6028c57a574d3fb6394a2058e24cd85d8e7d6601a90",
+    "reference-COMPLETE-rollback.bin": "4ff54cc8ef689d5f50569cb8188b103d64f49d1cb433d31c5c7e3b62af9d78eb",
+    "reference-current-progress.json": "a6f4caa9eb7de59b85c2dbc4fc6a4cff8cf4a94a34c5fb94a61d8af10feff033",
+    "reference-current.json": "737a209a688951d60a5fde392e3277478ab7f0b28418683c73f734680afdabaa",
+    "reference-live-shutdown.json": "04276866618e0917f42ab6524bb2ac1e95096e693a349d07bb187e22d7c0bde7",
+    "reference-live.json": "0a535afb60249dd1fd1cce0210f845fb9a92ebc77c5be30f1e77de9e7bf098ce",
+    "reference-live.py": "f050bedf71375fabfecef93ea77154bcc857e4c0a2cd1ffdee126cab62e881af",
+    "reference-process.json": "040989070a1771f9732edd38a3c98f3fffa33bffafa5acec4560353ebbb04e0c",
+    "reference-setup.json": "e5c803488cb18451ddac26fd813eb74acb64d5f6d5cfac5aee8cb4950259743b",
+    "reference-setup.py": "8097a799e4a4a35330fa42532f6bf23953c594825dc48bc0852020b1fb080bf3",
+    "reference-TRANSACTIONAL-invalid-settings.bin": "297e4fa88ddb06b0f4c7c6028c57a574d3fb6394a2058e24cd85d8e7d6601a90",
+    "reference-TRANSACTIONAL-rollback.bin": "ace87d4ad21965062a303c0a6644747e2898452688c48eee24741e15046ced99",
+    "reference-workflow.log": "7898967af69139a08580208c9ce7b0dd4d4af1c93e78066c585e1d9f35874671",
+    "response-redaction.json": "e500bec35c8f18827fbf7fa7b98465fe04173072fa1af0baa388370c20ffd964",
+    "restart-concurrency-execution.log": "d9ce7d933d285ea6e41c2fc9ed1a7cc430fe45049dda3079770c367686746809",
+    "restart-concurrency.py": "394da1b67fa81bf05155b89225eddf9fbff87a4e103bd1f1220baa1cd447fc7c",
+    "rollback-execution.log": "bed138bd928c1c12a230f029c467d17182583caaed4ed4545fa1378905e029bc",
+    "rollback-results.json": "78d3128816bddb67b5fcc27573305217e1b9c0cf7c3b8eeab449fb2107f0e7e5",
+    "rollback-sql-proof.json": "6077bfa98c8bcd61689c70035a095b0525ece7779bd63e1216de447c2f569050",
+    "rollback.py": "79c95ae28bc9fb4363b89a543b9ba2d1afd0fed021d9a95385f5a3e3f4016619",
+    "run-workflows-execution.log": "0c8e20b50c256e8cf466f9e0258270395166b62fb786153ca659a2540d1d26a8",
+    "run-workflows.py": "f36be5cc6d680927087c5ef8a3d3c09e32b05a1fdb758f64ae7f97b35959e332",
+    "settings-xml-execution.log": "aa6287e6df669c195a4ccd922da887797acd08387495d629abbfc490b04a9aab",
+    "settings-xml-results.json": "e2b5fe5e09b2c8755a9d626b84ce834bcfb90661c6eaf3feb67c717df0357ada",
+    "settings-xml.py": "6b9a66b20b91838619619037c0a63941d9fcd4bb8e026c7401df110d0dcf2f6a",
+    "summary.json": "19dc933d38b70052a243d249b6a8eeef385a59617734529c75e60bd8102166b7",
+    "workflow-comparison.json": "6059981a8efcbef8ccbe1561da253a3a00ed685146a931c74aadb3896e0a6bf0",
+    "workflow.py": "b2df8adc6087a606d1d5932d27570c8dfbdcd8870d7ac3307393218bd4650ddf",
+    "native-current-bodies/BASIC-after-denied-settings.bin": "2262189aa57d23e51fb4fcb5832791a5fac2e7dc891a874396602cef5bf4deba",
+    "native-current-bodies/BASIC-caps-1.0.0.bin": "67c4feee3f34845cbcb733e23fedd2e73e1cca55154aba887a31d3707e59d89d",
+    "native-current-bodies/BASIC-caps-1.1.0.bin": "2d975ddcd3021acc9a3ee94ce092cd7a5d67d51eb068c86d72adc1fd8de480be",
+    "native-current-bodies/BASIC-caps-2.0.0.bin": "998c96ab33bfda38bb9712c86dd668017ab1c20356cc49d44e06f69addceae9c",
+    "native-current-bodies/BASIC-delete-admin.bin": "690da70c1e2906bb20ace6941bc27ef2d157ef08a5d102742871878f418f3322",
+    "native-current-bodies/BASIC-delete-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-delete-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-GetFeatureWithLock-lock-admin.bin": "5929a40f6fd88a84762152413bdefa784fc43e91c1c50be59aa5bfdef2c8f090",
+    "native-current-bodies/BASIC-GetFeatureWithLock-lock-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-GetFeatureWithLock-release.bin": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+    "native-current-bodies/BASIC-GetFeatureWithLock-write-without-lock.bin": "690da70c1e2906bb20ace6941bc27ef2d157ef08a5d102742871878f418f3322",
+    "native-current-bodies/BASIC-insert-admin.bin": "690da70c1e2906bb20ace6941bc27ef2d157ef08a5d102742871878f418f3322",
+    "native-current-bodies/BASIC-insert-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-insert-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-LockFeature-lock-admin.bin": "2b3104904408f0d2a95a6f6b490e4b9d1949f5c4b1555ec50abcd54eb31ac310",
+    "native-current-bodies/BASIC-LockFeature-lock-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-LockFeature-release.bin": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+    "native-current-bodies/BASIC-LockFeature-write-without-lock.bin": "690da70c1e2906bb20ace6941bc27ef2d157ef08a5d102742871878f418f3322",
+    "native-current-bodies/BASIC-reader-settings-denied.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-settings-read.bin": "2262189aa57d23e51fb4fcb5832791a5fac2e7dc891a874396602cef5bf4deba",
+    "native-current-bodies/BASIC-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-current-bodies/BASIC-update-admin.bin": "690da70c1e2906bb20ace6941bc27ef2d157ef08a5d102742871878f418f3322",
+    "native-current-bodies/BASIC-update-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/BASIC-update-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-after-denied-settings.bin": "e163445921dbcaaad8f0218aa4a2c5cc218dd07fb4c391a37a77aa4de7858950",
+    "native-current-bodies/COMPLETE-caps-1.0.0.bin": "c0bfb3ef1a76cab7e2ed4265145e5128cdfd5596dfd24668d69f03d6c24fb0a7",
+    "native-current-bodies/COMPLETE-caps-1.1.0.bin": "5bda78654d63b71d95cd103e67bf3284ae5e5fd11a17e3f6992f899f4cdb5a87",
+    "native-current-bodies/COMPLETE-caps-2.0.0.bin": "6fac0f05bb05ee4a5f173a3188a1408f708c00be93f0d3869182455a52636ffd",
+    "native-current-bodies/COMPLETE-delete-admin.bin": "42c2cccf2af47ed5f78aa3ed7e1da5caff1ad5a6b53567c715eb2b834798e531",
+    "native-current-bodies/COMPLETE-delete-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-delete-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-GetFeatureWithLock-lock-admin.bin": "d52b389f0933b10ee5c3d72e4ecb007cd9c6f558c0e33fcd1942b184d9ea6499",
+    "native-current-bodies/COMPLETE-GetFeatureWithLock-lock-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-GetFeatureWithLock-release.bin": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+    "native-current-bodies/COMPLETE-GetFeatureWithLock-write-without-lock.bin": "d10fa2b467b6d56e106a35733e72486702c4a53007436bbba8c8795020fdde86",
+    "native-current-bodies/COMPLETE-insert-admin.bin": "90f40641ac1bb15524463a49023d4b3c29f74aabc4229e05ba98aa0004f2b5c1",
+    "native-current-bodies/COMPLETE-insert-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-insert-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-LockFeature-lock-admin.bin": "2b3104904408f0d2a95a6f6b490e4b9d1949f5c4b1555ec50abcd54eb31ac310",
+    "native-current-bodies/COMPLETE-LockFeature-lock-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-LockFeature-release.bin": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+    "native-current-bodies/COMPLETE-LockFeature-write-without-lock.bin": "d10fa2b467b6d56e106a35733e72486702c4a53007436bbba8c8795020fdde86",
+    "native-current-bodies/COMPLETE-reader-settings-denied.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-settings-read.bin": "e163445921dbcaaad8f0218aa4a2c5cc218dd07fb4c391a37a77aa4de7858950",
+    "native-current-bodies/COMPLETE-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-current-bodies/COMPLETE-update-admin.bin": "64e2a3fcc6369c3ea6b9ac677f9f5299cd5711d2b8fb4905cbd8f946d57f31ef",
+    "native-current-bodies/COMPLETE-update-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/COMPLETE-update-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-after-denied-settings.bin": "58f8e6b44cfc7590ad0c743d511b559a4e8c007a67947dbea23263135590bb96",
+    "native-current-bodies/TRANSACTIONAL-caps-1.0.0.bin": "74db2776809e741745c6bd65a09ef09b9b1c5096304d5390a09e4d9f73283cca",
+    "native-current-bodies/TRANSACTIONAL-caps-1.1.0.bin": "447bc3310e4d5c33f481b06a0adbc23252924355a2560f81340253514aec956e",
+    "native-current-bodies/TRANSACTIONAL-caps-2.0.0.bin": "c9457e5d5c975f0a1d0c4dcb7bba52d8fe4daae59ae8f142d2620e0fc517b796",
+    "native-current-bodies/TRANSACTIONAL-delete-admin.bin": "42c2cccf2af47ed5f78aa3ed7e1da5caff1ad5a6b53567c715eb2b834798e531",
+    "native-current-bodies/TRANSACTIONAL-delete-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-delete-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-GetFeatureWithLock-lock-admin.bin": "90d5a31d2210d6a90b66754a5dd98dab551f51b0a39b37a2be8b22843d358b6c",
+    "native-current-bodies/TRANSACTIONAL-GetFeatureWithLock-lock-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-GetFeatureWithLock-release.bin": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+    "native-current-bodies/TRANSACTIONAL-GetFeatureWithLock-write-without-lock.bin": "d10fa2b467b6d56e106a35733e72486702c4a53007436bbba8c8795020fdde86",
+    "native-current-bodies/TRANSACTIONAL-insert-admin.bin": "71a76a53da96b49bea806a78f749abd767cc70ddcaf0a253ca64784327fab2c9",
+    "native-current-bodies/TRANSACTIONAL-insert-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-insert-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-LockFeature-lock-admin.bin": "2b3104904408f0d2a95a6f6b490e4b9d1949f5c4b1555ec50abcd54eb31ac310",
+    "native-current-bodies/TRANSACTIONAL-LockFeature-lock-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-LockFeature-release.bin": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+    "native-current-bodies/TRANSACTIONAL-LockFeature-write-without-lock.bin": "d10fa2b467b6d56e106a35733e72486702c4a53007436bbba8c8795020fdde86",
+    "native-current-bodies/TRANSACTIONAL-reader-settings-denied.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-settings-read.bin": "58f8e6b44cfc7590ad0c743d511b559a4e8c007a67947dbea23263135590bb96",
+    "native-current-bodies/TRANSACTIONAL-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-current-bodies/TRANSACTIONAL-update-admin.bin": "f06160212fb265fdb1fd7995b75d1ce477e2f12ca400ad67ef5cb7a327786b78",
+    "native-current-bodies/TRANSACTIONAL-update-anonymous.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "native-current-bodies/TRANSACTIONAL-update-reader.bin": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9",
+    "reference-current-bodies/BASIC-after-denied-settings.bin": "cca2ad416dd4866a7054c7dc7dd5f590964b65d0db45c548905caa5dfa56487a",
+    "reference-current-bodies/BASIC-caps-1.0.0.bin": "b560a1b147784c71fa762042a327d43a980739e973ff04824333ef71e0136674",
+    "reference-current-bodies/BASIC-caps-1.1.0.bin": "ea4a154f78d81047bef8bc5f2a013fb762cb92a9132ae4f3ff7920a4f7059597",
+    "reference-current-bodies/BASIC-caps-2.0.0.bin": "b32fbfe1f01a5fe2468e7c3fb7e07c05c9fc9e34509b4c53fe1426426d678a2c",
+    "reference-current-bodies/BASIC-delete-admin.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-delete-anonymous.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-delete-reader.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-GetFeatureWithLock-lock-admin.bin": "c8dd0d25222ea452f7024c22fbbffabe4c9eedce6e8554b2c15c2646714a8670",
+    "reference-current-bodies/BASIC-GetFeatureWithLock-lock-reader.bin": "c4f4c4628d6267b6739acb2027ce9711a5367d41c300d3abee5e1d10c378c0ae",
+    "reference-current-bodies/BASIC-GetFeatureWithLock-release.bin": "ec959da2bfa0282d96695298423f82304d291bd771526283638b7979129a8964",
+    "reference-current-bodies/BASIC-GetFeatureWithLock-write-without-lock.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-insert-admin.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-insert-anonymous.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-insert-reader.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-LockFeature-lock-admin.bin": "aee30b30e0177d3222a7bc64e54a2280c2e14159e0b0e108ead48f44a5b57374",
+    "reference-current-bodies/BASIC-LockFeature-lock-reader.bin": "c4f4c4628d6267b6739acb2027ce9711a5367d41c300d3abee5e1d10c378c0ae",
+    "reference-current-bodies/BASIC-LockFeature-release.bin": "ec959da2bfa0282d96695298423f82304d291bd771526283638b7979129a8964",
+    "reference-current-bodies/BASIC-LockFeature-write-without-lock.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-reader-settings-denied.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-current-bodies/BASIC-settings-read.bin": "cca2ad416dd4866a7054c7dc7dd5f590964b65d0db45c548905caa5dfa56487a",
+    "reference-current-bodies/BASIC-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-current-bodies/BASIC-update-admin.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-update-anonymous.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/BASIC-update-reader.bin": "62ca667c11ce00c0dc7c73787a48c550ddfdc31b51ae6fe5256ff2b799f9d6d4",
+    "reference-current-bodies/COMPLETE-after-denied-settings.bin": "462268aaa364977823f1c47d8367395e54bb051ea85bb1241e25c11f26bd81ec",
+    "reference-current-bodies/COMPLETE-caps-1.0.0.bin": "af363aaaaf9f8f389d3572d3686a2c86958d1ed66a64c8897baabafc0b1d0c2a",
+    "reference-current-bodies/COMPLETE-caps-1.1.0.bin": "85599a54b13b83091b9ecb0e30f79f18b3bc5238e694fef62dba0f7f1d25c95a",
+    "reference-current-bodies/COMPLETE-caps-2.0.0.bin": "a0860a5be3b03cb4c477a70946ffda31858c90dc3e4fa63b6d6b5fc977a2f8a9",
+    "reference-current-bodies/COMPLETE-delete-admin.bin": "84895ac40340501b7cadb99ca1d418860c76803ce33756b2ff9ed8a51d4e87aa",
+    "reference-current-bodies/COMPLETE-delete-anonymous.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/COMPLETE-delete-reader.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/COMPLETE-GetFeatureWithLock-lock-admin.bin": "8ee26ff01eb56300d7ff54ae2169ae298b31ec269a707e7da28f1068f981caf5",
+    "reference-current-bodies/COMPLETE-GetFeatureWithLock-lock-reader.bin": "c4f4c4628d6267b6739acb2027ce9711a5367d41c300d3abee5e1d10c378c0ae",
+    "reference-current-bodies/COMPLETE-GetFeatureWithLock-release.bin": "ec959da2bfa0282d96695298423f82304d291bd771526283638b7979129a8964",
+    "reference-current-bodies/COMPLETE-GetFeatureWithLock-write-without-lock.bin": "b3da4ad10da58e0de12f40aefdd62a72e282138c04dd9ddbee168cf2b5782712",
+    "reference-current-bodies/COMPLETE-insert-admin.bin": "2a70ac9a2e51a2e7cc294e722c823590923ced68bf989743f1ab5fcf98a3c6b9",
+    "reference-current-bodies/COMPLETE-insert-anonymous.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/COMPLETE-insert-reader.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/COMPLETE-LockFeature-lock-admin.bin": "aee30b30e0177d3222a7bc64e54a2280c2e14159e0b0e108ead48f44a5b57374",
+    "reference-current-bodies/COMPLETE-LockFeature-lock-reader.bin": "c4f4c4628d6267b6739acb2027ce9711a5367d41c300d3abee5e1d10c378c0ae",
+    "reference-current-bodies/COMPLETE-LockFeature-release.bin": "ec959da2bfa0282d96695298423f82304d291bd771526283638b7979129a8964",
+    "reference-current-bodies/COMPLETE-LockFeature-write-without-lock.bin": "b3da4ad10da58e0de12f40aefdd62a72e282138c04dd9ddbee168cf2b5782712",
+    "reference-current-bodies/COMPLETE-reader-settings-denied.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-current-bodies/COMPLETE-settings-read.bin": "462268aaa364977823f1c47d8367395e54bb051ea85bb1241e25c11f26bd81ec",
+    "reference-current-bodies/COMPLETE-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-current-bodies/COMPLETE-update-admin.bin": "f0c68d59947751720b12603fb3a6a44f7e546cf444107fb1b89c26549778f32d",
+    "reference-current-bodies/COMPLETE-update-anonymous.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/COMPLETE-update-reader.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/TRANSACTIONAL-after-denied-settings.bin": "51ec3ecdc061801701ad3412cd3a5410ef905ab3b4b7a9a57b4f89a094c61970",
+    "reference-current-bodies/TRANSACTIONAL-caps-1.0.0.bin": "a9b361928af08789f086f4263a982dd6256720529d42acd6b5b345d58030ffee",
+    "reference-current-bodies/TRANSACTIONAL-caps-1.1.0.bin": "6749239fa40a8e54115d007c195b5db917645d14fd44aa0abdcdb9975a0074c2",
+    "reference-current-bodies/TRANSACTIONAL-caps-2.0.0.bin": "1c35144fa108cd4d95d7b4f1f384a4c755d6caed10cbab6d7030afbeb068a539",
+    "reference-current-bodies/TRANSACTIONAL-delete-admin.bin": "84895ac40340501b7cadb99ca1d418860c76803ce33756b2ff9ed8a51d4e87aa",
+    "reference-current-bodies/TRANSACTIONAL-delete-anonymous.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/TRANSACTIONAL-delete-reader.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/TRANSACTIONAL-GetFeatureWithLock-lock-admin.bin": "06eaac49006f5599dbbb9ca68ff62a356f5afb9ee6904ce31e356415f42a56bb",
+    "reference-current-bodies/TRANSACTIONAL-GetFeatureWithLock-lock-reader.bin": "c4f4c4628d6267b6739acb2027ce9711a5367d41c300d3abee5e1d10c378c0ae",
+    "reference-current-bodies/TRANSACTIONAL-GetFeatureWithLock-release.bin": "ec959da2bfa0282d96695298423f82304d291bd771526283638b7979129a8964",
+    "reference-current-bodies/TRANSACTIONAL-GetFeatureWithLock-write-without-lock.bin": "b3da4ad10da58e0de12f40aefdd62a72e282138c04dd9ddbee168cf2b5782712",
+    "reference-current-bodies/TRANSACTIONAL-insert-admin.bin": "b3e3118ec4d6cd72e1669cf10a02a1075fe35600648d24368f3da8b2e72935a5",
+    "reference-current-bodies/TRANSACTIONAL-insert-anonymous.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/TRANSACTIONAL-insert-reader.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/TRANSACTIONAL-LockFeature-lock-admin.bin": "aee30b30e0177d3222a7bc64e54a2280c2e14159e0b0e108ead48f44a5b57374",
+    "reference-current-bodies/TRANSACTIONAL-LockFeature-lock-reader.bin": "c4f4c4628d6267b6739acb2027ce9711a5367d41c300d3abee5e1d10c378c0ae",
+    "reference-current-bodies/TRANSACTIONAL-LockFeature-release.bin": "ec959da2bfa0282d96695298423f82304d291bd771526283638b7979129a8964",
+    "reference-current-bodies/TRANSACTIONAL-LockFeature-write-without-lock.bin": "b3da4ad10da58e0de12f40aefdd62a72e282138c04dd9ddbee168cf2b5782712",
+    "reference-current-bodies/TRANSACTIONAL-reader-settings-denied.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-current-bodies/TRANSACTIONAL-settings-read.bin": "51ec3ecdc061801701ad3412cd3a5410ef905ab3b4b7a9a57b4f89a094c61970",
+    "reference-current-bodies/TRANSACTIONAL-settings.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-current-bodies/TRANSACTIONAL-update-admin.bin": "f0c68d59947751720b12603fb3a6a44f7e546cf444107fb1b89c26549778f32d",
+    "reference-current-bodies/TRANSACTIONAL-update-anonymous.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94",
+    "reference-current-bodies/TRANSACTIONAL-update-reader.bin": "b6ce36a1723bf8f671b218aa0d24425fed0d658409d41246b3de20d4fc341f94"
+  },
+  "normalization": {
+    "artifact-reuse.json": {
+      "rawSha256": "dbbea7c478e517eebf5df173b7710a40497f51ab347b64fb0b3e26a668b684d4",
+      "reviewSha256": "5bf72bbf451838625fea96f27f9fd3b1289cacf5713f72fabef624b071fbbf13"
+    },
+    "audit-inputs.py": {
+      "rawSha256": "087dfb2dfd21e94e0d286030f3b05bbf1a0611a2b517222594c1a4177eef2817",
+      "reviewSha256": "4e0abfef72b7dee533303b118fa6b1f0af61cf6501230230f2274836106d7ced"
+    },
+    "audit.py": {
+      "rawSha256": "c6d9d76135dd8520ff470c817c776b5e793266d1f9802fe6e558bfc058f6601c",
+      "reviewSha256": "b64f8c9691568ea67ea74f10de4cc8326a6a38dca798cd52eb999c1782e4d33b"
+    },
+    "bootstrap-manifest.json": {
+      "rawSha256": "7284bba4e4e01490563f19fce63fba2ca079b59bb7525e8a7e2c924543dd2a24",
+      "reviewSha256": "a0e7c477ecbacb69f720ea6e5d0cc2bd77300bd1e0a589b2833f0ee24e3868d3"
+    },
+    "core-equivalence.json": {
+      "rawSha256": "1aa2b4e3b7801999183ccc38ea23ecc18dc08ed9c288b6c7594fce7fe55fb86e",
+      "reviewSha256": "1aa2b4e3b7801999183ccc38ea23ecc18dc08ed9c288b6c7594fce7fe55fb86e"
+    },
+    "database-final-proof.json": {
+      "rawSha256": "1fc6b87a4537b1149b3999ba4f9bc3a77fcc30aba89ff180c5822cf274a469b1",
+      "reviewSha256": "d8a2f335ac6259f66fcfe8d4a1adb25a0f00429a1ed6ccc0b3db68246fdc3fa2"
+    },
+    "database.json": {
+      "rawSha256": "e8ee41fbd13c54800c20424893010806f18e790fbf50e36336494eca0a933f34",
+      "reviewSha256": "4696102df01bad09051b63aedf410b35a409f8cceb178127aa683f92092db709"
+    },
+    "finish-runtime.py": {
+      "rawSha256": "bd5f871b28828536ac1e1987bcfda33925ac6092da6865936b4c80c870c9434a",
+      "reviewSha256": "0c64e11253d38231f14073dd3d25d5ddb2de9f691ac0ef493dfdbb05b02bfcf7"
+    },
+    "followup-profiles.json": {
+      "rawSha256": "6f9f2982dff2ee61794c20e0db6e8a5054cf595fef714f5824c62946ed5e7aaf",
+      "reviewSha256": "6f9f2982dff2ee61794c20e0db6e8a5054cf595fef714f5824c62946ed5e7aaf"
+    },
+    "gate-reuse.json": {
+      "rawSha256": "6af1bf53279aadb18f5235436db2366bfa2bf15c422f91a84fa04ebe10716c1f",
+      "reviewSha256": "6af1bf53279aadb18f5235436db2366bfa2bf15c422f91a84fa04ebe10716c1f"
+    },
+    "input-audit.json": {
+      "rawSha256": "7bec1c3eb33b9cbaff41a0dd4a7978e18765edcd4200ebff5158d9c9580c32b0",
+      "reviewSha256": "9357bd7434514433155c203724ddd02ba7bc7130492e52d24ac2d1b98bf41461"
+    },
+    "lock-and-role.log": {
+      "rawSha256": "33e588d0d073517dc6bb948d6451387a222dbcd59d91faf614173735f1d70885",
+      "reviewSha256": "afad1c18456231e2e8700fcdcd39a2814f46009f7f27e51806e08b70255b9d73"
+    },
+    "lock-and-role.sql": {
+      "rawSha256": "86d9ea3a7dfd6cd7088da5e89e7d27c4a9ef30d889efe34172dbff9a37a21c0d",
+      "reviewSha256": "f6be4d968ba40d5f2b4d54cd9c754dcd2d8fbf88d25091e0b48609f504c84c88"
+    },
+    "minimum-role-proof.json": {
+      "rawSha256": "7118d6e0de6a7ba205504b32237950a0caf982e7023dcb9fb5533a2cebe60a59",
+      "reviewSha256": "670aaff66caa019c00d2e32d49d875cbf88bd59641dc010a73a193ef6da07f1c"
+    },
+    "native-current-progress.json": {
+      "rawSha256": "dbbc54aea65005e3982833120aefb5853e92a67b2ce72478c57c1e9f02778f77",
+      "reviewSha256": "0e548fcb82c98284cf1bfe8342cf329816d46581f29b1b425e5d8baee52910f5"
+    },
+    "native-current.json": {
+      "rawSha256": "24078d53b770d70403318de3348745792663a9e780f12502f533ae02d12e5d5e",
+      "reviewSha256": "48b84964ae3e7d2a0d192febd55fa8376bca7764faa6f9b91796c48f32dee525"
+    },
+    "native-live.py": {
+      "rawSha256": "991bedd749806ac1077b131bae11f38fc8a843fdc56cf06e710cb5221c1465a9",
+      "reviewSha256": "33120be3d32f8c0952c2ac9fd943beaafd3f6e324fc0890e6979b94b00b21b57"
+    },
+    "native-restart-concurrency.json": {
+      "rawSha256": "906fba377adc78775baaf266c3ee7ed0ff07bfdbc653cd0f319eadd4e35b8df2",
+      "reviewSha256": "4f883a61e132da7bed7dcaf36d0f9951a8f0225a3fc77e33b138890c9434f2c0"
+    },
+    "native-setup-precondition.json": {
+      "rawSha256": "f72f6c4e180c8e3e57048b5c83b241b63261ec7bd6c5bbae887a97b8ab55394c",
+      "reviewSha256": "e9b2da870852b3cc8648050ecf318cd2c27f734ee8906b315961893a50eabddc"
+    },
+    "native-workflow.log": {
+      "rawSha256": "7898967af69139a08580208c9ce7b0dd4d4af1c93e78066c585e1d9f35874671",
+      "reviewSha256": "a93f1cee86e84786f9b7e2632220a60860ac0eac369a0a5f03699c168cda257d"
+    },
+    "native-write-current-live.json": {
+      "rawSha256": "20c3ab73f1e880918ebeab798d0b97d1ee441cd7bc85a5a8000ac3919ccf810b",
+      "reviewSha256": "92ee9574c0320688446c3ea9134f4bc8f80bb49916205b0c87b0666c1404e26b"
+    },
+    "native-write-current-shutdown.json": {
+      "rawSha256": "a96c2fb0a8921d004137f97b78c8e3ae56f4db53e54fe8caf688105e9483f5d7",
+      "reviewSha256": "77c3ffadcfc00bd5a1f5628d9fb009b8a7f2ddd2f49fdcee8d376b84ce535922"
+    },
+    "owned-shutdown.json": {
+      "rawSha256": "3d9207b84975b8b7de5ff48d27bb0ed9739c80a1e5ac129abaf2ca03daa85788",
+      "reviewSha256": "dad05274b00e5d52f3f0e86187e4e294e9bc325889c4ab7438ad1b48bd7b8b4c"
+    },
+    "pg-shutdown.log": {
+      "rawSha256": "3589d2bd01f8295cc7c9ec3f5e07625fcd347ccb6f33f2d80edafe5f5217c1fb",
+      "reviewSha256": "ca19178a35ab4153b75b494963b66ce8243e1b94c173107c87b44d09db23652d"
+    },
+    "pg-start.log": {
+      "rawSha256": "13b184ce1725055a93c17c772022848662a44771db6272bffc8032c7b05cd9f0",
+      "reviewSha256": "a65163956edbe36e29ba9dd3e737dea0a7c90a61a3e8917166b2acf8374934d7"
+    },
+    "prepare.py": {
+      "rawSha256": "fed3922e53eb27833a9bebad1242a78e5aa6dc2299dabb5a1429d4835eedbefb",
+      "reviewSha256": "0ef725aa3437ae9e7ec789a3dbf810ab8092037adb72d7cc2fed370a5efce502"
+    },
+    "preservation-reuse.json": {
+      "rawSha256": "58ddfa7c42e3c5e844c00d3e54e4e4f1d7205fb04fe1662cc06fd2813ad9249c",
+      "reviewSha256": "58ddfa7c42e3c5e844c00d3e54e4e4f1d7205fb04fe1662cc06fd2813ad9249c"
+    },
+    "provision-role.py": {
+      "rawSha256": "ae450f8c64b580d57cc65658c9071b48fa2473e8350cfeabd93b64caca1c5ce2",
+      "reviewSha256": "87d90bc9883b376e56db16c81785fd6cdddf2ac9c57c69a59a55364ee62877de"
+    },
+    "qualify.py": {
+      "rawSha256": "b764cc823a50274b7a5e1d41174f79e921ba9a9fd1cf1494b25530743813f09d",
+      "reviewSha256": "792677d20c0c34cde913b7662214b851d9071940514827ba0f72bd8a5d84ca48"
+    },
+    "reader-preflight.json": {
+      "rawSha256": "4466b6ee716ebb8d4ad2252af7cd1196f48019fa4cb6d712935329992579fc0d",
+      "reviewSha256": "e7bb49b37885688542182359c6d2a42a46eddc2b42a2e0fdc4bf6d857f3f749e"
+    },
+    "reference-current-progress.json": {
+      "rawSha256": "a6f4caa9eb7de59b85c2dbc4fc6a4cff8cf4a94a34c5fb94a61d8af10feff033",
+      "reviewSha256": "da99124b9b50c6505d0162c1a3c450baf12054f0e725f92eed88a6b341927073"
+    },
+    "reference-current.json": {
+      "rawSha256": "737a209a688951d60a5fde392e3277478ab7f0b28418683c73f734680afdabaa",
+      "reviewSha256": "5374f8af0d34985aeccb396788248103198221eb871d5791b7ef6b4e7c1140e8"
+    },
+    "reference-live-shutdown.json": {
+      "rawSha256": "04276866618e0917f42ab6524bb2ac1e95096e693a349d07bb187e22d7c0bde7",
+      "reviewSha256": "480b3ed9b53f383ecf543ff34419efd4fe4bd4a619b77e2336ec57e8145b2f57"
+    },
+    "reference-live.json": {
+      "rawSha256": "0a535afb60249dd1fd1cce0210f845fb9a92ebc77c5be30f1e77de9e7bf098ce",
+      "reviewSha256": "fc910965d4d97bb012d530abfd20cf62c51ea064474081cb7d6971bd359ed439"
+    },
+    "reference-live.py": {
+      "rawSha256": "f050bedf71375fabfecef93ea77154bcc857e4c0a2cd1ffdee126cab62e881af",
+      "reviewSha256": "17e5dbd0f21aa5dfa4dcdc9bb39a7694fbf8622ea03649cbfc711c4a4e50768f"
+    },
+    "reference-process.json": {
+      "rawSha256": "040989070a1771f9732edd38a3c98f3fffa33bffafa5acec4560353ebbb04e0c",
+      "reviewSha256": "77e08d3c337aab9199e17fe805316f01af523797ba9b91fadc65cb64729c99bf"
+    },
+    "reference-setup.json": {
+      "rawSha256": "e5c803488cb18451ddac26fd813eb74acb64d5f6d5cfac5aee8cb4950259743b",
+      "reviewSha256": "9da6ad3cefbdefa0c63d78fb4f0f93544d9f789aabbb7b03f099501e7e9bdf6e"
+    },
+    "reference-setup.py": {
+      "rawSha256": "8097a799e4a4a35330fa42532f6bf23953c594825dc48bc0852020b1fb080bf3",
+      "reviewSha256": "f08637bed9165d9cfa773cd72191a4020001f6ee8c9f0aa910bef1b00d28f6e9"
+    },
+    "reference-workflow.log": {
+      "rawSha256": "7898967af69139a08580208c9ce7b0dd4d4af1c93e78066c585e1d9f35874671",
+      "reviewSha256": "a93f1cee86e84786f9b7e2632220a60860ac0eac369a0a5f03699c168cda257d"
+    },
+    "response-redaction.json": {
+      "rawSha256": "e500bec35c8f18827fbf7fa7b98465fe04173072fa1af0baa388370c20ffd964",
+      "reviewSha256": "e500bec35c8f18827fbf7fa7b98465fe04173072fa1af0baa388370c20ffd964"
+    },
+    "restart-concurrency-execution.log": {
+      "rawSha256": "d9ce7d933d285ea6e41c2fc9ed1a7cc430fe45049dda3079770c367686746809",
+      "reviewSha256": "6477ef0a4a6a90b9d60c0ef24abadc8774b5fa0619a699a6e29a2f953e2288a5"
+    },
+    "restart-concurrency.py": {
+      "rawSha256": "394da1b67fa81bf05155b89225eddf9fbff87a4e103bd1f1220baa1cd447fc7c",
+      "reviewSha256": "8260143f7a8c415b574ce6ffa1d369f5e038c89cc78bf7df85f574a972dd383a"
+    },
+    "rollback-execution.log": {
+      "rawSha256": "bed138bd928c1c12a230f029c467d17182583caaed4ed4545fa1378905e029bc",
+      "reviewSha256": "fed742db011622107586a78c27605b72497bf756e43aa759767024a65f171f99"
+    },
+    "rollback-results.json": {
+      "rawSha256": "78d3128816bddb67b5fcc27573305217e1b9c0cf7c3b8eeab449fb2107f0e7e5",
+      "reviewSha256": "d1e3a598d8c92315fcf69f3ffd2d19826c4c5ec26b7c5a1f79f25ee15bc7828b"
+    },
+    "rollback-sql-proof.json": {
+      "rawSha256": "6077bfa98c8bcd61689c70035a095b0525ece7779bd63e1216de447c2f569050",
+      "reviewSha256": "996374a3dfd3b8d254f2728cfe311bb7495d37433142a399ead7172594a702ca"
+    },
+    "rollback.py": {
+      "rawSha256": "79c95ae28bc9fb4363b89a543b9ba2d1afd0fed021d9a95385f5a3e3f4016619",
+      "reviewSha256": "e852612446d2c7c9a27ce7a0922b7ddfa4dbcca85e2494dd7e519d83e75e285d"
+    },
+    "run-workflows-execution.log": {
+      "rawSha256": "0c8e20b50c256e8cf466f9e0258270395166b62fb786153ca659a2540d1d26a8",
+      "reviewSha256": "c151c05e92ae39aa91d3b46a42b71d90704a6a384baf3f7b0019c5828e64a29d"
+    },
+    "run-workflows.py": {
+      "rawSha256": "f36be5cc6d680927087c5ef8a3d3c09e32b05a1fdb758f64ae7f97b35959e332",
+      "reviewSha256": "9cb20f7988d1bf8045338fe95babd064d73ba1f9aaa1676130d958ba2ad0ec0d"
+    },
+    "settings-xml-execution.log": {
+      "rawSha256": "aa6287e6df669c195a4ccd922da887797acd08387495d629abbfc490b04a9aab",
+      "reviewSha256": "a495106f407e20f77d54f44513fcbbb58a1809fc4e9f55c5bf6f356e99cbaccc"
+    },
+    "settings-xml-results.json": {
+      "rawSha256": "e2b5fe5e09b2c8755a9d626b84ce834bcfb90661c6eaf3feb67c717df0357ada",
+      "reviewSha256": "0e0a93fc55e0b143e799110e519238c7410430f89cf8aa26d595c41aac79cd54"
+    },
+    "settings-xml.py": {
+      "rawSha256": "6b9a66b20b91838619619037c0a63941d9fcd4bb8e026c7401df110d0dcf2f6a",
+      "reviewSha256": "1665829d0d0fa5331afb0ed43fd6fea0a3001a732a9005e23cc01da555f01763"
+    },
+    "summary.json": {
+      "rawSha256": "19dc933d38b70052a243d249b6a8eeef385a59617734529c75e60bd8102166b7",
+      "reviewSha256": "19dc933d38b70052a243d249b6a8eeef385a59617734529c75e60bd8102166b7"
+    },
+    "workflow-comparison.json": {
+      "rawSha256": "6059981a8efcbef8ccbe1561da253a3a00ed685146a931c74aadb3896e0a6bf0",
+      "reviewSha256": "3eb9b0428b20111cd27b57faad044dcc3577b09b4a12175e146d695c2bfdd8cb"
+    },
+    "workflow.py": {
+      "rawSha256": "b2df8adc6087a606d1d5932d27570c8dfbdcd8870d7ac3307393218bd4650ddf",
+      "reviewSha256": "1778c3035270efba01b26bfb0edc601df25e597f75f82bf628785673cc0e2ade"
+    }
+  },
+  "scope": "Public top-level proof and explicitly selected workflow response bodies only; lock capabilities redacted and originals retained privately."
+}

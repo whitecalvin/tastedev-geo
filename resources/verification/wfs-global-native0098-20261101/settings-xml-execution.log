@@ -1,0 +1,6 @@
+reference BASIC XML/partial/invalid PASS
+reference TRANSACTIONAL XML/partial/invalid PASS
+reference COMPLETE XML/partial/invalid PASS
+native BASIC XML/partial/invalid PASS
+native TRANSACTIONAL XML/partial/invalid PASS
+native COMPLETE XML/partial/invalid PASS

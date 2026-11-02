@@ -1,0 +1,7 @@
+{
+  "beforeCandidate": "d79fcd87d8bcf175ab1eac807b411a76560150a444e6456050fc3901a69a3132",
+  "actualSourceDeclaration": "INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL",
+  "reason": "Fixed3.x automatic keys remain optional/nillable despite explicit NOT NULL. Non-generated explicit NOT NULL keys remain required.",
+  "sourceChange": "Declared nullability OR real AUTOINCREMENT token; literals/quoted identifiers/comments excluded; empty automatic table tested.",
+  "currentStagePolicy": "Prior411/411/build are preserved for intermediate d79 candidate; do not promote to final source."
+}

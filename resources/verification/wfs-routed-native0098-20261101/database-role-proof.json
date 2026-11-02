@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "databaseGroup": "primary",
+      "schema": "native",
+      "administrativeOrCreatePrivileges": false,
+      "featureWrite": true
+    },
+    {
+      "databaseGroup": "primary",
+      "schema": "reference",
+      "administrativeOrCreatePrivileges": false,
+      "featureWrite": true
+    },
+    {
+      "databaseGroup": "primary",
+      "schema": "native_ro",
+      "administrativeOrCreatePrivileges": false,
+      "featureWrite": false
+    },
+    {
+      "databaseGroup": "primary",
+      "schema": "reference_ro",
+      "administrativeOrCreatePrivileges": false,
+      "featureWrite": false
+    },
+    {
+      "databaseGroup": "independent",
+      "schema": "native_b",
+      "administrativeOrCreatePrivileges": false,
+      "featureWrite": true
+    },
+    {
+      "databaseGroup": "independent",
+      "schema": "reference_b",
+      "administrativeOrCreatePrivileges": false,
+      "featureWrite": true
+    }
+  ],
+  "pass": true,
+  "scope": "Actual minimum-role readback on all six schemas"
+}

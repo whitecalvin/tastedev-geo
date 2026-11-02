@@ -1,0 +1,433 @@
+{
+  "cases": [
+    {
+      "case": "wms-global",
+      "path": "/rest/services/wms/settings.json",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": false,
+          "title": "GLOBAL",
+          "abstrct": "GLOBAL",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "1.3.0"
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-delete",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-create-defaults",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "title": "LOCAL"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-read-defaults",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "LOCAL",
+        "abstract": "",
+        "disabled": []
+      }
+    },
+    {
+      "case": "wms-read-global",
+      "path": "/rest/services/wms/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "GLOBAL",
+        "abstract": "GLOBAL",
+        "disabled": [
+          "1.3.0"
+        ]
+      }
+    },
+    {
+      "case": "wms-local-capabilities",
+      "path": "/sf/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "case": "wms-partial",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "title": "PATCHED"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-read-patched",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "PATCHED",
+        "abstract": "",
+        "disabled": []
+      }
+    },
+    {
+      "case": "wms-clear",
+      "path": "/rest/services/wms/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wms-reset",
+      "path": "/rest/services/wms/settings.json",
+      "method": "PUT",
+      "body": {
+        "wms": {
+          "name": "WMS",
+          "enabled": true,
+          "title": "RESET",
+          "abstrct": "",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-global",
+      "path": "/rest/services/wfs/settings.json",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": false,
+          "title": "GLOBAL",
+          "abstrct": "GLOBAL",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.0"
+              }
+            ]
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 5
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-delete",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-create-defaults",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "title": "LOCAL"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-read-defaults",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "LOCAL",
+        "abstract": "",
+        "disabled": [],
+        "level": null,
+        "maxFeatures": 0
+      }
+    },
+    {
+      "case": "wfs-read-global",
+      "path": "/rest/services/wfs/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "GLOBAL",
+        "abstract": "GLOBAL",
+        "disabled": [
+          "2.0.0"
+        ],
+        "level": "BASIC",
+        "maxFeatures": 5
+      }
+    },
+    {
+      "case": "wfs-local-capabilities",
+      "path": "/sf/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "case": "wfs-partial",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "title": "PATCHED"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-read-patched",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "PATCHED",
+        "abstract": "",
+        "disabled": [],
+        "level": null,
+        "maxFeatures": 0
+      }
+    },
+    {
+      "case": "wfs-clear",
+      "path": "/rest/services/wfs/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wfs-reset",
+      "path": "/rest/services/wfs/settings.json",
+      "method": "PUT",
+      "body": {
+        "wfs": {
+          "name": "WFS",
+          "enabled": true,
+          "title": "RESET",
+          "abstrct": "",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          },
+          "serviceLevel": "BASIC",
+          "maxFeatures": 1000000
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-global",
+      "path": "/rest/services/wcs/settings.json",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": false,
+          "title": "GLOBAL",
+          "abstrct": "GLOBAL",
+          "disabledVersions": {
+            "org.geotools.util.Version": [
+              {
+                "version": "2.0.1"
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-delete",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-create-defaults",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "title": "LOCAL"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-read-defaults",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "LOCAL",
+        "abstract": "",
+        "disabled": []
+      }
+    },
+    {
+      "case": "wcs-read-global",
+      "path": "/rest/services/wcs/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "GLOBAL",
+        "abstract": "GLOBAL",
+        "disabled": [
+          "2.0.1"
+        ]
+      }
+    },
+    {
+      "case": "wcs-local-capabilities",
+      "path": "/sf/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/ows}ExceptionReport",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "case": "wcs-partial",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "title": "PATCHED"
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-read-patched",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "GET",
+      "body": null,
+      "result": {
+        "status": 200,
+        "enabled": false,
+        "title": "PATCHED",
+        "abstract": "",
+        "disabled": []
+      }
+    },
+    {
+      "case": "wcs-clear",
+      "path": "/rest/services/wcs/workspaces/sf/settings.json",
+      "method": "DELETE",
+      "body": null,
+      "result": {
+        "status": 200
+      }
+    },
+    {
+      "case": "wcs-reset",
+      "path": "/rest/services/wcs/settings.json",
+      "method": "PUT",
+      "body": {
+        "wcs": {
+          "name": "WCS",
+          "enabled": true,
+          "title": "RESET",
+          "abstrct": "",
+          "disabledVersions": {
+            "org.geotools.util.Version": []
+          }
+        }
+      },
+      "result": {
+        "status": 200
+      }
+    }
+  ],
+  "reference": "3.1.0-SNAPSHOT/43aad8a",
+  "scope": "Independent default enabled,disabled list,abstract,WFS COMPLETE/int32max; name/title supplied for portable creation."
+}

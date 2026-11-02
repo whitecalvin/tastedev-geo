@@ -1,0 +1,830 @@
+{
+  "scope": "Only private TMP created for the now-exited owned Native. Original data, failed fixtures, Cargo targets, binaries and public evidence are preserved. This is verifier cleanup, not product crash-orphan reclamation.",
+  "freeBytesBefore": 430869344256,
+  "freeBytesAfter": 430872850432,
+  "logicalDuplicateBytesRemoved": 3365702,
+  "deleted": [
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-1923rz",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-1923rz\\tasmania_roads.dbf",
+          "sha256": "acd18ce6477cbb0e65c3bbe4d139474cd8fc6eb9c973f26367e74d2fe1a33616",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.dbf",
+          "bytes": 178
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-1923rz\\tasmania_roads.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-1923rz\\tasmania_roads.shp",
+          "sha256": "f299135f8bd9b3eb1fa0a726999b57c2b2a32aabf53a8f93c42d988c3692f92c",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.shp",
+          "bytes": 8468
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-1923rz\\tasmania_roads.shx",
+          "sha256": "8411238a8d512d2d55ec95e45a084f94e85679a3201a8d830e155a31b9a354fd",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.shx",
+          "bytes": 212
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-4w2Bq4",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-4w2Bq4\\streams.dbf",
+          "sha256": "ac67bcfd1252bc978cc8485e6b9bda9d3b883dd3c07d22ba5b2d17480511330e",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\streams.dbf",
+          "bytes": 9665
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-4w2Bq4\\streams.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-4w2Bq4\\streams.shp",
+          "sha256": "782e98605d2b4ffc67321e97ae3d3558f5609260ec06dc1247c13928b8225e7b",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\streams.shp",
+          "bytes": 64404
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-4w2Bq4\\streams.shx",
+          "sha256": "0bac664c131c78826c438d5d5562d6165c3057a9da47ecfabfb6ae39bdb0c57c",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\streams.shx",
+          "bytes": 932
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-5GrI8x",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-5GrI8x\\giant_polygon.dbf",
+          "sha256": "9bc03b948aeb31250dade2aa0cbfc69aaa06210d6ecacbe2b42d1c533e27986e",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.dbf",
+          "bytes": 33
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-5GrI8x\\giant_polygon.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-5GrI8x\\giant_polygon.shp",
+          "sha256": "41e428143363398f60aaa3460e3d7df4c289ad41a7aaff751d007b692809b9de",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.shp",
+          "bytes": 236
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-5GrI8x\\giant_polygon.shx",
+          "sha256": "a16b19438b9e8c2a6cf18c53d60d00db006e088d18d8aaee412555c0f3f9f0f9",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.shx",
+          "bytes": 108
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-7IJ6kh",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-7IJ6kh\\tiger_roads.dbf",
+          "sha256": "5dd9ef43a890f5c97ab7c047a217b5687df7f7780d278ed4da7e74186d2d5fa8",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\tiger_roads.dbf",
+          "bytes": 275086
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-7IJ6kh\\tiger_roads.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-7IJ6kh\\tiger_roads.shp",
+          "sha256": "947c61b6e0228bdfa3f57ac9eb658b443c741629ced8ed085d9a1dbb1b21d8fb",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\tiger_roads.shp",
+          "bytes": 746140
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-7IJ6kh\\tiger_roads.shx",
+          "sha256": "fa8af96b84bcab07f1adfd14fbf23417ed9981b694d7963b10e8b122daf72062",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\tiger_roads.shx",
+          "bytes": 66764
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-8ZvGwT",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-8ZvGwT\\tasmania_roads.dbf",
+          "sha256": "acd18ce6477cbb0e65c3bbe4d139474cd8fc6eb9c973f26367e74d2fe1a33616",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.dbf",
+          "bytes": 178
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-8ZvGwT\\tasmania_roads.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-8ZvGwT\\tasmania_roads.shp",
+          "sha256": "f299135f8bd9b3eb1fa0a726999b57c2b2a32aabf53a8f93c42d988c3692f92c",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.shp",
+          "bytes": 8468
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-8ZvGwT\\tasmania_roads.shx",
+          "sha256": "8411238a8d512d2d55ec95e45a084f94e85679a3201a8d830e155a31b9a354fd",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.shx",
+          "bytes": 212
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-BesZKa",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-BesZKa\\giant_polygon.dbf",
+          "sha256": "9bc03b948aeb31250dade2aa0cbfc69aaa06210d6ecacbe2b42d1c533e27986e",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.dbf",
+          "bytes": 33
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-BesZKa\\giant_polygon.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-BesZKa\\giant_polygon.shp",
+          "sha256": "41e428143363398f60aaa3460e3d7df4c289ad41a7aaff751d007b692809b9de",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.shp",
+          "bytes": 236
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-BesZKa\\giant_polygon.shx",
+          "sha256": "a16b19438b9e8c2a6cf18c53d60d00db006e088d18d8aaee412555c0f3f9f0f9",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.shx",
+          "bytes": 108
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-blOYF0",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-blOYF0\\roads.dbf",
+          "sha256": "98627e38795bf2821e2883b7aac3169e007c1423c56740f3230402af15eac1af",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\roads.dbf",
+          "bytes": 75997
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-blOYF0\\roads.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-blOYF0\\roads.shp",
+          "sha256": "b350860d0326557d5f7e52ea2f6624a957417bc9ce7be6413250dbf3ddca89e7",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\roads.shp",
+          "bytes": 133788
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-blOYF0\\roads.shx",
+          "sha256": "d0dc5b9b6aa11dfc0308cb5f34f30a43dba22a1e8281560e98ade3bd9a3e85c7",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\roads.shx",
+          "bytes": 6700
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-cvptXS",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-cvptXS\\states.dbf",
+          "sha256": "a15ec59d2b6f43fbb122fccdc3a00f61edfc4ea70a13e5d4430fed64678814cc",
+          "preservedSource": "packaging\\sample-data\\data\\shapefiles\\states.dbf",
+          "bytes": 19308
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-cvptXS\\states.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-cvptXS\\states.shp",
+          "sha256": "e2d41ae99129f8180be6524711d40b7b85a25ae2e8e53de31f11e1d0f946e1ef",
+          "preservedSource": "packaging\\sample-data\\data\\shapefiles\\states.shp",
+          "bytes": 186724
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-cvptXS\\states.shx",
+          "sha256": "a9dbdec89e8b07265e6ff6ad02b77860d043009dc21ab8d9616c3c7bb321882b",
+          "preservedSource": "packaging\\sample-data\\data\\shapefiles\\states.shx",
+          "bytes": 492
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-DdFywt",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-DdFywt\\poi.dbf",
+          "sha256": "a12d2833adffd7e5ba63b9e24c12fb357f266884f5553fb845293e271b14e0a6",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poi.dbf",
+          "bytes": 405
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-DdFywt\\poi.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-DdFywt\\poi.shp",
+          "sha256": "0c4b66d0312710ddc6956566e9da3720bc9afd937d796fad57d4f53f4cda3329",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poi.shp",
+          "bytes": 268
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-DdFywt\\poi.shx",
+          "sha256": "9f65cd3362496189fac3e04e9915c50ba15aef241d2cc4720364bb91f817b0c3",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poi.shx",
+          "bytes": 148
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-EUa0nt",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-EUa0nt\\states.dbf",
+          "sha256": "a15ec59d2b6f43fbb122fccdc3a00f61edfc4ea70a13e5d4430fed64678814cc",
+          "preservedSource": "packaging\\sample-data\\data\\shapefiles\\states.dbf",
+          "bytes": 19308
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-EUa0nt\\states.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-EUa0nt\\states.shp",
+          "sha256": "e2d41ae99129f8180be6524711d40b7b85a25ae2e8e53de31f11e1d0f946e1ef",
+          "preservedSource": "packaging\\sample-data\\data\\shapefiles\\states.shp",
+          "bytes": 186724
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-EUa0nt\\states.shx",
+          "sha256": "a9dbdec89e8b07265e6ff6ad02b77860d043009dc21ab8d9616c3c7bb321882b",
+          "preservedSource": "packaging\\sample-data\\data\\shapefiles\\states.shx",
+          "bytes": 492
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-GMMp0e",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-GMMp0e\\bugsites.dbf",
+          "sha256": "7adeab0d2bb049399996882bba91e2f2103280c7eef704edc581f257686c766d",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\bugsites.dbf",
+          "bytes": 8377
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-GMMp0e\\bugsites.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-GMMp0e\\bugsites.shp",
+          "sha256": "4392297acc65ca344e25da29898c71fc9363d691482dab8c1741b78b15fbb8e1",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\bugsites.shp",
+          "bytes": 2620
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-GMMp0e\\bugsites.shx",
+          "sha256": "da2796fc608add348d7b44be39f94f6b1f9277317e5ec2a244eb877c266625b4",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\bugsites.shx",
+          "bytes": 820
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-gR8ZSE",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-gR8ZSE\\archsites.dbf",
+          "sha256": "886e23cac9916c64aafeb5215c747353ae940f9c3d1dac83340d37275272c0b3",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.dbf",
+          "bytes": 2397
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-gR8ZSE\\archsites.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-gR8ZSE\\archsites.shp",
+          "sha256": "37cf8fe52660b8587165206d6675096b8191386bd49083f882231f1f53cd747e",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.shp",
+          "bytes": 800
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-gR8ZSE\\archsites.shx",
+          "sha256": "e1dc718a8bf74470ab02d33285cd5f1b62e70ebdebf88302d84d7846b9ff7e0d",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.shx",
+          "bytes": 300
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-h33biE",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-h33biE\\roads.dbf",
+          "sha256": "98627e38795bf2821e2883b7aac3169e007c1423c56740f3230402af15eac1af",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\roads.dbf",
+          "bytes": 75997
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-h33biE\\roads.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-h33biE\\roads.shp",
+          "sha256": "b350860d0326557d5f7e52ea2f6624a957417bc9ce7be6413250dbf3ddca89e7",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\roads.shp",
+          "bytes": 133788
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-h33biE\\roads.shx",
+          "sha256": "d0dc5b9b6aa11dfc0308cb5f34f30a43dba22a1e8281560e98ade3bd9a3e85c7",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\roads.shx",
+          "bytes": 6700
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ifiA0K",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ifiA0K\\restricted.dbf",
+          "sha256": "f6939d50a3b8e9d1aee4f4d81d79f25516723beb7f95e89d481dc46486239d90",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\restricted.dbf",
+          "bytes": 113
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ifiA0K\\restricted.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ifiA0K\\restricted.shp",
+          "sha256": "32a0519db201709c597616b7f3a9846beffbe135ad627763bd87f175b5cd15cd",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\restricted.shp",
+          "bytes": 1380
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ifiA0K\\restricted.shx",
+          "sha256": "de7106d85857c00321f70420529292ba25ff959eb7f2c9e833d16e464a804182",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\restricted.shx",
+          "bytes": 132
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-kPXbhZ",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-kPXbhZ\\tasmania_water_bodies.dbf",
+          "sha256": "08bf614a1043d11acddbdbcf7179c8792e6089fec55483dd08bc47b8b34b1a5b",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.dbf",
+          "bytes": 936
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-kPXbhZ\\tasmania_water_bodies.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-kPXbhZ\\tasmania_water_bodies.shp",
+          "sha256": "196e67dbde4bac8436a11adf940808658d203ec6e304790e60d74b86ee476a41",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.shp",
+          "bytes": 9212
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-kPXbhZ\\tasmania_water_bodies.shx",
+          "sha256": "5222525154f9cd233daf942560bc5ed1bcdf52dc396ad9165e80ad4a8ffdd657",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.shx",
+          "bytes": 156
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-lY5mCr",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-lY5mCr\\archsites.dbf",
+          "sha256": "886e23cac9916c64aafeb5215c747353ae940f9c3d1dac83340d37275272c0b3",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.dbf",
+          "bytes": 2397
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-lY5mCr\\archsites.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-lY5mCr\\archsites.shp",
+          "sha256": "37cf8fe52660b8587165206d6675096b8191386bd49083f882231f1f53cd747e",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.shp",
+          "bytes": 800
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-lY5mCr\\archsites.shx",
+          "sha256": "e1dc718a8bf74470ab02d33285cd5f1b62e70ebdebf88302d84d7846b9ff7e0d",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.shx",
+          "bytes": 300
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-nJIqBz",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-nJIqBz\\poi.dbf",
+          "sha256": "a12d2833adffd7e5ba63b9e24c12fb357f266884f5553fb845293e271b14e0a6",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poi.dbf",
+          "bytes": 405
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-nJIqBz\\poi.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-nJIqBz\\poi.shp",
+          "sha256": "0c4b66d0312710ddc6956566e9da3720bc9afd937d796fad57d4f53f4cda3329",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poi.shp",
+          "bytes": 268
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-nJIqBz\\poi.shx",
+          "sha256": "9f65cd3362496189fac3e04e9915c50ba15aef241d2cc4720364bb91f817b0c3",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poi.shx",
+          "bytes": 148
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ojQqQv",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ojQqQv\\restricted.dbf",
+          "sha256": "f6939d50a3b8e9d1aee4f4d81d79f25516723beb7f95e89d481dc46486239d90",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\restricted.dbf",
+          "bytes": 113
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ojQqQv\\restricted.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ojQqQv\\restricted.shp",
+          "sha256": "32a0519db201709c597616b7f3a9846beffbe135ad627763bd87f175b5cd15cd",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\restricted.shp",
+          "bytes": 1380
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-ojQqQv\\restricted.shx",
+          "sha256": "de7106d85857c00321f70420529292ba25ff959eb7f2c9e833d16e464a804182",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\restricted.shx",
+          "bytes": 132
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Q1S5Tp",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Q1S5Tp\\tasmania_state_boundaries.dbf",
+          "sha256": "58b2335d0ac5939ad99e00c1dd340c1d4f8fcf7ba0ef922e34cc8e9ac99ab4ee",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.dbf",
+          "bytes": 231
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Q1S5Tp\\tasmania_state_boundaries.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Q1S5Tp\\tasmania_state_boundaries.shp",
+          "sha256": "37d69b10d92a02adc340b8fdde8cf9dbf86b32458068337073adaf97285f8f10",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.shp",
+          "bytes": 6712
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Q1S5Tp\\tasmania_state_boundaries.shx",
+          "sha256": "fef61708ccda74ce2aa30b2579ab325aead334a368efc149369c88e75b2ef0f7",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.shx",
+          "bytes": 108
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-qYMEBH",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-qYMEBH\\tasmania_cities.dbf",
+          "sha256": "020b82713ba056f039fc139805b076ce0b66f14f5a73682f826fb16407f07dfd",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.dbf",
+          "bytes": 389
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-qYMEBH\\tasmania_cities.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-qYMEBH\\tasmania_cities.shp",
+          "sha256": "dc7695e3304437a3eca1ca6712cfbb3da75e265baddb49aace0d2605256285ee",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.shp",
+          "bytes": 164
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-qYMEBH\\tasmania_cities.shx",
+          "sha256": "864f7b588f046ba0457f061e201728d1e0ff07219eba5baa2790525ac8588dfa",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.shx",
+          "bytes": 108
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-slEt3l",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-slEt3l\\poly_landmarks.dbf",
+          "sha256": "2741517c7c8001682b4541cd6eea0444ab3d496d3be97709b0aabc5828353e9b",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poly_landmarks.dbf",
+          "bytes": 5409
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-slEt3l\\poly_landmarks.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-slEt3l\\poly_landmarks.shp",
+          "sha256": "c44042ff77d8d7da65adc59c1573aa3d2c86c708242e328fba501e1d0e29014d",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poly_landmarks.shp",
+          "bytes": 40608
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-slEt3l\\poly_landmarks.shx",
+          "sha256": "41a1e027d9b3125c444508a7ce7a442070a8d7ae1291d47564bd12c0c9f9905d",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poly_landmarks.shx",
+          "bytes": 740
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-sLRGPo",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-sLRGPo\\tasmania_water_bodies.dbf",
+          "sha256": "08bf614a1043d11acddbdbcf7179c8792e6089fec55483dd08bc47b8b34b1a5b",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.dbf",
+          "bytes": 936
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-sLRGPo\\tasmania_water_bodies.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-sLRGPo\\tasmania_water_bodies.shp",
+          "sha256": "196e67dbde4bac8436a11adf940808658d203ec6e304790e60d74b86ee476a41",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.shp",
+          "bytes": 9212
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-sLRGPo\\tasmania_water_bodies.shx",
+          "sha256": "5222525154f9cd233daf942560bc5ed1bcdf52dc396ad9165e80ad4a8ffdd657",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.shx",
+          "bytes": 156
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-SRnVdF",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-SRnVdF\\streams.dbf",
+          "sha256": "ac67bcfd1252bc978cc8485e6b9bda9d3b883dd3c07d22ba5b2d17480511330e",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\streams.dbf",
+          "bytes": 9665
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-SRnVdF\\streams.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-SRnVdF\\streams.shp",
+          "sha256": "782e98605d2b4ffc67321e97ae3d3558f5609260ec06dc1247c13928b8225e7b",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\streams.shp",
+          "bytes": 64404
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-SRnVdF\\streams.shx",
+          "sha256": "0bac664c131c78826c438d5d5562d6165c3057a9da47ecfabfb6ae39bdb0c57c",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\streams.shx",
+          "bytes": 932
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-wb4BAS",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-wb4BAS\\tiger_roads.dbf",
+          "sha256": "5dd9ef43a890f5c97ab7c047a217b5687df7f7780d278ed4da7e74186d2d5fa8",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\tiger_roads.dbf",
+          "bytes": 275086
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-wb4BAS\\tiger_roads.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-wb4BAS\\tiger_roads.shp",
+          "sha256": "947c61b6e0228bdfa3f57ac9eb658b443c741629ced8ed085d9a1dbb1b21d8fb",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\tiger_roads.shp",
+          "bytes": 746140
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-wb4BAS\\tiger_roads.shx",
+          "sha256": "fa8af96b84bcab07f1adfd14fbf23417ed9981b694d7963b10e8b122daf72062",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\tiger_roads.shx",
+          "bytes": 66764
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xH75AM",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xH75AM\\tasmania_state_boundaries.dbf",
+          "sha256": "58b2335d0ac5939ad99e00c1dd340c1d4f8fcf7ba0ef922e34cc8e9ac99ab4ee",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.dbf",
+          "bytes": 231
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xH75AM\\tasmania_state_boundaries.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xH75AM\\tasmania_state_boundaries.shp",
+          "sha256": "37d69b10d92a02adc340b8fdde8cf9dbf86b32458068337073adaf97285f8f10",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.shp",
+          "bytes": 6712
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xH75AM\\tasmania_state_boundaries.shx",
+          "sha256": "fef61708ccda74ce2aa30b2579ab325aead334a368efc149369c88e75b2ef0f7",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.shx",
+          "bytes": 108
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xO46Ae",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xO46Ae\\bugsites.dbf",
+          "sha256": "7adeab0d2bb049399996882bba91e2f2103280c7eef704edc581f257686c766d",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\bugsites.dbf",
+          "bytes": 8377
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xO46Ae\\bugsites.prj",
+          "sha256": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\archsites.prj",
+          "bytes": 761
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xO46Ae\\bugsites.shp",
+          "sha256": "4392297acc65ca344e25da29898c71fc9363d691482dab8c1741b78b15fbb8e1",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\bugsites.shp",
+          "bytes": 2620
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-xO46Ae\\bugsites.shx",
+          "sha256": "da2796fc608add348d7b44be39f94f6b1f9277317e5ec2a244eb877c266625b4",
+          "preservedSource": "packaging\\sample-data\\data\\sf\\bugsites.shx",
+          "bytes": 820
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Xqx8Z0",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Xqx8Z0\\poly_landmarks.dbf",
+          "sha256": "2741517c7c8001682b4541cd6eea0444ab3d496d3be97709b0aabc5828353e9b",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poly_landmarks.dbf",
+          "bytes": 5409
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Xqx8Z0\\poly_landmarks.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Xqx8Z0\\poly_landmarks.shp",
+          "sha256": "c44042ff77d8d7da65adc59c1573aa3d2c86c708242e328fba501e1d0e29014d",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poly_landmarks.shp",
+          "bytes": 40608
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-Xqx8Z0\\poly_landmarks.shx",
+          "sha256": "41a1e027d9b3125c444508a7ce7a442070a8d7ae1291d47564bd12c0c9f9905d",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\poly_landmarks.shx",
+          "bytes": 740
+        }
+      ]
+    },
+    {
+      "directory": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-YYRNa8",
+      "files": [
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-YYRNa8\\tasmania_cities.dbf",
+          "sha256": "020b82713ba056f039fc139805b076ce0b66f14f5a73682f826fb16407f07dfd",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.dbf",
+          "bytes": 389
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-YYRNa8\\tasmania_cities.prj",
+          "sha256": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+          "preservedSource": "packaging\\sample-data\\data\\nyc\\giant_polygon.prj",
+          "bytes": 142
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-YYRNa8\\tasmania_cities.shp",
+          "sha256": "dc7695e3304437a3eca1ca6712cfbb3da75e265baddb49aace0d2605256285ee",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.shp",
+          "bytes": 164
+        },
+        {
+          "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-YYRNa8\\tasmania_cities.shx",
+          "sha256": "864f7b588f046ba0457f061e201728d1e0ff07219eba5baa2790525ac8588dfa",
+          "preservedSource": "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.shx",
+          "bytes": 108
+        }
+      ]
+    }
+  ],
+  "retained": [
+    {
+      "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-0m4HSy",
+      "reason": "Unique/unclassified bytes or non-regular entry; preserved."
+    },
+    {
+      "path": "resources\\verification\\local-vector-source-20261102\\private\\after\\tmp\\tastegeo-vector-iy4TGm",
+      "reason": "Unique/unclassified bytes or non-regular entry; preserved."
+    }
+  ]
+}

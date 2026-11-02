@@ -1,0 +1,4368 @@
+{
+  "primaryKeyFullDeclarationMatches": true,
+  "comparisons": [
+    {
+      "phase": "default",
+      "version": "1.0.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "default",
+      "version": "1.1.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "default",
+      "version": "2.0.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "exposed",
+      "version": "1.0.0",
+      "exposed": true,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "exposed",
+      "version": "1.1.0",
+      "exposed": true,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "exposed",
+      "version": "2.0.0",
+      "exposed": true,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "hidden",
+      "version": "1.0.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "hidden",
+      "version": "1.1.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "hidden",
+      "version": "2.0.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "restart",
+      "version": "1.0.0",
+      "exposed": true,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "restart",
+      "version": "1.1.0",
+      "exposed": true,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "restart",
+      "version": "2.0.0",
+      "exposed": true,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "fid",
+          "type": "long"
+        },
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "default",
+      "version": "1.0.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "default",
+      "version": "1.1.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    },
+    {
+      "phase": "default",
+      "version": "2.0.0",
+      "exposed": false,
+      "pkVisibilityAndTypeEqual": true,
+      "pkOccurrenceAndNillableEqual": true,
+      "native": [
+        {
+          "name": "geom",
+          "type": "GeometryPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "long"
+        },
+        {
+          "name": "natscale",
+          "type": "long"
+        },
+        {
+          "name": "labelrank",
+          "type": "long"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "long"
+        },
+        {
+          "name": "capalt",
+          "type": "long"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "long"
+        },
+        {
+          "name": "megacity",
+          "type": "long"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "long"
+        },
+        {
+          "name": "rank_min",
+          "type": "long"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "reference": [
+        {
+          "name": "geom",
+          "type": "PointPropertyType"
+        },
+        {
+          "name": "scalerank",
+          "type": "int"
+        },
+        {
+          "name": "natscale",
+          "type": "int"
+        },
+        {
+          "name": "labelrank",
+          "type": "int"
+        },
+        {
+          "name": "featurecla",
+          "type": "string"
+        },
+        {
+          "name": "namepar",
+          "type": "string"
+        },
+        {
+          "name": "namealt",
+          "type": "string"
+        },
+        {
+          "name": "nameascii",
+          "type": "string"
+        },
+        {
+          "name": "adm0cap",
+          "type": "int"
+        },
+        {
+          "name": "capalt",
+          "type": "int"
+        },
+        {
+          "name": "capin",
+          "type": "string"
+        },
+        {
+          "name": "worldcity",
+          "type": "int"
+        },
+        {
+          "name": "megacity",
+          "type": "int"
+        },
+        {
+          "name": "sov0name",
+          "type": "string"
+        },
+        {
+          "name": "sov_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm0name",
+          "type": "string"
+        },
+        {
+          "name": "adm0_a3",
+          "type": "string"
+        },
+        {
+          "name": "adm1name",
+          "type": "string"
+        },
+        {
+          "name": "iso_a2",
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "type": "string"
+        },
+        {
+          "name": "latitude",
+          "type": "double"
+        },
+        {
+          "name": "longitude",
+          "type": "double"
+        },
+        {
+          "name": "pop_max",
+          "type": "long"
+        },
+        {
+          "name": "pop_min",
+          "type": "long"
+        },
+        {
+          "name": "pop_other",
+          "type": "long"
+        },
+        {
+          "name": "rank_max",
+          "type": "int"
+        },
+        {
+          "name": "rank_min",
+          "type": "int"
+        },
+        {
+          "name": "meganame",
+          "type": "string"
+        },
+        {
+          "name": "ls_name",
+          "type": "string"
+        },
+        {
+          "name": "min_zoom",
+          "type": "double"
+        },
+        {
+          "name": "ne_id",
+          "type": "long"
+        }
+      ],
+      "fullSchemaEqual": false
+    }
+  ],
+  "explicitNotNull": [
+    {
+      "product": "native",
+      "table": "pk_optional",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_optional",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_optional",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_optional",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_optional",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_optional",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_required",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_required",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_required",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_required",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_required",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_required",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_empty_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_empty_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_empty_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_empty_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_empty_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_empty_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    }
+  ],
+  "oldV2FieldSignatures": [
+    {
+      "product": "native",
+      "phase": "default",
+      "fieldOrderAndTypesUnchanged": true
+    },
+    {
+      "product": "reference",
+      "phase": "default",
+      "fieldOrderAndTypesUnchanged": true
+    },
+    {
+      "product": "native",
+      "phase": "exposed",
+      "fieldOrderAndTypesUnchanged": true
+    },
+    {
+      "product": "reference",
+      "phase": "exposed",
+      "fieldOrderAndTypesUnchanged": true
+    },
+    {
+      "product": "native",
+      "phase": "hidden",
+      "fieldOrderAndTypesUnchanged": true
+    },
+    {
+      "product": "reference",
+      "phase": "hidden",
+      "fieldOrderAndTypesUnchanged": true
+    },
+    {
+      "product": "native",
+      "phase": "restart",
+      "fieldOrderAndTypesUnchanged": true
+    },
+    {
+      "product": "reference",
+      "phase": "restart",
+      "fieldOrderAndTypesUnchanged": true
+    }
+  ],
+  "fullSchemaParity": false,
+  "nextGeneralSchemaFinding": "B-LOCAL-VECTOR-TYPES-ENCODINGS",
+  "scope": "PK occurrence/nillability corrected. General column order, non-PK integer widths and geometry type gaps remain; no full-schema/GML parity claim."
+}

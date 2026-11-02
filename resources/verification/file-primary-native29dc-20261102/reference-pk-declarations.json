@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "table": "pk_optional",
+      "pk": [
+        {
+          "maxOccurs": "1",
+          "minOccurs": "0",
+          "name": "fid",
+          "nillable": "true",
+          "type": "xsd:long"
+        }
+      ]
+    },
+    {
+      "table": "pk_required",
+      "pk": [
+        {
+          "maxOccurs": "1",
+          "minOccurs": "1",
+          "name": "fid",
+          "nillable": "false",
+          "type": "xsd:long"
+        }
+      ]
+    }
+  ],
+  "scope": "Actual fixed3.x exposed PK attributes with/without explicitly declared NOT NULL; new owned GPKG only."
+}

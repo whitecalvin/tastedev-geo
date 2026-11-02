@@ -128,6 +128,7 @@ mod tests {
                 workspace: "ws".into(),
                 kind: StoreKind::Vector,
                 native_schema: Some("public".into()),
+                expose_primary_keys: None,
                 endpoint: StoreEndpoint::Database {
                     connection: SecretReference::environment("TEST_RECOVERY_URL").unwrap(),
                 },

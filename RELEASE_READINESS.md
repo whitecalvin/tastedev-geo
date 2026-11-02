@@ -1,3 +1,131 @@
+## GeoPackage 공개 기본키 XSD 수정 — 2026-11-02
+
+**SCOPED_FILE_PRIMARY_KEY_SCHEMA_DEV_VERIFIED · A-FILE-PRIMARY-KEY-VISIBILITY**. HEAD57116a3d/0.2.32의 기존 변경을 보존하고 Native29dc 후보에서 노출한 fid가 필수·비-null로 선언되는 차이를 실제 고정 GeoServer3.x 응답으로 확인했습니다. 고정 기준은3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처이며 버전을 바꾸지 않았습니다.
+
+GeoPackage 공개 스키마는 원본의 AUTOINCREMENT 자동 생성과 명시적 NOT NULL 선언을 함께 따릅니다. 자동 생성 키 또는 INTEGER PRIMARY KEY만 선언한 키는 long/minOccurs0/maxOccurs1/nillable true, 자동 생성이 아닌 명시적 NOT NULL 키는 long/minOccurs1/maxOccurs1/nillable false로 맞췄습니다. 내부 물리 스키마의 기본키 비-null 제약·실제 FID·원본 파일은 바꾸지 않습니다. 공개 디스크립터만 조정하며 원본 버전 고정·취소·읽기 전용·2GiB/8파일 제한을 유지합니다.
+
+GeoPackage/Server Debug412·Release412(각9 ignored), 엄격 Clippy·형식·개발 Release 빌드가 현재 소스로 통과했습니다. 중간 구현의410/린트는 명시적 NOT NULL 오라클 확인 후 무효화했으며 현재 소스의 성공처럼 합치지 않았습니다. 무효화된 소유 Release 작업만 중단하고 캐시를 보존해 최초 무효화 지점부터 재개했습니다. 최종 개발 후보는 **79783ada8c454225b6978bbc11bbb3ebd082a9f6b5526343a92fa4b310589523**입니다. 이전29dc 실행 파일과 모든 실패/중간/정상 근거를 보존했습니다.
+
+실제 두 서버에서 WFS1.0·1.1·2.0 조회42쌍 일치, 기본키 전체 선언을 포함한 XSD54응답을 확인했습니다. 명시적 false→true→false→true/재시작, 설정 항목이 없는 기본값, NOT NULL 유무·AUTOINCREMENT·비어 있는 자동 생성 테이블을 구분했습니다. 조회 사용자403·잘못된 불리언400 이후 값/카탈로그 버전 불변을5단계에서 확인했습니다. 원본 GeoPackage와 각 검증 복사본의 전후 SHA가 동일하고 소유 서버는 모두 종료됐습니다. 새로운 스키마 동작은 사용자 안내 및 기존 내용을 보존한25언어 출시 원고에 반영했습니다.
+
+추가 선언 프로필은 생성 GeoPackage의 WAL을 체크포인트·닫기 후 같은 본체 SHA로 복사하고, 빈 테이블에도 두 서버에 같은 유효 경계값을 지정했습니다. 본체만 복사한 초기 실패와 기본 역전 경계값의 가져오기 거부는 fixture-corrections.json에 보존했습니다. 역전 경계값을 그대로 가져오는 호환성은 C-LOCAL-VECTOR-ADMIN-WORKFLOW의 별도 미검증 항목이며 이번 기본키 계약 통과로 승인하지 않습니다.
+
+일반 속성의 순서·정수 폭·구체적인 geometry XSD 타입 차이는 여전히 존재하며 B-LOCAL-VECTOR-TYPES-ENCODINGS에 근거와 함께 연결했습니다. 기존 V2의 필드 이름/타입/순서는 이전 검증 원본과8조건이 같았지만, 이를 전체 스키마/GML 동등성으로 보고하지 않습니다. Admin380/린트/빌드·도구21은 불변 입력·산출물 해시로 재사용했으며 전체 UI/쓰기·운영·다른 OS·공식QA·제품 전체 완료는 별도입니다.
+
+근거: resources/verification/file-primary-native29dc-20261102/{RESULT.ko.md,confirmed-pk-schema-defect.json,reference-pk-declarations.json,summary.json,final-runtime-final.json,final-schema-differences.json,checkpoint.json,final-audit.json}. 현재 소스에 맞춰 생성 로드맵을 갱신한 다음 실행 지점은 **A-REFERENCE3-REVALIDATION**입니다. 패키지·설치·운영 배포·버전/태그·커푸는 하지 않았습니다.
+
+## Native29dc PostGIS 조회 연속 재검증 — 2026-11-02
+
+**SCOPED_POSTGIS_PRIMARY_KEY_CURRENT_REVALIDATED · A-POSTGIS-PRIMARY-KEY-DISCOVERY**. 기준 HEAD57116a3/0.2.32·현재 Native29dcff7b의 소스/실행파일, 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처 입력을 확인했습니다. 소유 격리 PostGIS 경로/마커/빈 포트를 확인한 뒤 기존 fixture를 비관리자 store_app 역할로 조회하고 새 격리 GeoServer와 비교했습니다. 운영 DB/데이터는 연결하거나 수정하지 않았습니다.
+
+WFS1.0/1.1/2.0 전체/FID 조회6쌍에서 ID·전체 속성·기하·건수·조회 메타데이터/CRS가 일치했습니다. 익명3쌍은 모두401이며 피처가 노출되지 않았습니다. 실제 HTTP18요청과 기준 REST준비4요청을 구분했습니다. 기본키1열/INCLUDE2열·관리 권한 없음·전후 행 해시 동일을 확인하고 소유 Native/GeoServer/PostGIS를 종료했습니다.
+
+새 결함/제품 소스 변경이 없어 직전 현재 Server/API/로컬442/442(각9ignored)와 WFS/OWS134/134(미실행0)·Clippy/Format/개발 실행파일과 현재 동일 입력의 공통 계약·Admin380/린트/빌드를 해시로 재사용했습니다. 로컬 원본 보호의25언어 사용자 원고를 보존했습니다. 과거 정본2687개·샘플·기존 변경·데이터·복구 키·캐시도 유지했습니다. 공통13개+로컬 원본 보호1개+이번 PostGIS 조회1개를 포함해 현재 제한 범위 바인딩은15개이며 제품 완성률이 아닙니다.
+
+복합키/키 없는 관계 전체FID·WFS2 FEATUREID별칭·전체스키마/GML·PostGIS 연결 중단/TLS/취소·쓰기/잠금/롤백/복구·전체UI·확장/community·공식QA/전체제품 완료는 별도입니다. 이전 후보의 전체 검증을 새 후보에 자동 승격하지 않았습니다. 다음 생성 항목은 **A-FILE-PRIMARY-KEY-VISIBILITY**이며 단계별 추가 승인 없이 이어갈 대상으로 기록합니다. 패키지/설치/운영배포·버전/태그·커푸는 하지 않았습니다.
+
+근거: resources/verification/postgis-primary-native29dc-20261102/{RESULT.ko.md,results.json,pg-proof.json,reuse-binding.json,checkpoint.json,final-audit.json}.
+
+## Native29dc 공통 계약 재검증 — 2026-11-02
+
+**SCOPED_REFERENCE3_COMMON_REVALIDATED · A-REFERENCE3-REVALIDATION**. HEAD57116a3d/0.2.32의 기존 변경과 로컬 벡터 원본 보호 후보 Native29dcff7bd56e를 소스·실행 파일 SHA로 고정했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처 및 원본 트리 동등성을 확인하고 격리된 Server·Admin·GeoServer에서 공통 계약을 재검증했습니다. 운영 서버·DB는 사용하지 않았습니다.
+
+OWS627쌍597일치/기존30차이·이전 Native0784 대비 정규화 판정 변화0, XML/권한/무변경 안전9·공통168·버전설정117+추가6·공개모드126+추가6·워크스페이스282·레거시 기본 XML6·Admin HTTP63/실제 Chromium 응답 주입3을 확인했습니다. 동일 입력의 고정 오라클과 실제 새 고정 서버 응답의 범위를 분리했습니다. 완전한 XML/값/지도 동등성이나 전체 Admin 인수를 뜻하지 않습니다.
+
+현재 소스·산출물 해시가 같은 Server/API/로컬 저장소 Debug442/Release442(각9 ignored)·엄격린트·형식·개발 실행 파일을 재사용했습니다. WFS/OWS는 datastore API 전이 입력이 달라 과거 테스트를 승격하지 않고 Debug134/Release134·엄격린트를 새로 실행했습니다. Debug 증분 캐시의 하드링크 실패는 컴파일러의 복사 대체 경고로 보존했으며 테스트 실패나 코드 경고로 바꾸어 보고하지 않습니다. Admin380/린트/빌드·도구21은 입력·로그·산출물 해시로 재사용했습니다. 새 제품 결함은 관찰되지 않아 사용자용25언어 변경 사항을 보존하고 불필요한 제품 수정·재빌드를 하지 않았습니다.
+
+현재 후보의 공통13개 계약 바인딩을 갱신했습니다. 유효한 제한 범위 단위14개는 제품 완성률이 아닙니다. 과거 근거 해시와 기존 소스·데이터·샘플·초안/복구 키·캐시를 보존했으며 모든 소유 서버·브라우저가 종료되었습니다. 로컬 원본 보호의2GiB/8파일 한도·추가 쓰기/복구/UI/플랫폼 한계는 이전 근거에 유지합니다. 현재 후보 PostGIS 기본키/연결/쓰기 검증·전체 UI·확장/community·공식QA/제품 전체 완료는 별도입니다.
+
+다음 생성 실행 항목은 **A-POSTGIS-PRIMARY-KEY-DISCOVERY**입니다. 패키지·설치·운영 배포·버전/태그·커푸는 하지 않았습니다.
+
+근거: resources/verification/reference3-local-vector-current-20261102/{RESULT.ko.md,summary.json,native-gate-reuse.json,candidate-delta.json,checkpoint.json,final-audit.json}.
+
+## 로컬 벡터 원본 세대·조회 보호 — 2026-11-02
+
+**SCOPED_LOCAL_VECTOR_SOURCE_LIFECYCLE_DEV_VERIFIED · A-LOCAL-VECTOR-SOURCE-LIFECYCLE**. 기준 HEAD57116a3d/0.2.32의 기존 변경을 유지하고 새 Native29dcff7bd56e를 개발 빌드했습니다. 수정 전 Native0784에서는 GeoPackage 원본 스키마 변경 후에도 이전 스키마의 조회가 성공하고 PRJ 변경이 감지되지 않는 문제를 실제 격리 HTTP로 재현했습니다. 운영 연결·데이터는 사용하지 않았습니다.
+
+Shapefile(SHP/DBF/SHX/PRJ/선택 CPG)와 GeoPackage(DB/WAL/저널)는 제한된 비공개 불변 복사본에서 스키마·인덱스·행을 함께 읽습니다. 원본 경로/실제 파일 ID·크기/수정 시각·존재 여부·SHA-256을 검사해, 원본이 바뀌면 이전 인스턴스의 스키마/쿼리를 거부합니다. 기존 작은 CPG/PRJ 제한은 복사 전에 적용합니다. 내용 검사는 실행기 밖에서64KiB 단위로 취소를 확인하며, 연결 종료·SQL VM 취소와 마지막 복사본 참조 해제를 처리합니다. 원본에 쓰지 않습니다.
+
+Debug442/Release442(각9 ignored), 적용4패키지 엄격 Clippy·cfg(test) 변경 대상 재린트·Format·개발 Release 빌드가 통과했습니다. 실제 HTTP에서 DescribeFeatureType이 이전 카탈로그 XSD를 반환하는 추가 결함을 수정하고, 서버302건은 Debug/Release에서 다시 검증했습니다. 바뀌지 않은 API·로컬 저장소140건은 입력·의존성·기존 결과를 확인해 재사용했습니다. 잘못된 RTree 선언을 허용하거나 값/기하/행 수 검증을 약화하지 않고, 기존 인스턴스 거부→재열기 후 원래 검증을 수행하도록 테스트를 조정했습니다. Debug 샘플 등록은 원본 SHA 검사가 포함된 비최적화 실행에서 단독42.61초/408을 기록해 해당 정확성 fixture만120초로 분리했고, 제품과 Release의30초 제한·모든 원래 검증은 유지했습니다. 나머지284건은 테스트 함수 외 바이트 일치로 유지하고 실패한 한 건과 미실행 대상을 재개했습니다. 초기 소켓 권한·408·테스트 조정 오류와 로그도 보존했습니다.
+
+고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처를 확인하고 새 루프백 두 서버로 검증했습니다. WFS1.0/1.1/2.0 정상/재열기 피처30쌍 일치·변경 후 스키마/조회54요청 차단·조회 사용자 재읽기403·명시적 재읽기·연결 종료 후 정상 응답을 확인했습니다. 데이터 디렉터리 프로필에서 중단 후 재시작3쌍을 추가했으며, 이미 성공한9쌍/12차단은 그대로 이어받았습니다. 영속 프로필6쌍/12차단·재읽기503은 별도 근거로 보존합니다. 열린 Windows 파일은 MoveFileEx가 아닌 ReplaceFileW+원본 백업으로 교체했습니다. 바이트가 같은 SHP/DBF/SHX/PRJ 교체, CPG 추가/제거, SHX 누락과 GPKG 스키마 변경을 포함합니다. 커밋된 WAL/체크포인트·수정 시각을 복구한 동크기 변경·파일 ID·취소·복사본 수명은 Rust에서 검증했습니다. GeoServer의 원본 교체 중 오류 상태와 완전 동등하다는 주장은 하지 않습니다. Native는 과거 메타데이터와 새 파일의 결합을 거부하는 보호 정책을 적용합니다.
+
+사용자 변경 사항25언어와 운영 가이드를 반영했습니다. Admin380/린트/빌드·로드맵 도구21은 현재 입력/로그/산출물 해시로 재사용했으며 새 전체 브라우저 업무 인수는 하지 않았습니다. 샘플 원본과 역사 근거2,432개·기존 변경·초안/복구 키·캐시를 보존하고 소유 두 서버를 종료했습니다. 이전 후보의 전체 성공을 새 후보에 자동 승격하지 않습니다.
+
+범위는 정규화된 로컬 벡터 경로·스토어당8파일/2GiB입니다. 논리적 백업 묶음의 일관성, 상위 별칭/마운트 전환, 프로세스 강제 종료 후 자동 임시 회수, 전체 SQL 취소 지연 SLO, 전체 파일 쓰기·Admin·래스터·다른 OS·전체 제품·공식 QA는 미완료입니다. 다음 생성 실행 항목은 **A-REFERENCE3-REVALIDATION**입니다. 패키지·설치·업그레이드·운영 배포·버전/태그·커푸는 하지 않았습니다.
+
+근거: resources/verification/local-vector-source-20261102/{RESULT.ko.md,summary.json,contract-map.json,after-results.json,schema-debug-gate.json,schema-release-gate.json,gate-reuse.json,checkpoint.json,final-audit.json}.
+
+## Native0784 PostGIS 조회 연속 재검증 — 2026-11-01
+
+**SCOPED_POSTGIS_PRIMARY_KEY_CURRENT_REVALIDATED · A-POSTGIS-PRIMARY-KEY-DISCOVERY**. 기준 HEAD57116a3/0.2.32·현재 Native07848394의 소스/실행파일, 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처 입력을 확인했습니다. 소유 격리 PostGIS 경로/마커/빈 포트를 확인한 뒤 기존 fixture를 비관리자 store_app 역할로 조회하고 새 격리 GeoServer와 비교했습니다. 운영 DB/데이터는 연결하거나 수정하지 않았습니다.
+
+WFS1.0/1.1/2.0 전체/FID 조회6쌍에서 ID·전체 속성·기하·건수·조회 메타데이터/CRS가 일치했습니다. 익명3쌍은 모두401이며 피처가 노출되지 않았습니다. 실제 HTTP18요청과 기준 REST준비4요청을 구분했습니다. 기본키1열/INCLUDE2열·관리 권한 없음·전후 행 해시 동일을 확인하고 소유 Native/GeoServer/PostGIS를 종료했습니다.
+
+새 결함/제품 소스 변경이 없어 직전 현재468/468(각439새실행+REST29재사용, 각12ignored)·Clippy/Format/개발 실행파일과 변경 없는 WFS/OGC 전이 입력/실행파일·Admin380/린트/빌드를 해시로 재사용했습니다. GeoPackage 수정의25언어 사용자 원고를 보존했습니다. 과거 정본2379개·샘플·기존 변경·데이터·복구 키·캐시도 유지했습니다. 공통13개+로컬 기본키1개+이번 PostGIS 조회를 포함해 현재 제한 범위 바인딩은15개이며 제품 완성률이 아닙니다.
+
+복합키/키 없는 관계 전체FID·WFS2 FEATUREID별칭·전체스키마/GML·PostGIS 연결 중단/TLS/취소·쓰기/잠금/롤백/복구·전체UI·확장/community·공식QA/전체제품 완료는 별도입니다. 이전 후보의 전체 검증을 새 후보에 자동 승격하지 않았습니다. 다음 생성 항목은 **A-LOCAL-VECTOR-SOURCE-LIFECYCLE**이며 단계별 추가 승인 없이 이어갈 대상으로 기록합니다. 패키지/설치/운영배포·버전/태그·커푸는 하지 않았습니다.
+
+근거: resources/verification/postgis-primary-native0784-20261101/{RESULT.ko.md,results.json,pg-proof.json,reuse-binding.json,checkpoint.json,final-audit.json}.
+
+## Native0784 공통 계약 연속 재검증 — 2026-11-01
+
+**SCOPED_REFERENCE3_COMMON_REVALIDATED · A-REFERENCE3-REVALIDATION**. 기준 HEAD57116a3/0.2.32의 GeoPackage 수정 후보 Native07848394를 실제 소스/산출물 해시로 고정했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처 입력을 다시 확인하고 새 소유 Server·Admin·GeoServer에서 실행했습니다. 이전 Native0098 기록을 새 바이너리의 HTTP 근거로 바꾸지 않았습니다.
+
+실제 OWS627쌍597일치/기존30차이·이전 후보 대비 정규화 판정 변화0, XML/권한/무변경 안전9·공통168·버전설정117+추가6·공개모드126+추가6·워크스페이스282·레거시 기본 XML6·현재 후보 Admin HTTP63/실제 Chromium 응답 주입3을 확인했습니다. 모든 요청의 완전한 XML/값/렌더링 동등성 또는 전체 Admin 업무 인수를 뜻하지 않습니다. 불변 고정 오라클 응답과 실제 새 고정 서버 응답의 사용 범위를 기록했습니다.
+
+직전 수정의 현재 구성 요소468/468(각439 새 실행+REST29 재사용, 각12 ignored)·Clippy/Format/개발 Release 빌드를 재사용했습니다. WFS/OGC는 두 패키지의 전체 전이 의존 소스·Cargo/툴체인 입력과 기존 Debug/Release 테스트 실행파일4개가 동일함을 확인했습니다. Admin380/린트/빌드·도구21도 해시 검증 후 재사용했습니다. 입력 변화 없는 앱 재컴파일·통과 그룹 반복은 하지 않았습니다.
+
+초기 common/configured 실패는 복사 준비에서 누락된 오라클 ZIP2계열을 정확한 원본 해시로 복구하고 해당 그룹만 재개했습니다. Admin은 직접 fixture 설정 파일 교체 중 Windows EPERM으로 한 차례 실패했으며 실패 상태/로그를 보존한 별도 격리 재실행은 통과했습니다. 일시적 경합의 원인은 확정하지 않았고 기존 파일을 삭제하는 우회·무근거 제품 변경은 하지 않았습니다. 새 제품 회귀는 확인되지 않았습니다.
+
+현재 후보 공통13개 계약 바인딩을 갱신했습니다. 현재 유효한 제한 범위 단위는14개이며 제품 완성률이 아닙니다. 로컬 벡터 기본키 수정 근거와 과거 정본2,267개·기존 변경·운영 데이터·샘플·초안/복구 키·캐시를 보존했습니다. 모든 소유 프로세스가 종료됐습니다. 현재 후보 PostGIS 조회/연결/쓰기·전체 UI·확장/community·필수 외부 인수는 남아 있습니다. 생성 로드맵의 다음 항목은 **A-POSTGIS-PRIMARY-KEY-DISCOVERY**이며 연속 실행 대상으로 유지합니다. 패키지·설치·운영 배포·버전/태그·커푸는 하지 않았습니다.
+
+근거: resources/verification/reference3-vector-current-20261101/{RESULT.ko.md,summary.json,native-gate-reuse.json,candidate-delta.json,checkpoint.json,final-audit.json}.
+
+## 로컬 벡터 저장소 계약 검토·기본키 노출 수정 — 2026-11-01
+
+**SCOPED_LOCAL_PRIMARY_KEYS_DEV_VERIFIED · ASSESS-STORE-002 / A-FILE-PRIMARY-KEY-VISIBILITY**. 기준 HEAD57116a3/0.2.32에서 새 Native07848394를 개발 빌드했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9·297JAR·런처 해시를 확인하고, 원본 Java5개 및 고정 GeoTools JAR과 로컬 벡터 계약8묶음을 Rust·API·근거에 연결했습니다. GeoTools 외부 Java 소스까지 조사했다는 주장은 하지 않습니다.
+
+GeoPackage의 `Expose primary keys=false`를 무시하고 fid를 일반 속성으로 노출하던 결함을 수정했습니다. XML 가져오기·카탈로그 저장·REST의 명시적 bool 변경·공개 스키마·WFS 결과를 연결하고 내부 피처 ID는 유지합니다. 격리 두 서버에서 WFS1.0/1.1/2.0 FID12쌍 동일·스키마8건·조회 사용자 쓰기 거부/잘못된 bool 무변경4단계·재시작 후 설정 유지·원본 GPKG3개 동일 해시를 확인했습니다.
+
+영향 구성 요소 Debug/Release 각각439건 새 통과+본문 코드 동일 REST29건 해시 재사용으로 제한 범위468/468(각12 ignored), 적용6패키지 엄격 Clippy·후속 GPKG 테스트 린트·Format·Release 실행파일 빌드가 통과했습니다. Admin380/린트/기존 운영 빌드와 로드맵 도구21건은 현재 입력/산출물/로그 해시로 재사용했으며 새 브라우저 인수는 하지 않았습니다. 사용자 변경 사항25언어·설정 가이드를 반영했습니다.
+
+27쌍 후속 탐색에서12쌍 정확 일치, 도로6쌍 좌표 소수 정밀도 차이, Shapefile/GeoPackage 정렬9조건 미지원을 분리했습니다. HTTP200 XML 예외를 성공으로 계산하지 않습니다. 이전 탐색의 잘못된 대문자 정렬 속성3건은 별도 음성 조건으로 보존했습니다. 파일 교체/스키마/취소·정렬/형식·쓰기·Admin 업무·일관 복원은6개 후속 항목과 기존 OWS 미디어 항목으로 남겼습니다. 로컬 어댑터의 읽기 전용 상태와 전체 제품 미완료를 유지합니다.
+
+과거 정본2,195개·기존 변경·운영 데이터·샘플·복구 키·캐시를 보존하고 소유 두 서버를 종료했습니다. 이전 Native0098 WFS3묶음은 그 후보의 역사 근거입니다. 새 소스로 인해 과거 전체 후보 receipt가 무효화된 경우 재사용으로 승격하지 않습니다. 현재 생성 순서의 다음 항목은 **A-REFERENCE3-REVALIDATION**이며 추가 단계 승인을 기다리지 않고 이어갑니다. 패키지·설치·운영 배포·버전/태그·커푸는 하지 않았습니다.
+
+근거: resources/verification/store002-20261101/{RESULT.ko.md,summary.json,assess-store-002-review.json,a-file-primary-key-visibility-receipt.json,raw-manifest.json,checkpoint.json,final-audit.json}.
+
+## Native0098 WFS 라우팅 쓰기 연속 검증 — 2026-11-01
+
+**SCOPED_ROUTED_WRITE_CURRENT_REVALIDATED · A-WFS-ROUTED-WRITE-PROFILES**. 기준 커밋57116a3/0.2.32·현재 Native0098e374와 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9를 실제 입력·산출물 해시로 확인했습니다. 소유 PostGIS 경로/마커·빈 포트를 확인하고 새 전용 DB/역할·카탈로그·루프백 Server/GeoServer에서 검증했습니다. 두 서버 각각 라우팅198사례·실DB FID18/HTTP조회18·소유권33·중단복구17조건을 검증했습니다. 정상/제한된 원자성·혼합 저장소·잠금 해제와 실패 시 무변경을 구분하고 기존 오류 응답 차이는 보존했습니다.
+
+비관리자 DB 역할은 feature/sequence/lock DML만 허용하고 schema CREATE·DB/역할 생성·관리 권한은 거부합니다. DB DDL은 검증 소유자가 별도 적용했습니다. 최종 feature lock/변경 permit0·기존 discovery fixture불변·소유 프로세스 종료를 확인했습니다. 기존 Native 공통436/436·린트/Format/Release 실행파일·Admin380/린트/빌드와 현재 제한 범위 PostGIS 생명주기2/2+재사용 구성 요소34/34는 실제 소스/로그/산출물 해시로 재사용했습니다. 과거 PostGIS50/50 전체를 이번 후보 합격으로 승격하지 않습니다.
+
+새 제품 결함이 확인되지 않아 제품 소스와25언어 next 원고를 유지했습니다. 과거 정본2116개·샘플242·기존 변경·데이터·초안/복구 키·캐시를 보존했습니다. 원시 lock capability는 private 원본에 보존하고 공개 응답/ZIP에는 대체 표기를 사용했습니다. 권한 오류·lock locator·XML/미디어 계약 차이와 전체 확장/community·성능/내구성·독립 QA·전체 제품 완료는 남아 있습니다. 현재 제한 범위 바인딩은20개, 다음 생성 항목은 **ASSESS-STORE-002**입니다. 단계별 추가 지시를 기다리지 않고 이 순서로 이어갑니다. 패키지·설치·운영 배포·버전/태그·커밋/푸시는 수행하지 않았습니다.
+
+근거: resources/verification/wfs-routed-native0098-20261101/{RESULT.ko.md,summary.json,gate-reuse.json,raw-evidence-manifest.json,checkpoint.json,final-audit.json}.
+
+## Native0098 WFS 레거시 쓰기 연속 검증 — 2026-11-01
+
+**SCOPED_LEGACY_WRITE_CURRENT_REVALIDATED · A-WFS-LEGACY-WRITE-PROFILES**. 기준 커밋57116a3/0.2.32·현재 Native0098e374와 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9를 실제 입력·산출물 해시로 확인했습니다. 소유 PostGIS 경로/마커·빈 포트를 확인하고 새 전용 DB/역할·카탈로그·루프백 Server/GeoServer에서 검증했습니다. 두 서버 각각 WFS1.0/1.1 matrix108·Capabilities12·geometry/FID10·소유권/원자성24·잠금 소유자 commit16, 두 서버 SQL CHECK 롤백12건을 통과했습니다. 선택 판정60일치/기존 권한 오류 응답48차이를 보존했습니다.
+
+비관리자 DB 역할은 feature/sequence/lock DML만 허용하고 schema CREATE·DB/역할 생성·관리 권한은 거부합니다. DB DDL은 검증 소유자가 별도 적용했습니다. 최종 feature lock/변경 permit0·기존 discovery fixture불변·소유 프로세스 종료를 확인했습니다. 기존 Native 공통436/436·린트/Format/Release 실행파일·Admin380/린트/빌드와 현재 제한 범위 PostGIS 생명주기2/2+재사용 구성 요소34/34는 실제 소스/로그/산출물 해시로 재사용했습니다. 과거 PostGIS50/50 전체를 이번 후보 합격으로 승격하지 않습니다.
+
+새 제품 결함이 확인되지 않아 제품 소스와25언어 next 원고를 유지했습니다. 과거 정본2011개·샘플242·기존 변경·데이터·초안/복구 키·캐시를 보존했습니다. 원시 lock capability는 private 원본에 보존하고 공개 응답/ZIP에는 대체 표기를 사용했습니다. 권한 오류·lock locator·XML/미디어 계약 차이와 전체 확장/community·성능/내구성·독립 QA·전체 제품 완료는 남아 있습니다. 현재 제한 범위 바인딩은19개, 다음 생성 항목은 **A-WFS-ROUTED-WRITE-PROFILES**입니다. 단계별 추가 지시를 기다리지 않고 이 순서로 이어갑니다. 패키지·설치·운영 배포·버전/태그·커밋/푸시는 수행하지 않았습니다.
+
+근거: resources/verification/wfs-legacy-native0098-20261101/{RESULT.ko.md,summary.json,gate-reuse.json,raw-evidence-manifest.json,checkpoint.json,final-audit.json}.
+
+## Native0098 WFS 전역 서비스 수준 연속 검증 — 2026-11-01
+
+**SCOPED_WFS2_GLOBAL_LEVELS_CURRENT_REVALIDATED · A-WFS-GLOBAL-SERVICE-LEVELS**. 기준 커밋57116a3/0.2.32·현재 Native0098e374와 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9를 실제 입력·산출물 해시로 확인했습니다. 소유 PostGIS 경로/마커·빈 포트를 확인하고 새 전용 DB/역할·카탈로그·루프백 Server/GeoServer에서 검증했습니다. 두 서버 각각96사례·선택 판정68일치/기존28차이, 실제 SQL CHECK 롤백6건·정규 XML설정6건·조회 사용자 사전조회·재시작/전역상속6조건·동시60요청을 통과했습니다. BASIC·TRANSACTIONAL·COMPLETE의 광고/실제 DML/잠금 동작과 설정 보존을 확인했습니다.
+
+비관리자 DB 역할은 feature/sequence/lock DML만 허용하고 schema CREATE·DB/역할 생성·관리 권한은 거부합니다. DB DDL은 검증 소유자가 별도 적용했습니다. 최종 feature lock/변경 permit0·기존 discovery fixture불변·소유 프로세스 종료를 확인했습니다. 기존 Native 공통436/436·린트/Format/Release 실행파일·Admin380/린트/빌드와 현재 제한 범위 PostGIS 생명주기2/2+재사용 구성 요소34/34는 실제 소스/로그/산출물 해시로 재사용했습니다. 과거 PostGIS50/50 전체를 이번 후보 합격으로 승격하지 않습니다.
+
+새 제품 결함이 확인되지 않아 제품 소스와25언어 next 원고를 유지했습니다. 과거 정본1937개·샘플242·기존 변경·데이터·초안/복구 키·캐시를 보존했습니다. 원시 lock capability는 private 원본에 보존하고 공개 응답/ZIP에는 대체 표기를 사용했습니다. 권한 오류·lock locator·XML/미디어 계약 차이와 전체 확장/community·성능/내구성·독립 QA·전체 제품 완료는 남아 있습니다. 현재 제한 범위 바인딩은18개, 다음 생성 항목은 **A-WFS-LEGACY-WRITE-PROFILES**입니다. 단계별 추가 지시를 기다리지 않고 이 순서로 이어갑니다. 패키지·설치·운영 배포·버전/태그·커밋/푸시는 수행하지 않았습니다.
+
+근거: resources/verification/wfs-global-native0098-20261101/{RESULT.ko.md,summary.json,gate-reuse.json,raw-evidence-manifest.json,checkpoint.json,final-audit.json}.
+
 ## Native0098 GeoTIFF 픽셀 기준 재검증 — 2026-11-01
 
 **SCOPED_GEOTIFF_ANCHOR_CURRENT_REVALIDATED · A-GEOTIFF-PIXEL-ANCHOR**. 기준 커밋ed9f575/0.2.32의 Native0098e374를 소스·실행파일 해시 확인 후 그대로 사용했습니다. 고정 GeoServer3.1.0-SNAPSHOT 소스43aad8a/WAR fbf8bbc9와 실제 WAR·297 JAR·런처 입력/클래스를 확인했습니다. 새 격리 카탈로그/루프백 Server·GeoServer에서 기존 검증 TIFF4종을 원본 바이트·해시 그대로 복사해 비교했고 운영 서버/데이터·원본 샘플은 변경하지 않았습니다.

@@ -1,0 +1,6 @@
+reference-BASIC-rollback PASS
+reference-TRANSACTIONAL-rollback PASS
+reference-COMPLETE-rollback PASS
+native-BASIC-rollback PASS
+native-TRANSACTIONAL-rollback PASS
+native-COMPLETE-rollback PASS

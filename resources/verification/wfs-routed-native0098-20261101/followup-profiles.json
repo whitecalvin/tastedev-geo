@@ -1,0 +1,16 @@
+{
+  "selectedDifferences": {
+    "permissionEnvelope": 72,
+    "independentAtomicitySafetyLimit": 3,
+    "errorProfile": 6
+  },
+  "independentBackendSafety": "Native rejects cross-database mutations before first write. REDACTED_FIXTURE_LOCK_ID can commit two independent stores. No distributed transaction/commit promise for Native.",
+  "accountBoundLockSafety": "Reference allows another authorized writer to release a token; Native preserves owner binding. Both write identities are demonstrated to have target-B write permission.",
+  "recoveryBoundary": "A unique writable backend can preserve the original key and data/result atomicity. Multiple independent writable backends reject execute/lookup/generation rather than partition keys.",
+  "remaining": [
+    "Full WFS media/GML/error parity",
+    "Multi-backend key binding and recovery generation/restore orchestration",
+    "Full UI/official external acceptance"
+  ],
+  "wholeProductParity": false
+}

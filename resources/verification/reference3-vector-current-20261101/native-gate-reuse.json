@@ -1,0 +1,235 @@
+{
+  "currentReceipt": "resources/verification/store002-20261101/a-file-primary-key-visibility-receipt.json",
+  "currentReceiptSha256": "dff0e67e8006a3bc9e22e5269d3afca6288edf1a8246e9ae3b23229be14bc9da",
+  "currentChangedPackages": [
+    {
+      "name": "clippy-applicable",
+      "exit": 0,
+      "logSha256": "5fedd83513f9dc90c8c760a925dca89cc8b32fadc5310496d7623d049b4704d8",
+      "scope": "Six affected packages; updated GeoPackage test then checked separately."
+    },
+    {
+      "name": "clippy-test-delta",
+      "exit": 0,
+      "logSha256": "66a0f421044ff24cccc3f25720dec289271096dcb6e2cc75c62ae65852eb275b",
+      "scope": "Only subsequent source delta is the GeoPackage bbox test."
+    },
+    {
+      "name": "debug",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "tastegeo-catalog",
+        "-p",
+        "tastegeo-store-geopackage",
+        "-p",
+        "tastegeo-server"
+      ],
+      "exit": 0,
+      "seconds": 300.2,
+      "logSha256": "9c73aca083c80a8fe677b5cc73dff61e753b5f0c0fa3157cd26567e79144f2c3",
+      "freshPassed": 439,
+      "reusedRestApi": 29,
+      "totalScoped": 468,
+      "ignored": 12
+    },
+    {
+      "name": "release-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "-p",
+        "tastegeo-catalog",
+        "-p",
+        "tastegeo-store-geopackage",
+        "-p",
+        "tastegeo-server"
+      ],
+      "exit": 0,
+      "seconds": 775.68,
+      "logSha256": "7c85568e9143d018de828b0148fa7eb2edb426d0d5f3d18476fa8a3102566fda",
+      "freshPassed": 439,
+      "reusedRestApi": 29,
+      "totalScoped": 468,
+      "ignored": 12
+    },
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "tastegeo-catalog",
+        "-p",
+        "tastegeo-store-geopackage",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-rest-api",
+        "-p",
+        "tastegeo-external-services",
+        "-p",
+        "tastegeo-wms",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "seconds": 1.69,
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "native-release-build",
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "-p",
+        "tastegeo-server",
+        "--bin",
+        "tastegeo-server"
+      ],
+      "exit": 0,
+      "seconds": 81.69,
+      "logSha256": "287830a547553fc0e2c5e2cfbaa04c74c32f8aa805cc9c0381b20c0d0466ef82"
+    }
+  ],
+  "unchangedComponentClosures": {
+    "tastegeo-wfs": {
+      "closure": [
+        "tastegeo-crs",
+        "tastegeo-datastore-api",
+        "tastegeo-filter",
+        "tastegeo-geometry",
+        "tastegeo-lock-postgis",
+        "tastegeo-ogc-common",
+        "tastegeo-postgis-transport",
+        "tastegeo-store-postgis",
+        "tastegeo-wfs"
+      ],
+      "inputs": {
+        "Cargo.lock": "a01aced1624fe44fc3b6a7c582639b8695c632477054ab28af6259306fb8360a",
+        "Cargo.toml": "80fe51f3a9836bca342a5b4d5562959099a3a9a2f765b1ada56d21c92ca915fe",
+        "crates/tastegeo-crs/Cargo.toml": "5beb586c5ee017cb6764dda0a71269db4a8e28179d335913e174c22bca56bb9c",
+        "crates/tastegeo-crs/src/lib.rs": "e61487ca680015fcda3e6a00638074c9519ff2e6285eb3ded9b7e831a30624e8",
+        "crates/tastegeo-datastore-api/Cargo.toml": "7109d95b52fec3b2db931424e1bd8ae3a51b4418a66d8027c3328372ddcd68b0",
+        "crates/tastegeo-datastore-api/src/lib.rs": "9875e94bf1345ccc900aee25358fd53df294dccb8bd8888de8e81391b4ca4f58",
+        "crates/tastegeo-filter/Cargo.toml": "4d63df69411d95465eb1b0d2c623efde0b30f44e08718e9717b0d60de670076a",
+        "crates/tastegeo-filter/src/lib.rs": "a9c71b9635dc6451198b8f5eba6de5c1db192e5c951dda2ca6013117e96e6170",
+        "crates/tastegeo-geometry/Cargo.toml": "2300e29ae8795d3c6706f98ccccea7c6ab47f7f6d104c7e2e74a4c960b8b83e9",
+        "crates/tastegeo-geometry/src/lib.rs": "72c262dc0572bd11584c7dfd7180154970ac3c7b16f8bcfc72c95853161709a7",
+        "crates/tastegeo-geometry/src/wkb.rs": "abbad05500827de9960f85950b1c65359dab3613c6cc3bc9e403e9387d91232a",
+        "crates/tastegeo-geometry/src/wkt.rs": "2037ed07cf34b3319e6cd41a2378b7440d112f040b9983bb315cb6429fd2a79b",
+        "crates/tastegeo-lock-postgis/Cargo.toml": "617ddfec2db3e4e5050972dde52f25a66e01c95ea1ba966d0cdd35225315e149",
+        "crates/tastegeo-lock-postgis/src/lib.rs": "6d85ac66c940dd4fe98950a176eb4c2cbd7248e127dc9c433feef7d8189bd750",
+        "crates/tastegeo-ogc-common/Cargo.toml": "b510f64cdfa9db8d07d9e775f4f8a5e5f2c0dec2dbaa668b307e00e404b11812",
+        "crates/tastegeo-ogc-common/src/lib.rs": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809",
+        "crates/tastegeo-postgis-transport/Cargo.toml": "106f6d07b9666c9f5107d2f3f123bb3944e61b5abfc31ec3c525054a155895fa",
+        "crates/tastegeo-postgis-transport/src/lib.rs": "08828c1d3e0bddca81411000bfeadaba9233960aaa9a7d54539c31dd86312aaa",
+        "crates/tastegeo-store-postgis/Cargo.toml": "9e6ed16e7b8d77a4126912c0985cc62f8fd6f4a94f28b20881eaa416ee73d05b",
+        "crates/tastegeo-store-postgis/src/bin/postgis-fixture.rs": "5c53263065e03f7350e12a0cf084ab51cc00386570c2cfc34904da73b41f00be",
+        "crates/tastegeo-store-postgis/src/edit_receipts.rs": "4f2f1658fdf9b06e96f8df7f40b3377fe276bbce3c5ccb71d361d6ff85efd3d9",
+        "crates/tastegeo-store-postgis/src/lib.rs": "07c7f1b7055caa2ce83861290ea10f7a63ee0b6d81161c1e8eb158b84bd3a58f",
+        "crates/tastegeo-store-postgis/src/recovery_manifest.rs": "7e034b73dc3ebee83a716f700ce51f596efafbae6949646b58966784e6ab22ac",
+        "crates/tastegeo-store-postgis/src/recovery_sets.rs": "c518140a585bbc62ef7048cb479b3df8f9e8b78de4475ba66f7286f58782e11e",
+        "crates/tastegeo-store-postgis/src/view.rs": "808ec3cdf4cf8b295844705ca4aecadabd04ed7f1f90c60650cda5c8964c94a6",
+        "crates/tastegeo-store-postgis/tests/isolated_discovery.rs": "404e931abc6f23fd98623f7423afa3e16ccde2350825a6ddd69cc6f4d3940e6a",
+        "crates/tastegeo-store-postgis/tests/isolated_edit.rs": "018ff82b801904360ade12875afc643708e27c3733dad73382217d1aa3243b80",
+        "crates/tastegeo-store-postgis/tests/isolated_lifecycle.rs": "b8cebb59bd9992868402302000d12e0883d8a4ffe317133c27db7eca5730aa81",
+        "crates/tastegeo-store-postgis/tests/isolated_tls.rs": "5aafba55f11dc8c4a755a119c9437c4873a68cc5a8ac7831dc46474f47ee744a",
+        "crates/tastegeo-wfs/Cargo.toml": "331db1a3612ec24778206b2b59dfba802caab313036915d3238b01bdcb7c230c",
+        "crates/tastegeo-wfs/src/export.rs": "176672ff7f6ad39e9d0253173f8067850fce7d37b4c12a10e87ced2e1ed9c29f",
+        "crates/tastegeo-wfs/src/formats.rs": "d563b0fad86c7720e9e69cb253d8ef84f066384465317cdcdcb1082cc2c369dc",
+        "crates/tastegeo-wfs/src/legacy_write.rs": "f78b317ea47c3c794755884344f805a913eebab8c828687ed9aaacebd0c2c80d",
+        "crates/tastegeo-wfs/src/lib.rs": "dff3c3653fcdd3fffb584f6d6c0225475780b3eb41d2f9e9a867f962141d3087",
+        "rust-toolchain.toml": "c3d3106ada5617d9c99e2a9a10e5c60945823352441822a30ddfacf0e422e82b"
+      },
+      "changed": [],
+      "oldReceipt": "resources\\verification\\reference3-cog-current-20261101\\a-reference3-revalidation-receipt.json"
+    },
+    "tastegeo-ogc-common": {
+      "closure": [
+        "tastegeo-ogc-common"
+      ],
+      "inputs": {
+        "Cargo.lock": "a01aced1624fe44fc3b6a7c582639b8695c632477054ab28af6259306fb8360a",
+        "Cargo.toml": "80fe51f3a9836bca342a5b4d5562959099a3a9a2f765b1ada56d21c92ca915fe",
+        "crates/tastegeo-ogc-common/Cargo.toml": "b510f64cdfa9db8d07d9e775f4f8a5e5f2c0dec2dbaa668b307e00e404b11812",
+        "crates/tastegeo-ogc-common/src/lib.rs": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809",
+        "rust-toolchain.toml": "c3d3106ada5617d9c99e2a9a10e5c60945823352441822a30ddfacf0e422e82b"
+      },
+      "changed": [],
+      "oldReceipt": "resources\\verification\\reference3-cog-current-20261101\\a-reference3-revalidation-receipt.json"
+    }
+  },
+  "unchangedComponentTestExecutables": {
+    "target/release-gate/debug/deps/tastegeo_ogc_common-afe6428638e86328.exe": "167159d93002492d264e857d35e1b924cd4272dfdee4dc724d626ceb82fdeda3",
+    "target/release-gate/debug/deps/tastegeo_wfs-778d4a70f757f126.exe": "49b8190781d699affd8d19890c862db9e1e0a916e05749a4c8c57e5aa37b8d2f",
+    "target/release-gate/release/deps/tastegeo_wfs-670fdd566415626f.exe": "dba22c3c6940bfadbb9c7e031b189394d63520903c1e3669cca7cfef301378f4",
+    "target/release-gate/release/deps/tastegeo_ogc_common-8d0bc2f1c35508c5.exe": "09498b573b27b42757ebfba1d95038a78739ef6462d7c88dfb0cd04c43aff6cc"
+  },
+  "priorNativeGates": [
+    {
+      "name": "debug",
+      "exit": 0,
+      "seconds": 300.37,
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common"
+      ]
+    },
+    {
+      "name": "release",
+      "exit": 0,
+      "seconds": 154.0,
+      "command": [
+        "scoped resume: release-resume.json; prior pass298 retained"
+      ]
+    },
+    {
+      "name": "clippy",
+      "exit": 0,
+      "seconds": 59.76,
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ]
+    },
+    {
+      "name": "format",
+      "exit": 0,
+      "seconds": 1.58,
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "tastegeo-server",
+        "-p",
+        "tastegeo-wfs",
+        "-p",
+        "tastegeo-ogc-common",
+        "--",
+        "--check"
+      ]
+    }
+  ],
+  "scope": "Current Catalog/GPKG/REST/Server468 per mode is verified from actual current hashes/logs; WFS/OGC complete transitive crate inputs, Cargo/toolchain and four existing Debug/Release test artifacts remain unchanged. No duplicate compilation or test execution."
+}

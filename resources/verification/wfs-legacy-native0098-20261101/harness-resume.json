@@ -1,0 +1,7 @@
+{
+  "lastSuccessful": "legacy DML/locks and rollback12 per-request before/after DB checks",
+  "failed": "summary expected manual final-row snapshots and old log path",
+  "changed": "Captured actual current DB rows by owned marker; summary uses current log",
+  "resume": "Only summary and unrun compare/finish; no DML repeated",
+  "productDefect": false
+}

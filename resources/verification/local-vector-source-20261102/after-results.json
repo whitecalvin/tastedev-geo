@@ -1,0 +1,792 @@
+{
+  "pass": true,
+  "nativeSha256": "29dcff7bd56eb0b241e0dedaf1ec9c91baef1e31fe5955ce4438b2ebd64e0444",
+  "cases": [
+    {
+      "case": "initial-gpkg",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-gpkg",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-gpkg",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-shape",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-shape",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-shape",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reference-before-explicit-reload",
+      "status": 200,
+      "nativePolicy": "Stricter fail-closed while source generation changed; no exact hot-replacement status parity claim."
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-reload",
+      "explicitReloadBoth": true
+    },
+    {
+      "case": "reloaded-gpkg",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "reloaded-gpkg",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "reloaded-gpkg",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "restart-after-gpkg-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "restart-after-gpkg-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "restart-after-gpkg-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shp-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shp-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-dbf-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-dbf-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shx-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shx-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-prj-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-prj-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "final-shape",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "final-shape",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "final-shape",
+      "version": "2.0.0",
+      "featuresEqual": true
+    }
+  ],
+  "featurePairs": 30,
+  "blockedRequests": 54,
+  "originalFilesUnchanged": {
+    "packaging\\sample-data\\SOURCES.rst": "824ecc03c614ae5d404b75e5b6369ef5c89daf4eae1b21f3ba67b45940c6a3e7",
+    "packaging\\sample-data\\layergroups\\spearfish.xml": "c00aa8767d3326dc4392fd9550be3d113f325eff4277831508ca820bbad80a40",
+    "packaging\\sample-data\\layergroups\\tasmania.xml": "efb3dca564cb32d7bae77068908e98c23795ad708076885276c6a67d9dd9917e",
+    "packaging\\sample-data\\layergroups\\tiger-ny.xml": "822a8b08419cafc0d9770d7f25fee87564d49ca97c352e177c376c7015730f04",
+    "packaging\\sample-data\\styles\\burg.sld": "a887dddba918cda91f000715d352127fd025eaa76a8730e181a04da14045bf79",
+    "packaging\\sample-data\\styles\\burg.xml": "e13d11c48dcc7203518700247dd88ff84e369db63b8ed60e418e00a239f6f047",
+    "packaging\\sample-data\\styles\\burg02.svg": "953006376df88bc3f39df034510fefba77510c5488b5505b95f7cfd978ad72fc",
+    "packaging\\sample-data\\styles\\capitals.sld": "386acb65c913fbc3c2c45a4f3645585afc932a8e223515a6afe733a774c170cc",
+    "packaging\\sample-data\\styles\\capitals.xml": "14fb5bfe1f6e0d948d54c496908c786bcafd973bad9ebbbd518f4905c635ce65",
+    "packaging\\sample-data\\styles\\cite_lakes.xml": "3857cae5f143e6d7efc4a60300b2820964c44f74c34ea761dfcf56eb901f238c",
+    "packaging\\sample-data\\styles\\default_generic.sld": "082a8c7f975f9a01f6ccbfa53e5d225c82d51e1399d87177c21dc91a30a64bac",
+    "packaging\\sample-data\\styles\\default_line.sld": "4ff804ac7df3da14976e686b5a625a68c87fdfeb6b33e4303175266e0ce85eff",
+    "packaging\\sample-data\\styles\\default_line2.sld": "f8509314e9355275fd7ce844860cfef520a189c8773661183662781c6fd43b27",
+    "packaging\\sample-data\\styles\\default_point.sld": "616eb0698584a34681eb75c9c4e326d35972b13ae5b7726c5838134287edf915",
+    "packaging\\sample-data\\styles\\default_polygon.sld": "be69b94ec450b927d88dcd55a5d84087184015ce4156f7207d7bf3ab1d6da1a4",
+    "packaging\\sample-data\\styles\\dem.sld": "05e8fd9a140472c86dfbe4335cdb58f14c21a9496eab4bfbc73a4b2a6229d4df",
+    "packaging\\sample-data\\styles\\dem.xml": "aa40024241c59c74250244483f214204f2350f8e793cac9cc232c6501d9f8dc4",
+    "packaging\\sample-data\\styles\\generic.xml": "c0a4145fde1764c998d13b35ff3c0de3c7e170d62517705fb39c40c5fbba10cd",
+    "packaging\\sample-data\\styles\\giant_polygon.sld": "a39e1042e009b25ef789cddb5c832d3d599f34401115cfafa26826bbc71fd3bf",
+    "packaging\\sample-data\\styles\\giant_polygon.xml": "f68bd6f0cb90787d67fc7fb19b072339992e865fcaa4387c0ec127114ad4b4a6",
+    "packaging\\sample-data\\styles\\grass.xml": "7a38c2c75f68e76b969a52a533b950c0b08883a3ad87bb14472452802e051b1a",
+    "packaging\\sample-data\\styles\\grass_fill.png": "088a7a43c9245bbf01bcd6f0ba908cff1d2a3d987f338e47e565f32b1ef912f0",
+    "packaging\\sample-data\\styles\\grass_poly.sld": "06710194752f1dab2dabae59103fd79d1588a945b2be5ab2efc5e00b4ac9075a",
+    "packaging\\sample-data\\styles\\green.sld": "15c312dd0d31db4b9e836141a0ae11af7bbc6d3b344f6b53cebc279af63629a9",
+    "packaging\\sample-data\\styles\\green.xml": "3d049956a25eedef73549b2eb819965f20b97fe37a64399d417232d86864b88b",
+    "packaging\\sample-data\\styles\\Lakes.sld": "8cf158de1ea504f6bed372b7e84eeb42e26f467390881d40096e4d8e2273b7e6",
+    "packaging\\sample-data\\styles\\line.xml": "b9fbee4b3addfb85f353eb5636ecdf0973b7ed39ea7e69c728f2105b4d2dc485",
+    "packaging\\sample-data\\styles\\NamedPlaces.sld": "9f7067b971a26b97ca0299a8e2499cd12f17bdffe92c87bcca74a21d08ac7e99",
+    "packaging\\sample-data\\styles\\poi.sld": "3832b00836a2b1f22b8be401df038c1b4ed4f7b63a5e1b8824c62958d1010f71",
+    "packaging\\sample-data\\styles\\poi.xml": "22b372f849b87d357173f780e6f23236b6148a35c394bc1f2f04da3ac7d829a4",
+    "packaging\\sample-data\\styles\\point.xml": "c40a401d508261ba0085d2a7900ab673675079b9736e5cbb0f3158f7cee7772c",
+    "packaging\\sample-data\\styles\\polygon.xml": "a6329376f5d41b7d023290fff2f123098612cddd49b8d1128cd246f9c14b4c72",
+    "packaging\\sample-data\\styles\\poly_landmarks.sld": "e7e8bf397da6560f444fbbb090cfdd46a6331f5e29799096261af15944271a5d",
+    "packaging\\sample-data\\styles\\poly_landmarks.xml": "7edf145258f3be9d14f9d486eec1d44d4f842de9a11aa12736c7921742445500",
+    "packaging\\sample-data\\styles\\pophatch.sld": "c277ae1cfd0b4b2f01c57c5b8e355e9de496c4fb1de56588f55cb43a9ce8ccde",
+    "packaging\\sample-data\\styles\\pophatch.xml": "0bf42a9e3501498a88fcc9a0aa5cf3e39dfb38b325c3650991ab4c6e24e3a91c",
+    "packaging\\sample-data\\styles\\popshade.sld": "2236d8882d4f71a94b4748766d367ec8947b2baf697c27b900121bd47063217c",
+    "packaging\\sample-data\\styles\\population.xml": "e00acd72cb5cf08a17669a1e4a6293235c19001680ddb5b23bf42453c87c2172",
+    "packaging\\sample-data\\styles\\rain.sld": "ce6c5ecb1970c0971a2e90ec0fa6f9f43e9d9ec622e420eeed3ac1df18645c66",
+    "packaging\\sample-data\\styles\\rain.xml": "4ccea34086d95ec06ebb1ecb8df84b1ac34bf2450bc102531a296a823b0520ec",
+    "packaging\\sample-data\\styles\\raster.sld": "fb950a6256d5b03a11c0b1deec77a847d1b7063875fefb3658608920423438c9",
+    "packaging\\sample-data\\styles\\raster.xml": "5e9d4c913fc788aa21309baf70355bf34a641090079bc1c5cb785a15e345635b",
+    "packaging\\sample-data\\styles\\restricted.sld": "426e6cc6f8703ec3b4cc6d2a6aa9a76e6e9a5cd979a67a20df5ab8cc6ff5b532",
+    "packaging\\sample-data\\styles\\restricted.xml": "fd3d40a09bfa27535e8e234b403b7774050994f9a95fd3d29b6a573cac847bee",
+    "packaging\\sample-data\\styles\\simpleRoads.sld": "52154445dbd913211f2aaa6c2ec37c9c5055d92e13d2c1b28d66a4e508134d6d",
+    "packaging\\sample-data\\styles\\simple_roads.xml": "e49b60ed946da7e811b907259d05095d338ac278fe75e2e0e7a25f22eb75769d",
+    "packaging\\sample-data\\styles\\simple_streams.sld": "8af6782ec3be52e61c2e81c3c16534301badb314c3a1c8442c68cfc732712186",
+    "packaging\\sample-data\\styles\\simple_streams.xml": "d04bd7cc2fc48de1de60e319519b544eb773fb141a2c4b57db9a19bba68f597c",
+    "packaging\\sample-data\\styles\\tiger_roads.sld": "e1e3ccb95992b298c78725ddd3e51b123405c7bce6ce3ffdd42a3c3aed00db6d",
+    "packaging\\sample-data\\styles\\tiger_roads.xml": "c021d82c594cb741895e7304bbce1e1ec4990cd1f0ab7f02f67093446684e360",
+    "packaging\\sample-data\\workspaces\\default.xml": "dc587e415586d044434e33acf6030dc33c467f86702305652a7b4f476136196d",
+    "packaging\\sample-data\\workspaces\\ne\\namespace.xml": "39e710a54a65758cd3a6a9cedfe1792e4b6cd4c565b0f41db90a448f82c36a9b",
+    "packaging\\sample-data\\workspaces\\ne\\settings.xml": "022c6f082de98a00c210bef7eb3562bdecb4a7ae22d4a10dd165d028cb69b185",
+    "packaging\\sample-data\\workspaces\\ne\\wcs.xml": "3b2b70d6a0b1baf099855b3ae550d5248d46a940c34a54e64e1917dcf22b85c8",
+    "packaging\\sample-data\\workspaces\\ne\\wfs.xml": "557a8a4528e30763c99760b7ac93ef443d46e6513a7cb0ec0b974143c72409fe",
+    "packaging\\sample-data\\workspaces\\ne\\wms.xml": "37bd2b429274767ddd9de1850fa565b101817559c5809241fdf0df0abc3437f7",
+    "packaging\\sample-data\\workspaces\\ne\\wmts.xml": "3482f73db3cb6408983c1533b0fd2996f83117a4c4c480cd295802753efac295",
+    "packaging\\sample-data\\workspaces\\ne\\workspace.xml": "fa1faa76cc0904c33b5a0d92fe6321cc7c8eae75a582dd04890d08fc81e96f84",
+    "packaging\\sample-data\\workspaces\\nurc\\namespace.xml": "4a90b00716537d3e7d128e76478852681d7c9eb9630ee260c772e8681b3bc713",
+    "packaging\\sample-data\\workspaces\\nurc\\workspace.xml": "b8d7dd2e679126dad08261b687df4092e6918900cd4d42ecad5b902ad100432d",
+    "packaging\\sample-data\\workspaces\\sf\\namespace.xml": "08db473474d7b059bb4e44b907b845b23cdd679454ca6814fa1300012c99d4a6",
+    "packaging\\sample-data\\workspaces\\sf\\workspace.xml": "c01265e99fb7ab43256193d6452b54af3203a18b82a33066a26e20f00cb9e95e",
+    "packaging\\sample-data\\workspaces\\tiger\\namespace.xml": "e47ba8ed825cfd13086ad4fa1586b2750be0a90a2538a6382e7448d6efde20ca",
+    "packaging\\sample-data\\workspaces\\tiger\\workspace.xml": "58be96dd1b117063f8bceb4ece6f14a56f6299efc8a8fadc40a426f8f30df5ec",
+    "packaging\\sample-data\\workspaces\\topp\\namespace.xml": "cc9f8e2ea4e4af1a1374db383c6fe8acfeea1fd236db040eb76ef3f401247dfa",
+    "packaging\\sample-data\\workspaces\\topp\\workspace.xml": "3bcec9719b10c8d3721b81804360a7933445f3a8772750ea62dde438739c77c2",
+    "packaging\\sample-data\\workspaces\\topp\\states_shapefile\\datastore.xml": "8b3db974a29c1fe3f05ac3d94982b68c9ceb1359a4438ad4250983c448cef0ee",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\datastore.xml": "ee9cd44cb1f67927653f997ae39ae9469de3a7773400c22b44a4ee90aa962088",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_cities\\featuretype.xml": "e62de0c4d2fcb807b3ac5c36c045866f8e0328494a4bb1f41f931c7c0d6ff79e",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_cities\\layer.xml": "e54a1cb0cf799adcc3b3c5a9299b4ddc9e98a1acfe0833a5ddc2b1260be035e1",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_roads\\featuretype.xml": "a349c0ddab67d36144b30949a40ed90a83848d082d76d30588f5b6dbd4b8a073",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_roads\\layer.xml": "4a9123f296f242a490bf03e7550f6851d3febf0a53ac4d952bcdb6a61c3d89c6",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_state_boundaries\\featuretype.xml": "649983e53dd78814073b3e303789e18610f6e5f80cdc120eea96ab9f3ba49f42",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_state_boundaries\\layer.xml": "93ea12f6056e338d7bba78dc0bcaf863edbe3acba45d066083c04303bb3a48ad",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_water_bodies\\featuretype.xml": "e19e27fd68e887e80b4422421268238b14f50f264ca9e3ce246f741c6ff6a53d",
+    "packaging\\sample-data\\workspaces\\topp\\taz_shapes\\tasmania_water_bodies\\layer.xml": "665fc189d5c940ba198b497b007ca902fc589e148ee781f411420a049bfc6e11",
+    "packaging\\sample-data\\workspaces\\topp\\states_shapefile\\states\\description.ftl": "4b43c859dd9d7cc4904fcc93c91d58374f23289524d5e0f2b2d118d74e2c3b36",
+    "packaging\\sample-data\\workspaces\\topp\\states_shapefile\\states\\featuretype.xml": "08fab899ba8d882c57abd95bfe8c36b534fb2537fbec2cde276cdcc066275fab",
+    "packaging\\sample-data\\workspaces\\topp\\states_shapefile\\states\\layer.xml": "97ea92b16817051ceb47482796944d92c774cd38682432ca816261c9daa97987",
+    "packaging\\sample-data\\workspaces\\topp\\states_shapefile\\states\\title.ftl": "4450915b0156fbd0e89a57bb0b92276a93f969e709d9b1a3c5b3200b5225d32d",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\datastore.xml": "002690db89538342b68de8fa3d775403029a15ee6ae7e9f16bb9ca83858ddbb4",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\giant_polygon\\featuretype.xml": "e483266fbf4bb66345a63ddbf815d7532f84da0ca05a7d317be94fc5ec198d85",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\giant_polygon\\layer.xml": "de697c64bf99f9409f0b33f3ddb22dc478b016f480af411a089083e2a2fc55e7",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\poi\\featuretype.xml": "ff8a0a127ac8c401c970521770bf210428a9766507c6361fe9c06f014bacd5c8",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\poi\\layer.xml": "78143e61c2eed373013915904eeda4d3d1205254e384a1811d0d9abb85d73328",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\poly_landmarks\\featuretype.xml": "2bb6c5b4dc57f8f859285c441872dfe53d13116d8d5541ddaac0f35608468f34",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\poly_landmarks\\layer.xml": "c777185bab6cebdda11c1e4e573db85a50863df9b6bb249263df737e6c8ec969",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\tiger_roads\\featuretype.xml": "beaa4b5a5823fb4762ed41b104e6c717231fff8d58f7509ce4878e1d20be4e4f",
+    "packaging\\sample-data\\workspaces\\tiger\\nyc\\tiger_roads\\layer.xml": "40ee8a1375c664d530c6a506ddff60e6aa38fc70785f4f8beabcc198c83c4d33",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\datastore.xml": "561e41ebad2235ca7c145055110737f22dd3c6cffc8b6fab56a93df9fea94cda",
+    "packaging\\sample-data\\workspaces\\sf\\sfdem\\coveragestore.xml": "2b42a3e8b62a542e9cd9cb215f069bbc1ebcb2fa2af5907bdc621212d1f493af",
+    "packaging\\sample-data\\workspaces\\sf\\sfdem\\sfdem\\coverage.xml": "aecc23928eae8037675c7a532c7a556eb2d365b011a513e5e07ccff3890ce9a2",
+    "packaging\\sample-data\\workspaces\\sf\\sfdem\\sfdem\\layer.xml": "6262daf71ad29d3f6bec9b3ec15c5bc3d205cbb27a120a31d8b54224d2b609b8",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\archsites\\featuretype.xml": "64db214d96a8d8ac700a9331eb93400e11bffbeb5927d544586b8a43d9d0fdcf",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\archsites\\layer.xml": "5dc0621e90558d4ec2f401a468d99f870722b72ef3baf5a4c2ab56e182187227",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\bugsites\\featuretype.xml": "af395f4ebff566a134638361fa1c8dfba8bfa6fbf1afebd1fa7d33349b755ddc",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\bugsites\\layer.xml": "8ef22ebac81ce25d95b4713f2e843b21395e3096b8a72d867f40b1cb66a79f3b",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\restricted\\featuretype.xml": "f98f60b65facdc52d3f6a4ae790e9d122bf07f11bb37a632ed6d2cf73fa363a9",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\restricted\\layer.xml": "24b60d0f1ef97d100e0f5fd6a3d55a4a94ff515fc818e31e412294fb64d38831",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\roads\\featuretype.xml": "cfceea00b98b625daa578ed6065ce013d872790fb7e20c4340b26a0f3fd88cac",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\roads\\layer.xml": "272ff167d9a5d3ce7112ed2037c213f4658b2afca4929cb83d5cc22ca44b3df6",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\streams\\featuretype.xml": "4567da8ff6d42107e72794d922ed935116df44b095be018afd532afdb3d252ef",
+    "packaging\\sample-data\\workspaces\\sf\\sf\\streams\\layer.xml": "1881911de6c07d76807ff7381186260a6306cbfcec6d28fe081ae0668b2a03aa",
+    "packaging\\sample-data\\workspaces\\nurc\\arcGridSample\\coveragestore.xml": "5d54730dd4b6b26ff57fbf64398ea51c2c74f303620e6b57df6bcccd6a5306a4",
+    "packaging\\sample-data\\workspaces\\nurc\\img_sample2\\coveragestore.xml": "67642b965107de852ce7234031eb6bc8907321b529fc827c21452e2ca451e766",
+    "packaging\\sample-data\\workspaces\\nurc\\mosaic\\coveragestore.xml": "fa9dee4e370805774fbf3b6e76380fbb2104a9c8bf6f4f8a7b9e9f4bc8305aec",
+    "packaging\\sample-data\\workspaces\\nurc\\worldImageSample\\coveragestore.xml": "7714cc812b85583edcbc7acaadf2f8c17d2317a09965e63f3794b3f0f6842f0d",
+    "packaging\\sample-data\\workspaces\\nurc\\worldImageSample\\Img_Sample\\coverage.xml": "d10943f13613342974a539cb36b3e2fade228eb10569a5d336735b8e308ffd33",
+    "packaging\\sample-data\\workspaces\\nurc\\worldImageSample\\Img_Sample\\layer.xml": "d5bacb76d9584e9caa8853fb3a173338aba99dff6665e996271c9f0e46e73d41",
+    "packaging\\sample-data\\workspaces\\nurc\\mosaic\\mosaic\\coverage.xml": "234902f2194286d591e7dff8f94d6c93210bf62c2292f19513b2355600383f70",
+    "packaging\\sample-data\\workspaces\\nurc\\mosaic\\mosaic\\layer.xml": "81419dd5597cdf783371e0dc65452cba688cef0ed265f7651467d8224932145b",
+    "packaging\\sample-data\\workspaces\\nurc\\img_sample2\\Pk50095\\coverage.xml": "d9661caf0e3f5ac46ccf9af8ccc28d0f608471a3ff1a64303cbeae3d3d71d4f5",
+    "packaging\\sample-data\\workspaces\\nurc\\img_sample2\\Pk50095\\layer.xml": "76765d848c6063db4f55e686780f2dc46eeadf94c308e5b92e4808238a3642b7",
+    "packaging\\sample-data\\workspaces\\nurc\\arcGridSample\\Arc_Sample\\coverage.xml": "542a1745bb2a1ef433b67fc5a5ead11306238fc97cf8135661671b9a9bde491e",
+    "packaging\\sample-data\\workspaces\\nurc\\arcGridSample\\Arc_Sample\\layer.xml": "8fe1fd2422a16c66804be2527de6405285e49cfeccbbdf9e72b123dc4a20110a",
+    "packaging\\sample-data\\workspaces\\ne\\layergroups\\world.xml": "83960fefcf71bae1d2e75a744d09d5f8aa9f82ebd546cb649bdc5a9b9e0389ae",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\datastore.xml": "ad57153c64e923fd61d63f4d2492d7def13927ff7f23c2cfea7720591c5be3ad",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\boundary_lines.sld": "0663f232202a8ebbd910cf0a8c83886c41ef7677e2c5bf38d8b71e78711b6f5a",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\boundary_lines.xml": "7dd1b43648eda06fdc4833dd705c58443123cb227d66bafd36ccbfcfe409eaa8",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\coastline.sld": "faa6a224b3ea99d94e8d1a38baefd5e3c40ea9965c20becb2cd6b96a8ab798ae",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\coastline.xml": "bd12ab6d1fbda6aba534f74cdf1d8e10fafe93d65f260cdfe4a8e39623dfaa51",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\countries.sld": "0bf7023a6a5557478a8408948ed4d04d9c59dbb359fd89a1b2495cdb27d36bcd",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\countries.xml": "d6e5a911c88870acc520d00c6cb5288a2941547c929b3be42b33547754aaeb0b",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\countries_mapcolor9.sld": "3ac658047b6b01e691404694720f5dc845e0a30d5dd8b53880cbcc13db98fd40",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\countries_mapcolor9.xml": "c4f89c00a19ea12a55438b47e3d5741e554a0be54b4952bd0a9c660c9753e5fb",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\disputed.sld": "059c382f4a17ea8e1f8847a7502196c1ffce920c377c855e8209b4651556bbb5",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\disputed.xml": "59b73bb416eae181a25a221fba7e1e3095aee12a84a1132c7a6b7db4c9807034",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\populated_places.sld": "5b9b9d03d980b1ceba9453a66527bed394ef1344db893fa32f21e495eacfc913",
+    "packaging\\sample-data\\workspaces\\ne\\styles\\populated_places.xml": "5d7b2174954774e1caa9254811979807faacfa83b7a32f649a901292b2164558",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\boundary_lines\\featuretype.xml": "fd404ecd2a6903cdbeea4717a43f400282cbd91d984847d9e258a35aae79c6b6",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\boundary_lines\\layer.xml": "1f35f9496b6599da7487ba75b03679ace007e9f00e2a898cdcb948496dd772bd",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\coastlines\\featuretype.xml": "b65646ef6d8b55d8b3b6c496cc92765fcdd34b57e4d913166e3e5041b2f77f8d",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\coastlines\\layer.xml": "940bb61ec035bfff7a38ac358eb15776c8900f9c6e7913b20632c61534f635e5",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\countries\\featuretype.xml": "af7a57499478da4b1278bf51d26038c30878f5c376e4c59773a6e6cc402009be",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\countries\\layer.xml": "b6e6454ac9e2958ac9f10bdab6ee4f1b465cbae92aa1c1d98d9802316b11664e",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\disputed_areas\\featuretype.xml": "5a961f06542f6707ac6d798352285e75d702ca5360e0a1fb130752024a6356e0",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\disputed_areas\\layer.xml": "d98d97d3c6508c749817879ddc4f3cf9b0c726f16cc624b4695a4fb09ab42857",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\populated_places\\featuretype.xml": "902667f6c9ef82f48f3abe467c1c42ca7fb32fabfdcbc168124dcac24094e85e",
+    "packaging\\sample-data\\workspaces\\ne\\NaturalEarth\\populated_places\\layer.xml": "7c31054450595db3568bdc41e60ffa41bf7bffee1588c11b9373fb2f903a8baa",
+    "packaging\\sample-data\\data\\ne\\natural_earth.gpkg": "141750d37ba1d561eab77700e5d9da197f768ac296bf4b2bc01070071c286433",
+    "packaging\\sample-data\\data\\ne\\natural_earth.gpkg-shm": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb",
+    "packaging\\sample-data\\data\\ne\\natural_earth.gpkg-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packaging\\sample-data\\data\\nyc\\giant_polygon.dbf": "9bc03b948aeb31250dade2aa0cbfc69aaa06210d6ecacbe2b42d1c533e27986e",
+    "packaging\\sample-data\\data\\nyc\\giant_polygon.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\nyc\\giant_polygon.qix": "7dbf6b12143e727c08d21bf565121c3c2f9bd2e4f4cd5df2a9e1097e3450629a",
+    "packaging\\sample-data\\data\\nyc\\giant_polygon.shp": "41e428143363398f60aaa3460e3d7df4c289ad41a7aaff751d007b692809b9de",
+    "packaging\\sample-data\\data\\nyc\\giant_polygon.shx": "a16b19438b9e8c2a6cf18c53d60d00db006e088d18d8aaee412555c0f3f9f0f9",
+    "packaging\\sample-data\\data\\nyc\\poi.dbf": "a12d2833adffd7e5ba63b9e24c12fb357f266884f5553fb845293e271b14e0a6",
+    "packaging\\sample-data\\data\\nyc\\poi.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\nyc\\poi.qix": "97653862f973be601cb3e420666856402b0ee6deea7affaaac9723a0e01a0bb0",
+    "packaging\\sample-data\\data\\nyc\\poi.shp": "0c4b66d0312710ddc6956566e9da3720bc9afd937d796fad57d4f53f4cda3329",
+    "packaging\\sample-data\\data\\nyc\\poi.shx": "9f65cd3362496189fac3e04e9915c50ba15aef241d2cc4720364bb91f817b0c3",
+    "packaging\\sample-data\\data\\nyc\\poly_landmarks.dbf": "2741517c7c8001682b4541cd6eea0444ab3d496d3be97709b0aabc5828353e9b",
+    "packaging\\sample-data\\data\\nyc\\poly_landmarks.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\nyc\\poly_landmarks.qix": "8b9b62392b94421aeb0755476fc1710fc484204d263e3fe2daafce0ecc9ec3c2",
+    "packaging\\sample-data\\data\\nyc\\poly_landmarks.shp": "c44042ff77d8d7da65adc59c1573aa3d2c86c708242e328fba501e1d0e29014d",
+    "packaging\\sample-data\\data\\nyc\\poly_landmarks.shx": "41a1e027d9b3125c444508a7ce7a442070a8d7ae1291d47564bd12c0c9f9905d",
+    "packaging\\sample-data\\data\\nyc\\tiger_roads.dbf": "5dd9ef43a890f5c97ab7c047a217b5687df7f7780d278ed4da7e74186d2d5fa8",
+    "packaging\\sample-data\\data\\nyc\\tiger_roads.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\nyc\\tiger_roads.qix": "47ba360881ba7417273a81031343ae84cd8ef16f02e15555f3f00215318d10b6",
+    "packaging\\sample-data\\data\\nyc\\tiger_roads.shp": "947c61b6e0228bdfa3f57ac9eb658b443c741629ced8ed085d9a1dbb1b21d8fb",
+    "packaging\\sample-data\\data\\nyc\\tiger_roads.shx": "fa8af96b84bcab07f1adfd14fbf23417ed9981b694d7963b10e8b122daf72062",
+    "packaging\\sample-data\\data\\sf\\archsites.dbf": "886e23cac9916c64aafeb5215c747353ae940f9c3d1dac83340d37275272c0b3",
+    "packaging\\sample-data\\data\\sf\\archsites.prj": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+    "packaging\\sample-data\\data\\sf\\archsites.shp": "37cf8fe52660b8587165206d6675096b8191386bd49083f882231f1f53cd747e",
+    "packaging\\sample-data\\data\\sf\\archsites.shx": "e1dc718a8bf74470ab02d33285cd5f1b62e70ebdebf88302d84d7846b9ff7e0d",
+    "packaging\\sample-data\\data\\sf\\bugsites.dbf": "7adeab0d2bb049399996882bba91e2f2103280c7eef704edc581f257686c766d",
+    "packaging\\sample-data\\data\\sf\\bugsites.prj": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+    "packaging\\sample-data\\data\\sf\\bugsites.shp": "4392297acc65ca344e25da29898c71fc9363d691482dab8c1741b78b15fbb8e1",
+    "packaging\\sample-data\\data\\sf\\bugsites.shx": "da2796fc608add348d7b44be39f94f6b1f9277317e5ec2a244eb877c266625b4",
+    "packaging\\sample-data\\data\\sf\\restricted.dbf": "f6939d50a3b8e9d1aee4f4d81d79f25516723beb7f95e89d481dc46486239d90",
+    "packaging\\sample-data\\data\\sf\\restricted.prj": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+    "packaging\\sample-data\\data\\sf\\restricted.shp": "32a0519db201709c597616b7f3a9846beffbe135ad627763bd87f175b5cd15cd",
+    "packaging\\sample-data\\data\\sf\\restricted.shx": "de7106d85857c00321f70420529292ba25ff959eb7f2c9e833d16e464a804182",
+    "packaging\\sample-data\\data\\sf\\roads.dbf": "98627e38795bf2821e2883b7aac3169e007c1423c56740f3230402af15eac1af",
+    "packaging\\sample-data\\data\\sf\\roads.prj": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+    "packaging\\sample-data\\data\\sf\\roads.shp": "b350860d0326557d5f7e52ea2f6624a957417bc9ce7be6413250dbf3ddca89e7",
+    "packaging\\sample-data\\data\\sf\\roads.shx": "d0dc5b9b6aa11dfc0308cb5f34f30a43dba22a1e8281560e98ade3bd9a3e85c7",
+    "packaging\\sample-data\\data\\sf\\sfdem.tif": "e3385b1ee9785bd137e60ae4e9947857aee6ad17176cda380310bd92a8ce1afc",
+    "packaging\\sample-data\\data\\sf\\streams.dbf": "ac67bcfd1252bc978cc8485e6b9bda9d3b883dd3c07d22ba5b2d17480511330e",
+    "packaging\\sample-data\\data\\sf\\streams.prj": "787742a6f2d2939935dee74dae6d4d73bc368953d9344ae7cf4edaff18628822",
+    "packaging\\sample-data\\data\\sf\\streams.shp": "782e98605d2b4ffc67321e97ae3d3558f5609260ec06dc1247c13928b8225e7b",
+    "packaging\\sample-data\\data\\sf\\streams.shx": "0bac664c131c78826c438d5d5562d6165c3057a9da47ecfabfb6ae39bdb0c57c",
+    "packaging\\sample-data\\data\\shapefiles\\states.dbf": "a15ec59d2b6f43fbb122fccdc3a00f61edfc4ea70a13e5d4430fed64678814cc",
+    "packaging\\sample-data\\data\\shapefiles\\states.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\shapefiles\\states.shp": "e2d41ae99129f8180be6524711d40b7b85a25ae2e8e53de31f11e1d0f946e1ef",
+    "packaging\\sample-data\\data\\shapefiles\\states.shx": "a9dbdec89e8b07265e6ff6ad02b77860d043009dc21ab8d9616c3c7bb321882b",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.dbf": "020b82713ba056f039fc139805b076ce0b66f14f5a73682f826fb16407f07dfd",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.shp": "dc7695e3304437a3eca1ca6712cfbb3da75e265baddb49aace0d2605256285ee",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_cities.shx": "864f7b588f046ba0457f061e201728d1e0ff07219eba5baa2790525ac8588dfa",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.dbf": "acd18ce6477cbb0e65c3bbe4d139474cd8fc6eb9c973f26367e74d2fe1a33616",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.shp": "f299135f8bd9b3eb1fa0a726999b57c2b2a32aabf53a8f93c42d988c3692f92c",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_roads.shx": "8411238a8d512d2d55ec95e45a084f94e85679a3201a8d830e155a31b9a354fd",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.dbf": "58b2335d0ac5939ad99e00c1dd340c1d4f8fcf7ba0ef922e34cc8e9ac99ab4ee",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.shp": "37d69b10d92a02adc340b8fdde8cf9dbf86b32458068337073adaf97285f8f10",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_state_boundaries.shx": "fef61708ccda74ce2aa30b2579ab325aead334a368efc149369c88e75b2ef0f7",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.dbf": "08bf614a1043d11acddbdbcf7179c8792e6089fec55483dd08bc47b8b34b1a5b",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.prj": "d516444141728638ab0fc4241e9033f90a000dc7d00814e1ee21ed2f69531fd1",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.shp": "196e67dbde4bac8436a11adf940808658d203ec6e304790e60d74b86ee476a41",
+    "packaging\\sample-data\\data\\taz_shapes\\tasmania_water_bodies.shx": "5222525154f9cd233daf942560bc5ed1bcdf52dc396ad9165e80ad4a8ffdd657",
+    "packaging\\sample-data\\coverages\\arc_sample\\info.xml": "9436fe2efa33bc031a7c300a57afb0fec61fde72ce42dfab091202c559b8c931",
+    "packaging\\sample-data\\coverages\\arc_sample\\precip30min.tif": "d9743041d78950111ad76e058838ff8e5fbbea094eef53fa9e02efa217e314a7",
+    "packaging\\sample-data\\coverages\\img_sample\\info.xml": "c798da8c32c509f17b5e2a56aaa8543be21a434320ac34977a4aca841e688b61",
+    "packaging\\sample-data\\coverages\\img_sample\\Pk50095.tif": "33ed5c8da376e3c4009b04036620a75b0ca529733812803064cd1c8b5711b3da",
+    "packaging\\sample-data\\coverages\\img_sample\\usa.tif": "5fc2b4bc7f19616cb146bf6a3c161ec63e3383c12d9b8e09600ae78f7844a051",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_0.tif": "6f189e57e21e2dc48db4596c7ece6e9f28b5b2d49f7b1e7d4d63e7f33385d396",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_1.tif": "02012ebe6ffd7665bc17d98eb66746120696a4fbc1b80520d83a1bd521b06f36",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_10.tif": "6491facbf65c83c4aae2c9e19f72e2a8ceef7c781e0387610d36f2a12cf3b087",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_11.tif": "f56aefbf8e1e3abbc8ceb5f1e8a3350873347ff82a799b4a1e1065a69105d6da",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_12.tif": "1896cdd45730897c8fa13aa1e35e8d0710c075101ca76eacc153ccd5ac38ffb1",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_13.tif": "ca17eaef271b5c618cc133f0e6ec4600e7a9d98ebc699e56d6b5cc3cef89d1a7",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_14.tif": "ca87b7a265ada8998dffdb759cb61b7a4acac5cacf3c5b06fae48a2c65c0b26f",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_15.tif": "1f2bd2cff2dcddb1a97acc8068a9a4f44a062eaf14dfcd062467a986d962ce11",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_16.tif": "8e32cfd3a3c592092f134f71543b69f47d4199f066c3b9ec8c16dab977db3c5a",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_17.tif": "12c9800831ee8feb28ff7bafca0a3d115d637bb6837ec47b52f67b813f248ed2",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_18.tif": "9ab639f8be178738afc8e629b290d9e29690fb3db2dfe49d599aec413e5a46a1",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_19.tif": "3183ced0df4ddc0d1c5b9780466d4a44d70067f47f25286d57bb9fd39d40a12a",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_2.tif": "370a62634d96f1276a791d2e1fd52e9e6413391881e049391d1c78170b2a1c2c",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_20.tif": "f9399f2751e3189eb926247fcbf0489f62bd275bf5df9cd1b6b75c30dcbc73d7",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_21.tif": "33dccd0cea0036e8b27ba9a8f68fddb034ff8350f9fab4933525e605ee806a70",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_22.tif": "08ffece7c1f7500822c2bd290de1d84c38d70f2b3c07f7d742444a4579090679",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_23.tif": "06baca5f8adb576487a3df24bd2453cba5af2bddbf956b2796899e99a7621765",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_24.tif": "e04aab8048db2284f36c10cf0f6ebeb65dee52b29269eb29b7d2f10c1b1a9c0a",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_3.tif": "671e4b625286b387298fc5dc3bff1ca4bf9d71d1b37260ca03089a71ad3a04a8",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_4.tif": "b4ffea42b677784d777f90fc7cf66ca0ab6d85e8c507bef1e0c7d7c32e92dd70",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_5.tif": "62b7836549a1bd852ce73b36ef2d4542f8b88f24afbad6f711e946d8fea49b75",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_6.tif": "22a4df21b23d1ebc6c1e3f7e399606f60c311bcb8d366fdad57204661c1ebdc8",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_7.tif": "3e808fb044dfdeb8d5f4960dfe8ac96840776e4b52766ac440730c9cedbbc41c",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_8.tif": "0bf02d0ad5ba10b287e36cd8ef33d933442fc90d5507972d560e95819691a7d2",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\global_mosaic_9.tif": "c68cbe5236305d3d70ebcb44905b6dccb5dba80479bf59e687aed5129527b8a9",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\info.xml": "bcaae14f42f76a95f10b9ce0faa1a4e14a981b8d89d66dbdcee8e49f0f1671b0",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\mosaic.dbf": "bfab12346b811d572ac99475e85ccbcab0cb5320b9da293bde7391a13b6b4b64",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\mosaic.fix": "3cfa39176b4db8c7a51f3b7eaa5670e8fe2132b56003a7b71110d615cb7d485d",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\mosaic.prj": "cb72ae23a0e50276ed6fd20bd78fcd1e15a53d429d753f3cfcc5b1701ab06a10",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\mosaic.properties": "ec61037f4a2c983f22d199d8aebe4afb4972fe715f034b57a870ba9e57ee4def",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\mosaic.qix": "928d44745c0f8f518974c989395c259799565c068dd53397de4d535477c83407",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\mosaic.shp": "844cdaa672406aac53c2093847a2875768c7e40ab738ba3cc64445864c6a94e8",
+    "packaging\\sample-data\\coverages\\mosaic_sample\\mosaic.shx": "f59bf57bcbe4099fd9bd971da19edf9b2ae3a8ef6ed4ea340301cb726dc51f9e",
+    "packaging\\sample-data\\coverages\\sfdem_sfdem\\info.xml": "9124971a474ebbf86c44cc0e1ac22e264e89f19f4303ac47f489cfbb4b69af70"
+  },
+  "ownedDisconnectRecovered": true,
+  "operatingDataTouched": false,
+  "scope": "Vector source generation/snapshot, schema, query and explicit reload; cancellation determinism is tested in Rust. No complete file-write, crash orphan reclamation or UI acceptance."
+}

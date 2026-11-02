@@ -1,0 +1,20 @@
+[
+  {
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "tastegeo-server",
+      "--lib",
+      "tests::admin_samples_register_geoserver_samples_into_a_running_catalog",
+      "--",
+      "--exact"
+    ],
+    "exit": 101,
+    "seconds": 51.46,
+    "log": "schema-debug-resume-0.log",
+    "logSha256": "edfb0a0a0a63f949bf853a032e2a6e4ff0bfc3758e2c9d78f50db20abc71e73e",
+    "passed": 0,
+    "ignored": 0
+  }
+]

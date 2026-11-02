@@ -1,0 +1,9 @@
+{
+  "status": "SCOPED_WFS2_GLOBAL_LEVELS_CURRENT_REVALIDATED",
+  "finding": "A-WFS-GLOBAL-SERVICE-LEVELS",
+  "next": "A-WFS-LEGACY-WRITE-PROFILES",
+  "allOwnedProcessesStopped": true,
+  "overallComplete": false,
+  "summary": "summary.json",
+  "nextReason": "Actual generated dependency/risk order; continuing without stage-by-stage approval."
+}

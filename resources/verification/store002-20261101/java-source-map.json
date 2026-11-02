@@ -1,0 +1,72 @@
+{
+  "reference": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
+  },
+  "geoserverSources": {
+    "src/restconfig/src/main/java/org/geoserver/rest/catalog/DataStoreController.java": {
+      "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+      "sha256": "e858682aa0754875e33b42772001ef1afc2b5652cd1c67db110dedd37cc0a536",
+      "excerpt": "java-source/DataStoreController.java"
+    },
+    "src/restconfig/src/main/java/org/geoserver/rest/catalog/DataStoreFileController.java": {
+      "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+      "sha256": "86d58e422696ee1a2e72cebe4cf589f99a4036224754575fc1db1f0cb87d6e10",
+      "excerpt": "java-source/DataStoreFileController.java"
+    },
+    "src/restconfig/src/main/java/org/geoserver/rest/catalog/FeatureTypeController.java": {
+      "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+      "sha256": "1c4a7d48f8e40bb04e41a9dce5ee8f59ee34104a8acfec5ce31dac871696fcf4",
+      "excerpt": "java-source/FeatureTypeController.java"
+    },
+    "src/main/src/main/java/org/geoserver/catalog/ResourcePool.java": {
+      "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+      "sha256": "346964262f5b56f2920ccebd021da79592d71905859f6fa7d871bf3a284e58fd",
+      "excerpt": "java-source/ResourcePool.java"
+    },
+    "src/main/src/main/java/org/geoserver/catalog/CatalogBuilder.java": {
+      "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+      "sha256": "59ed6f62b17447127131428a3311c0e2dd488190be8c8395ffe68338216a5a88",
+      "excerpt": "java-source/CatalogBuilder.java"
+    }
+  },
+  "fixedExternalArtifacts": {
+    "WEB-INF/lib/gt-geopkg-36-SNAPSHOT.jar": {
+      "sha256": "214ae38f6dce2c481ff2747caefeb61d36b188ca941f0078ab4b1bb48c4ed7c9",
+      "classEntries": [
+        "org/geotools/geopkg/GeoPkgDialect.class",
+        "org/geotools/geopkg/GeoPkgDataStoreFactory.class"
+      ]
+    },
+    "WEB-INF/lib/gt-jdbc-36-SNAPSHOT.jar": {
+      "sha256": "bb528bca3659516cf094a518cdffb26ceca62ddef00274ed738c5bbf71091e54",
+      "classEntries": [
+        "org/geotools/jdbc/JDBCDataStoreFactory.class",
+        "org/geotools/jdbc/JDBCFeatureSource.class",
+        "org/geotools/jdbc/JDBCJNDIDataStoreFactory.class"
+      ]
+    },
+    "WEB-INF/lib/gt-jdbc-postgis-36-SNAPSHOT.jar": {
+      "sha256": "4515fe018d832635dae90273dcf977deeec9916cdb7d28cc4d400a146b14a38b",
+      "classEntries": [
+        "org/geotools/data/postgis/PostgisNGJNDIDataStoreFactory.class",
+        "org/geotools/data/postgis/PostgisNGDataStoreFactory.class"
+      ]
+    },
+    "WEB-INF/lib/gt-shapefile-36-SNAPSHOT.jar": {
+      "sha256": "4f2aee9aaaca25b2daba503fd68e53491c83c48d402ce4d8c3b15fd3ba4f0083",
+      "classEntries": [
+        "org/geotools/data/shapefile/ShapefileDataStore.class",
+        "org/geotools/data/shapefile/ShapefileDataStoreFactory$2.class",
+        "org/geotools/data/shapefile/ShapefileDataStoreFactory$1.class",
+        "org/geotools/data/shapefile/ShapefileDataStoreFactory$ShpFileStoreFactory.class",
+        "org/geotools/data/shapefile/ShapefileDataStoreFactory.class"
+      ]
+    },
+    "WEB-INF/lib/sqlite-jdbc-3.53.1.0.jar": {
+      "sha256": "28aceecfcc9535645bd19fa988385703c7b89982c1506a6855f5942b4032eca6",
+      "classEntries": []
+    }
+  },
+  "externalSourceBoundary": "GeoTools adapters are external to the GeoServer source tree; pinned runtime class entries and live behavior are recorded, not invented Java-source coverage."
+}

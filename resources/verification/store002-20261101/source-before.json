@@ -1,0 +1,6 @@
+{
+  "crates/tastegeo-catalog/src/lib.rs": "ce319fe476bebe9e63f5ae6d14ecadeea2e6a8e688db39ec3557d7194cd5047c",
+  "crates/tastegeo-server/src/lib.rs": "b7a920d0de0fe96d815fffeba44da530bd62d1149185dc275b836c8a7ab0fb95",
+  "crates/tastegeo-store-geopackage/src/lib.rs": "86fb1d6ed793b16956caa2e31bf944b8d74549ca71283d6ff7e377a1a74f7bf8",
+  "crates/tastegeo-rest-api/src/lib.rs": "8a3f307d8fec6ae10cc2b7383aa153e9ae97859defda9a379cb7090ae632dd68"
+}

@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "case": "1.0.0-LockFeature-anonymous-denied",
+      "result": {
+        "status": 401,
+        "dataUnchanged": true
+      }
+    },
+    {
+      "case": "1.0.0-LockFeature-owner-lock",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_LockFeatureResponse",
+        "lockedCount": 1
+      }
+    },
+    {
+      "case": "1.0.0-LockFeature-owner-token-commit",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "actualRowCommitted": true
+      }
+    },
+    {
+      "case": "1.0.0-LockFeature-after-commit-tokenless-write",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "lockReleasedByCommit": true
+      }
+    },
+    {
+      "case": "1.0.0-GetFeatureWithLock-anonymous-denied",
+      "result": {
+        "status": 401,
+        "dataUnchanged": true
+      }
+    },
+    {
+      "case": "1.0.0-GetFeatureWithLock-owner-lock",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}FeatureCollection"
+      }
+    },
+    {
+      "case": "1.0.0-GetFeatureWithLock-owner-token-commit",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "actualRowCommitted": true
+      }
+    },
+    {
+      "case": "1.0.0-GetFeatureWithLock-after-commit-tokenless-write",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}WFS_TransactionResponse",
+        "success": true,
+        "lockReleasedByCommit": true
+      }
+    },
+    {
+      "case": "1.1.0-LockFeature-anonymous-denied",
+      "result": {
+        "status": 401,
+        "dataUnchanged": true
+      }
+    },
+    {
+      "case": "1.1.0-LockFeature-owner-lock",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}LockFeatureResponse",
+        "lockedCount": 1
+      }
+    },
+    {
+      "case": "1.1.0-LockFeature-owner-token-commit",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "actualRowCommitted": true
+      }
+    },
+    {
+      "case": "1.1.0-LockFeature-after-commit-tokenless-write",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "lockReleasedByCommit": true
+      }
+    },
+    {
+      "case": "1.1.0-GetFeatureWithLock-anonymous-denied",
+      "result": {
+        "status": 401,
+        "dataUnchanged": true
+      }
+    },
+    {
+      "case": "1.1.0-GetFeatureWithLock-owner-lock",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}FeatureCollection"
+      }
+    },
+    {
+      "case": "1.1.0-GetFeatureWithLock-owner-token-commit",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "actualRowCommitted": true
+      }
+    },
+    {
+      "case": "1.1.0-GetFeatureWithLock-after-commit-tokenless-write",
+      "result": {
+        "status": 200,
+        "root": "{http://www.opengis.net/wfs}TransactionResponse",
+        "totalInserted": 0,
+        "totalUpdated": 1,
+        "totalDeleted": 0,
+        "lockReleasedByCommit": true
+      }
+    }
+  ],
+  "count": 16,
+  "pass": true
+}

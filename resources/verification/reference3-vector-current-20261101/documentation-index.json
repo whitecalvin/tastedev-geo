@@ -1,0 +1,11 @@
+{
+  "documents": {
+    "IMPLEMENTATION_STATUS.md": "1b74e9da3f95caa13c13e20ef4d2a112d3dc3e2dc4cf3703c11c2a08d730c2a9",
+    "IMPLEMENTATION_PLAN.md": "39185f65476fb5f28bddf5f87f4a8f3be84e2a2ef09d6f24ec180e2b6cfc9775",
+    "RELEASE_READINESS.md": "986b315620c57a4720aeba1c0fdedb3217f8785997a12a9a2d8d414141421e53",
+    "docs/PRODUCT_COMPLETION_PLAN.md": "6670419bfb75647d3e568f81dec9ad37c5c692b8d35d3e181ae4f6a81537f153"
+  },
+  "resultSha256": "b4d95a6472b051182bc627602ddee34f96a791a28b00df162b7e854c77eefbfd",
+  "next": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+  "scope": "Current common-core only; no whole-product or official QA claim."
+}

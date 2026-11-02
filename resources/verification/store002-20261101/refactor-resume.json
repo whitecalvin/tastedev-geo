@@ -1,0 +1,8 @@
+{
+  "lastSuccessful": "Debug468 and Release468",
+  "failed": "Clippy import_stores104lines/100",
+  "changed": "Extract pure Store construction; simplify equivalent visibility guard",
+  "invalidated": "Catalog/GeoPackage and dependent Server test inputs",
+  "unchangedReusable": "REST API29 tests in both modes; no dependency on changed packages",
+  "resume": "Clippy first; affected439 per mode; reuse exact unchanged REST29; format; build"
+}

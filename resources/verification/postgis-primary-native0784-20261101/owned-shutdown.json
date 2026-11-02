@@ -1,0 +1,7 @@
+{
+  "ownedPostgisStopped": true,
+  "referenceStopRequested": true,
+  "identityCheckedBeforeStop": true,
+  "fixturesRetained": true,
+  "operatingDataTouched": false
+}

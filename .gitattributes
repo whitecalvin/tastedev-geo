@@ -92,3 +92,23 @@ resources/verification/postgis-primary-native0098-20261101/** -text whitespace=b
 resources/verification/postgis-lifecycle-native0098-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 resources/verification/geotiff-anchor-native0098-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/wfs-global-native0098-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/wfs-legacy-native0098-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/wfs-routed-native0098-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/store002-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/reference3-vector-current-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/postgis-primary-native0784-20261101/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/local-vector-source-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+/resources/verification/reference3-local-vector-current-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+/resources/verification/postgis-primary-native29dc-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+/resources/verification/file-primary-native29dc-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

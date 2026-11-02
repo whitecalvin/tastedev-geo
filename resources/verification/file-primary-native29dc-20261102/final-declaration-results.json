@@ -1,0 +1,364 @@
+{
+  "pass": true,
+  "featurePairsEqual": 12,
+  "schemaChecks": 24,
+  "cases": [
+    {
+      "table": "pk_optional",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_optional",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_optional",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_required",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_required",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_required",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_auto",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_auto",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_auto",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_empty_auto",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_empty_auto",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "table": "pk_empty_auto",
+      "version": "2.0.0",
+      "featuresEqual": true
+    }
+  ],
+  "schemas": [
+    {
+      "product": "native",
+      "table": "pk_optional",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_optional",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_optional",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_optional",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_optional",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_optional",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_required",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_required",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_required",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_required",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_required",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_required",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "1",
+        "maxOccurs": "1",
+        "nillable": "false"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_empty_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_empty_auto",
+      "version": "1.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_empty_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_empty_auto",
+      "version": "1.1.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "native",
+      "table": "pk_empty_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    },
+    {
+      "product": "reference",
+      "table": "pk_empty_auto",
+      "version": "2.0.0",
+      "declaration": {
+        "type": "long",
+        "minOccurs": "0",
+        "maxOccurs": "1",
+        "nillable": "true"
+      },
+      "matches": true
+    }
+  ],
+  "nativeSha256": "79783ada8c454225b6978bbc11bbb3ebd082a9f6b5526343a92fa4b310589523",
+  "sourceFilesUnchanged": {
+    "packaging\\sample-data\\data\\ne\\natural_earth.gpkg": "141750d37ba1d561eab77700e5d9da197f768ac296bf4b2bc01070071c286433",
+    "resources\\verification\\file-primary-native29dc-20261102\\reference-declarations-checkpoint\\data\\data\\ne\\natural_earth.gpkg": "8ed47a99b86b4aef0c51f02f507f20f646451e8953a855aa72c1e69e0552425e",
+    "resources\\verification\\file-primary-native29dc-20261102\\private\\native-declarations-checkpoint\\data\\data\\ne\\natural_earth.gpkg": "8ed47a99b86b4aef0c51f02f507f20f646451e8953a855aa72c1e69e0552425e"
+  },
+  "scope": "Actual fixed3.x and current Native; implicit and explicit NOT NULL keys in owned generated tables only."
+}

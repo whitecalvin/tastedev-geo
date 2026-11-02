@@ -1,0 +1,18 @@
+{
+  "result": "PASS",
+  "receipts": 13,
+  "deduplicatedReceiptFilesChecked": 5086,
+  "receiptReferencesChecked": 66118,
+  "historicalFilesUnchanged": 2574,
+  "archiveEntries": 1995,
+  "matrixPairs": 627,
+  "same": 597,
+  "knownDifferences": 30,
+  "candidateDecisionChanges": 0,
+  "adminHttp": 63,
+  "injectedChromium": 3,
+  "allOwnedProcessesStopped": true,
+  "publicFixtureBearerAbsent": true,
+  "nextExecutable": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+  "wholeProductComplete": false
+}

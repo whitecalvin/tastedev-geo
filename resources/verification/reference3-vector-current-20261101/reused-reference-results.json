@@ -1,0 +1,852 @@
+{
+  "version": "3.1.0-SNAPSHOT",
+  "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+  "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+  "coreEquivalenceSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
+  "javaSha256": "638a1fa85ec764d5ebeb749047868a36d4cc3bccd26d2caebc20f0f6e4adbdc1",
+  "containerJars": {
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-http\\12.1.12\\jetty-http-12.1.12.jar": "5476e16ef7e28883dba3669ee06491021e4a9aeba9a76f901a3f5c2bb5252a3e",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-io\\12.1.12\\jetty-io-12.1.12.jar": "a809a6a534adccfaa08bca94aa54328e3ac858973ccddbda770f7e9e0f5099fc",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-jndi\\12.1.12\\jetty-jndi-12.1.12.jar": "a701368f9810433103836f0f2c0c0f6a2ca49f951d25d155e4e507821cb54b43",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-plus\\12.1.12\\jetty-plus-12.1.12.jar": "0e29a87abf5b651f77e5c3e7c726f0ecef30a9bc57a5e0aa5aa3f784cfc0a7bd",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-security\\12.1.12\\jetty-security-12.1.12.jar": "fcc0206c1ac66b632ef29a59ccf76c3f3737a62ef54694b1d111eeb2e6efe804",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-server\\12.1.12\\jetty-server-12.1.12.jar": "9ba04bb8d011444a10873a51b1cb8297c04f70db55c8a8d9efcc3a9b97896787",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-session\\12.1.12\\jetty-session-12.1.12.jar": "73aea4cdd91f2027da1a09cd5953b661625017971d53d8e1ff342f8547752b06",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-util\\12.1.12\\jetty-util-12.1.12.jar": "f6fbfa61cfcca032ff82ad8ff3b66a14374047f15486521dbc89a6c0df19ccf2",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\jetty-xml\\12.1.12\\jetty-xml-12.1.12.jar": "1c7b6320e3ad4ccca861ecfd1347f10ac6130ca2c2eb788a6b5dff3ab0c0f532",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee10\\jetty-ee10-servlet\\12.1.12\\jetty-ee10-servlet-12.1.12.jar": "021375ea80d84b5f9d46260916fc0450dc4fae5a95ce80f8289e87a0db07de47",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee10\\jetty-ee10-webapp\\12.1.12\\jetty-ee10-webapp-12.1.12.jar": "84de1014bb79f957f0fc66d3db9b2bc7eec19f01c8ace4e250b4707af0eed0f3",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\eclipse\\jetty\\ee\\jetty-ee-webapp\\12.1.12\\jetty-ee-webapp-12.1.12.jar": "f70d9b30fdfd970e8bbc462b9d6b4cb85f850428d8640529fcc1f1912b2941b4",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\jakarta\\servlet\\jakarta.servlet-api\\6.1.0\\jakarta.servlet-api-6.1.0.jar": "8a31f465f3593bf2351531a5c952014eb839da96a605b5825b93dd54714c48c4",
+    "C:\\Users\\whitecalvin\\.m2\\repository\\org\\slf4j\\slf4j-api\\2.0.18\\slf4j-api-2.0.18.jar": "44508fd1576500688c790b190acdd16fec4f8c79a3e0b900afd70503cf055f55"
+  },
+  "sampleGitArchiveSha256": "06d76df7cb38bf231f2c788a15a3e84a24f2b98e10d634fd02ada6a39f325ad9",
+  "cases": [
+    {
+      "case": "WMS-baseline",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-service-space",
+      "path": "/wms?SERVICE=%20WMS%20&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-request-space",
+      "path": "/wms?SERVICE=WMS&REQUEST=%20GetCapabilities%20&VERSION=1.3.0",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-version-space",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=%201.3.0%20",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-short-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "1067ff41cc377c4242ba1209f74a725c7017ecddc87ef6b080046477e1d30bdd"
+    },
+    {
+      "case": "WMS-empty-service",
+      "path": "/wms?SERVICE=&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-blank-service",
+      "path": "/wms?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=1.3.0",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-case",
+      "path": "/wms?sErViCe=wms&rEqUeSt=getcapabilities&vErSiOn=1.3.0",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-duplicate-same",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&SERVICE=WMS",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-duplicate-conflict",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&SERVICE=INVALID",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "15afcf4e1175810f165dd6daf34da1b4c710e388b55d34128c4bf0e8e25cd98f"
+    },
+    {
+      "case": "WMS-missing-request",
+      "path": "/wms?SERVICE=WMS&VERSION=1.3.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "118b854fcee510be8431accfecd615e522eb2b1ce817b7acf5cd6e924762baf8"
+    },
+    {
+      "case": "WMS-unknown-request",
+      "path": "/wms?SERVICE=WMS&REQUEST=MissingOperation&VERSION=1.3.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "ea69adda8592d18e77be356586bbfa1047d6508e57ca6dd586c6b5d7a5563b2c"
+    },
+    {
+      "case": "WMS-high-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-accept-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,1.3.0",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-unknown-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "55abc23cf043faa65a3852ba9f096e40adf1fe7776df4b0327bb2941d65535ec"
+    },
+    {
+      "case": "WFS-baseline",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-service-space",
+      "path": "/wfs?SERVICE=%20WFS%20&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-request-space",
+      "path": "/wfs?SERVICE=WFS&REQUEST=%20GetCapabilities%20&VERSION=2.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-version-space",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=%202.0.0%20",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-short-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e6d69ade3d2f677a3a84afc03ca03be7cb2179d4db41212bfed30e1b4114922a"
+    },
+    {
+      "case": "WFS-empty-service",
+      "path": "/wfs?SERVICE=&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-blank-service",
+      "path": "/wfs?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=2.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-case",
+      "path": "/wfs?sErViCe=wfs&rEqUeSt=getcapabilities&vErSiOn=2.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-duplicate-same",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&SERVICE=WFS",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-duplicate-conflict",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&SERVICE=INVALID",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "75e7eb38bdfea1437cb31f66964be6dc5642e352119b9392cd415f53f2f9ce2d"
+    },
+    {
+      "case": "WFS-missing-request",
+      "path": "/wfs?SERVICE=WFS&VERSION=2.0.0",
+      "status": 400,
+      "contentType": "application/xml",
+      "sha256": "fe31fa125634c9ec35bb282c46a015282d6555b859afb0c1af1d254cfe6ca7fa"
+    },
+    {
+      "case": "WFS-unknown-request",
+      "path": "/wfs?SERVICE=WFS&REQUEST=MissingOperation&VERSION=2.0.0",
+      "status": 400,
+      "contentType": "application/xml",
+      "sha256": "18b468c77d721e9ad5c9366f04dd44d0ba0a35cc68bfa728be2a43a681e0bfc8"
+    },
+    {
+      "case": "WFS-high-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-accept-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,2.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-unknown-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "55abc23cf043faa65a3852ba9f096e40adf1fe7776df4b0327bb2941d65535ec"
+    },
+    {
+      "case": "WCS-baseline",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-service-space",
+      "path": "/wcs?SERVICE=%20WCS%20&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-request-space",
+      "path": "/wcs?SERVICE=WCS&REQUEST=%20GetCapabilities%20&VERSION=2.0.1",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-version-space",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=%202.0.1%20",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-short-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e6d69ade3d2f677a3a84afc03ca03be7cb2179d4db41212bfed30e1b4114922a"
+    },
+    {
+      "case": "WCS-empty-service",
+      "path": "/wcs?SERVICE=&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "status": 400,
+      "contentType": "application/xml",
+      "sha256": "26e04245729bba7ca12762dc7a0d869668b78bcd80474775653b91e0382a60af"
+    },
+    {
+      "case": "WCS-blank-service",
+      "path": "/wcs?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=2.0.1",
+      "status": 400,
+      "contentType": "application/xml",
+      "sha256": "26e04245729bba7ca12762dc7a0d869668b78bcd80474775653b91e0382a60af"
+    },
+    {
+      "case": "WCS-case",
+      "path": "/wcs?sErViCe=wcs&rEqUeSt=getcapabilities&vErSiOn=2.0.1",
+      "status": 400,
+      "contentType": "application/xml",
+      "sha256": "ba9802514cc1b65e09868d1e2c5544ded4f3fd645b7e71df98e43d807e50a75f"
+    },
+    {
+      "case": "WCS-duplicate-same",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&SERVICE=WCS",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-duplicate-conflict",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&SERVICE=INVALID",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "d9929a970a792c34fec8808430cbe1eac7e04cb6f995a488902ade760608992d"
+    },
+    {
+      "case": "WCS-missing-request",
+      "path": "/wcs?SERVICE=WCS&VERSION=2.0.1",
+      "status": 400,
+      "contentType": "application/xml",
+      "sha256": "a7d6568002b6ee5e84c8fa8f306b01d1fec43a6e05264bab78e0ae6eb146374c"
+    },
+    {
+      "case": "WCS-unknown-request",
+      "path": "/wcs?SERVICE=WCS&REQUEST=MissingOperation&VERSION=2.0.1",
+      "status": 501,
+      "contentType": "application/xml",
+      "sha256": "d5af6e096fd73665c3709fb259759c5e58858f8cdd8fd626e56f2495f7d1cd1f"
+    },
+    {
+      "case": "WCS-high-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-accept-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,2.0.1",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-unknown-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "55abc23cf043faa65a3852ba9f096e40adf1fe7776df4b0327bb2941d65535ec"
+    },
+    {
+      "case": "WMTS-baseline",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-service-space",
+      "path": "/gwc/service/wmts?SERVICE=%20WMTS%20&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-request-space",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=%20GetCapabilities%20&VERSION=1.0.0",
+      "status": 400,
+      "contentType": "text/xml",
+      "sha256": "0328dcd2c3d07ef86a53ab20ad1f7db939d621a3c696e184318129320a8f4025"
+    },
+    {
+      "case": "WMTS-version-space",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=%201.0.0%20",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-short-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-empty-service",
+      "path": "/gwc/service/wmts?SERVICE=&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-blank-service",
+      "path": "/gwc/service/wmts?SERVICE=%20%09%20&REQUEST=GetCapabilities&VERSION=1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-case",
+      "path": "/gwc/service/wmts?sErViCe=wmts&rEqUeSt=getcapabilities&vErSiOn=1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-duplicate-same",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&SERVICE=WMTS",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-duplicate-conflict",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&SERVICE=INVALID",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "d559f11df65130f8cc26b6734465feaf37f826f5f8d148ab0f0034954a419660"
+    },
+    {
+      "case": "WMTS-missing-request",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0",
+      "status": 400,
+      "contentType": "text/xml",
+      "sha256": "827a638402c72095a9ff725181202799e6037110219fcb84e8ce9f7e0542e59e"
+    },
+    {
+      "case": "WMTS-unknown-request",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=MissingOperation&VERSION=1.0.0",
+      "status": 400,
+      "contentType": "text/xml",
+      "sha256": "d0f494821c3396c79de1531f8b018ad7ee6951f10ddb33322460a249075008fe"
+    },
+    {
+      "case": "WMTS-high-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-accept-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9,1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-unknown-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMS-no-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-empty-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "1189742dbb425b60e7f6b64a002e048fbd2cbd708a3a2a4ffa2e22d5dbbbb239"
+    },
+    {
+      "case": "WMS-blank-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "1189742dbb425b60e7f6b64a002e048fbd2cbd708a3a2a4ffa2e22d5dbbbb239"
+    },
+    {
+      "case": "WMS-low-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "status": 200,
+      "contentType": "application/vnd.ogc.wms_xml",
+      "sha256": "daed5b73d569eb787ba02ac98bb2259d1d1bcb6ee6e4c0344901ee98affd4dd3"
+    },
+    {
+      "case": "WMS-middle-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "status": 200,
+      "contentType": "application/vnd.ogc.wms_xml",
+      "sha256": "daed5b73d569eb787ba02ac98bb2259d1d1bcb6ee6e4c0344901ee98affd4dd3"
+    },
+    {
+      "case": "WMS-malformed-version",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=bad",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "99aa3f2085748fcf890ad6f5998248071ef877857c270207e0727111f28fd91c"
+    },
+    {
+      "case": "WMS-long-component",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "bc46d8ea24c7f8007a77fb1053eabcab0f93ea3fcf276e8f661928c451890576"
+    },
+    {
+      "case": "WMS-version-before-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1&ACCEPTVERSIONS=1.3.0",
+      "status": 200,
+      "contentType": "application/vnd.ogc.wms_xml",
+      "sha256": "daed5b73d569eb787ba02ac98bb2259d1d1bcb6ee6e4c0344901ee98affd4dd3"
+    },
+    {
+      "case": "WMS-version-before-invalid-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-accept-preference",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.1.1,1.3.0",
+      "status": 200,
+      "contentType": "application/vnd.ogc.wms_xml",
+      "sha256": "daed5b73d569eb787ba02ac98bb2259d1d1bcb6ee6e4c0344901ee98affd4dd3"
+    },
+    {
+      "case": "WMS-accept-reversed",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.3.0,1.1.1",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-empty-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-blank-accept",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WMS-invalid-service-high-version",
+      "path": "/wms?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 200,
+      "contentType": "text/xml",
+      "sha256": "a7ebd698c27ff5820a6fba332c4a7c4811a76c5e70bf3635848fd4f5203c2531"
+    },
+    {
+      "case": "WFS-no-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-empty-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "1189742dbb425b60e7f6b64a002e048fbd2cbd708a3a2a4ffa2e22d5dbbbb239"
+    },
+    {
+      "case": "WFS-blank-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "1189742dbb425b60e7f6b64a002e048fbd2cbd708a3a2a4ffa2e22d5dbbbb239"
+    },
+    {
+      "case": "WFS-low-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "7df0339f8a9d1370b7958d026801f7d783f42cd314a9fe3a219c33d686d0af3c"
+    },
+    {
+      "case": "WFS-middle-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "70607794e1c86f7e134a81337b9eb5215441cec8c3a0f23be83cc456413dd571"
+    },
+    {
+      "case": "WFS-malformed-version",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=bad",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "99aa3f2085748fcf890ad6f5998248071ef877857c270207e0727111f28fd91c"
+    },
+    {
+      "case": "WFS-long-component",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "bc46d8ea24c7f8007a77fb1053eabcab0f93ea3fcf276e8f661928c451890576"
+    },
+    {
+      "case": "WFS-version-before-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTVERSIONS=2.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "06ed8de8542903c2f8a208e2cfe10079aded04ec607a966f08db024adcfb0e02"
+    },
+    {
+      "case": "WFS-version-before-invalid-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-accept-preference",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.0.0,2.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "09358f19e6b5c537d5dff990566f52ecf1bee097b9ad08ac38d4e38897eb83a0"
+    },
+    {
+      "case": "WFS-accept-reversed",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=2.0.0,1.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-empty-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-blank-accept",
+      "path": "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WFS-invalid-service-high-version",
+      "path": "/wfs?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e819ef565e58845c5d820828c3f339af8e8c915b3b2afb219c1a1ee5c9d3fed0"
+    },
+    {
+      "case": "WCS-no-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-empty-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "1189742dbb425b60e7f6b64a002e048fbd2cbd708a3a2a4ffa2e22d5dbbbb239"
+    },
+    {
+      "case": "WCS-blank-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "1189742dbb425b60e7f6b64a002e048fbd2cbd708a3a2a4ffa2e22d5dbbbb239"
+    },
+    {
+      "case": "WCS-low-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-middle-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-malformed-version",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=bad",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "99aa3f2085748fcf890ad6f5998248071ef877857c270207e0727111f28fd91c"
+    },
+    {
+      "case": "WCS-long-component",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "bc46d8ea24c7f8007a77fb1053eabcab0f93ea3fcf276e8f661928c451890576"
+    },
+    {
+      "case": "WCS-version-before-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTVERSIONS=2.0.1",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-version-before-invalid-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "bbaa1e4b7be81ae818ed667bcb9b4446aa653ac9d75f01f8f6ce9d11317be51f"
+    },
+    {
+      "case": "WCS-accept-preference",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.0.0,2.0.1",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-accept-reversed",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=2.0.1,1.0.0",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-empty-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-blank-accept",
+      "path": "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "status": 200,
+      "contentType": "application/xml",
+      "sha256": "e256e0f29c8d178c0c8e3a4668e9e1355c40915cb453261685ec88d48a98cb85"
+    },
+    {
+      "case": "WCS-invalid-service-high-version",
+      "path": "/wcs?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 400,
+      "contentType": "application/xml",
+      "sha256": "26e04245729bba7ca12762dc7a0d869668b78bcd80474775653b91e0382a60af"
+    },
+    {
+      "case": "WMTS-no-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-empty-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-blank-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=%20%20",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-low-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=0.1.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-middle-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.2.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-malformed-version",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=bad",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-long-component",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=100.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-version-before-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=0.9.0&ACCEPTVERSIONS=1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-version-before-invalid-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&VERSION=1.0.0&ACCEPTVERSIONS=9.9.9",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-accept-preference",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=0.9.0,1.0.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-accept-reversed",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.0.0,0.9.0",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-empty-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-blank-accept",
+      "path": "/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetCapabilities&ACCEPTVERSIONS=%20%20",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMTS-invalid-service-high-version",
+      "path": "/gwc/service/wmts?SERVICE=&REQUEST=GetCapabilities&VERSION=9.9.9",
+      "status": 200,
+      "contentType": "text/xml;charset=utf-8",
+      "sha256": "39b1908c6dfb4a8ea521e68d7e49ed459d65e260425eeab8506afaefd80bc100"
+    },
+    {
+      "case": "WMS-wmtver-legacy",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&WMTVER=1.1.1",
+      "status": 200,
+      "contentType": "application/vnd.ogc.wms_xml",
+      "sha256": "daed5b73d569eb787ba02ac98bb2259d1d1bcb6ee6e4c0344901ee98affd4dd3"
+    },
+    {
+      "case": "WMS-version-before-wmtver",
+      "path": "/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0&WMTVER=1.1.1",
+      "status": 200,
+      "contentType": "application/vnd.ogc.wms_xml",
+      "sha256": "daed5b73d569eb787ba02ac98bb2259d1d1bcb6ee6e4c0344901ee98affd4dd3"
+    }
+  ]
+}

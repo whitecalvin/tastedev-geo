@@ -85,6 +85,8 @@ pub struct DataStoreList {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RedactedConnectionParameters {
     pub redacted: bool,
+    #[serde(skip_serializing_if = "Option::is_none", rename = "exposePrimaryKeys")]
+    pub expose_primary_keys: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -134,6 +136,8 @@ pub struct DataStoreConnectionInput {
     pub schema: Option<StringParameter>,
     #[serde(default)]
     pub url: Option<StringParameter>,
+    #[serde(default, rename = "exposePrimaryKeys", alias = "Expose primary keys")]
+    pub expose_primary_keys: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -1476,7 +1480,7 @@ pub fn namespace_list_xml(
 
 /// Parses the bounded secure datastore XML profile.
 ///
-/// The profile accepts only `secretReference`, `schema`, and data-directory-confined `url`
+/// The profile accepts `secretReference`, `schema`, data-directory-confined `url`, and boolean `exposePrimaryKeys`
 /// connection parameters. Literal database connection fields are rejected.
 ///
 /// # Errors
@@ -1527,6 +1531,13 @@ pub fn parse_data_store_xml(
                 "url" if connection_parameters.url.is_none() => {
                     connection_parameters.url = Some(value);
                 }
+                "exposePrimaryKeys" if connection_parameters.expose_primary_keys.is_none() => {
+                    connection_parameters.expose_primary_keys = Some(match value.string.as_str() {
+                        "true" => true,
+                        "false" => false,
+                        _ => return Err(ContractError::InvalidDocument),
+                    });
+                }
                 _ => return Err(ContractError::InvalidDocument),
             }
         }
@@ -1550,11 +1561,16 @@ pub fn parse_data_store_xml(
 pub fn data_store_xml(store: &DataStoreView, max_bytes: usize) -> Result<Vec<u8>, ContractError> {
     bounded_xml_document(
         format!(
-            "<dataStore><name>{}</name><workspace><name>{}</name></workspace><type>{}</type><enabled>{}</enabled><connectionParameters><redacted>true</redacted></connectionParameters></dataStore>",
+            "<dataStore><name>{}</name><workspace><name>{}</name></workspace><type>{}</type><enabled>{}</enabled><connectionParameters><redacted>true</redacted>{}</connectionParameters></dataStore>",
             xml_escape(&store.name),
             xml_escape(&store.workspace.name),
             xml_escape(&store.store_type),
-            store.enabled
+            store.enabled,
+            store
+                .connection_parameters
+                .expose_primary_keys
+                .map(|value| format!("<exposePrimaryKeys>{value}</exposePrimaryKeys>"))
+                .unwrap_or_default()
         ),
         max_bytes,
     )
@@ -3622,6 +3638,32 @@ pub fn layer_rules_xml(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn file_primary_key_visibility_is_explicit_boolean_in_json_and_xml() {
+        for value in [true, false] {
+            let input = format!(
+                r#"{{"dataStore":{{"name":"file","type":"GeoPackage","connectionParameters":{{"exposePrimaryKeys":{value}}}}}}}"#
+            );
+            let parsed = super::parse_data_store_json(input.as_bytes(), 4096).unwrap();
+            assert_eq!(
+                parsed.connection_parameters.expose_primary_keys,
+                Some(value)
+            );
+            let xml = format!(
+                "<dataStore><name>file</name><type>GeoPackage</type><connectionParameters><exposePrimaryKeys>{value}</exposePrimaryKeys></connectionParameters></dataStore>"
+            );
+            assert_eq!(
+                super::parse_data_store_xml(xml.as_bytes(), 4096)
+                    .unwrap()
+                    .connection_parameters
+                    .expose_primary_keys,
+                Some(value)
+            );
+        }
+        assert!(super::parse_data_store_json(br#"{"dataStore":{"name":"file","connectionParameters":{"exposePrimaryKeys":"false"}}}"#, 4096).is_err());
+        assert!(super::parse_data_store_xml(b"<dataStore><name>file</name><connectionParameters><exposePrimaryKeys>invalid</exposePrimaryKeys></connectionParameters></dataStore>", 4096).is_err());
+    }
+
+    #[test]
     fn feature_type_xml_reads_sql_views_from_metadata() {
         let body = br#"<featureType><name>big</name><srs>EPSG:4326</srs><metadata><entry key="cachingEnabled">false</entry><entry key="JDBC_VIRTUAL_TABLE"><virtualTable><name>big_view</name><sql>select * from c where p &gt; %low%</sql><escapeSql>true</escapeSql><geometry><name>geom</name><type>Point</type><srid>4326</srid></geometry><parameter><name>low</name><defaultValue>10</defaultValue></parameter></virtualTable></entry></metadata></featureType>"#;
         let parsed = super::parse_feature_type_xml(body, 1 << 20).unwrap();
@@ -3945,7 +3987,10 @@ mod tests {
             },
             store_type: "PostGIS".to_owned(),
             enabled: true,
-            connection_parameters: super::RedactedConnectionParameters { redacted: true },
+            connection_parameters: super::RedactedConnectionParameters {
+                redacted: true,
+                expose_primary_keys: None,
+            },
         };
         let xml = String::from_utf8(data_store_xml(&view, 1024).unwrap()).unwrap();
         assert!(xml.contains("<redacted>true</redacted>"));

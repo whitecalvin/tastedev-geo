@@ -1,0 +1,12 @@
+{
+  "result": "PASS",
+  "receiptFilesChecked": 6094,
+  "historicalFilesChecked": 2741,
+  "sourceFilesChecked": 1120,
+  "normalizedReviewFiles": 14,
+  "historicalOriginalsArchiveSha256": "f22897b2f3f170c5940cecac37908882b2d886268db83e6d480f3494aefc03d5",
+  "nativeInputsAndArtifactsUnchanged": true,
+  "compileTestLintBuildReused": "Validated current 412 Debug/412 Release, strict Clippy and development build by receipt hashes. No application recompile.",
+  "otherSessionsIncluded": true,
+  "scope": "Current TASTEGEO repository only; no sibling Admin/Remote secret-file reads or commits."
+}

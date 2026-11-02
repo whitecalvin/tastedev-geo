@@ -1,0 +1,543 @@
+{
+  "cases": [
+    {
+      "case": "initial-gpkg",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-gpkg",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-gpkg",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-shape",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-shape",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "initial-shape",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-schema-change",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reference-before-explicit-reload",
+      "status": 200,
+      "nativePolicy": "Stricter fail-closed while source generation changed; no exact hot-replacement status parity claim."
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "reader-cannot-refresh",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "gpkg-reload",
+      "explicitReloadBoth": true
+    },
+    {
+      "case": "reloaded-gpkg",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "reloaded-gpkg",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "reloaded-gpkg",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "restart-after-gpkg-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "restart-after-gpkg-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "restart-after-gpkg-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shp-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shp-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shp-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-dbf-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-dbf-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-dbf-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-shx-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shx-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-shx-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-replacement",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shape-prj-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-prj-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "shape-prj-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-added",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-reload",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-reload",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-reload",
+      "version": "2.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "cpg-removed",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.0.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.0.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.1.0",
+      "schema": false,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "1.1.0",
+      "schema": true,
+      "status": 200,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "2.0.0",
+      "schema": false,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "shx-missing",
+      "version": "2.0.0",
+      "schema": true,
+      "status": 400,
+      "staleResultBlocked": true
+    },
+    {
+      "case": "final-shape",
+      "version": "1.0.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "final-shape",
+      "version": "1.1.0",
+      "featuresEqual": true
+    },
+    {
+      "case": "final-shape",
+      "version": "2.0.0",
+      "featuresEqual": true
+    }
+  ],
+  "nativeSha256": "29dcff7bd56eb0b241e0dedaf1ec9c91baef1e31fe5955ce4438b2ebd64e0444",
+  "scope": "Completed scenario checkpoints; raw HTTP bodies retained. A failed assertion is not counted as a pass."
+}
