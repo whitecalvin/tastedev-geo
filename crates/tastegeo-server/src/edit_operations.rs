@@ -5,6 +5,8 @@ use tastegeo_datastore_api::{EditIntent, QueryContext, TransactionMode, VectorSt
 
 tokio::task_local! { pub(super) static INTENT: (EditIntent, u8); }
 tokio::task_local! { pub(super) static CONTROL: tastegeo_datastore_api::EditRecoveryCommand; }
+tokio::task_local! { pub(super) static TARGET: Option<String>; }
+tokio::task_local! { pub(super) static CATALOG: Option<Arc<tastegeo_catalog::Catalog>>; }
 
 pub(super) async fn handle(
     State(state): State<AppState>,
@@ -13,45 +15,21 @@ pub(super) async fn handle(
     mut headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
-    if uuid::Uuid::parse_str(&key).is_err() || key.len() != 36 {
+    let Some((target, key)) = parse_key(&key) else {
         return StatusCode::BAD_REQUEST.into_response();
-    }
+    };
     let Ok(Some(principal)) = state.authenticator.authenticate(&headers) else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
-    let hex = |name: &str| {
-        headers
-            .get(name)
-            .and_then(|s| s.to_str().ok())
-            .filter(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+    let (owner, digest, generation, mode) = match request_identity(
+        &headers,
+        target.as_deref(),
+        &body,
+        state.limits.max_body_bytes,
+    ) {
+        Ok(value) => value,
+        Err(response) => return *response,
     };
-    let (Some(owner), Some(digest)) = (hex("x-tastegeo-edit-owner"), hex("x-tastegeo-edit-digest"))
-    else {
-        return StatusCode::BAD_REQUEST.into_response();
-    };
-    let Some(mode) = edit_mode(&headers) else {
-        return StatusCode::BAD_REQUEST.into_response();
-    };
-    // The existing receipt format stores the WFS2 result. Legacy OGC transactions use
-    // their direct endpoints until a versioned receipt contract is available.
-    if let Some(response) = legacy_edit_rejection(mode, &body, state.limits.max_body_bytes) {
-        return response;
-    }
-    // Kept in operator configuration outside the restored database backup.
-    let Ok(generation) = std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION") else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
-    };
-    if uuid::Uuid::parse_str(&generation).is_err() || generation.len() != 36 {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
-    }
-    if mode < 2
-        && headers
-            .get("x-tastegeo-edit-generation")
-            .and_then(|s| s.to_str().ok())
-            != Some(generation.as_str())
-    {
-        return (StatusCode::CONFLICT, "EDIT_GENERATION_MISMATCH").into_response();
-    }
     let gate = Arc::clone(&state.catalog_mutation_gate);
     let catalog_guard = if mode == 3 {
         Some(gate.lock_owned().await)
@@ -59,7 +37,8 @@ pub(super) async fn handle(
         None
     };
     let control = if mode == 3 {
-        match recovery_command(&principal, &headers, &generation, owner) {
+        match scoped_recovery_command(&principal, &headers, &generation, &owner, target.as_deref())
+        {
             Ok(command) => Some(command),
             Err(status) => return status.into_response(),
         }
@@ -71,12 +50,20 @@ pub(super) async fn handle(
     };
     let intent = EditIntent {
         generation: generation.clone(),
-        key,
+        key: key.to_owned(),
         scope: format!(
             "{:x}",
             Sha256::digest(format!("{}:{owner}", principal.subject))
         ),
-        digest: content_digest(&format!("{generation}:{digest}"), xml),
+        digest: content_digest(
+            &format!(
+                "{generation}:{digest}{}",
+                target
+                    .as_ref()
+                    .map_or_else(String::new, |target| format!(":v2:{target}"))
+            ),
+            xml,
+        ),
     };
     let context = tastegeo_wfs::request_context_from_xml(
         "edit-intent".to_owned(),
@@ -90,16 +77,19 @@ pub(super) async fn handle(
         "content-type",
         axum::http::HeaderValue::from_static("application/xml"),
     );
-    let dispatch = INTENT.scope(
-        (intent, mode),
-        dispatch_ows(
-            state,
-            client_ip,
-            headers,
-            None,
-            body,
-            Some(tastegeo_ogc_common::Service::Wfs),
-            None,
+    let dispatch = TARGET.scope(
+        target,
+        INTENT.scope(
+            (intent, mode),
+            dispatch_ows(
+                state,
+                client_ip,
+                headers,
+                None,
+                body,
+                Some(tastegeo_ogc_common::Service::Wfs),
+                None,
+            ),
         ),
     );
     let mut response = if let Some(command) = control {
@@ -112,6 +102,99 @@ pub(super) async fn handle(
         axum::http::HeaderValue::from_static("no-store"),
     );
     response
+}
+
+fn scoped_recovery_command(
+    principal: &Principal,
+    headers: &HeaderMap,
+    generation: &str,
+    owner: &str,
+    target: Option<&str>,
+) -> Result<tastegeo_datastore_api::EditRecoveryCommand, StatusCode> {
+    let mut command = recovery_command(principal, headers, generation, owner)?;
+    if let (Some(target), Ok(map)) = (
+        target,
+        std::env::var("TASTEGEO_EDIT_RECOVERY_SET_SHA256_BY_TARGET"),
+    ) {
+        let map = serde_json::from_str::<std::collections::BTreeMap<String, String>>(&map)
+            .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+        command.trusted_set_digest = map.get(target).cloned().unwrap_or_default();
+    }
+    Ok(command)
+}
+
+fn request_identity(
+    headers: &HeaderMap,
+    target: Option<&str>,
+    body: &[u8],
+    limit: usize,
+) -> Result<(String, String, String, u8), Box<Response>> {
+    let hex = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|s| s.to_str().ok())
+            .filter(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+    };
+    let (Some(owner), Some(digest)) = (hex("x-tastegeo-edit-owner"), hex("x-tastegeo-edit-digest"))
+    else {
+        return Err(StatusCode::BAD_REQUEST.into_response().into());
+    };
+    let Some(mode) = edit_mode(headers) else {
+        return Err(StatusCode::BAD_REQUEST.into_response().into());
+    };
+    // The existing receipt format stores the WFS2 result. Legacy OGC transactions use
+    // their direct endpoints until a versioned receipt contract is available.
+    if let Some(response) = legacy_edit_rejection(mode, body, limit) {
+        return Err(response.into());
+    }
+    // Kept in operator configuration outside the restored database backup.
+    let Some(generation) = configured_generation(target) else {
+        return Err(StatusCode::SERVICE_UNAVAILABLE.into_response().into());
+    };
+    if uuid::Uuid::parse_str(&generation).is_err() || generation.len() != 36 {
+        return Err(StatusCode::SERVICE_UNAVAILABLE.into_response().into());
+    }
+    if mode < 2
+        && headers
+            .get("x-tastegeo-edit-generation")
+            .and_then(|s| s.to_str().ok())
+            != Some(generation.as_str())
+    {
+        return Err((StatusCode::CONFLICT, "EDIT_GENERATION_MISMATCH")
+            .into_response()
+            .into());
+    }
+    Ok((owner.to_owned(), digest.to_owned(), generation, mode))
+}
+
+// v1 UUIDs remain byte-for-byte compatible. v2 makes the target part of the public
+// key namespace, so retargeting is a different explicit key, never an implicit retry.
+fn parse_key(key: &str) -> Option<(Option<String>, &str)> {
+    let (target, id) = if let Some(rest) = key.strip_prefix("v2.") {
+        let (target, id) = rest.split_once('.')?;
+        if target.len() != 64
+            || !target
+                .bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+        {
+            return None;
+        }
+        (Some(target.to_owned()), id)
+    } else {
+        (None, key)
+    };
+    (id.len() == 36 && uuid::Uuid::parse_str(id).is_ok()).then_some((target, id))
+}
+
+pub(super) fn configured_generation(target: Option<&str>) -> Option<String> {
+    if let (Some(target), Ok(map)) = (target, std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATIONS")) {
+        let map: std::collections::BTreeMap<String, String> = serde_json::from_str(&map).ok()?;
+        return map
+            .get(target)
+            .filter(|value| value.len() == 36 && uuid::Uuid::parse_str(value).is_ok())
+            .cloned();
+    }
+    std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION").ok()
 }
 
 fn legacy_edit_rejection(mode: u8, body: &[u8], limit: usize) -> Option<Response> {
@@ -271,6 +354,7 @@ fn content_digest(intent: &str, xml: &str) -> String {
 pub(super) async fn recovery(
     store: &dyn VectorStore,
     context: &QueryContext,
+    targets: &[String],
 ) -> OwsServiceResponse {
     let command = CONTROL.with(Clone::clone);
     let mut status = StatusCode::SERVICE_UNAVAILABLE;
@@ -280,7 +364,12 @@ pub(super) async fn recovery(
     } else {
         TransactionMode::ReadWrite
     };
-    if let Ok(mut tx) = store.begin_recovery(context, mode).await {
+    let opened = if context.edit_target_bound {
+        store.begin_recovery_for_types(context, mode, targets).await
+    } else {
+        store.begin_recovery(context, mode).await
+    };
+    if let Ok(mut tx) = opened {
         match tx.edit_recovery(&command).await {
             Ok(state) => {
                 let matched = state.generation == command.external_generation;
@@ -370,6 +459,24 @@ mod tests {
     mod targeted_lookup;
 
     use super::content_digest;
+    #[test]
+    fn versioned_keys_are_explicit_and_legacy_keys_are_unchanged() {
+        let id = "11111111-1111-4111-8111-111111111111";
+        assert_eq!(super::parse_key(id), Some((None, id)));
+        let target = "a".repeat(64);
+        assert_eq!(
+            super::parse_key(&format!("v2.{target}.{id}")),
+            Some((Some(target), id))
+        );
+        for key in [
+            format!("v3.{}.{id}", "a".repeat(64)),
+            format!("v2.a.{id}"),
+            format!("v2.{}.bad", "a".repeat(64)),
+            format!("v2.{}.{id}", "G".repeat(64)),
+        ] {
+            assert!(super::parse_key(&key).is_none());
+        }
+    }
     #[test]
     fn edit_intent_normalizes_refreshed_locks_but_binds_content() {
         let plain = "<wfs:Transaction><wfs:Update>original</wfs:Update></wfs:Transaction>";

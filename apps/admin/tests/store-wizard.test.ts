@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   EMPTY_POSTGIS, fileUrl, initialPublishItems, nameProblem, normalizeDataPath, parseResourceDirectory, publishProblems, publishRequest,
-  storeProblems, storeRequest, suggestName, type WizardInput,
+  storeProblems, storeRequest, suggestName, publicCogUrl, type WizardInput,
 } from '@/lib/tastegeo/store-wizard';
 
 const base: WizardInput = { serverKind: 'tastegeo', choice: 'shapefile', workspace: 'demo', storeName: 'roads', path: 'vectors/roads', postgis: EMPTY_POSTGIS };
@@ -90,5 +90,26 @@ describe('store wizard', () => {
     ]);
     assert.deepEqual(parseResourceDirectory({ ResourceDirectory: { children: { child: { name: 'styles', link: { type: 'application/json' } } } } }), [{ name: 'styles', directory: true }]);
     assert.deepEqual(parseResourceDirectory(null), []);
+  });
+});
+
+
+describe('COG source references',()=>{
+  it('publishes only an HTTPS origin and an environment reference',()=>{
+    const input:WizardInput={...base,choice:'geotiff',path:'cog://https://example.com/source.tif',cogCredentialReference:'COG_AUTH'};
+    assert.deepEqual(storeProblems(input),[]);
+    const request=storeRequest(input);
+    assert.deepEqual(request.payload,{coverageStore:{name:base.storeName,workspace:{name:base.workspace},type:'COG',url:input.path,credentialReference:'COG_AUTH',cogSettings:{rangeReaderSettings:'HTTP',useCachingStream:false}}});
+    for (const path of ['https://user:pass@example.com/a.tif','https://example.com/a.tif?signature=literal','https://example.com/a.tif#fragment']) assert.ok(storeProblems({...input,path}).length);
+    assert.ok(storeProblems({...input,serverKind:'geoserver'}).length);
+    assert.ok(storeProblems({...input,cogCredentialReference:'not an env name'}).length);
+  });
+});
+
+
+describe('COG draft secret exclusion',()=>{
+  it('never admits credentials, signed queries, or fragments into saved target state',()=>{
+    for(const value of ['https://user:password@example.com/source.tif','https://example.com/source.tif?signature=synthetic','https://example.com/source.tif#token','partial']) assert.equal(publicCogUrl(value),null);
+    for(const value of ['https://example.com/source.tif','cog://https://example.com/source.tif']) assert.equal(publicCogUrl(value),value);
   });
 });

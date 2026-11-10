@@ -1,0 +1,38 @@
+{
+  "scope": [
+    "D-MULTI-BACKEND-EDIT-RECOVERY",
+    "B-RASTER-WINDOW-IO-PROFILES",
+    "E-COG-SETTINGS-AUTH-PROFILES"
+  ],
+  "status": "COMPLETE_SCOPED_DEV_VERIFIED",
+  "current": "closed-no-followup",
+  "baselineCommit": "6338472a",
+  "constraints": [
+    "no-new-scope",
+    "no-package-install-deploy",
+    "preserve-existing-evidence"
+  ],
+  "completion": "All original acceptance conditions of the three explicitly requested findings are met within declared support/rejection boundaries. Stop here; no new scope.",
+  "nativeRecovery": "multi-backend-http-result.json",
+  "window": "Source tile/strip/overview window decoding and budgets verified",
+  "cog": "HTTP settings/auth/secret references and explicit unsupported provider/cache rejection verified",
+  "oracle": "reference-cog/result.json",
+  "lint": {
+    "log": "lint-frozen.log",
+    "exit": 0
+  },
+  "adminHelpers": {
+    "log": "admin-three-tests.log",
+    "passed": 21
+  },
+  "boundaries": {
+    "S3_GS_AzureSDK": "explicitly rejected",
+    "useCachingStreamTrue": "explicitly rejected; bounded per-request ranges retained",
+    "noDistributedAtomicityClaim": true
+  },
+  "admin": "admin-integration-result.json",
+  "sourceBinding": "candidate-binding.json",
+  "result": "RESULT.ko.md",
+  "cleanup": "cleanup.json",
+  "parentGoalChanged": false
+}

@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronRight, CircleAlert, Database, File
 import type { ApiErrorBody, NamedResource } from '@/lib/tastegeo/types';
 import { catalogHref } from '@/lib/servers/catalog-links';
 import {
-  EMPTY_POSTGIS, STORE_CHOICES, initialPublishItems, publishProblems, publishRequest, stem, storeProblems, storeRequest, suggestName,
+  EMPTY_POSTGIS, STORE_CHOICES, initialPublishItems, publishProblems, publishRequest, stem, storeProblems, storeRequest, suggestName, publicCogUrl,
   type DirectoryEntry, type PublishItem, type StoreChoice, type WizardInput,
 } from '@/lib/tastegeo/store-wizard';
 import { PageHeader } from '@/components/ui/page-header';
@@ -19,6 +19,7 @@ import { refreshServerTree } from '@/components/servers/server-explorer';
 import { useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
 import { useTabState } from '@/lib/tab-state';
+import {useEditSession} from '@/components/edit-session';
 
 /**
  * 저장소 마법사 — JSON 을 쓰지 않고 데이터스토어 · 커버리지스토어를 만들고 레이어를 게시한다(관리 화면 고도화 1단계).
@@ -55,6 +56,10 @@ export function StoreWizard() {
     serverKind, choice: params.get('kind') === 'raster' ? 'geotiff' : 'shapefile', workspace: params.get('workspace') ?? '', storeName: '', path: '', postgis: EMPTY_POSTGIS,
   });
   const [password, setPassword] = useState('');
+  const {owner}=useEditSession();
+  const cogScope=JSON.stringify([owner,server?.id,saved.path]);
+  const [cogDraft,setCogDraft]=useState<{scope:string;value:string}|null>(null);
+  const cogUrl=cogDraft?.scope===cogScope?cogDraft.value:(publicCogUrl(saved.path)??'');
   const input = useMemo<WizardInput>(() => ({ ...saved, postgis: { ...saved.postgis, password } }), [saved, password]);
   const [shapefiles, setShapefiles] = useTabState<string[]>('storeWizard.shapefiles', []);
   const [items, setItems] = useTabState<Array<PublishItem & { include: boolean }>>('storeWizard.items', []);
@@ -201,6 +206,10 @@ export function StoreWizard() {
           </Section>
         ) : (
           <Section title={input.choice === 'shapefile' ? t('폴더 고르기') : t('파일 고르기')} description={t('서버의 데이터 폴더 안에서 고릅니다. 내 컴퓨터의 파일은 「데이터 올리기」에서 올립니다.')}>
+            {input.choice === 'geotiff' && serverKind === 'tastegeo' && <div className="grid gap-3">
+              <label className={labelClass}>COG URL<input value={cogUrl} onChange={(event) => {const value=event.target.value;const path=publicCogUrl(value)??'';setCogDraft({scope:JSON.stringify([owner,server?.id,path]),value});set({path});}} onBlur={()=>{if(cogUrl&&!publicCogUrl(cogUrl)){setProblems([t('요청이 올바르지 않습니다.')]);setCogDraft(null);}}} placeholder="https://example.com/coverage.tif" autoComplete="off" spellCheck={false} className={inputClass} /></label>
+              <label className={labelClass}>{t('환경 변수 이름')}<input value={input.cogCredentialReference??''} onChange={(event)=>{if(/^[A-Z0-9_]{0,128}$/.test(event.target.value))set({cogCredentialReference:event.target.value});}} placeholder="COG_AUTH" autoComplete="off" spellCheck={false} className={inputClass} /></label>
+            </div>}
             <FilePicker
               choice={input.choice}
               extensions={choice.extensions}

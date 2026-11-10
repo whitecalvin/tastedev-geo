@@ -81,8 +81,8 @@
       "name": "Catalog and configuration model",
       "profile": "core",
       "stage": "A",
-      "status": "unanalyzed",
-      "contractDecompositionStatus": "unanalyzed",
+      "status": "partial",
+      "contractDecompositionStatus": "partial",
       "implementationRecords": [
         {
           "id": "A-CREDENTIAL-INTEGRITY",
@@ -958,14 +958,15 @@
         },
         {
           "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "implemented-scoped-dev-verified",
           "presentPaths": [
             "crates/tastegeo-server/src/edit_operations.rs",
             "crates/tastegeo-wfs/src/lib.rs",
-            "apps/admin"
+            "apps/admin",
+            "crates/tastegeo-server/src/recovery_catalog.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "pending"
+          "currentVerification": "dev_verified_bound"
         },
         {
           "id": "C-ADMIN-CONNECTION-DELETE",
@@ -1125,7 +1126,9 @@
         "integration",
         "migration"
       ],
-      "observedContractIds": [],
+      "observedContractIds": [
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
+      ],
       "historicalClaims": "unit,integration,migration; validated immutable catalog and atomic OWS snapshot publication with bounded service metadata and serialized admin/file-change reload triggers verified; virtual services and distributed reload coordination pending",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -8053,8 +8056,8 @@
       "name": "Catalog and service configuration REST API",
       "profile": "core",
       "stage": "C",
-      "status": "unanalyzed",
-      "contractDecompositionStatus": "unanalyzed",
+      "status": "partial",
+      "contractDecompositionStatus": "partial",
       "implementationRecords": [
         {
           "id": "A-CREDENTIAL-INTEGRITY",
@@ -8318,14 +8321,15 @@
         },
         {
           "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "implemented-scoped-dev-verified",
           "presentPaths": [
             "crates/tastegeo-server/src/edit_operations.rs",
             "crates/tastegeo-wfs/src/lib.rs",
-            "apps/admin"
+            "apps/admin",
+            "crates/tastegeo-server/src/recovery_catalog.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "pending"
+          "currentVerification": "dev_verified_bound"
         },
         {
           "id": "C-ADMIN-CONNECTION-DELETE",
@@ -8505,7 +8509,9 @@
         "integration",
         "security"
       ],
-      "observedContractIds": [],
+      "observedContractIds": [
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
+      ],
       "historicalClaims": "unit,differential,integration,security; default-deny JSON workspace/namespace, redacted stores, configured resources, workspace layer/style/group, live global WMS/WFS/WMTS/WCS settings lifecycle, bounded authenticated About module status JSON/XML/HTML plus case-insensitive single-module lookup, bounded static About version/manifest JSON/XML/HTML with name/range/property filtering, the authenticated 31-entry non-collecting system-status fallback, bounded CRS:84/EPSG:4326/3857/5179/5186 discovery/WKT/JSON lookup, truthful deterministic embedded-font JSON/XML listing, an effective disabled/non-stdout logging JSON/XML/HTML read profile, administrator-only actual authenticator role/per-user role, enabled-user and non-conflated group JSON/XML inspection, a bounded authenticated HTML index of reviewed literal core GET routes, authenticated POST/PUT atomic reload plus stateless core reset boundaries, canonical-root-confined read-only data-directory resource GET/HEAD/list/metadata with bounded deadline-cancelled streaming, confined global/workspace template list/read, administrator-only fixed CHALLENGE catalog-mode inspection/idempotent strict PUT, and non-disclosing effective UTF-8/non-verbose global plus inherited workspace settings read profiles verified; global WMS/WFS/WMTS/WCS settings and workspace, namespace, vector datastore, GeoTIFF coverage-store, core coverage, core feature-type, workspace layer, ordered layer-group and style metadata lifecycle additionally support bounded safe XML with exact media-type routing, output escaping, DTD/entity/nesting/duplicate rejection and shared atomic catalog publication; raw style SLD remains separately validated, PostGIS XML accepts only secret references, file/raster XML retain canonical data_dir confinement, and resource graph/recursive-delete invariants are preserved; backend discovery, full global/workspace settings/contact mutation and runtime integration, runtime logging profile/stdout mutation, non-empty group source and role/group/user mutation and service-specific role/user stores, HIDE/MIXED catalog filtering/activation, dynamic extension route discovery and reset hooks, arbitrary Java classpath manifest equivalence, Java-only regex equivalence, privileged system metric collection, full EPSG/user projection registry, system/custom fonts, files beyond configured total ceilings/resource and template mutation/store-resource template scopes, remaining REST resource XML/HTML, detailed metadata and authenticated reference differential pending; ordered regex URL-check JSON/XML/HTML read and bounded JSON/XML CRUD now persist atomically with full-string non-backtracking matching, default deny and write-authorization regression evidence, while bounded read-only data_dir import preserves its existing global/rule enablement and rejects unsafe or ambiguous XML without source mutation; global toggle REST, Java regex breadth, outbound resolver/redirect enforcement and live reference differential remain pending",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -12699,8 +12705,8 @@
       "name": "GeoTIFF and COG raster stores",
       "profile": "core",
       "stage": "A",
-      "status": "unanalyzed",
-      "contractDecompositionStatus": "unanalyzed",
+      "status": "partial",
+      "contractDecompositionStatus": "partial",
       "implementationRecords": [
         {
           "id": "A-GEOTIFF-PIXEL-ANCHOR",
@@ -13190,24 +13196,28 @@
         },
         {
           "id": "B-RASTER-WINDOW-IO-PROFILES",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "implemented-scoped-dev-verified",
           "presentPaths": [
             "crates/tastegeo-store-geotiff/src/lib.rs",
-            "crates/tastegeo-store-geotiff/src/http_range.rs"
+            "crates/tastegeo-store-geotiff/src/http_range.rs",
+            "crates/tastegeo-store-geotiff/src/window.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "pending"
+          "currentVerification": "dev_verified_bound"
         },
         {
           "id": "E-COG-SETTINGS-AUTH-PROFILES",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "implemented-scoped-dev-verified",
           "presentPaths": [
             "crates/tastegeo-catalog/src/lib.rs",
             "crates/tastegeo-server/src/lib.rs",
-            "crates/tastegeo-store-geotiff/src/http_range.rs"
+            "crates/tastegeo-store-geotiff/src/http_range.rs",
+            "crates/tastegeo-server/src/cog.rs",
+            "apps/admin/components/store-wizard.tsx",
+            "apps/admin/lib/tastegeo/store-wizard.ts"
           ],
           "retainedQualification": null,
-          "currentVerification": "pending"
+          "currentVerification": "dev_verified_bound"
         },
         {
           "id": "C-ADMIN-RASTER-WORKFLOW",
@@ -13258,7 +13268,10 @@
         "differential",
         "security"
       ],
-      "observedContractIds": [],
+      "observedContractIds": [
+        "B-RASTER-WINDOW-IO-PROFILES",
+        "E-COG-SETTINGS-AUTH-PROFILES"
+      ],
       "historicalClaims": "unit,integration,differential,security; ASSESS-STORE-003 maps nine GeoTIFF/COG contract groups to pinned3.x Java, Rust, REST/OWS and evidence; scoped PixelIsPoint half-cell georeferencing corrected and differentially checked. Local Area/Point/NaN fixtures and component regressions do not complete the aggregate. Selected full-image/overview decode precedes window extraction; true window I/O, remote representation identity, COG settings/auth/cloud oracle, broader metadata/NoData/compression profiles, Admin workflow and source lifecycle remain partial or unqualified. See resources/verification/store003-20261101/contract-map.json and current candidate receipt.",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -13613,8 +13626,8 @@
       "name": "WFS Transaction and LockFeature",
       "profile": "core",
       "stage": "C",
-      "status": "unanalyzed",
-      "contractDecompositionStatus": "unanalyzed",
+      "status": "partial",
+      "contractDecompositionStatus": "partial",
       "implementationRecords": [
         {
           "id": "A-CREDENTIAL-INTEGRITY",
@@ -14947,14 +14960,15 @@
         },
         {
           "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "implemented-scoped-dev-verified",
           "presentPaths": [
             "crates/tastegeo-server/src/edit_operations.rs",
             "crates/tastegeo-wfs/src/lib.rs",
-            "apps/admin"
+            "apps/admin",
+            "crates/tastegeo-server/src/recovery_catalog.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "pending"
+          "currentVerification": "dev_verified_bound"
         },
         {
           "id": "B-WFS-FID-LITERAL-MATCHING",
@@ -15048,7 +15062,9 @@
         "concurrency",
         "failure-injection"
       ],
-      "observedContractIds": [],
+      "observedContractIds": [
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
+      ],
       "historicalClaims": "integration,differential,concurrency,failure-injection; bounded schema-aware WFS 2.0 Insert/Update/Delete, multi-query/type LockFeature ALL/SOME/refresh, and bounded multi-query GetFeatureWithLock ALL/SOME/GML 3.2 XML profiles, authorized handlers, cross-type atomic executor, direct PostGIS mutations, opt-in durable leases, and fail-closed Rustls transport policy verified; production assembly delegates and advertises Transaction for any non-empty route set sharing one complete atomic PostGIS datastore backend, advertises locking operations only with an explicit backend plus vector store, and rejects unavailable operations before parsing; Transaction and LockFeature advertise XML POST only; GetFeatureWithLock additionally accepts a bounded KVP query set with a GML token response; Transaction GML 3.2 plus releaseAction ALL/SOME, GetFeatureWithLock GML 3.2 plus lockAction ALL/SOME, and LockFeature lockAction ALL/SOME without unsupported KVP or release modes; LockFeature resolves all bounded multi-query candidate IDs, acquires ALL/SOME, then re-runs the same queries and requires an identical aggregate ID set or cleans the whole token without a partial response; GetFeatureWithLock reads bounded candidate IDs, atomically leases all of them, then re-runs the same bounded query and returns only the lease-protected current GML snapshot; changed attributes use their current values while any changed ID set releases the token and fails without a partial response; Transaction lockId is bounded and authenticated-owner-bound, Update/Delete targets are resolved inside the datastore transaction before mutation, and an atomic bounded mutation permit reserves all targets across datastore commit so another cooperating writer or LockFeature cannot enter after authorization; process-local reservations share the lease mutex and PostGIS reservations use operator-migrated durable rows under the advisory serialization boundary; active leases block tokenless writes, ALL releases the complete covering token, and SOME atomically releases only resolved mutation keys while retaining unused leases and token metadata; failed post-commit token, subset, or permit cleanup keeps the successful public result while fail-closed expiry and separate non-disclosing counters provide recovery and observation; checked token, subset, and mutation-permit cleanup distinguish success from operational backend failures and retry only failures at most three times, including PostGIS DB failure propagation; live connection-local PostGIS lock tables additionally verify ALL/SOME acquisition, subset release, multi-type keys, authorization, mutation reservation, refresh, release and expiry while advisory deadlock classification/cancellation pass; immediate durable release-intent reconciliation, LockFeature/GetFeatureWithLock insert-phantom or external-writer distributed coordination, non-GML, join, custom-stored-query and active-resolve GetFeatureWithLock profiles, shared persistent-table multi-process/restart/live-TLS evidence, non-cooperating external writer coordination, cross-datastore coordination, live multi-relation routed write and reference differential remain pending; GetFeatureWithLock SOME validates a complete disjoint acquisition partition, re-runs the bounded query, and returns only currently matching features held by the new token while preserving conflicting owner leases; authorized GetFeatureWithLock XML query shaping supports bounded count/startIndex, schema-checked projection and unique-property ascending/descending sort, applies the identical shaped query before and after acquisition, and serializes only the projected revalidated page without double-applying its offset; bounded GetFeatureWithLock multi-query applies root paging once across query-order results, rejects aggregate over-limit and cross-query duplicate keys, atomically leases selected cross-type IDs, revalidates ALL equality or SOME inclusion, and emits one multi-namespace GML FeatureCollection and token; bounded GetFeatureWithLock KVP supports WFS 2.0 type/filter/bbox/projection/sort/paging, positive second-based expiry and ALL/SOME while rejecting non-GML or hits responses, and the authenticated HTTP boundary denies cross-origin browser mutation requests before acquiring a lease; current routed write profile: target-scoped transactions on one instantiated atomic backend remain available in mixed read-only catalogs; explicit PostGIS secretReference mapping prevents ambiguous default endpoint collapse; same-backend multi-store commit/rollback and independent-backend preflight rejection verified on frozen GeoServer3.x with198 cases per product, FID18 plus HTTP reads18, ownership33 and recoverable safety18; recoverable edits require one unique writable backend to preserve the existing key namespace, initial/retry results match; distributed recovery and complete XML/error parity remain pending (resources/verification/wfs-routed-write-qualified-20261031/RESULT.ko.md); GetFeatureWithLock KVP uses the same bounded RESOURCEID inference and normalization before atomic lease acquisition; GetFeatureWithLock XML extracts only bounded namespace and direct Query type identity before write authorization, canonicalizes every QName by namespace URI plus local name, reuses that identity for planning and lock acquisition, and rejects spoofed XML bindings or forged KVP XMLNS before acquiring a lease; query-bearing LockFeature applies the same bounded namespace-aware canonical identity to conjunctive write authorization and the authorized query planner before lease acquisition; alternate prefixes use canonical grants while spoofed XML bindings and forged KVP XMLNS fail without a lease; Transaction extracts only bounded Update/Delete typeName and direct Insert feature QNames before authorization, resolves every operation to canonical public layers conjunctively, preserves raw Insert element QNames for the authorized parser, and rejects spoofed XML bindings or forged KVP XMLNS before property, geometry, filter, or datastore processing; token-only LockFeature refresh and ReleaseLock resolve bounded active feature keys through an authenticated-owner-bound non-refreshing backend lookup, validate exact published catalog types, and require conjunctive write grants before changing leases; missing, expired, foreign, oversized, unknown-type, and backend-failed tokens fail closed without public distinction; a Transaction carrying lockId validates owner and operation-layer membership before semantic parsing; releaseAction SOME authorizes only mutation layers and retains other leases, while omitted/ALL conjunctively authorizes the bounded union of mutation and every token layer before whole-token release; GetFeatureWithLock KVP accepts 1..32 ordered one-type parenthesized query groups with GeoServer querySet alignment for projection/filter/sort/SRS values, applies root paging once, canonicalizes every authorization layer, and reuses the XML multi-query atomic lease, revalidation, duplicate-key, scan ceiling, and one-token GML 3.2 response path; GetFeatureWithLock KVP and XML accept passive resolve=none, reject local/active traversal plus depth/timeout before datastore or lease work, and advertise only the implemented none value; active association traversal remains pending; GetFeatureWithLock KVP and XML reject every STOREDQUERY_ID with InvalidParameterValue before datastore or lease work, matching two live reference cases without a waiver; ordinary GetFeature fixed GetFeatureById and Query-based GetFeatureWithLock remain supported; explicit environment administrator identities receive WFS write grants required by Transaction and lock operations while reader identities remain denied by default; current bounded legacy profile: WFS1.0/1.1 Insert/Update/Delete, direct LockId, XML/KVP locks, minute expiry, default GML2/GML3.1 and strict EPSG axis handling verified against frozen GeoServer3.x on isolated minimum-role PostGIS; 108 workflows plus24 extra and10 FID/reprojection cases per product, selected legacy responses60 equal/48 intentional permission-envelope differences, capabilities12 equal; WFS2-only recoverable-save API rejects legacy before mutation; shared-backend routing, full schema/format/error parity remain partial (resources/verification/wfs-legacy-write-qualified-20261031/RESULT.ko.md)",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -22609,28 +22625,6 @@
       "workType": "contract-analysis"
     },
     {
-      "id": "B-RASTER-WINDOW-IO-PROFILES",
-      "stage": "B",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Read only required source tiles/strips and overviews within bounded memory/HTTP work; current decoder materializes the selected full image before output window chunks.",
-      "acceptance": [
-        "Prove actual source block/range reads for small windows in large rasters, not just chunk-shaped output.",
-        "Verify overview selection, cancellation, overlapping mosaic/output budgets, concurrency and baseline performance before SLO claims."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-GEOTIFF-PIXEL-ANCHOR",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "executable": false,
-      "workType": "contract-analysis"
-    },
-    {
       "id": "STAGE-B",
       "stage": "B",
       "risk": 9,
@@ -22704,7 +22698,6 @@
         "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
         "B-POSTGIS-UNICODE-IDENTIFIERS",
         "B-RASTER-METADATA-RESAMPLING-PROFILES",
-        "B-RASTER-WINDOW-IO-PROFILES",
         "B-WFS-FID-LITERAL-MATCHING",
         "B-WFS-LEGACY-PAYLOAD-PARITY",
         "STAGE-A"
@@ -24240,29 +24233,6 @@
       "workType": "contract-analysis"
     },
     {
-      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
-      "stage": "D",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit.",
-      "acceptance": [
-        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
-        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
-        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-REFERENCE3-REVALIDATION",
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false,
-      "workType": "contract-analysis"
-    },
-    {
       "id": "D-RASTER-SOURCE-LIFECYCLE",
       "stage": "D",
       "risk": 3,
@@ -24302,7 +24272,6 @@
       "blockedBy": [
         "ASSESS-MIG-001",
         "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
-        "D-MULTI-BACKEND-EDIT-RECOVERY",
         "D-RASTER-SOURCE-LIFECYCLE",
         "STAGE-A",
         "STAGE-C"
@@ -28612,30 +28581,6 @@
       "workType": "contract-analysis"
     },
     {
-      "id": "E-COG-SETTINGS-AUTH-PROFILES",
-      "stage": "E",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-COG-SOURCE-IDENTITY",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "action": "Implement COG community settings, URL conversion and required authenticated/cloud source contracts with explicit security boundaries and a qualified community oracle.",
-      "acceptance": [
-        "Bind pinned CogSettings/CogSettingsStore/converter behavior; frozen core runtime lacks those classes despite ImageIO COG jars.",
-        "Implement or explicitly reject credentials/signed URL/provider settings without secret exposure or SSRF policy relaxation; include Admin configuration/state flows."
-      ],
-      "status": "pending",
-      "blockedBy": [
-        "A-COG-SOURCE-IDENTITY",
-        "A-CREDENTIAL-INTEGRITY",
-        "A-REFERENCE3-REVALIDATION"
-      ],
-      "executable": false,
-      "workType": "contract-analysis"
-    },
-    {
       "id": "STAGE-E",
       "stage": "E",
       "risk": 9,
@@ -29024,7 +28969,6 @@
         "ASSESS-MOD-EXT-054",
         "ASSESS-MOD-EXT-055",
         "ASSESS-MOD-EXT-056",
-        "E-COG-SETTINGS-AUTH-PROFILES",
         "STAGE-A",
         "STAGE-B",
         "STAGE-C",
@@ -29056,6 +29000,69 @@
       ],
       "executable": false,
       "workType": "integration-acceptance"
+    },
+    {
+      "id": "B-RASTER-WINDOW-IO-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "action": "Intersecting source TIFF strips/tiles and overview window decoding, typed values, cancellation, aggregate mosaic budget and concurrent readers. Actual 4096x4096 source small window reads one tile; source work/bytes baseline recorded in assertions. No latency/SLO or whole-format completeness claim.",
+      "acceptance": [
+        "Prove actual source block/range reads for small windows in large rasters, not just chunk-shaped output.",
+        "Verify overview selection, cancellation, overlapping mosaic/output budgets, concurrency and baseline performance before SLO claims."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "executable": false,
+      "workType": "current-scope-verified"
+    },
+    {
+      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "stage": "D",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Versioned explicit backend binding; old UUID compatibility; isolated two-DB account/connection isolation, response loss, process/DB outage, actual consistent/inconsistent restore and concurrent resume; actual Chrome/Edge conflict/result lookup/blocked draft preservation. No distributed transaction claim.",
+      "acceptance": [
+        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
+        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
+        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "executable": false,
+      "workType": "current-scope-verified"
+    },
+    {
+      "id": "E-COG-SETTINGS-AUTH-PROFILES",
+      "stage": "E",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-COG-SOURCE-IDENTITY",
+        "A-CREDENTIAL-INTEGRITY"
+      ],
+      "action": "Pinned actual CogSettings/Store/converter 20 Java checks using 297 hash-bound libraries. HTTP basic/bearer origin-bound credentials and signed URL secret references, cog:// conversion, REST/Admin configuration. S3/GS/Azure SDK readers and useCachingStream=true explicitly rejected as allowed by original acceptance. No live cloud account/full community web qualification.",
+      "acceptance": [
+        "Bind pinned CogSettings/CogSettingsStore/converter behavior; frozen core runtime lacks those classes despite ImageIO COG jars.",
+        "Implement or explicitly reject credentials/signed URL/provider settings without secret exposure or SSRF policy relaxation; include Admin configuration/state flows."
+      ],
+      "status": "dev_verified_bound",
+      "blockedBy": [
+        "A-COG-SOURCE-IDENTITY",
+        "A-CREDENTIAL-INTEGRITY"
+      ],
+      "executable": false,
+      "workType": "current-scope-verified"
     }
   ],
   "stages": [
@@ -29135,6 +29142,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29215,6 +29223,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29241,6 +29252,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29321,6 +29333,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29350,6 +29365,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29430,6 +29446,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29456,6 +29475,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29536,6 +29556,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29562,6 +29585,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29642,6 +29666,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29668,6 +29695,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29748,6 +29776,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29774,6 +29805,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29854,6 +29886,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29880,6 +29915,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -29960,6 +29996,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -29986,6 +30025,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30066,6 +30106,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30092,6 +30135,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30172,6 +30216,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30198,6 +30245,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30278,6 +30326,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30304,6 +30355,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30384,6 +30436,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30410,6 +30465,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30490,6 +30546,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30516,6 +30575,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30598,6 +30658,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30626,6 +30689,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30708,6 +30772,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30736,6 +30803,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30818,6 +30886,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -30843,7 +30914,9 @@
       "status": "pending"
     },
     "D-MULTI-BACKEND-EDIT-RECOVERY": {
-      "status": "pending"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/D-MULTI-BACKEND-EDIT-RECOVERY.json"
     },
     "B-OWS-DATA-MEDIA-PROFILES": {
       "status": "pending"
@@ -30855,6 +30928,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -30983,6 +31057,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -31009,6 +31086,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -31091,6 +31169,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -31128,6 +31209,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -31210,6 +31292,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -31238,6 +31323,7 @@
         "Cargo.toml",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -31320,6 +31406,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -31345,10 +31434,14 @@
       "status": "pending"
     },
     "B-RASTER-WINDOW-IO-PROFILES": {
-      "status": "pending"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/B-RASTER-WINDOW-IO-PROFILES.json"
     },
     "E-COG-SETTINGS-AUTH-PROFILES": {
-      "status": "pending"
+      "status": "dev_verified_bound",
+      "changed": [],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/E-COG-SETTINGS-AUTH-PROFILES.json"
     },
     "C-ADMIN-RASTER-WORKFLOW": {
       "status": "pending"
@@ -31379,6 +31472,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -31396,6 +31492,7 @@
         "crates/tastegeo-wps/src/features.rs",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -31488,6 +31585,9 @@
         "crates/tastegeo-server/src/wfs_legacy.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/Cargo.toml",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
@@ -31505,6 +31605,7 @@
         "crates/tastegeo-wps/src/features.rs",
         "apps/admin/app/admin/layout.tsx",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/apple-icon.png",
@@ -31604,6 +31705,9 @@
         "crates/tastegeo-server/tests/resource_id_profiles.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_composite.rs",
         "crates/tastegeo-store-shapefile/Cargo.toml",
@@ -31631,6 +31735,9 @@
         "crates/tastegeo-server/tests/resource_id_profiles.rs",
         "crates/tastegeo-store-geopackage/Cargo.toml",
         "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-postgis/src/lib.rs",
         "crates/tastegeo-store-postgis/tests/isolated_composite.rs",
         "crates/tastegeo-store-shapefile/Cargo.toml",
@@ -33721,14 +33828,15 @@
       "currentVerification": "pending"
     },
     "D-MULTI-BACKEND-EDIT-RECOVERY": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "implemented-scoped-dev-verified",
       "presentPaths": [
         "crates/tastegeo-server/src/edit_operations.rs",
         "crates/tastegeo-wfs/src/lib.rs",
-        "apps/admin"
+        "apps/admin",
+        "crates/tastegeo-server/src/recovery_catalog.rs"
       ],
       "retainedQualification": null,
-      "currentVerification": "pending"
+      "currentVerification": "dev_verified_bound"
     },
     "B-OWS-DATA-MEDIA-PROFILES": {
       "declaredStatus": "needs-analysis",
@@ -34802,23 +34910,27 @@
       "currentVerification": "pending"
     },
     "B-RASTER-WINDOW-IO-PROFILES": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "implemented-scoped-dev-verified",
       "presentPaths": [
         "crates/tastegeo-store-geotiff/src/lib.rs",
-        "crates/tastegeo-store-geotiff/src/http_range.rs"
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/window.rs"
       ],
       "retainedQualification": null,
-      "currentVerification": "pending"
+      "currentVerification": "dev_verified_bound"
     },
     "E-COG-SETTINGS-AUTH-PROFILES": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "implemented-scoped-dev-verified",
       "presentPaths": [
         "crates/tastegeo-catalog/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs",
-        "crates/tastegeo-store-geotiff/src/http_range.rs"
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-server/src/cog.rs",
+        "apps/admin/components/store-wizard.tsx",
+        "apps/admin/lib/tastegeo/store-wizard.ts"
       ],
       "retainedQualification": null,
-      "currentVerification": "pending"
+      "currentVerification": "dev_verified_bound"
     },
     "C-ADMIN-RASTER-WORKFLOW": {
       "declaredStatus": "needs-analysis",
@@ -35368,21 +35480,22 @@
   },
   "progressAccounting": {
     "scheduledItems": 335,
-    "currentScopeStepsVerified": 0,
-    "pendingScheduledItems": 335,
+    "currentScopeStepsVerified": 3,
+    "pendingScheduledItems": 332,
     "workTypes": {
       "candidate-revalidation": 32,
-      "contract-analysis": 289,
+      "contract-analysis": 286,
       "integration-acceptance": 6,
       "implementation-gap": 7,
-      "verification-pending": 1
+      "verification-pending": 1,
+      "current-scope-verified": 3
     },
     "declaredImplementationStatuses": {
-      "implemented-scoped-dev-verified": 15,
+      "implemented-scoped-dev-verified": 18,
       "confirmed-baseline-gap": 1,
       "implemented-scoped": 11,
       "partial": 6,
-      "needs-analysis": 9,
+      "needs-analysis": 6,
       "verification_pending": 1
     },
     "retainedScopedPassRecords": 23,
@@ -35405,7 +35518,7 @@
         "STORE-001"
       ],
       "manifestSha256": "e439bec3a25b1034d603b40ca9b7f313460892f50e9140e6a073280562e79bc3",
-      "matched": 583,
+      "matched": 582,
       "changed": [
         "Cargo.lock",
         "Cargo.toml",
@@ -35422,6 +35535,7 @@
         "apps/admin/app/api/tastegeo/extract/[id]/route.ts",
         "apps/admin/app/api/tastegeo/features/download/route.ts",
         "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/app/api/tastegeo/features/recovery/route.ts",
         "apps/admin/app/api/tastegeo/features/route.ts",
         "apps/admin/app/api/tastegeo/features/transaction/route.ts",
         "apps/admin/app/api/tastegeo/migration/report/route.ts",
@@ -36330,15 +36444,15 @@
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
     "docs/compatibility/feature-inventory.csv": "4e669aede4ab851b87a27d1defbc8376c2a804fdf6c11cb63e14aadd976c60ac",
-    "docs/compatibility/product-scope.json": "82f44fdbe0540ed0fbf22d65f455d8c1ae901f48b13bc1acb69fe175afa486d8",
+    "docs/compatibility/product-scope.json": "ebeb4c408f129a63945ca7496e234fdfb62fc7cf5aa41f49063ca779d64e593f",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
     "tools/product_roadmap.py": "07b06753ee3eab7ab58eca9f5a99550d2a47c4994187772355a1bb0dca357011"
   },
   "candidate": {
     "baselineCommit": "52be56b79d115e0d72318a082c317ed7cf21f06f",
-    "sourceSnapshotSha256": "bab85ebcf6484d0f2dde722d06ae691e8eb2035ed167cd3ac093f01ad45a0eae",
+    "sourceSnapshotSha256": "c9c028dce9815cd9d5daeedbc4e08e7f8304216bbef8104042147e9e17c0a061",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
-    "files": 1191,
+    "files": 1193,
     "samples": 242
   }
 }

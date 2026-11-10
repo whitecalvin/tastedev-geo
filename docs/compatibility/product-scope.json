@@ -793,18 +793,21 @@
       "dependsOn": [
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
-      "status": "needs-analysis",
-      "summary": "Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit.",
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Versioned explicit backend binding; old UUID compatibility; isolated two-DB account/connection isolation, response loss, process/DB outage, actual consistent/inconsistent restore and concurrent resume; actual Chrome/Edge conflict/result lookup/blocked draft preservation. No distributed transaction claim.",
       "paths": [
         "crates/tastegeo-server/src/edit_operations.rs",
         "crates/tastegeo-wfs/src/lib.rs",
-        "apps/admin"
+        "apps/admin",
+        "crates/tastegeo-server/src/recovery_catalog.rs"
       ],
       "acceptance": [
         "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
         "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
         "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
-      ]
+      ],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/D-MULTI-BACKEND-EDIT-RECOVERY.json",
+      "qualificationScope": "resources/verification/confirmed-three-gaps-20261111/RESULT.ko.md; Versioned explicit backend binding; old UUID compatibility; isolated two-DB account/connection isolation, response loss, process/DB outage, actual consistent/inconsistent restore and concurrent resume; actual Chrome/Edge conflict/result lookup/blocked draft preservation. No distributed transaction claim."
     },
     {
       "id": "B-OWS-DATA-MEDIA-PROFILES",
@@ -1115,16 +1118,19 @@
       "dependsOn": [
         "A-GEOTIFF-PIXEL-ANCHOR"
       ],
-      "status": "needs-analysis",
-      "summary": "Read only required source tiles/strips and overviews within bounded memory/HTTP work; current decoder materializes the selected full image before output window chunks.",
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Intersecting source TIFF strips/tiles and overview window decoding, typed values, cancellation, aggregate mosaic budget and concurrent readers. Actual 4096x4096 source small window reads one tile; source work/bytes baseline recorded in assertions. No latency/SLO or whole-format completeness claim.",
       "paths": [
         "crates/tastegeo-store-geotiff/src/lib.rs",
-        "crates/tastegeo-store-geotiff/src/http_range.rs"
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/window.rs"
       ],
       "acceptance": [
         "Prove actual source block/range reads for small windows in large rasters, not just chunk-shaped output.",
         "Verify overview selection, cancellation, overlapping mosaic/output budgets, concurrency and baseline performance before SLO claims."
-      ]
+      ],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/B-RASTER-WINDOW-IO-PROFILES.json",
+      "qualificationScope": "resources/verification/confirmed-three-gaps-20261111/RESULT.ko.md; Intersecting source TIFF strips/tiles and overview window decoding, typed values, cancellation, aggregate mosaic budget and concurrent readers. Actual 4096x4096 source small window reads one tile; source work/bytes baseline recorded in assertions. No latency/SLO or whole-format completeness claim."
     },
     {
       "id": "E-COG-SETTINGS-AUTH-PROFILES",
@@ -1137,17 +1143,22 @@
         "A-COG-SOURCE-IDENTITY",
         "A-CREDENTIAL-INTEGRITY"
       ],
-      "status": "needs-analysis",
-      "summary": "Implement COG community settings, URL conversion and required authenticated/cloud source contracts with explicit security boundaries and a qualified community oracle.",
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Pinned actual CogSettings/Store/converter 20 Java checks using 297 hash-bound libraries. HTTP basic/bearer origin-bound credentials and signed URL secret references, cog:// conversion, REST/Admin configuration. S3/GS/Azure SDK readers and useCachingStream=true explicitly rejected as allowed by original acceptance. No live cloud account/full community web qualification.",
       "paths": [
         "crates/tastegeo-catalog/src/lib.rs",
         "crates/tastegeo-server/src/lib.rs",
-        "crates/tastegeo-store-geotiff/src/http_range.rs"
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-server/src/cog.rs",
+        "apps/admin/components/store-wizard.tsx",
+        "apps/admin/lib/tastegeo/store-wizard.ts"
       ],
       "acceptance": [
         "Bind pinned CogSettings/CogSettingsStore/converter behavior; frozen core runtime lacks those classes despite ImageIO COG jars.",
         "Implement or explicitly reject credentials/signed URL/provider settings without secret exposure or SSRF policy relaxation; include Admin configuration/state flows."
-      ]
+      ],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/E-COG-SETTINGS-AUTH-PROFILES.json",
+      "qualificationScope": "resources/verification/confirmed-three-gaps-20261111/RESULT.ko.md; Pinned actual CogSettings/Store/converter 20 Java checks using 297 hash-bound libraries. HTTP basic/bearer origin-bound credentials and signed URL secret references, cog:// conversion, REST/Admin configuration. S3/GS/Azure SDK readers and useCachingStream=true explicitly rejected as allowed by original acceptance. No live cloud account/full community web qualification."
     },
     {
       "id": "C-ADMIN-RASTER-WORKFLOW",

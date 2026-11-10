@@ -6,14 +6,19 @@ import type {Change} from './feature-edit';
 export class EditIntentError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
-export type EditBinding = {owner: string; target: string; digest: string; generation: string};
+export type EditBinding = {owner: string; target: string; digest: string; generation: string; nativeTarget?: string};
+export function nativeEditKey(key: string, target?: string): string {
+  if (!validGeneration(key) || target !== undefined && !/^[0-9a-f]{64}$/.test(target)) throw new EditIntentError(409,'저장 복구 기록을 확인하지 못했습니다.');
+  return target ? `v2.${target}.${key}` : key;
+}
 export function editIntentDirectory(env: Record<string,string|undefined> = process.env): string {
   const value = env.TASTEGEO_ADMIN_EDIT_OPERATIONS_DIR || (env.TASTEGEO_ADMIN_CREDENTIALS_FILE ? join(dirname(env.TASTEGEO_ADMIN_CREDENTIALS_FILE), 'edit-operations') : '');
   if (!value || !isAbsolute(value)) throw new EditIntentError(503,'저장 복구 기록의 절대 경로를 설정하세요.');
   return value;
 }
 /** Atomic no-overwrite admission; never redirect an existing key to a different account/target/body. */
-export async function bindEditIntent(directory: string, key: string, binding: EditBinding): Promise<void> {
+export async function bindEditIntent(directory: string, key: string, binding: EditBinding): Promise<EditBinding> {
+  nativeEditKey(key, binding.nativeTarget);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key)) throw new EditIntentError(400,'저장 작업 키를 확인하세요.');
   if (!validGeneration(binding.generation)) throw new EditIntentError(409,'이전 저장 요청의 복구 세대를 확인할 수 없습니다. 재전송하지 않았습니다.');
   await mkdir(directory,{recursive:true,mode:0o700});
@@ -29,6 +34,9 @@ export async function bindEditIntent(directory: string, key: string, binding: Ed
   catch { throw new EditIntentError(503,'저장 복구 기록을 확인하지 못했습니다.'); }
   if(original.owner!==binding.owner) throw new EditIntentError(404,'저장 기록이 없습니다.');
   if(original.target!==binding.target || original.digest!==binding.digest || original.generation!==binding.generation) throw new EditIntentError(409,'기존 저장 요청의 연결이나 내용이 바뀌었습니다. 원래 기록으로 결과를 확인하세요.');
+  if(original.nativeTarget !== undefined && original.nativeTarget !== binding.nativeTarget) throw new EditIntentError(409,'기존 저장 요청의 연결이나 내용이 바뀌었습니다. 원래 기록으로 결과를 확인하세요.');
+  nativeEditKey(key, original.nativeTarget);
+  return original;
 }
 
 export const validGeneration = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);

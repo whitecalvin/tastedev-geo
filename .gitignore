@@ -595,3 +595,20 @@ hs_err_pid*.log
 !/resources/verification/postgis-composite-fids-20261102/
 !/resources/verification/postgis-composite-fids-20261102/**
 /resources/verification/postgis-composite-fids-20261102/*/
+
+# Bounded three-finding implementation receipts; raw fixtures and logs stay local.
+!/resources/verification/confirmed-three-gaps-20261111/
+!/resources/verification/confirmed-three-gaps-20261111/RESULT.ko.md
+!/resources/verification/confirmed-three-gaps-20261111/REPRODUCE.ko.md
+!/resources/verification/confirmed-three-gaps-20261111/checkpoint.json
+!/resources/verification/confirmed-three-gaps-20261111/D-MULTI-BACKEND-EDIT-RECOVERY.json
+!/resources/verification/confirmed-three-gaps-20261111/B-RASTER-WINDOW-IO-PROFILES.json
+!/resources/verification/confirmed-three-gaps-20261111/E-COG-SETTINGS-AUTH-PROFILES.json
+!/resources/verification/confirmed-three-gaps-20261111/candidate-binding.json
+!/resources/verification/confirmed-three-gaps-20261111/gate-counts.json
+!/resources/verification/confirmed-three-gaps-20261111/rust-current-inputs.json
+!/resources/verification/confirmed-three-gaps-20261111/admin-current-inputs.json
+!/resources/verification/confirmed-three-gaps-20261111/multi-backend-http.py
+!/resources/verification/confirmed-three-gaps-20261111/admin-integration.py
+!/resources/verification/confirmed-three-gaps-20261111/admin-feature-browser.mjs
+!/resources/verification/confirmed-three-gaps-20261111/admin-recovery-browser.mjs

@@ -3,11 +3,12 @@
 
 mod http_range;
 mod mosaic_index;
+mod window;
 mod world;
 
 pub use world::{open_arc_grid, open_raster_file, open_world_image};
 
-pub use http_range::CogHttpPolicy;
+pub use http_range::{CogAuthorization, CogHttpPolicy};
 
 use std::sync::Arc;
 use std::{
@@ -446,9 +447,11 @@ impl GeoTiffStore {
         max_source_bytes: usize,
         policy: CogHttpPolicy,
     ) -> Result<Self, StoreError> {
+        let url = url.into();
+        let url = url.strip_prefix("cog://").unwrap_or(&url).to_owned();
         Self::open_source(
             Source::Http {
-                url: url.into(),
+                url,
                 allowed_hosts: allowed_hosts
                     .into_iter()
                     .map(|host| host.to_ascii_lowercase())
@@ -592,6 +595,8 @@ impl GeoTiffStore {
         &self,
         image_index: usize,
         context: &QueryContext,
+        region: window::Region,
+        requested: &[usize],
     ) -> Result<DecodingResult, StoreError> {
         let mut decoder = Decoder::new(self.source.open(Some(context.clone()))?)
             .map_err(|_| StoreError::Backend)?
@@ -599,7 +604,14 @@ impl GeoTiffStore {
         decoder
             .seek_to_image(image_index)
             .map_err(|_| StoreError::Backend)?;
-        decoder.read_image().map_err(|_| StoreError::Backend)
+        window::decode(
+            &mut decoder,
+            region,
+            self.band_count,
+            requested,
+            context,
+            self.max_source_bytes,
+        )
     }
 
     fn window_chunks(
@@ -608,7 +620,13 @@ impl GeoTiffStore {
         query: &RasterQuery,
     ) -> Result<Vec<RasterChunk>, StoreError> {
         let overview = self.select_overview(query)?;
-        let decoded = self.decode(overview.image_index, context)?;
+        let grid = if query.resampling == ResamplingMethod::NearestWarp {
+            self.warp_grid_dimensions()
+        } else {
+            (overview.width, overview.height)
+        };
+        let region = window::Region::for_query(&self.schema, query, overview, grid);
+        let decoded = self.decode(overview.image_index, context, region, &query.bands)?;
         let mut chunks = Vec::with_capacity(query.bands.len());
         for &band in &query.bands {
             let mut data = Vec::with_capacity(
@@ -624,11 +642,7 @@ impl GeoTiffStore {
             } else {
                 0.5
             };
-            let (grid_width, grid_height) = if query.resampling == ResamplingMethod::NearestWarp {
-                self.warp_grid_dimensions()
-            } else {
-                (overview.width, overview.height)
-            };
+            let (grid_width, grid_height) = grid;
             for output_y in 0..query.height {
                 cancelled(context)?;
                 for output_x in 0..query.width {
@@ -650,12 +664,12 @@ impl GeoTiffStore {
                     ) {
                         append_interpolated_sample(
                             &decoded,
-                            overview.width,
-                            overview.height,
+                            region.width,
+                            region.height,
                             self.band_count,
                             band,
-                            grid_x - 0.5,
-                            grid_y - 0.5,
+                            grid_x - f64::from(region.x) - 0.5,
+                            grid_y - f64::from(region.y) - 0.5,
                             self.schema.bands[band].no_data,
                             query.resampling,
                             &mut data,
@@ -672,15 +686,15 @@ impl GeoTiffStore {
                     } else {
                         source_index(grid_y, overview.height)?
                     };
-                    let pixel = usize::try_from(source_y)
+                    let pixel = usize::try_from(source_y - region.y)
                         .ok()
                         .and_then(|y| {
-                            usize::try_from(overview.width)
+                            usize::try_from(region.width)
                                 .ok()
                                 .and_then(|width| y.checked_mul(width))
                         })
                         .and_then(|offset| {
-                            usize::try_from(source_x)
+                            usize::try_from(source_x - region.x)
                                 .ok()
                                 .and_then(|x| offset.checked_add(x))
                         })
@@ -992,6 +1006,7 @@ impl RasterStore for ImageMosaicStore {
         let pixel_width = envelope_width(query.envelope) / f64::from(query.width);
         let pixel_height = envelope_height(query.envelope) / f64::from(query.height);
         let mut chunks = Vec::new();
+        let mut remaining_pixels = context.max_pixels;
         for tile in selected.iter().map(|index| &self.tiles[*index]) {
             let Some(intersection) = intersect_envelopes(query.envelope, tile.schema.envelope)
             else {
@@ -1022,6 +1037,11 @@ impl RasterStore for ImageMosaicStore {
             if x1 <= x0 || y1 <= y0 {
                 continue;
             }
+            // Bound retained output and aggregate decoding work across overlapping granules,
+            // before allocating the next tile's output (the stream guard runs too late).
+            remaining_pixels = remaining_pixels
+                .checked_sub(u64::from(x1 - x0) * u64::from(y1 - y0))
+                .ok_or(StoreError::RasterLimitExceeded)?;
             let subquery = RasterQuery {
                 coverage_name: query.coverage_name.clone(),
                 envelope: intersection,
@@ -1698,6 +1718,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn overlapping_mosaics_respect_aggregate_budget_and_concurrent_readers() {
+        let directory = tempdir().unwrap();
+        write_rgb_tile(&directory.path().join("a.tif"), 0.0, [255, 0, 0]);
+        write_rgb_tile(&directory.path().join("b.tif"), 0.0, [0, 255, 0]);
+        let store = Arc::new(ImageMosaicStore::open(directory.path(), "mosaic", 4096, 2).unwrap());
+        let query = RasterQuery {
+            coverage_name: "mosaic".into(),
+            envelope: store.schema.envelope,
+            crs: store.schema.crs,
+            width: 1,
+            height: 1,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        assert!(matches!(
+            store
+                .query_raster(
+                    &QueryContext::new("overlap-limit", 0).with_max_pixels(1),
+                    query.clone()
+                )
+                .await,
+            Err(StoreError::RasterLimitExceeded)
+        ));
+        let results = futures_util::future::join_all((0..4).map(|i| {
+            let store = Arc::clone(&store);
+            let query = query.clone();
+            async move {
+                store
+                    .query_raster(
+                        &QueryContext::new(format!("parallel-{i}"), 0).with_max_pixels(2),
+                        query,
+                    )
+                    .await
+                    .unwrap()
+                    .try_collect::<Vec<_>>()
+                    .await
+                    .unwrap()
+            }
+        }))
+        .await;
+        for chunks in results {
+            assert_eq!(
+                chunks.iter().map(|c| c.data[0]).collect::<Vec<_>>(),
+                vec![255, 0]
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn image_mosaic_opens_bounded_tiles_and_offsets_query_chunks() {
         let directory = tempdir().unwrap();
         write_rgb_tile(&directory.path().join("a.tif"), 0.0, [255, 0, 0]);
@@ -2013,6 +2082,7 @@ mod tests {
             }
         });
         let policy = CogHttpPolicy {
+            authorization: None,
             max_file_bytes: 16 * 1024,
             range_bytes: 64,
             max_requests: 128,

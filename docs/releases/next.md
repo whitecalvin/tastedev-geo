@@ -6,6 +6,8 @@
 
 ## 이번 판에서 달라진 것
 
+- DB별 편집 복구와 초안 보존, TIFF 원본 창 읽기, COG 공개 URL·환경변수 인증 참조 설정을 지원합니다.
+
 - 실제 행이 없는 Shapefile FIX 잔존 항목을 직접 조회하면 빈 성공 대신 GeoServer와 같은 WFS 버전별 오류를 반환하도록 수정했습니다.
 
 - Shapefile 저장 시 XY 파일에서는 Z를 제외하고, XYZ 파일에 Z가 없으면 0으로 저장하도록 GeoServer와 좌표 차원 변환을 맞췄습니다.
@@ -99,6 +101,8 @@
 - Linux 앱 아이콘을 새 입체 브랜드 디자인으로 바꿨습니다.
 
 ## What's new [en]
+
+- Added database-specific edit recovery and draft preservation, windowed TIFF source reads, and COG public URLs with environment-based authentication references.
 
 - Direct lookup of leftover Shapefile FIX entries without a row now returns the GeoServer-compatible versioned WFS error instead of an empty success.
 
@@ -194,6 +198,8 @@
 
 ## What's new [ja]
 
+- DB別の編集復旧と下書き保持、TIFFの部分読み取り、COG公開URLと環境変数による認証参照に対応しました。
+
 - 実際の行がないShapefile FIX残存項目の直接検索では、空の成功結果ではなくGeoServer互換のWFSバージョン別エラーを返します。
 
 - Shapefile保存時の次元変換をGeoServerに合わせ、XYファイルではZを除き、XYZファイルでZがない場合は0を保存します。
@@ -287,6 +293,8 @@
 - Linux のアプリアイコンを新しい立体ブランドデザインに変更しました。
 
 ## What's new [zh]
+
+- 支持按数据库恢复编辑并保留草稿、TIFF 源窗口读取，以及 COG 公开 URL 和环境变量认证引用。
 
 - 直接查询没有实际记录的 Shapefile FIX 残留条目时，现按 WFS 版本返回与 GeoServer 兼容的错误，而非空成功结果。
 
@@ -382,6 +390,8 @@
 
 ## What's new [zh-hant]
 
+- 支援按資料庫復原編輯並保留草稿、TIFF 來源視窗讀取，以及 COG 公開 URL 和環境變數驗證參照。
+
 - 直接查詢沒有實際記錄的 Shapefile FIX 殘留項目時，現依 WFS 版本傳回與 GeoServer 相容的錯誤，而非空白成功結果。
 
 - Shapefile 儲存現與 GeoServer 的維度轉換一致：XY 檔案忽略 Z，XYZ 檔案缺少 Z 時儲存為 0。
@@ -475,6 +485,8 @@
 - Linux 應用程式圖示已更換為新的立體品牌設計。
 
 ## What's new [de]
+
+- Neu: datenbankspezifische Bearbeitungswiederherstellung mit Entwürfen, TIFF-Fensterzugriffe und öffentliche COG-URLs mit Authentifizierungsreferenzen auf Umgebungsvariablen.
 
 - Direktabfragen verbliebener Shapefile-FIX-Einträge ohne Datensatz liefern jetzt den GeoServer-kompatiblen WFS-Versionsfehler statt eines leeren Erfolgs.
 
@@ -570,6 +582,8 @@
 
 ## What's new [fr]
 
+- Ajout de la récupération par base avec brouillons, de la lecture partielle TIFF et des URL publiques COG avec références d’authentification par variables d’environnement.
+
 - La recherche directe d’entrées FIX Shapefile sans ligne renvoie désormais une erreur WFS compatible GeoServer selon la version, au lieu d’un succès vide.
 
 - Les enregistrements Shapefile suivent GeoServer : les fichiers XY ignorent Z et les fichiers XYZ utilisent 0 si Z est absent.
@@ -663,6 +677,8 @@
 - L'icône de l'application sous Linux adopte le nouveau design de marque en 3D.
 
 ## What's new [es]
+
+- Se añade recuperación por base con borradores, lectura parcial TIFF y URL públicas COG con referencias de autenticación por variables de entorno.
 
 - La consulta directa de entradas FIX de Shapefile sin fila devuelve ahora el error WFS compatible con GeoServer según la versión, en lugar de un éxito vacío.
 
@@ -758,6 +774,8 @@
 
 ## What's new [pt]
 
+- Adicionamos recuperação por base com rascunhos, leitura parcial TIFF e URLs públicas COG com referências de autenticação por variáveis de ambiente.
+
 - A consulta direta de entradas FIX de Shapefile sem linha agora retorna o erro WFS compatível com GeoServer por versão, em vez de sucesso vazio.
 
 - Shapefile converte dimensões como o GeoServer: arquivos XY descartam Z e arquivos XYZ usam 0 quando Z está ausente.
@@ -851,6 +869,8 @@
 - O ícone da aplicação no Linux passa a usar o novo design de marca em 3D.
 
 ## What's new [it]
+
+- Aggiunti recupero per database con bozze, lettura parziale TIFF e URL pubblici COG con riferimenti di autenticazione tramite variabili di ambiente.
 
 - La ricerca diretta di voci FIX Shapefile prive di record restituisce ora un errore WFS compatibile con GeoServer per versione, anziché un successo vuoto.
 
@@ -946,6 +966,8 @@
 
 ## What's new [ru]
 
+- Добавлены восстановление правок по базам с сохранением черновиков, чтение окна TIFF и публичные URL COG со ссылками на аутентификацию через переменные окружения.
+
 - Прямой запрос оставшихся записей FIX Shapefile без строки теперь возвращает совместимую с GeoServer ошибку соответствующей версии WFS вместо пустого успешного ответа.
 
 - Размерности Shapefile сохраняются как в GeoServer: файлы XY отбрасывают Z, а файлы XYZ используют 0 при отсутствии Z.
@@ -1039,6 +1061,8 @@
 - Значок приложения в Linux теперь выполнен в новом объёмном фирменном стиле.
 
 ## What's new [uk]
+
+- Додано відновлення правок за базами зі збереженням чернеток, читання вікна TIFF і публічні URL COG із посиланнями на автентифікацію через змінні середовища.
 
 - Прямий запит залишкових записів FIX Shapefile без рядка тепер повертає сумісну з GeoServer помилку відповідної версії WFS замість порожньої успішної відповіді.
 
@@ -1134,6 +1158,8 @@
 
 ## What's new [pl]
 
+- Dodano odzyskiwanie edycji według bazy ze szkicami, odczyt okna TIFF i publiczne URL COG z odwołaniami uwierzytelniania do zmiennych środowiskowych.
+
 - Bezpośrednie zapytanie o pozostałe wpisy FIX Shapefile bez rekordu zwraca teraz błąd WFS zgodny z GeoServer dla danej wersji zamiast pustego sukcesu.
 
 - Shapefile przelicza wymiary jak GeoServer: pliki XY pomijają Z, a pliki XYZ stosują 0, gdy brakuje Z.
@@ -1227,6 +1253,8 @@
 - Ikona aplikacji w systemie Linux ma teraz nowy, trójwymiarowy wygląd marki.
 
 ## What's new [cs]
+
+- Přidána obnova úprav podle databáze s koncepty, čtení okna TIFF a veřejné URL COG s odkazy na ověření pomocí proměnných prostředí.
 
 - Přímý dotaz na zbylé záznamy FIX Shapefile bez řádku nyní vrací chybu WFS kompatibilní s GeoServerem podle verze místo prázdného úspěchu.
 
@@ -1322,6 +1350,8 @@
 
 ## What's new [hu]
 
+- Új: adatbázisonkénti szerkesztés-helyreállítás piszkozatokkal, TIFF-ablakolvasás és nyilvános COG URL-ek környezeti változókra mutató hitelesítési hivatkozásokkal.
+
 - A sor nélküli, megmaradt Shapefile FIX-bejegyzések közvetlen lekérdezése üres siker helyett a verziónak megfelelő, GeoServer-kompatibilis WFS-hibát ad.
 
 - A Shapefile mentése a GeoServer dimenziókezelését követi: az XY fájlok elhagyják a Z értéket, az XYZ fájlok hiányzó Z esetén 0-t használnak.
@@ -1415,6 +1445,8 @@
 - A Linuxos alkalmazásikon mostantól az új, térhatású márkaarculatot használja.
 
 ## What's new [ro]
+
+- Am adăugat recuperarea editărilor pe bază cu ciorne, citirea parțială TIFF și URL-uri publice COG cu referințe de autentificare prin variabile de mediu.
 
 - Căutarea directă a intrărilor FIX Shapefile rămase fără rând returnează acum eroarea WFS compatibilă GeoServer pentru versiunea respectivă, în loc de succes gol.
 
@@ -1510,6 +1542,8 @@
 
 ## What's new [nl]
 
+- Nieuw: bewerkingsherstel per database met concepten, gedeeltelijk TIFF-lezen en openbare COG-URL’s met authenticatieverwijzingen naar omgevingsvariabelen.
+
 - Direct opvragen van achtergebleven Shapefile-FIX-vermeldingen zonder rij geeft nu de GeoServer-compatibele WFS-versiefout in plaats van leeg succes.
 
 - Shapefile slaat dimensies op zoals GeoServer: XY-bestanden negeren Z en XYZ-bestanden gebruiken 0 als Z ontbreekt.
@@ -1603,6 +1637,8 @@
 - Het app-pictogram op Linux gebruikt nu het nieuwe 3D-merkontwerp.
 
 ## What's new [sv]
+
+- Nytt: databasspecifik återställning med utkast, fönsterläsning av TIFF och offentliga COG-URL:er med autentiseringsreferenser via miljövariabler.
 
 - Direkt sökning efter kvarvarande Shapefile-FIX-poster utan rad ger nu ett versionsanpassat WFS-fel som matchar GeoServer i stället för ett tomt lyckat svar.
 
@@ -1698,6 +1734,8 @@
 
 ## What's new [da]
 
+- Nyt: databasespecifik gendannelse med kladder, delvis TIFF-læsning og offentlige COG-URL’er med godkendelsesreferencer via miljøvariabler.
+
 - Direkte opslag af resterende Shapefile-FIX-poster uden række returnerer nu en versionsbestemt WFS-fejl som GeoServer i stedet for tom succes.
 
 - Shapefile gemmer dimensioner som GeoServer: XY-filer udelader Z, og XYZ-filer bruger 0, når Z mangler.
@@ -1791,6 +1829,8 @@
 - Appikonet i Linux bruger nu det nye 3D-branddesign.
 
 ## What's new [nb]
+
+- Nytt: databasespesifikk gjenoppretting med utkast, delvis TIFF-lesing og offentlige COG-URL-er med autentiseringsreferanser via miljøvariabler.
 
 - Direkte oppslag av gjenværende Shapefile-FIX-poster uten rad gir nå en versjonstilpasset WFS-feil som GeoServer i stedet for tom suksess.
 
@@ -1886,6 +1926,8 @@
 
 ## What's new [fi]
 
+- Lisätty tietokantakohtainen muokkausten palautus luonnoksineen, TIFF-ikkunan luku ja julkiset COG-URL:t ympäristömuuttujien todennusviittauksilla.
+
 - Ilman tietoriviä jääneiden Shapefile FIX -merkintöjen suora haku palauttaa nyt GeoServer-yhteensopivan WFS-version virheen tyhjän onnistumisen sijaan.
 
 - Shapefile tallentaa ulottuvuudet kuten GeoServer: XY-tiedostot ohittavat Z:n ja XYZ-tiedostot käyttävät arvoa 0, jos Z puuttuu.
@@ -1979,6 +2021,8 @@
 - Linuxin sovelluskuvake käyttää nyt uutta 3D-brändisuunnittelua.
 
 ## What's new [el]
+
+- Προστέθηκαν ανάκτηση αλλαγών ανά βάση με πρόχειρα, μερική ανάγνωση TIFF και δημόσια URL COG με αναφορές πιστοποίησης μέσω μεταβλητών περιβάλλοντος.
 
 - Η άμεση αναζήτηση υπολειπόμενων εγγραφών FIX Shapefile χωρίς γραμμή επιστρέφει πλέον σφάλμα WFS συμβατό με το GeoServer ανά έκδοση, αντί για κενή επιτυχία.
 
@@ -2074,6 +2118,8 @@
 
 ## What's new [tr]
 
+- Veritabanına özel düzenleme kurtarma ve taslak koruma, TIFF pencere okuması ve ortam değişkeni kimlik doğrulama referanslı genel COG URL desteği eklendi.
+
 - Satırı olmayan artık Shapefile FIX girdilerinin doğrudan sorgusu, boş başarı yerine sürüme uygun GeoServer uyumlu WFS hatası döndürür.
 
 - Shapefile boyutları GeoServer gibi kaydeder: XY dosyaları Z değerini atar, XYZ dosyaları Z yoksa 0 kullanır.
@@ -2168,6 +2214,8 @@
 
 ## What's new [id]
 
+- Ditambahkan pemulihan edit per basis data dengan draf, pembacaan jendela TIFF, dan URL publik COG dengan referensi autentikasi melalui variabel lingkungan.
+
 - Pencarian langsung entri FIX Shapefile tersisa tanpa baris kini mengembalikan galat WFS sesuai versi yang kompatibel dengan GeoServer, bukan hasil sukses kosong.
 
 - Penyimpanan Shapefile mengikuti konversi dimensi GeoServer: berkas XY mengabaikan Z, sedangkan XYZ memakai 0 jika Z tidak ada.
@@ -2261,6 +2309,8 @@
 - Ikon aplikasi di Linux kini memakai desain merek 3D yang baru.
 
 ## What's new [vi]
+
+- Đã thêm khôi phục chỉnh sửa theo cơ sở dữ liệu và giữ bản nháp, đọc cửa sổ TIFF, URL công khai COG với tham chiếu xác thực qua biến môi trường.
 
 - Tra cứu trực tiếp mục FIX Shapefile còn sót nhưng không có bản ghi nay trả lỗi WFS theo phiên bản tương thích GeoServer thay vì thành công rỗng.
 

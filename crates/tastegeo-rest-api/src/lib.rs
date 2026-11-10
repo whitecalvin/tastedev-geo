@@ -841,6 +841,13 @@ pub struct CoverageStoreView {
     pub enabled: bool,
     pub url: String,
     pub coverages: String,
+    #[serde(
+        rename = "credentialReference",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub credential_reference: Option<String>,
+    #[serde(rename = "cogSettings", skip_serializing_if = "Option::is_none")]
+    pub cog_settings: Option<CogSettingsInput>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -858,6 +865,19 @@ pub struct CoverageStoreInput {
     pub store_type: Option<String>,
     #[serde(default)]
     pub url: Option<String>,
+    #[serde(default, rename = "credentialReference")]
+    pub credential_reference: Option<String>,
+    #[serde(default, rename = "cogSettings")]
+    pub cog_settings: Option<CogSettingsInput>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CogSettingsInput {
+    #[serde(default, rename = "rangeReaderSettings")]
+    pub range_reader_settings: Option<String>,
+    #[serde(default, rename = "useCachingStream")]
+    pub use_caching_stream: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -2965,6 +2985,19 @@ pub fn parse_coverage_store_json(
     if input.len() > max_bytes {
         return Err(ContractError::InvalidDocument);
     }
+    let value: serde_json::Value =
+        serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
+    if value
+        .get("coverageStore")
+        .and_then(serde_json::Value::as_object)
+        .is_some_and(|o| {
+            ["user", "username", "password", "credentials"]
+                .iter()
+                .any(|k| o.contains_key(*k))
+        })
+    {
+        return Err(ContractError::InvalidDocument);
+    }
     let body: CoverageStoreInputBody =
         serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
     Ok(body.coverage_store)
@@ -2982,7 +3015,17 @@ pub fn parse_coverage_store_xml(
     if root.name != "coverageStore" {
         return Err(ContractError::InvalidDocument);
     }
-    validate_root_children(&root, &["name", "workspace", "type", "url"])?;
+    validate_root_children(
+        &root,
+        &[
+            "name",
+            "workspace",
+            "type",
+            "url",
+            "credentialReference",
+            "cogSettings",
+        ],
+    )?;
     let workspace = optional_child(&root, "workspace")?
         .map(|node| {
             if node.children.is_empty() {
@@ -2995,6 +3038,22 @@ pub fn parse_coverage_store_xml(
         .transpose()?
         .map(WorkspaceInput::Name);
     Ok(CoverageStoreInput {
+        credential_reference: optional_leaf(&root, "credentialReference")?,
+        cog_settings: optional_child(&root, "cogSettings")?
+            .map(|node| {
+                validate_root_children(node, &["rangeReaderSettings", "useCachingStream"])?;
+                let caching = optional_leaf(node, "useCachingStream")?
+                    .map(|s| {
+                        s.parse::<bool>()
+                            .map_err(|_| ContractError::InvalidDocument)
+                    })
+                    .transpose()?;
+                Ok::<_, ContractError>(CogSettingsInput {
+                    range_reader_settings: optional_leaf(node, "rangeReaderSettings")?,
+                    use_caching_stream: caching,
+                })
+            })
+            .transpose()?,
         name: required_leaf(&root, "name")?,
         workspace,
         store_type: optional_leaf(&root, "type")?,
@@ -3010,14 +3069,26 @@ pub fn coverage_store_xml(
     store: &CoverageStoreView,
     max_bytes: usize,
 ) -> Result<Vec<u8>, ContractError> {
+    let credential = store
+        .credential_reference
+        .as_ref()
+        .map_or_else(String::new, |r| {
+            format!(
+                "<credentialReference>{}</credentialReference>",
+                xml_escape(r)
+            )
+        });
+    let settings = store.cog_settings.as_ref().map_or_else(String::new,|settings|format!("<cogSettings><rangeReaderSettings>{}</rangeReaderSettings><useCachingStream>{}</useCachingStream></cogSettings>",xml_escape(settings.range_reader_settings.as_deref().unwrap_or("HTTP")),settings.use_caching_stream.unwrap_or(false)));
     bounded_xml_document(
         format!(
-            "<coverageStore><name>{}</name><workspace><name>{}</name></workspace><type>{}</type><enabled>{}</enabled><url>[redacted]</url><coverages>{}</coverages></coverageStore>",
+            "<coverageStore><name>{}</name><workspace><name>{}</name></workspace><type>{}</type><enabled>{}</enabled><url>[redacted]</url><coverages>{}</coverages>{}{}</coverageStore>",
             xml_escape(&store.name),
             xml_escape(&store.workspace.name),
             xml_escape(&store.store_type),
             store.enabled,
-            xml_escape(&store.coverages)
+            xml_escape(&store.coverages),
+            credential,
+            settings
         ),
         max_bytes,
     )
@@ -4228,6 +4299,8 @@ mod tests {
             );
         }
         let view = CoverageStoreView {
+            credential_reference: None,
+            cog_settings: None,
             name: "elevation".to_owned(),
             workspace: WorkspaceName {
                 name: "demo".to_owned(),

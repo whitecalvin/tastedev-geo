@@ -42,6 +42,7 @@ export type WizardInput = {
   /** Shapefile only; empty/absent values inherit the source charset and server timezone. */
   shapefileCharset?: string;
   shapefileTimezone?: string;
+  cogCredentialReference?: string;
   postgis: PostgisInput;
 };
 
@@ -92,6 +93,15 @@ export function suggestName(value: string): string {
 }
 
 /** 입력 단계의 문제(없으면 빈 목록). */
+/** Only public target URLs enter tab drafts; authentication belongs in a server reference. */
+export function publicCogUrl(value: string): string | null {
+  if (!/^(?:cog:\/\/)?https:\/\//.test(value)) return null;
+  try {
+    const url=new URL(value.replace(/^cog:\/\//,''));
+    return url.protocol==='https:' && !url.username && !url.password && !url.search && !url.hash ? value : null;
+  } catch { return null; }
+}
+
 export function storeProblems(input: WizardInput): string[] {
   const problems: string[] = [];
   if (!input.workspace) problems.push(k('워크스페이스를 고르세요.'));
@@ -107,6 +117,12 @@ export function storeProblems(input: WizardInput): string[] {
       if (!input.postgis.database.trim()) problems.push(k('데이터베이스 이름을 넣으세요.'));
       if (!input.postgis.user.trim()) problems.push(k('계정을 넣으세요.'));
     }
+  } else if (input.choice === 'geotiff' && /^(?:cog:\/\/)?https:\/\//.test(input.path)) {
+    try {
+      const url=new URL(input.path.replace(/^cog:\/\//,''));
+      if (input.serverKind!=='tastegeo' || url.protocol!=='https:' || url.username || url.password || url.search || url.hash) problems.push(k('요청이 올바르지 않습니다.'));
+    } catch { problems.push(k('요청이 올바르지 않습니다.')); }
+    if (input.cogCredentialReference && !ENV_NAME.test(input.cogCredentialReference)) problems.push(k('환경 변수 이름은 대문자 · 숫자 · _ 로(예: POSTGIS_URL).'));
   } else if (!normalizeDataPath(input.path)) {
     problems.push(input.choice === 'shapefile' ? k('데이터 폴더 안의 폴더를 고르세요.') : k('데이터 폴더 안의 파일을 고르세요.'));
   }
@@ -144,6 +160,9 @@ export function storeRequest(input: WizardInput): { resource: ResourceId; payloa
     ['charset', input.shapefileCharset?.trim()], ['timezone', input.shapefileTimezone?.trim()],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]))) : {};
   if (input.choice === 'geotiff') {
+    if (input.serverKind==='tastegeo' && /^(?:cog:\/\/)?https:\/\//.test(input.path)) {
+      return {resource:'coverage-stores',payload:{coverageStore:{name,workspace,type:'COG',url:input.path,credentialReference:input.cogCredentialReference?.trim()||undefined,cogSettings:{rangeReaderSettings:'HTTP',useCachingStream:false}}}};
+    }
     return { resource: 'coverage-stores', payload: { coverageStore: { name, workspace, type: 'GeoTIFF', enabled: true, url: fileUrl(input.path) } } };
   }
   if (input.serverKind === 'tastegeo') {

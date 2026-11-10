@@ -1,9 +1,13 @@
 <!-- BEGIN CURRENT ROADMAP EXECUTION -->
+> 2026-11-11: 지정된 기존 미구현 D-MULTI-BACKEND-EDIT-RECOVERY · B-RASTER-WINDOW-IO-PROFILES · E-COG-SETTINGS-AUTH-PROFILES의 구현·범위 한정 개발 검증을 완료하고 종료했다. 실제 두 PostGIS DB의 중단/일관·불일치 복원·계정격리·동시 재개, Chrome/Edge의 저장/충돌/응답 유실/초안 보존, 원본 TIFF 창 I/O, 고정3.x COG 클래스·인증/설정 거부를 확인했다. 전체 Rust Debug/Release·strict lint·Native 빌드와 Admin 관련 테스트/lint/production build 통과. COG HTTP만 지원하며 SDK reader/cache=true는 명시적으로 거부한다. 분산 트랜잭션·외부 클라우드/설치/전체제품 인수를 주장하지 않는다. 새 범위·버전·태그·패키지·설치·운영 배포·커푸 없음. 기존 부모 목표는 변경하지 않았다. 정본: resources/verification/confirmed-three-gaps-20261111/RESULT.ko.md. 아래는 당시 후보의 역사적 기록이다.
+<!-- END CURRENT ROADMAP EXECUTION -->
+
+<!-- BEGIN HISTORICAL ROADMAP EXECUTION 20261110 -->
 > 진행 중: 기존 C-LOCAL-VECTOR-WRITE-PROFILES의 삭제FID 예외3차이 수정 단위를 완료했다. Nativeae0c04f0의 실제 WFS1.0/1.1/2.0 직접 조회가 고정3.x와 HTTP 상태·XML 이름공간/버전·코드·문구까지 일치하며 인접 정상조회9건도 유지돼12조건이 통과했다. FIX 잔존 항목과 일반 미등록ID를 구분하는 Rust 형식화 오류를 저장소→WFS→Server에 전달하며 정상행 오연결·일부행 선출력을 차단한다. Debug API27/Server320/Shapefile64/WFS169/WMS70 및 strict lint, Release Shapefile64/WFS169/Server 예외검사·Native 빌드 통과. lint 전후의 Server 동등성 증명과 원래 실패 로그는 보존한다. 기존94daa8be 차원72·52de837b 인코딩/Admin 및 GeoPackage 근거는 각 지원 범위로 유지한다. 이번 단위에 추가 범위를 붙이지 않는다. 부모항목은 원래 쓰기·잠금·롤백·동시성·계정격리·중단복구 조건 대조 후 판정하며 전체제품 완료는 선언하지 않는다. 원본/운영 데이터 보존·자체 서버 종료/임시환경 정리. 패키지·설치·운영 배포·버전·태그·커푸 없음. 정본 resources/verification/local-vector-write-20261110/shapefile/ORPHAN-FID-QUALIFICATION-ae0c04f0.json.
 > 2026-11-09 현재: 기존 B-LOCAL-VECTOR-TYPES-ENCODINGS의 표준 GeoPackage 정수 폭과 JSON 문자열 null 계약을 실제 Rust 제품에 구현했다. Native b2b6c786에서 고정3.x 동일30조건이 일치했다. 8/16/32비트 정수 XSD와64비트 값/FID 보존, 그룹·조인 대상별 JSON 프로필을 확인했다. WFS Debug/Release166씩·strict lint·개발 빌드 통과, API27/GeoPackage113씩은 유효한 입력 해시로 재사용했다.
 > 이전 복합키·대용량·정수 정밀도·스키마 인수는 완료된 지원 범위로 보존한다. 새 기능 ID 없음. 부모 타입 항목은 DBF 날짜·문자/인코딩·추가 직렬화 등이 남아 부분 구현이다. 기존 C/D/E/F 잔여 및 전체 제품 인수는 완료로 표시하지 않는다.
 > 정본: resources/verification/local-vector-query-20261106/GPKG-INTEGER-QUALIFICATION-b2b6c786.json 및 CURRENT.ko.md. 원본·기존 상태·키 복원, 임시 사본 정리·격리 서버 종료 확인. 패키지·설치·운영 배포·버전·태그·커푸 없음. 아래는 각 당시 후보의 역사적 기록이다.
-<!-- END CURRENT ROADMAP EXECUTION -->
+<!-- END HISTORICAL ROADMAP EXECUTION 20261110 -->
 
 > 2026-11-09 현재: Native 9a2a01b2의 DBF 정수 폭·원문 정밀도 Rust 수정을 고정3.x 실제27조건으로 인수했다. 대용량28·기존72/84/39/6을 같은 후보로 보존했다. 정본 resources/verification/local-vector-query-20261106/TYPED-QUALIFICATION-9a2a01b2.json. 타입/조회 및 전체제품은 부분 구현이며 다음은 날짜·문자/인코딩·SQLite 스키마 격차다. 아래는 당시 기록이다.
 

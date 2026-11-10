@@ -4164,6 +4164,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     // Existing recovery keys are global to one writable backend. Do not partition
     // their uniqueness by silently selecting a different database for the same key.
     if context.edit_intent.is_some()
+        && !context.edit_target_bound
         && !store
             .transaction_capabilities(&[])
             .is_ok_and(|caps| caps.supports(Capability::Transactions))

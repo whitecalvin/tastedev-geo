@@ -1829,6 +1829,8 @@ pub struct QueryContext {
     pub recovery_generation: Option<String>,
     /// Optional, authenticated edit intent bound to one database transaction.
     pub edit_intent: Option<EditIntent>,
+    /// The broker verified the explicit v2 key namespace against the current catalog.
+    pub edit_target_bound: bool,
     pub request_id: String,
     pub cancellation: CancellationToken,
     pub max_features: u64,
@@ -1847,6 +1849,7 @@ impl QueryContext {
             insert_identity: InsertIdentity::ProvidedAttributes,
             request_id: request_id.into(),
             edit_intent: None,
+            edit_target_bound: false,
             recovery_generation: None,
             cancellation: CancellationToken::new(),
             max_features,
@@ -2329,6 +2332,19 @@ pub trait VectorStore: Send + Sync {
         self.begin_for_types(context, mode, &[]).await
     }
 
+    /// Selects one recovery backend without opening its feature-data read channel.
+    ///
+    /// # Errors
+    /// Rejects unknown or mixed targets, including while the database is in maintenance.
+    async fn begin_recovery_for_types(
+        &self,
+        context: &QueryContext,
+        mode: TransactionMode,
+        _types: &[String],
+    ) -> Result<Box<dyn Transaction>, StoreError> {
+        self.begin_recovery(context, mode).await
+    }
+
     /// Backend identity column, distinct from public feature attributes.
     fn identifier_attribute(&self, _type_name: &str) -> Option<String> {
         None
@@ -2571,6 +2587,23 @@ fn safe_type_name(name: &str) -> bool {
 
 #[async_trait]
 impl VectorStore for RoutedVectorStore {
+    async fn begin_recovery_for_types(
+        &self,
+        context: &QueryContext,
+        mode: TransactionMode,
+        types: &[String],
+    ) -> Result<Box<dyn Transaction>, StoreError> {
+        let routes = self.transaction_routes(types)?;
+        let native = routes
+            .iter()
+            .map(|(_, route)| route.native_type.clone())
+            .collect::<Vec<_>>();
+        routes[0]
+            .1
+            .store
+            .begin_recovery_for_types(context, mode, &native)
+            .await
+    }
     async fn begin_recovery(
         &self,
         context: &QueryContext,

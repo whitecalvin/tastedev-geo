@@ -2423,6 +2423,21 @@ impl ReloadableOwsHandler {
         local_name: &str,
         canonical_source: String,
     ) -> Result<u64, StoreMutationError> {
+        self.create_raster_endpoint(
+            workspace,
+            local_name,
+            tastegeo_catalog::StoreEndpoint::File {
+                root: canonical_source,
+            },
+        )
+    }
+
+    fn create_raster_endpoint(
+        &self,
+        workspace: &str,
+        local_name: &str,
+        endpoint: tastegeo_catalog::StoreEndpoint,
+    ) -> Result<u64, StoreMutationError> {
         let mut active = self
             .active
             .write()
@@ -2443,9 +2458,7 @@ impl ReloadableOwsHandler {
             tastegeo_catalog::Store {
                 name: qualified,
                 workspace: workspace.to_owned(),
-                endpoint: tastegeo_catalog::StoreEndpoint::File {
-                    root: canonical_source,
-                },
+                endpoint,
                 kind: tastegeo_catalog::StoreKind::Raster,
                 native_schema: None,
                 expose_primary_keys: None,
@@ -2468,6 +2481,21 @@ impl ReloadableOwsHandler {
         document_name: &str,
         canonical_source: Option<String>,
     ) -> Result<u64, StoreMutationError> {
+        self.update_raster_endpoint(
+            workspace,
+            path_name,
+            document_name,
+            canonical_source.map(|root| tastegeo_catalog::StoreEndpoint::File { root }),
+        )
+    }
+
+    fn update_raster_endpoint(
+        &self,
+        workspace: &str,
+        path_name: &str,
+        document_name: &str,
+        endpoint: Option<tastegeo_catalog::StoreEndpoint>,
+    ) -> Result<u64, StoreMutationError> {
         if path_name != document_name {
             return Err(StoreMutationError::IdentityChange);
         }
@@ -2486,11 +2514,15 @@ impl ReloadableOwsHandler {
         if store.kind != tastegeo_catalog::StoreKind::Raster {
             return Err(StoreMutationError::NotFound);
         }
-        let tastegeo_catalog::StoreEndpoint::File { root } = &mut store.endpoint else {
+        if !matches!(
+            store.endpoint,
+            tastegeo_catalog::StoreEndpoint::File { .. }
+                | tastegeo_catalog::StoreEndpoint::Remote { .. }
+        ) {
             return Err(StoreMutationError::UnsupportedType);
-        };
-        if let Some(source) = canonical_source {
-            *root = source;
+        }
+        if let Some(endpoint) = endpoint {
+            store.endpoint = endpoint;
         }
         next.validate().map_err(|_| StoreMutationError::Invalid)?;
         self.publish_catalog(&mut active, next)?;
@@ -4014,9 +4046,15 @@ impl OwsHandler for ReloadableOwsHandler {
         let settings = context.workspace.as_deref().and_then(|workspace| {
             self.workspace_service_settings(context.service, Some(workspace), false)
         });
-        self.snapshot()
-            .handle_with_settings(context, body, principal, settings.as_ref())
-            .await
+        let (snapshot, catalog) = {
+            let active = self
+                .active
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            (Arc::clone(&active.handler), active.catalog.clone())
+        };
+        let dispatch = snapshot.handle_with_settings(context, body, principal, settings.as_ref());
+        edit_operations::CATALOG.scope(catalog, dispatch).await
     }
 
     async fn authorization_resource_names(
@@ -4643,8 +4681,9 @@ async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &
                 }
                 tastegeo_catalog::StoreEndpoint::Remote {
                     endpoint,
-                    credential: None,
+                    credential,
                 } => {
+                    let endpoint = endpoint.strip_prefix("cog://").unwrap_or(endpoint);
                     let Some(host) = exact_https_host(endpoint) else {
                         failed = true;
                         break;
@@ -4654,15 +4693,16 @@ async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &
                         [host],
                         native_name,
                         MAX_SOURCE_BYTES,
-                        tastegeo_store_geotiff::CogHttpPolicy::default(),
+                        if let Ok(policy) = cog::policy(credential.as_ref()) {
+                            policy
+                        } else {
+                            failed = true;
+                            break;
+                        },
                     )
                     .map(|store| Arc::new(store) as Arc<dyn tastegeo_datastore_api::RasterStore>)
                 }
-                tastegeo_catalog::StoreEndpoint::Remote {
-                    credential: Some(_),
-                    ..
-                }
-                | tastegeo_catalog::StoreEndpoint::Database { .. }
+                tastegeo_catalog::StoreEndpoint::Database { .. }
                 | tastegeo_catalog::StoreEndpoint::ExternalWms { .. }
                 | tastegeo_catalog::StoreEndpoint::ExternalWfs { .. } => {
                     failed = true;
@@ -6001,13 +6041,24 @@ impl OwsHandler for WfsOwsHandler {
                 context,
             )
             .with_max_scan_features(self.max_scan_features);
-            if let Ok((intent, mode)) = edit_operations::INTENT.try_with(Clone::clone) {
+            if let Ok((mut intent, mode)) = edit_operations::INTENT.try_with(Clone::clone) {
+                let target = recovery_catalog::target_namespace(&plan.target_types());
+                if mode == 2 && let Some(target) = target.as_deref() {
+                    intent.generation = edit_operations::configured_generation(Some(target)).unwrap_or_default();
+                }
+                let expected = edit_operations::TARGET.try_with(Clone::clone).ok().flatten();
+                if let Some(expected) = expected {
+                    if target.as_ref() != Some(&expected) {
+                        return Ok(OwsServiceResponse { status: StatusCode::CONFLICT, content_type: "application/json", body: br#"{"code":"EDIT_TARGET_MISMATCH"}"#.to_vec(), stream: None, cancellation: None });
+                    }
+                    query_context.edit_target_bound = true;
+                }
                 if mode == 3 {
-                    return Ok(edit_operations::recovery(store.as_ref(), &query_context).await);
+                    return Ok(edit_operations::recovery(store.as_ref(), &query_context, &plan.target_types()).await);
                 }
 
                 if mode != 0 {
-                    return Ok(edit_operations::lookup(
+                    let mut response = edit_operations::lookup(
                         store.as_ref(),
                         &query_context,
                         &intent,
@@ -6015,13 +6066,23 @@ impl OwsHandler for WfsOwsHandler {
                         self.max_output_bytes,
                         mode == 2,
                     )
-                    .await);
+                    .await;
+                    if mode == 2 && let Some(target) = target {
+                        response.body = serde_json::to_vec(&serde_json::json!({"generation":(response.status == StatusCode::OK).then_some(&intent.generation),"targetNamespace":target,"keyVersion":2})).unwrap_or_default();
+                    }
+                    return Ok(response);
                 }
                 query_context.edit_intent = Some(intent);
             }
             // Opt-in Native recovery configuration also fences direct WFS transactions.
-            query_context.recovery_generation =
-                std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION").ok();
+            query_context.recovery_generation = edit_operations::configured_generation(
+                recovery_catalog::target_namespace(&plan.target_types()).as_deref(),
+            );
+            if query_context.recovery_generation.is_none()
+                && std::env::var_os("TASTEGEO_EDIT_RECOVERY_GENERATIONS").is_some()
+            {
+                return Ok(OwsServiceResponse { status: StatusCode::SERVICE_UNAVAILABLE, content_type: "application/json", body: br#"{"code":"EDIT_GENERATION_UNAVAILABLE"}"#.to_vec(), stream: None, cancellation: None });
+            }
             let summary = if locking {
                 let owner = principal
                     .map(|principal| principal.subject.as_str())
@@ -14858,6 +14919,7 @@ macro_rules! rest_principal {
     };
 }
 
+mod cog;
 mod edit_operations;
 mod file_preparation;
 pub mod publication_operations;
@@ -23836,7 +23898,29 @@ async fn rest_coverage_store(
             workspace: tastegeo_rest_api::WorkspaceName {
                 name: workspace.clone(),
             },
-            store_type: "GeoTIFF".to_owned(),
+            credential_reference: match &store.endpoint {
+                tastegeo_catalog::StoreEndpoint::Remote { credential, .. } => credential
+                    .as_ref()
+                    .and_then(|r| r.variable_name().map(str::to_owned)),
+                _ => None,
+            },
+            cog_settings: matches!(
+                store.endpoint,
+                tastegeo_catalog::StoreEndpoint::Remote { .. }
+            )
+            .then_some(tastegeo_rest_api::CogSettingsInput {
+                range_reader_settings: Some("HTTP".into()),
+                use_caching_stream: Some(false),
+            }),
+            store_type: if matches!(
+                store.endpoint,
+                tastegeo_catalog::StoreEndpoint::Remote { .. }
+            ) {
+                "COG"
+            } else {
+                "GeoTIFF"
+            }
+            .to_owned(),
             enabled: true,
             url: "[redacted]".to_owned(),
             coverages: format!("/rest/workspaces/{workspace}/coveragestores/{name}/coverages.json"),
@@ -23905,29 +23989,19 @@ async fn rest_create_coverage_store(
         return StatusCode::FORBIDDEN.into_response();
     }
     if !document.store_type.as_deref().is_some_and(|value| {
-        ["geotiff", "arcgrid", "worldimage"]
+        ["geotiff", "arcgrid", "worldimage", "cog"]
             .iter()
             .any(|kind| value.eq_ignore_ascii_case(kind))
     }) {
         return (StatusCode::BAD_REQUEST, "unsupported coverage store type").into_response();
     }
-    let Some(coverage_url) = document.url else {
-        return (StatusCode::BAD_REQUEST, "coverage URL required").into_response();
+    let source = match cog::raster_endpoint(&state, &document, false) {
+        Ok(Some(endpoint)) => endpoint,
+        Ok(None) => return StatusCode::BAD_REQUEST.into_response(),
+        Err(response) => return *response,
     };
-    let Some(source) = state
-        .data_dir_root
-        .as_deref()
-        .and_then(|root| canonical_raster_source(root, &coverage_url))
-    else {
-        return (StatusCode::BAD_REQUEST, "unsafe coverage URL").into_response();
-    };
-    if tastegeo_store_geotiff::open_raster_file(&source, &document.name, 512 * 1024 * 1024, None)
-        .is_err()
-    {
-        return (StatusCode::BAD_REQUEST, "invalid raster source").into_response();
-    }
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.create_coverage_store(&workspace, &document.name, source)
+        staged.create_raster_endpoint(&workspace, &document.name, source)
     })
     .await
     {
@@ -23996,32 +24070,17 @@ async fn rest_update_coverage_store(
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if document
-        .store_type
-        .as_deref()
-        .is_some_and(|value| !value.eq_ignore_ascii_case("geotiff"))
-    {
+    if document.store_type.as_deref().is_some_and(|value| {
+        !value.eq_ignore_ascii_case("geotiff") && !value.eq_ignore_ascii_case("cog")
+    }) {
         return (StatusCode::BAD_REQUEST, "unsupported coverage store type").into_response();
     }
-    let source = if let Some(url) = document.url {
-        let Some(source) = state
-            .data_dir_root
-            .as_deref()
-            .and_then(|root| canonical_raster_source(root, &url))
-        else {
-            return (StatusCode::BAD_REQUEST, "unsafe coverage URL").into_response();
-        };
-        if tastegeo_store_geotiff::GeoTiffStore::open(&source, &document.name, 512 * 1024 * 1024)
-            .is_err()
-        {
-            return (StatusCode::BAD_REQUEST, "invalid raster source").into_response();
-        }
-        Some(source)
-    } else {
-        None
+    let source = match cog::raster_endpoint(&state, &document, true) {
+        Ok(endpoint) => endpoint,
+        Err(response) => return *response,
     };
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.update_coverage_store(&workspace, name, &document.name, source)
+        staged.update_raster_endpoint(&workspace, name, &document.name, source)
     })
     .await
     {
@@ -52246,6 +52305,92 @@ EOF
     include!("fixed_stored_query_tests.rs");
     mod global_layer_mutations_tests {
         include!("global_layer_mutations_tests.rs");
+    }
+    #[tokio::test]
+    async fn cog_rest_settings_reject_unsupported_profiles_and_preserve_secret_references() {
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        ));
+        runtime.create_workspace("demo".into()).unwrap();
+        runtime
+            .create_raster_endpoint(
+                "demo",
+                "remote",
+                tastegeo_catalog::StoreEndpoint::Remote {
+                    endpoint: "https://example.invalid/source.tif".into(),
+                    credential: Some(
+                        tastegeo_catalog::SecretReference::environment("COG_FIXTURE_AUTH").unwrap(),
+                    ),
+                },
+            )
+            .unwrap();
+        let before = runtime.catalog_snapshot().unwrap().0;
+        let grants = [Action::Read, Action::Write].map(|action| tastegeo_security::Grant {
+            role: "reader".into(),
+            action,
+            resource: SecuredResource {
+                service: "REST".into(),
+                workspace: Some("demo".into()),
+                layer: Some("coveragestores".into()),
+            },
+        });
+        let make_app = |grants| {
+            router(
+                AppState::new(RequestLimits::default())
+                    .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                    .with_rest_catalog(runtime.clone()),
+            )
+        };
+        let app = make_app(grants.to_vec());
+        for extension in ["json", "xml"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!(
+                        "/rest/workspaces/demo/coveragestores/remote.{extension}"
+                    ))
+                    .body(Body::empty())
+                    .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(response.into_body(), 16384)
+                .await
+                .unwrap();
+            let text = std::str::from_utf8(&body).unwrap();
+            assert!(
+                text.contains("COG_FIXTURE_AUTH")
+                    && text.contains("HTTP")
+                    && text.contains("false")
+                    && !text.contains("example.invalid")
+            );
+        }
+        for input in [
+            r#"{"coverageStore":{"name":"bad","type":"COG","url":"cog://https://example.invalid/a.tif","cogSettings":{"rangeReaderSettings":"S3"}}}"#,
+            r#"{"coverageStore":{"name":"bad","type":"COG","url":"https://example.invalid/a.tif","cogSettings":{"useCachingStream":true}}}"#,
+            r#"{"coverageStore":{"name":"bad","type":"COG","url":"https://example.invalid/a.tif","password":"synthetic"}}"#,
+            r#"{"coverageStore":{"name":"bad","type":"COG","url":"https://127.0.0.1/source.tif"}}"#,
+            r#"{"coverageStore":{"name":"bad","type":"COG","url":"https://example.invalid/a.tif?signature=literal"}}"#,
+        ] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::post("/rest/workspaces/demo/coveragestores.json")
+                        .header("content-type", "application/json")
+                        .body(Body::from(input))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        }
+        let readonly = make_app(vec![grants[0].clone()]);
+        let response=readonly.oneshot(Request::post("/rest/workspaces/demo/coveragestores.json").header("content-type","application/json").body(Body::from(r#"{"coverageStore":{"name":"bad","type":"COG","url":"https://example.invalid/a.tif"}}"#)).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        assert_eq!(runtime.catalog_snapshot().unwrap().0, before);
+        assert_eq!(runtime.catalog_snapshot().unwrap().1.stores.len(), 1);
     }
 }
 

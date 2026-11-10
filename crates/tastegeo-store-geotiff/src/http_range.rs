@@ -19,6 +19,7 @@ use tastegeo_datastore_api::QueryContext;
 
 #[derive(Clone, Debug)]
 pub struct CogHttpPolicy {
+    pub authorization: Option<CogAuthorization>,
     pub max_file_bytes: u64,
     pub range_bytes: usize,
     pub max_requests: usize,
@@ -28,6 +29,7 @@ pub struct CogHttpPolicy {
 impl Default for CogHttpPolicy {
     fn default() -> Self {
         Self {
+            authorization: None,
             max_file_bytes: 512 * 1024 * 1024,
             range_bytes: 256 * 1024,
             max_requests: 1024,
@@ -35,6 +37,69 @@ impl Default for CogHttpPolicy {
             timeout: Duration::from_secs(15),
         }
     }
+}
+
+/// Credentials are supplied by the caller's secret resolver, never persisted URLs.
+#[derive(Clone)]
+pub enum CogAuthorization {
+    Basic {
+        origin: String,
+        username: String,
+        password: String,
+    },
+    Bearer {
+        origin: String,
+        token: String,
+    },
+    SignedUrl(String),
+}
+impl std::fmt::Debug for CogAuthorization {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CogAuthorization([redacted])")
+    }
+}
+
+fn authorize(
+    mut request: reqwest::RequestBuilder,
+    authorization: Option<CogAuthorization>,
+) -> io::Result<reqwest::RequestBuilder> {
+    match authorization {
+        Some(CogAuthorization::Basic {
+            username, password, ..
+        }) => {
+            if username.contains(['\r', '\n', ':'])
+                || password.contains(['\r', '\n'])
+                || username.len() + password.len() > 8192
+            {
+                return Err(invalid("invalid COG credentials"));
+            }
+            request = request.basic_auth(username, Some(password));
+        }
+        Some(CogAuthorization::Bearer { token, .. }) => {
+            if token.is_empty()
+                || token.len() > 8192
+                || !token.bytes().all(|b| b.is_ascii_graphic())
+            {
+                return Err(invalid("invalid COG credentials"));
+            }
+            request = request.bearer_auth(token);
+        }
+        Some(CogAuthorization::SignedUrl(_)) | None => {}
+    }
+    Ok(request)
+}
+
+fn pinned_client(host: &str, pinned: SocketAddr, timeout: Duration) -> io::Result<Client> {
+    Client::builder()
+        .timeout(timeout)
+        .connect_timeout(timeout)
+        .redirect(Policy::none())
+        .no_proxy()
+        .retry(reqwest::retry::never())
+        .pool_max_idle_per_host(0)
+        .resolve(host, pinned)
+        .build()
+        .map_err(|_| invalid("COG HTTP client initialization failed"))
 }
 
 /// A store's metadata and every later reopen share one immutable remote revision.
@@ -103,12 +168,51 @@ impl HttpRangeReader {
         {
             return Err(invalid("invalid COG HTTP limits"));
         }
-        let url = Url::parse(url).map_err(|_| invalid("invalid COG URL"))?;
+        let base = Url::parse(url).map_err(|_| invalid("invalid COG URL"))?;
+        if base.query().is_some()
+            || !base.username().is_empty()
+            || base.password().is_some()
+            || base.fragment().is_some()
+        {
+            return Err(invalid(
+                "COG URL queries require a signed-URL secret reference",
+            ));
+        }
+        if let Some(
+            CogAuthorization::Basic { origin, .. } | CogAuthorization::Bearer { origin, .. },
+        ) = &policy.authorization
+        {
+            let origin =
+                Url::parse(origin).map_err(|_| invalid("invalid COG credential origin"))?;
+            if origin.origin() != base.origin()
+                || origin.path() != "/"
+                || origin.query().is_some()
+                || origin.fragment().is_some()
+                || !origin.username().is_empty()
+                || origin.password().is_some()
+            {
+                return Err(invalid("COG credential origin mismatch"));
+            }
+        }
+        let url = if let Some(CogAuthorization::SignedUrl(signed)) = &policy.authorization {
+            if signed.len() > 16384 {
+                return Err(invalid("invalid COG signed URL"));
+            }
+            let signed = Url::parse(signed).map_err(|_| invalid("invalid COG signed URL"))?;
+            if signed.origin() != base.origin()
+                || signed.path() != base.path()
+                || signed.query().is_none()
+            {
+                return Err(invalid("COG signed URL target mismatch"));
+            }
+            signed
+        } else {
+            base
+        };
         if (!test_only && url.scheme() != "https")
             || (test_only && !matches!(url.scheme(), "http" | "https"))
             || !url.username().is_empty()
             || url.password().is_some()
-            || url.query().is_some()
             || url.fragment().is_some()
         {
             return Err(invalid("unsafe COG URL"));
@@ -208,23 +312,16 @@ impl HttpRangeReader {
             .clone();
         let max_file_bytes = self.policy.max_file_bytes;
         let timeout = self.policy.timeout;
+        let authorization = self.policy.authorization.clone();
         let (identity, bytes) = network(self.policy.timeout, self.context.clone(), async move {
             // A client and its connector must not outlive their worker runtime.
             // DNS was already checked and pinned; no new resolver/proxy/redirect is used.
-            let client = Client::builder()
-                .timeout(timeout)
-                .connect_timeout(timeout)
-                .redirect(Policy::none())
-                .no_proxy()
-                .retry(reqwest::retry::never())
-                .pool_max_idle_per_host(0)
-                .resolve(&host, pinned)
-                .build()
-                .map_err(|_| invalid("COG HTTP client initialization failed"))?;
+            let client = pinned_client(&host, pinned, timeout)?;
             let mut request = client
                 .get(url)
                 .header(RANGE, format!("bytes={aligned}-{end}"))
                 .header(ACCEPT_ENCODING, "identity");
+            request = authorize(request, authorization)?;
             if let Some(identity) = &expected {
                 request = request.header(IF_MATCH, &identity.etag);
             }
@@ -505,6 +602,7 @@ mod tests {
         });
         let hosts = BTreeSet::from(["127.0.0.1".to_owned()]);
         let policy = CogHttpPolicy {
+            authorization: None,
             max_file_bytes: 10,
             range_bytes: 4,
             max_requests: 3,

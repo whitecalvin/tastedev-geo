@@ -29,6 +29,7 @@ pub(crate) enum Fault {
 }
 #[derive(Clone)]
 pub(crate) struct Plan {
+    pub authorization: Option<String>,
     pub data: Vec<u8>,
     pub etag: String,
     pub modified: Option<String>,
@@ -49,6 +50,7 @@ impl Server {
         listener.set_nonblocking(true).unwrap();
         let url = format!("http://{}/source.tif", listener.local_addr().unwrap());
         let plan = Arc::new(Mutex::new(Plan {
+            authorization: None,
             data,
             etag: "\"v1\"".into(),
             modified: Some("Wed, 21 Oct 2015 07:28:00 GMT".into()),
@@ -92,6 +94,19 @@ impl Server {
                 };
                 r.lock().unwrap().push(lower.clone());
                 let p = p.lock().unwrap().clone();
+                let authorization = request.lines().find_map(|line| {
+                    line.split_once(':')
+                        .filter(|(name, _)| name.eq_ignore_ascii_case("authorization"))
+                        .map(|(_, value)| value.trim())
+                });
+                if p.authorization
+                    .as_deref()
+                    .is_some_and(|expected| authorization != Some(expected))
+                {
+                    let _=stream.write_all(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    continue;
+                }
+
                 if matches!(p.fault, Fault::Close) {
                     continue;
                 }
@@ -128,6 +143,7 @@ impl Server {
     }
     pub fn policy() -> CogHttpPolicy {
         CogHttpPolicy {
+            authorization: None,
             max_file_bytes: 65536,
             range_bytes: 4,
             max_requests: 128,
@@ -424,4 +440,103 @@ fn cancelled_cached_read_exact_is_not_retried_as_an_interrupt() {
     assert!(receive.recv_timeout(Duration::from_secs(1)).unwrap());
     worker.join().unwrap();
     assert_eq!(server.requests.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn authenticated_ranges_require_real_credentials_and_keep_debug_output_redacted() {
+    let server = Server::new(b"abcdefgh".to_vec());
+    for (authorization, expected) in [
+        (
+            CogAuthorization::Basic {
+                origin: reqwest::Url::parse(&server.url)
+                    .unwrap()
+                    .origin()
+                    .ascii_serialization(),
+                username: "user".into(),
+                password: "pass".into(),
+            },
+            "Basic dXNlcjpwYXNz",
+        ),
+        (
+            CogAuthorization::Bearer {
+                origin: reqwest::Url::parse(&server.url)
+                    .unwrap()
+                    .origin()
+                    .ascii_serialization(),
+                token: "fixture-token".into(),
+            },
+            "Bearer fixture-token",
+        ),
+    ] {
+        server.plan.lock().unwrap().authorization = Some(expected.into());
+        assert!(
+            HttpRangeReader::open_for_test(&server.url, &Server::hosts(), Server::policy())
+                .is_err()
+        );
+        let mut settings = Server::policy();
+        settings.authorization = Some(authorization);
+        let mut reader =
+            HttpRangeReader::open_for_test(&server.url, &Server::hosts(), settings.clone())
+                .unwrap();
+        let mut value = [0; 8];
+        reader.read_exact(&mut value).unwrap();
+        assert_eq!(&value, b"abcdefgh");
+        let debug = format!("{settings:?}");
+        assert!(!debug.contains("fixture-token") && !debug.contains("dXNlcjpwYXNz"));
+        assert!(debug.contains("[redacted]"));
+    }
+}
+
+#[test]
+fn signed_url_is_origin_and_path_bound_and_never_follows_redirects() {
+    let server = Server::new(b"abcdefgh".to_vec());
+    let mut settings = Server::policy();
+    settings.authorization = Some(CogAuthorization::SignedUrl(format!(
+        "{}?signature=fixture-signature",
+        server.url
+    )));
+    let mut reader =
+        HttpRangeReader::open_for_test(&server.url, &Server::hosts(), settings.clone()).unwrap();
+    let mut bytes = [0; 8];
+    reader.read_exact(&mut bytes).unwrap();
+    assert_eq!(&bytes, b"abcdefgh");
+    assert!(
+        server
+            .requests
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| r.contains("?signature=fixture-signature"))
+    );
+    assert!(!format!("{settings:?}").contains("fixture-signature"));
+    assert!(
+        HttpRangeReader::open_for_test(
+            &format!("{}?signature=not-a-reference", server.url),
+            &Server::hosts(),
+            settings.clone()
+        )
+        .is_err()
+    );
+    settings.authorization = Some(CogAuthorization::SignedUrl(
+        "https://other.example/source.tif?signature=fixture".into(),
+    ));
+    assert!(HttpRangeReader::open_for_test(&server.url, &Server::hosts(), settings).is_err());
+    let before = server.requests.lock().unwrap().len();
+    let mut wrong = Server::policy();
+    wrong.authorization = Some(CogAuthorization::Bearer {
+        origin: "https://other.example".into(),
+        token: "fixture-token".into(),
+    });
+    assert!(HttpRangeReader::open_for_test(&server.url, &Server::hosts(), wrong).is_err());
+    assert_eq!(server.requests.lock().unwrap().len(), before);
+    server.plan.lock().unwrap().fault = Fault::Redirect;
+    let mut settings = Server::policy();
+    settings.authorization = Some(CogAuthorization::Bearer {
+        origin: reqwest::Url::parse(&server.url)
+            .unwrap()
+            .origin()
+            .ascii_serialization(),
+        token: "fixture-token".into(),
+    });
+    assert!(HttpRangeReader::open_for_test(&server.url, &Server::hosts(), settings).is_err());
 }

@@ -2519,10 +2519,42 @@ fn import_coverage_stores(
             issues.push(issue(entry, "coverage-store-url-missing"));
             continue;
         };
-        let Some(endpoint) = coverage_endpoint(root, source, kind.contains("imagemosaic")) else {
+        if values
+            .get("rangeReaderSettings")
+            .is_some_and(|value| value != "HTTP")
+            || values
+                .get("useCachingStream")
+                .is_some_and(|value| value == "true")
+        {
+            issues.push(issue(entry, "cog-provider-or-cache-unsupported"));
+            continue;
+        }
+        if ["user", "username", "password"]
+            .iter()
+            .any(|name| values.get(*name).is_some_and(|value| !value.is_empty()))
+        {
+            issues.push(issue(
+                entry,
+                "literal-cog-credentials-require-secret-reference",
+            ));
+            continue;
+        }
+        let Some(mut endpoint) = coverage_endpoint(root, source, kind.contains("imagemosaic"))
+        else {
             issues.push(issue(entry, "unsafe-or-unavailable-coverage-store-url"));
             continue;
         };
+        if let Some(reference) = values.get("credentialReference") {
+            let Ok(reference) = SecretReference::environment(reference) else {
+                issues.push(issue(entry, "invalid-cog-credential-reference"));
+                continue;
+            };
+            let StoreEndpoint::Remote { credential, .. } = &mut endpoint else {
+                issues.push(issue(entry, "cog-credentials-require-remote-source"));
+                continue;
+            };
+            *credential = Some(reference);
+        }
         catalog.stores.insert(
             name.clone(),
             Store {
@@ -2539,6 +2571,7 @@ fn import_coverage_stores(
 }
 
 fn coverage_endpoint(root: &Path, source: &str, image_mosaic: bool) -> Option<StoreEndpoint> {
+    let source = source.strip_prefix("cog://").unwrap_or(source);
     let source = source.trim();
     if let Some(relative) = source.strip_prefix("file:") {
         let canonical_root = root.canonicalize().ok()?;

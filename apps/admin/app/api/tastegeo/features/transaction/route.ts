@@ -7,7 +7,7 @@ import { apiErrorResponse, audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { fetchFeatureSchema, LAYER_NAME } from '@/lib/tastegeo/feature-edit-server';
 import { changesProblem, transactionXml, type Change } from '@/lib/tastegeo/feature-edit';
-import { bindEditIntent, editIntentDirectory, EditIntentError, validGeneration, storeEditQuery } from '@/lib/tastegeo/feature-save-intent';
+import { bindEditIntent, editIntentDirectory, EditIntentError, validGeneration, storeEditQuery, nativeEditKey } from '@/lib/tastegeo/feature-save-intent';
 import { saveFeatureChanges } from '@/lib/tastegeo/feature-transaction';
 import { translatorFor } from '@/lib/i18n/server';
 
@@ -36,24 +36,30 @@ export const POST = audited(async (request: Request) => {
   const headers = { 'x-tastegeo-edit-generation': body.generation, 'content-type': 'application/xml', accept: 'application/xml',
     'x-tastegeo-edit-owner': createHmac('sha256', secret).update(JSON.stringify([draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER), connection])).digest('hex'),
     'x-tastegeo-edit-digest': createHash('sha256').update(JSON.stringify([body.layer, body.changes, body.overwrite === true])).digest('hex') };
-  const operationPath = '/rest/feature-edit-operations/' + body.operationKey;
+  let operationPath = '/rest/feature-edit-operations/' + body.operationKey;
   const changes = body.changes as Change[];
   if (!changes.every((one) => one && ['insert', 'update', 'delete'].includes(one.kind) && typeof one.id === 'string')) return invalid('요청이 올바르지 않습니다.');
   if (body.overwrite !== undefined && typeof body.overwrite !== 'boolean') return invalid('요청이 올바르지 않습니다.');
   if (!changes.every((one) => one.kind === 'insert' || (one.original && one.original.id === one.id && one.original.properties && typeof one.original.properties === 'object' && !Array.isArray(one.original.properties)))) return invalid('요청이 올바르지 않습니다.');
   if (new Set(changes.map((one) => one.id)).size !== changes.length) return invalid('요청이 올바르지 않습니다.');
   try {
-    await bindEditIntent(editIntentDirectory(), body.operationKey, {
-      owner: draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER),
-      target: createHash('sha256').update(JSON.stringify(executionConnection(connection))).digest('hex'),
-      digest: headers['x-tastegeo-edit-digest'],
-      generation: body.generation,
-    });
     const found = await fetchFeatureSchema(body.layer, connection);
     if (!('schema' in found)) return Response.json({ status: found.status, code: 'NO_SCHEMA', message: found.message, details: [] }, { status: found.status });
     const problem = changesProblem(found.schema, changes);
     if (problem) return invalid(problem);
-    await storeEditQuery(editIntentDirectory(),body.operationKey,{owner:draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),target:createHash('sha256').update(JSON.stringify(executionConnection(connection))).digest('hex'),digest:headers['x-tastegeo-edit-digest'],generation:body.generation,layer:body.layer,xml:transactionXml(found.schema,changes),createdAt:new Date().toISOString(),request:JSON.stringify({layer:body.layer,changes,overwrite:body.overwrite===true})});
+    const probe = await tasteGeoRequest('/rest/feature-edit-operations/' + body.operationKey, {method:'POST',headers:{...headers,'x-tastegeo-edit-mode':'generation'},body:transactionXml(found.schema,changes)},undefined,connection);
+    if (!probe.ok) throw new EditIntentError(503,'복구 세대와 DB 상태를 확인하지 못했습니다.');
+    const metadata = await probe.json();
+    if (metadata.generation !== body.generation) throw new EditIntentError(409,'이전 저장 요청의 복구 세대를 확인할 수 없습니다. 재전송하지 않았습니다.');
+    const binding = await bindEditIntent(editIntentDirectory(), body.operationKey, {
+      owner: draftOwner(user.userId, process.env.TASTEGEO_OIDC_ISSUER),
+      target: createHash('sha256').update(JSON.stringify(executionConnection(connection))).digest('hex'),
+      digest: headers['x-tastegeo-edit-digest'],
+      generation: body.generation,
+      nativeTarget: metadata.targetNamespace,
+    });
+    operationPath = '/rest/feature-edit-operations/' + nativeEditKey(body.operationKey,binding.nativeTarget);
+    await storeEditQuery(editIntentDirectory(),body.operationKey,{owner:draftOwner(user.userId,process.env.TASTEGEO_OIDC_ISSUER),target:createHash('sha256').update(JSON.stringify(executionConnection(connection))).digest('hex'),digest:headers['x-tastegeo-edit-digest'],generation:body.generation,nativeTarget:binding.nativeTarget,layer:body.layer,xml:transactionXml(found.schema,changes),createdAt:new Date().toISOString(),request:JSON.stringify({layer:body.layer,changes,overwrite:body.overwrite===true})});
     const result = await saveFeatureChanges(found.schema, body.layer, changes, (input) => typeof input === 'string'
       ? tasteGeoRequest(/<wfs:(?:Insert|Update|Delete)\b/.test(input) ? operationPath : '/wfs', { method: 'POST', headers: { ...headers, 'x-tastegeo-edit-mode': 'execute' }, body: input }, undefined, connection)
       : tasteGeoRequest('/wfs', { headers: { accept: 'application/json' } }, input, connection), body.overwrite === true, () => tasteGeoRequest(operationPath, { method: 'POST', headers: { ...headers, 'x-tastegeo-edit-mode': 'lookup' }, body: transactionXml(found.schema, changes) }, undefined, connection));

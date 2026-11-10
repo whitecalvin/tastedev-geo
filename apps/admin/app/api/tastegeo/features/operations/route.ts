@@ -9,7 +9,7 @@ import {tasteGeoRequest} from '@/lib/tastegeo/client';
 import {fetchFeatureSchema,LAYER_NAME} from '@/lib/tastegeo/feature-edit-server';
 import {transactionXml} from '@/lib/tastegeo/feature-edit';
 import {inspectFeatureOperation} from '@/lib/tastegeo/feature-transaction';
-import {editIntentDirectory,readEditQuery,listEditQueries,restoreEditRequest,EditIntentError,validGeneration} from '@/lib/tastegeo/feature-save-intent';
+import {editIntentDirectory,readEditQuery,listEditQueries,restoreEditRequest,EditIntentError,validGeneration,nativeEditKey} from '@/lib/tastegeo/feature-save-intent';
 export const dynamic='force-dynamic';
 /** GET only inspects; a missing result never causes execution. */
 export async function GET(request: Request) {
@@ -37,12 +37,12 @@ export async function GET(request: Request) {
     if(!key) return reply(await listEditQueries(editIntentDirectory(),owner,target,params.get('after')??''));
     const query=await readEditQuery(editIntentDirectory(),key,owner,target);
     if(layer && query.layer!==layer || params.has('generation') && query.generation!==params.get('generation')) return reply({message:'원래 저장 대상과 복구 세대를 확인하세요.'},409);
-    const status=await inspectFeatureOperation(()=>tasteGeoRequest('/rest/feature-edit-operations/'+key,{method:'POST',headers:{'content-type':'application/xml','x-tastegeo-edit-owner':scope,'x-tastegeo-edit-digest':query.digest,'x-tastegeo-edit-generation':query.generation,'x-tastegeo-edit-mode':'lookup'},body:query.xml},undefined,connection));
+    const status=await inspectFeatureOperation(()=>tasteGeoRequest('/rest/feature-edit-operations/'+nativeEditKey(key,query.nativeTarget),{method:'POST',headers:{'content-type':'application/xml','x-tastegeo-edit-owner':scope,'x-tastegeo-edit-digest':query.digest,'x-tastegeo-edit-generation':query.generation,'x-tastegeo-edit-mode':'lookup'},body:query.xml},undefined,connection));
     if(params.get('restore')==='true') {
       if(!roleAtLeast(user.role,'editor')) return reply({message:forbiddenMessage(user.role,'editor')},403);
       const request=restoreEditRequest(query,status.state);
       return reply({key,layer:query.layer,generation:query.generation,...request});
     }
     return reply({key,...status,restorable:status.state==='unconfirmed' && typeof query.request==='string' && roleAtLeast(user.role,'editor')},status.state==='unavailable'?503:200);
-  } catch(error) { if(error instanceof EditIntentError) return reply({message:error.message},error.status); return apiErrorResponse(error); }
+  } catch(error) { if(error instanceof EditIntentError) return reply({message:error.message},error.status); const failure=apiErrorResponse(error); if(params.get('prepare')==='true' && failure.status===503) return reply({code:'EDIT_RECOVERY_UNAVAILABLE',message:'저장 준비가 차단되었습니다. 초안은 보존했습니다. 운영자 복구 점검에서 유지보수 상태와 DB 연결을 확인한 뒤 다시 시도하세요.'},503); return failure; }
 }

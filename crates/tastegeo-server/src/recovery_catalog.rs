@@ -17,14 +17,17 @@ pub(super) async fn dispatch(
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         (Arc::clone(&snapshot.handler), snapshot.catalog.clone())
     };
-    if let Some(catalog) = catalog {
-        bind(&catalog, &mut command);
+    if let Some(catalog) = &catalog {
+        bind(catalog, &mut command);
     }
-    edit_operations::CONTROL
+    edit_operations::CATALOG
         .scope(
-            command,
-            edit_operations::INTENT
-                .scope(intent, handler.handle(&context, &body, principal.as_ref())),
+            catalog,
+            edit_operations::CONTROL.scope(
+                command,
+                edit_operations::INTENT
+                    .scope(intent, handler.handle(&context, &body, principal.as_ref())),
+            ),
         )
         .await
 }
@@ -48,6 +51,10 @@ fn bind_using(
     fingerprint: impl Fn(&tastegeo_catalog::SecretReference) -> Option<String>,
 ) {
     let mut connections = std::collections::BTreeSet::new();
+    let selected = edit_operations::TARGET
+        .try_with(Clone::clone)
+        .ok()
+        .flatten();
     let mut layers = Vec::new();
     command.required_targets.clear();
     command.catalog_error = None;
@@ -73,6 +80,12 @@ fn bind_using(
                 continue;
             }
         };
+        if selected
+            .as_ref()
+            .is_some_and(|target| target != &namespace(&fingerprint))
+        {
+            continue;
+        }
         connections.insert(fingerprint.clone());
         command
             .required_targets
@@ -87,6 +100,37 @@ fn bind_using(
     command.required_targets.sort();
     command.required_targets.dedup();
     command.catalog = serde_json::json!({"fingerprint":format!("{:x}",Sha256::digest(serde_json::to_vec(catalog).unwrap_or_default())),"layers":layers}).to_string();
+}
+
+fn namespace(fingerprint: &str) -> String {
+    format!(
+        "{:x}",
+        Sha256::digest(format!("tastegeo-edit-target:v2:{fingerprint}"))
+    )
+}
+
+/// Binds the parsed (authorized) transaction targets to one current physical connection.
+pub(super) fn target_namespace(targets: &[String]) -> Option<String> {
+    let catalog = edit_operations::CATALOG
+        .try_with(Clone::clone)
+        .ok()
+        .flatten()?;
+    let resolver = tastegeo_security::SecretResolver::new(tastegeo_security::ProcessEnvironment);
+    let mut connections = std::collections::BTreeSet::new();
+    for target in targets {
+        let resource = catalog.resources.get(target)?;
+        let (_, _, fingerprint) = recovery_target(&catalog, resource, &|reference| {
+            resolver
+                .resolve(reference)
+                .ok()
+                .map(|secret| format!("{:x}", Sha256::digest(secret.expose().as_bytes())))
+        })
+        .ok()??;
+        connections.insert(namespace(&fingerprint));
+    }
+    (connections.len() == 1)
+        .then(|| connections.into_iter().next())
+        .flatten()
 }
 
 fn recovery_target(
@@ -153,6 +197,42 @@ fn recovery_target(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn versioned_recovery_selects_only_its_database_and_rejects_changed_target() {
+        let mut c = catalog();
+        let mut store = c.stores["ws:db"].clone();
+        store.name = "ws:other".into();
+        store.endpoint = tastegeo_catalog::StoreEndpoint::Database {
+            connection: tastegeo_catalog::SecretReference::environment("OTHER_URL").unwrap(),
+        };
+        c.stores.insert(store.name.clone(), store);
+        let mut resource = c.resources["ws:points"].clone();
+        resource.name = "ws:other".into();
+        resource.native_name = Some("other_table".into());
+        resource.store = "ws:other".into();
+        c.resources.insert(resource.name.clone(), resource);
+        for (selected, table) in [
+            ("TEST_RECOVERY_URL", Some("points")),
+            ("OTHER_URL", Some("other_table")),
+            ("unknown", None),
+        ] {
+            let mut command = command();
+            edit_operations::TARGET
+                .scope(Some(namespace(selected)), async {
+                    bind_using(&c, &mut command, |reference| {
+                        reference.variable_name().map(str::to_owned)
+                    });
+                })
+                .await;
+            assert_eq!(command.catalog_error.is_none(), table.is_some());
+            if let Some(table) = table {
+                assert_eq!(
+                    command.required_targets,
+                    vec![("public".into(), table.into())]
+                );
+            }
+        }
+    }
     fn command() -> tastegeo_datastore_api::EditRecoveryCommand {
         tastegeo_datastore_api::EditRecoveryCommand {
             next_revision: String::new(),
