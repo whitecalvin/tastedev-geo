@@ -1,0 +1,13 @@
+{
+  "precedingNative": "d3bca776b356cdcb304f2f1142118785d09e34f1603a05c643442b13ed4773e2",
+  "currentChanges": [
+    "Cargo.lock",
+    "crates/tastegeo-server/Cargo.toml",
+    "crates/tastegeo-server/src/lib.rs"
+  ],
+  "exactServerPreimage": "server-before-ordinary-resource-id.rs",
+  "oldServerSha256": "87e07eb9237040b7e1d943fbc46b9a1847608a3452de0ce8f68b8403d784468c",
+  "newServerSha256": "0a1685a7163b2a22434fd2234bc875368b411c97ce53a31428816c724461849d",
+  "change": "Only ordinary GetFeature history selection; dev-only internal transport edge and new read-only HTTP test. No other Native producer input changed.",
+  "reuse": "Legacy52 raw successes preserved. Current modern ResourceId/known-history branch gets its own D/R HTTP integration and runtime gate. No whole-candidate qualification from mixed records."
+}

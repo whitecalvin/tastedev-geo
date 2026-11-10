@@ -1,0 +1,349 @@
+{
+  "task": "B-POSTGIS-COMPOSITE-FIDS",
+  "status": "IN_PROGRESS",
+  "updatedDate": "2026-11-03",
+  "baselineCommit": "c23a9e20ae84ec15320b9203aee8e7e4d702b10e",
+  "scope": "Actual PostGIS composite identity, WFS and Admin editing implementation; complete workflow not yet qualified",
+  "reference": {
+    "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+    "binding": "reference-binding.json"
+  },
+  "details": "PROGRESS.ko.md",
+  "lastWorkflowFailure": {
+    "record": "publication-progress.json",
+    "operation": "POST /rest/workspaces/qa/datastores",
+    "status": 404,
+    "sourceFix": "Extensionless collection routes added, current Server qualification pending",
+    "preserveAttemptBeforeRetry": true
+  },
+  "activeGate": "COMPOSITE_PHASE_DEBUG_RELEASE",
+  "completedGates": {
+    "serverDebugBeforeFeatureIdFix": "284 passed, 3 loopback failures; same-binary retry of all 3 passed; 8 ignored; later targets not executed",
+    "serverRetryReceipt": "server-debug-network-retry.json",
+    "wfsDebug": "121 passed, 0 failed",
+    "wfsReceipt": "wfs-debug-gate.json",
+    "wfsRelease": "121 passed, 0 failed",
+    "wfsReleaseReceipt": "wfs-release-gate.json",
+    "clippyReceipt": "clippy-gate.json",
+    "strictClippyBeforeDecimalFourAffectedComponents": "PASS",
+    "currentNativeBuild": "release-build-gate.json",
+    "currentNativeJsonComparison": "decimal-http-27b68a63.json:32 equal/0 different",
+    "currentNativeGmlComparison": "decimal-gml-27b68a63.json:6 equal/0 different (identity and attribute text only)",
+    "currentAdmin": "admin-display-build.json:383 ordinary+4 server tests, lint, isolated build PASS"
+  },
+  "runtimeObservation": {
+    "ownedPostgisRunning": true,
+    "postgisPid": 144660,
+    "nativeReadyHttpStatus": 200,
+    "nativePid": 3488,
+    "referencePid": 157804,
+    "processesReused": "Owned Native restarted preserving state; fixed reference resumed after terminal watchdog; Admin and PostGIS retained",
+    "initialEmptyProcessQueryWasInconclusive": true,
+    "stalePointersAreNotReadinessEvidence": true,
+    "nativeCandidate": "7042f226163da8ffebf80b7bc90b1c928ecd5dfca9d4d271533222b79a6cae6c",
+    "nativeRunnerSessionId": 34692,
+    "nativeIncludesDecimal": true,
+    "nativeAliasHttpVerified": "published-failures-retry.json",
+    "nativeIncludesInsertIdentity": true,
+    "nativeIncludesNullableOmissionFix": true,
+    "nativeMatchesCurrentSource": false,
+    "nativeMatchesCurrentRustSource": true,
+    "adminCurrent": {
+      "pid": 185396,
+      "runnerSessionId": 73577,
+      "baseUrl": "http://127.0.0.1:60427",
+      "browserOrigin": "http://localhost:60427",
+      "buildId": "yslS7-cRqBMxzue0XCZrs",
+      "privateState": "private/admin-refresh",
+      "freshConfigPersistedBeforeLaunch": true
+    },
+    "adminHistorical": {
+      "runnerSessionId": 16538,
+      "baseUrl": "http://127.0.0.1:54218",
+      "buildId": "J9vxVzA1rr6MAzYEkBDhR",
+      "statePreserved": true,
+      "privateState": "private/admin",
+      "doNotReadProcessSecrets": true,
+      "denial": "admin-env-preservation-denied.json"
+    }
+  },
+  "remaining": [
+    "Finish the live composite-phase Debug/Release gates; fix only confirmed failures and resume the failed/invalidated gate",
+    "Audit B requirements against current producer inputs and scoped source/runtime evidence, including single-key and recovery reuse; do not restart common A revalidation",
+    "After B acceptance, select the next dependency-ready actual product gap from the whole roadmap"
+  ],
+  "nextAction": "Follow live phase runner30169 from current Debug gate; Release follows only if Debug succeeds. Reuse successful source/runtime gates. Audit B requirements and single-key/recovery producer evidence before phase completion; do not restart common A validation.",
+  "noPackageInstallDeploymentVersionTagCommitPush": true,
+  "decimalStage": {
+    "status": "IN_PROGRESS",
+    "debug": {
+      "api": 25,
+      "filterOriginal": 28,
+      "filterNew": 1,
+      "postgisInitialPass": 26,
+      "postgisSqlExpectationRetry": 1,
+      "postgisNewTypedFloat": 1,
+      "postgisIntegrationPass": 5,
+      "postgisIntegrationIgnored": 12,
+      "wfs": 122
+    },
+    "releaseCore": {
+      "passed": 209,
+      "ignored": 18,
+      "receipt": "decimal-release-core-gate.json"
+    },
+    "releaseTypedFloat": {
+      "passed": 1,
+      "receipt": "decimal-typed-float-release-gate.json"
+    },
+    "actualMinimumRoleDatabase": {
+      "debug": 1,
+      "release": 1,
+      "debugReceipt": "live-debug-gate.json",
+      "releaseReceipt": "live-release-gate.json"
+    },
+    "admin": {
+      "buildId": "N_T2TQeiMEW14meEC4SxI",
+      "receipt": "admin-display-build.json",
+      "newTests": 387,
+      "reusedFocusedTests": 0,
+      "totalScope": 387,
+      "lint": "PASS",
+      "isolatedBuild": "PASS",
+      "actualBrowser": "NOT_RUN"
+    },
+    "clippyResumeReason": "Equivalent same-body match arms merged; test float comparisons changed to exact bit comparisons, without relaxing expected behavior",
+    "workspaceClippy": {
+      "status": "PASS",
+      "receipt": "decimal-clippy-gate.json",
+      "scope": "workspace/all-targets/all-features, strict warnings"
+    },
+    "native": {
+      "candidate": "27b68a63e4645e7a354f818d4181c6b4799b03c60eb40bcd0ba8874900afb375",
+      "build": "PASS",
+      "jsonPairs": 32,
+      "gmlIdentityAttributePairs": 6,
+      "fullXmlGeometryComparison": false
+    }
+  },
+  "insertionIdentity": {
+    "status": "CONFIRMED_IMPLEMENTATION_GAP",
+    "proof": "reference-insert-identity.json",
+    "nativeThreeVersionCrudRollbackReaderDenial": "write-workflow-27b68a63.json:3 completed native profiles; overall comparison FAILED",
+    "referenceDefault": "Generates composite key components despite supplied key properties",
+    "nativeCurrent": "Uses supplied key properties",
+    "fixtureBaselineRestored": true
+  },
+  "identityStage": {
+    "status": "IMPLEMENTED_SCOPED_VERIFIED_FULL_FEATURE_OPEN",
+    "implementation": [
+      "Per-insert identity context preserves direct API defaults",
+      "Ordered backend keys connected to WFS parsing and Server bootstrap",
+      "Default GenerateNew; UseExisting only effective in WFS1.1 as observed",
+      "Transactional generation and DB lock protects numeric fallback allocation",
+      "UUID text casts and exact numeric provided identities",
+      "GeneratedOnInsert schema metadata connected to Admin, old explicit-key drafts rejected rather than silently rewritten",
+      "Nullable omitted OGC attributes use NULL; computed columns remain database-generated"
+    ],
+    "debug": "identity-debug-gate.json:182 pass/19 ignored before lint-only refactor",
+    "release": "identity-release-gate.json:182 pass/19 ignored before nullable fix",
+    "postgisDebugCurrent": "identity-postgis-debug-gate.json:34 pass/19 ignored",
+    "actualDatabaseDebugCurrent": "identity-live-debug-gate.json:1 pass including Int32/computed columns/NULL defaults, UUID, exact numeric, rollback and observed lock wait cancellation",
+    "clippyCurrent": "decimal-clippy-gate.json:workspace alltargets allfeatures strict PASS",
+    "admin": {
+      "receipt": "admin-refresh-build.json",
+      "buildId": "yslS7-cRqBMxzue0XCZrs",
+      "tests": 388,
+      "lint": "PASS",
+      "build": "PASS",
+      "actualCurrentBrowserCrud": "browser-identity-workflows.json:draw/generated-key insert/update/delete + sample table refresh without reload"
+    },
+    "fixedReference": "reference-insert-profiles.json:7 actual profiles, raw hashes and owned asset baseline reused",
+    "runtimeComparison": "insert-compare-ac6e08c1.json:identity disposition7/7 and properties7/7 match except generated nonces; geometry0/7 because omitted default geometry differed; all inserted probe rows removed",
+    "nullableFix": "Implemented, live DB Debug/Release, immutable Native and fixed reference7 verified",
+    "actualBrowsers": [
+      "browser-before-native-identity.json",
+      "browser-cross-account-record.json"
+    ],
+    "browserNativeBoundary": "One edit and stale concurrent conflict first verified on 27b68a63. ac6e08c1 restart retained committed operation; own completed result returned; viewer list0/write403/known-other-key404. Do not promote mixed stages to full current-candidate acceptance.",
+    "qualification": "identity-qualification.json",
+    "currentNative": "7042f226163da8ffebf80b7bc90b1c928ecd5dfca9d4d271533222b79a6cae6c",
+    "currentAdmin": "yslS7-cRqBMxzue0XCZrs",
+    "currentInsertComparison": "insert-compare-7042f226.json:7 semantic matches/0 different; generated nonce values excepted, actual full FID-to-row round trips checked",
+    "postgisDebug": "34 pass/19 ignored, current source",
+    "postgisRelease": "34 pass/19 ignored, current source",
+    "serverDebug": "304 pass/8 ignored, current source",
+    "actualDatabase": "Debug/Release each1 current-source live test: generated/provided identities, Int32, UUID, Decimal, computed columns, nullable defaults, rollback and observed cancellation",
+    "nativeBuild": "release-build-gate.json PASS; immutable capture7042f226",
+    "sourceDefectFixedDuringBrowser": "Attribute table stayed stale after saving; separate sample reload callback implemented, current browser insert/update/delete confirms refreshed values"
+  },
+  "ownedFixtureState": {
+    "assets": "Original four rows restored",
+    "uuid_assets": "Original two rows restored",
+    "numeric_assets": "Original two rows and labels restored after actual browser insert/update/delete",
+    "originalThreeTableHashes": "identity-final-data-state.json + boundary-http-86f202a8.json",
+    "derived_assets": "New unregistered regression fixture, zero rows",
+    "editorDraft": "Historical browserB editor draft browser-editor-20261103 retained; it was blocked before operator fixture restoration; do not auto-save it",
+    "receiptsAuditKeys": "Original and fresh Admin private records plus database receipts retained",
+    "operatingDataTouched": false,
+    "native": "Current86f202a8; all original owned data, receipts, generation and auth preserved"
+  },
+  "fidBoundaryStage": {
+    "status": "SCOPED_SAFETY_IMPLEMENTED_AND_VERIFIED",
+    "lastTurnClassification": "Previous goal turn produced only a prompt; no authoritative product change. Revalidated current state and resumed actual implementation.",
+    "sourceChanges": [
+      "PostGIS validates returned IDs before accepting insert and poisons transaction on unreadable IDs",
+      "WFS rejects public prefixed ID overflow before commit, including replace/history insertion paths"
+    ],
+    "fixedReferenceCodec": "reference-fid-boundaries.json:19 read-only cases; plus/percent aliases change decoded identity",
+    "fixedReferenceVisibility": "reference-key-visibility.json:6 read-only cases; hidden properties preserve ordered key metadata and full IDs",
+    "debug": "boundary-debug-gate.json:157 pass/20 ignored",
+    "release": "boundary-release-gate.json:157 pass/20 ignored",
+    "actualDatabase": "identity-live-boundary-release-gate.json + boundary-debug-reuse.json:failed-insert ignored commit blocked, earlier staged rows rolled back, native512 query succeeds and public prefix overflow rolls back in WFS3 versions",
+    "remaining": [
+      "Full Unicode/space/URI transport support with unambiguous identity",
+      "Exact generated string key format",
+      "PostGIS primary-key visibility REST/Admin integration",
+      "Remaining concurrent delete, response loss, in-progress termination and restore acceptance"
+    ],
+    "wholeFeatureComplete": false,
+    "native": "86f202a84bdcd50db2fb154bc53ed7d8c9992632e8fcda121deb29d7468bae86",
+    "qualification": "boundary-qualification.json",
+    "actualHttp": "boundary-http-86f202a8.json",
+    "actualInsertComparison": "insert-compare-86f202a8.json"
+  },
+  "nextImplementation": "B-POSTGIS-COMPOSITE-FIDS:complete character/URI and exact generation contract; connect PostGIS primary-key visibility to REST/Admin preserving internal key metadata; remaining failure/recovery acceptance",
+  "primaryKeyVisibilityStage": {
+    "status": "PRODUCT_SOURCE_AND_NATIVE_REFERENCE_VISIBILITY_VERIFIED_ADMIN_SAVE_PENDING",
+    "previousGoalTurnClassification": "PROGRESS:actual PostGIS/WFS identifier safety implemented and current Native86f202a8 verified",
+    "source": [
+      "Routed public schemas and projections hide key attributes while preserving identifier metadata and shared transaction backend",
+      "Hidden/public aliases retain one atomic PostGIS transaction; hidden property reads/filters/writes rejected",
+      "REST PostGIS create/update/read key visibility, atomic connection+visibility mutation",
+      "GeoServer importer reads key visibility with hidden default; old serialized Native None retains legacy exposure",
+      "Admin wizard and edit forms map Native bool and GeoServer entry representation, 25 languages"
+    ],
+    "actualDatabase": "identity-live-visibility-debug-gate.json:PASS1; observed projection-on-write failure fixed before pass",
+    "staticAnalysis": "decimal-clippy-gate.json:strict workspace PASS",
+    "admin": {
+      "receipt": "admin-visibility-build.json",
+      "buildId": "-4jRRdlHnMMGkHMEfYBdf",
+      "tests": 390,
+      "lint": "PASS",
+      "isolatedBuild": "PASS",
+      "runtimeGui": "browser-visibility-stage.json:scoped wizard/reload/dark/light; actual datastore save still pending"
+    },
+    "currentNativeRuntime": "86f202a8 before visibility source; do not claim new REST/runtime support yet",
+    "remaining": [
+      "Current Native build + real Server/GeoServer REST/WFS visibility comparison",
+      "Current Admin actual registration/edit/feature workflow and account boundaries",
+      "Relevant Release tests and whole Debug result",
+      "Original composite character/URI/exact generator and failure/recovery gaps remain"
+    ],
+    "wholeFeatureComplete": false,
+    "updatedUtc": "2026-11-02T21:23:11.033890+00:00",
+    "debug": "visibility-debug-gate.json:full workspace1226 pass/36 ignored",
+    "knownUiLimitation": "Existing server.env example displays literal HTML entities; preserved as separate UI issue, not part of new key flag",
+    "currentNative": "2fc502072b1381848998f1334f737f107b652af6b771d51890376949513bdf00",
+    "currentAdmin": "-4jRRdlHnMMGkHMEfYBdf",
+    "currentNativeComparison": "visibility-native-2fc50207.json",
+    "formatterDefect": "14d6cf92 actual XSD reordered geometry first; WFS serializer fixed to declared order",
+    "sourceReuseProof": "order-source-reuse.json:all native source files except WFS unchanged; exact preimage reconstructed",
+    "setupReuse": "visibility-setup-proof-14d6cf92.json:only successful catalog setup reused, no failed output comparison promoted",
+    "formatFixDebug": "wfs-debug-gate.json:124 pass; order-server-debug-gate.json:42 pass/2 ignored",
+    "formatFixRelease": "wfs-release-gate.json:124 pass; order-server-release-gate.json:42 pass/2 ignored",
+    "formatFixLint": "order-clippy-gate.json:PASS",
+    "nativeBuild": "release-build-gate.json:PASS; immutable2fc50207",
+    "originalWholeDebug": "visibility-debug-gate.json:1226 pass/36 ignored before formatter-only fix; not re-run for unchanged producers",
+    "referenceHttp": "reference-visibility-qualification.json:27 modes/types/versions",
+    "referenceGml": "reference-visibility-gml-qualification.json:27 order/ID/scalar cases",
+    "naturalSessionExpiry": "Not proven; only current same-account reauthentication and wizard persistence observed"
+  },
+  "literalSourceStage": {
+    "current": "CURRENT.ko.md",
+    "pipeline": "literal-pipeline.json",
+    "browser": "browser-visibility-current.json",
+    "relogin": "browser-visibility-relogin-recovery.json",
+    "nativeRuntime": "d3bca776: legacy52 successful, ordinary WFS2 ResourceId JSON defect captured",
+    "adminRuntime": "WBH2PO6bxIAN6db3NtsDs",
+    "nativePipelineRunner": null,
+    "coreDAndR": "215 each before corrected PostGIS lock adapter, producer boundaries recorded",
+    "lockDAndR": "3 each; ignored DB adapter test not counted",
+    "serverWfsDebug": "42 passed, 2 ignored",
+    "resourceIdRoutingPipelineRunner": 59303,
+    "resourceIdRouting": "resource-id-pipeline.json",
+    "nativeSourceMatchesLatest": false
+  },
+  "userPaused": false,
+  "pauseRecord": "user-pause.json",
+  "resume20261105": {
+    "at": "2026-11-05T11:08:46.852167+00:00",
+    "db": "db-resume-20261105.json",
+    "pipeline": "resource-id-pipeline.json",
+    "next": "capture immutable Native and literal HTTP replay; Admin functional artifact validation"
+  },
+  "literal20261105": {
+    "status": "DEV_VERIFIED_LITERAL_ID_WORKFLOW_SCOPE",
+    "result": "RESULT-20261105.ko.md",
+    "native": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
+    "admin": "WBH2PO6bxIAN6db3NtsDs",
+    "comparison": "literal-205c31cf-reference-comparison.json",
+    "dataState": "literal-final-data-20261105.json",
+    "sourceMatchesNative": true,
+    "next": "Reuse matching prior interruption evidence; implement missing composite character-ID in-flight crash/lock recovery; no whole revalidation restart",
+    "wholeFeatureComplete": false
+  },
+  "priorRemainingBeforeServerRestore": [
+    "Prevent inaccessible/ambiguous generated or provided FIDs: text/URI characters, public-prefix and wide-ID budgets; review exact fixed-source string-key generator contract",
+    "PostGIS primary-key visibility true/false and REST/Admin registration integration",
+    "Current legacy multi-operation errors, atomicity, locking and account/connection recovery fences beyond the scoped successes",
+    "Actual concurrent deletion, natural token expiry, induced response loss and in-flight interruption/restore-generation scenarios",
+    "Provide equivalent owned default style fixture before claiming background WMS parity; current isolated Native has no assigned default style",
+    "Broader composite key types/constraints, single-key compatibility and phase acceptance; full product roadmap remains active"
+  ],
+  "priorNextActionBeforeServerRestore": "Continue real B implementation, not global A revalidation. First inspect fixed-source text/wide/URI identity boundaries and block inaccessible FIDs, then implement PostGIS key visibility through REST and Admin. Native7042f226/AdminyslS7 are verified scoped inputs; no active build. Reuse unchanged gates. Original Admin16538 and new Admin73577 kept separate; never retry denied memory/env extraction. New fixture runtime-env.json was created from its own startup configuration and may be used for a normal owned resume. Check actual reference HTTP/process before use; preserve existing reference data if its watchdog exited.",
+  "serverBackedRestore20261105": {
+    "status": "DEV_VERIFIED_SERVER_BACKED_EDIT_RESTORE_SCOPE",
+    "sourceAndWorkflow": "SERVER-RESTORE-20261105.ko.md",
+    "nativeSha256": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
+    "adminBuild": "116gQLJfD4cUtxOR1GEHT",
+    "nativeRunner": 12685,
+    "adminRunner": 74127,
+    "referenceRunner": 29398,
+    "phaseRunner": 54270,
+    "testCountIsNotProductCompletion": true,
+    "wholeBComplete": false
+  },
+  "emptyTextKey20261105": {
+    "status": "DEV_VERIFIED_USE_EXISTING_EMPTY_TEXT_SCOPE",
+    "referenceBefore": "use-existing-empty-205c31cf.json",
+    "sourceDelta": "empty-key-source-delta.json",
+    "invalidatedPhase": "composite-phase-empty-key-invalidation.json",
+    "pipelineRunner": 28597,
+    "nativeSourceMatchesRuntime": true,
+    "nativeCurrent": "205c31cf",
+    "adminCurrent": "116gQLJfD4cUtxOR1GEHT",
+    "next": "Actual current candidate WFS1.1 empty component replay after scoped gates",
+    "passedBeforeBuild": [
+      "empty-key-postgis-debug",
+      "empty-key-postgis-release",
+      "identity-live-debug",
+      "identity-live-release",
+      "empty-key-clippy"
+    ],
+    "newNative": "06757efc8ba9ad9b83942262079b3e2bd992a02d5fbd2afb2ef13cb9d255f980",
+    "actualComparison": "use-existing-empty-06757efc.json"
+  },
+  "current": {
+    "nativeSha256": "06757efc8ba9ad9b83942262079b3e2bd992a02d5fbd2afb2ef13cb9d255f980",
+    "adminBuild": "116gQLJfD4cUtxOR1GEHT",
+    "nativeSourceMatchesRuntime": true,
+    "nativeRunner": 87432,
+    "adminRunner": 74127,
+    "referenceRunner": 29398,
+    "phaseRunner": 30169,
+    "authoritativeStatus": "CURRENT.ko.md",
+    "wholeBComplete": false
+  }
+}

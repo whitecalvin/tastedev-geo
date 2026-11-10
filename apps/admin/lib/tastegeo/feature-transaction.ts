@@ -1,5 +1,5 @@
 import { k } from '@/lib/i18n/format';
-import { changedIds, conflictingIds, EDIT_SRS, featureLockXml, parseEditFeatures, parseTransactionResponse, transactionResultProblem, transactionXml, type Change, type FeatureSchema } from './feature-edit';
+import { changedIds, conflictingIds, featureQueryXml, featureLockXml, parseEditFeatures, parseTransactionResponse, transactionResultProblem, transactionXml, type Change, type FeatureSchema } from './feature-edit';
 
 type WfsRequest = (body: string | URLSearchParams) => Promise<Response>;
 type Failure = { status: number; code: string; message: string; details: string[] };
@@ -31,8 +31,8 @@ export async function saveFeatureChanges(schema: FeatureSchema, layer: string, c
       const match = xml.match(/^\s*(?:<\?xml[^?]*\?>\s*)?<((?:\w+:)?LockFeatureResponse)\b[^>]*\blockId="([A-Za-z0-9_.:-]{1,512})"[^>]*>[\s\S]*<\/\1>\s*$/);
       if (!match) return failure('FEATURE_LOCK_FAILED', k('서버가 저장하지 않았습니다.'));
       lockId = match[2];
-      const query = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: layer, COUNT: String(ids.length), SRSNAME: EDIT_SRS, RESOURCEID: ids.join(','), OUTPUTFORMAT: 'application/json' });
-      const current = parseEditFeatures(await (await requestWfs(query)).json());
+      const query = featureQueryXml(layer, ids, ids.length, undefined, schema.namespace);
+      const current = parseEditFeatures(await (await requestWfs(query)).text(), schema);
       // 명시적 덮어쓰기도 이미 삭제된 피처를 되살리거나 일괄 저장을 부분 성공시키지 않는다.
       const found = overwrite ? ids.filter((id) => !current.some((one) => one.id === id)) : conflictingIds(changes, current);
       if (found.length) return failure('FEATURE_CONFLICT', k('다른 사용자가 먼저 바꾼 피처가 있습니다'), found);

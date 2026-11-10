@@ -1,0 +1,48 @@
+{
+  "scope": "Remove only aliases created by dotted-publication probe after global DELETE405",
+  "requests": [
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/layers/fid.parts_20261106.json",
+      "status": 200,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/fid.parts_20261106.json",
+      "status": 200,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/fid.parts_20261106.json",
+      "status": 404,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/layers/fid.parts_20261106.json",
+      "status": 200,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/fid.parts_20261106.json",
+      "status": 200,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/fid.parts_20261106.json",
+      "status": 404,
+      "sha256": "5eea03db6c415a1f708f8e754c70ca2b2d3f7ae399a46fda2cdf85259f5bb6df"
+    }
+  ],
+  "status": "PASS"
+}

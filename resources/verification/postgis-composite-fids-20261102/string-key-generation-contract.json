@@ -1,0 +1,14 @@
+{
+  "fixedSource": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+  "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+  "libraries": {
+    "resources\\verification\\reference3-runtime-20261030\\runtime\\WEB-INF\\lib\\gt-jdbc-36-SNAPSHOT.jar": "bb528bca3659516cf094a518cdffb26ceca62ddef00274ed738c5bbf71091e54",
+    "resources\\verification\\reference3-runtime-20261030\\runtime\\WEB-INF\\lib\\gt-main-36-SNAPSHOT.jar": "849f5e48ba66727c0f3e907fa505aa0be0448ebcf1151bac1ff44e9581cfb1d9"
+  },
+  "observedBytecode": [
+    "org.geotools.jdbc.KeysFetcher$FromRandom.getNext calls SimpleFeatureBuilder.createDefaultFeatureId",
+    "FeatureBuilder.createDefaultFeatureId constructs java.rmi.server.UID and replaces colon with underscore before prefixing fid-"
+  ],
+  "nativeImplementation": "crates/tastegeo-store-postgis/src/generated_identity.rs",
+  "scope": "Same string UID profile and monotonic per-process counter; random/clock nonce is not expected to equal Java; native uuid columns remain UUID v4; SQL defaults and sequences unchanged"
+}

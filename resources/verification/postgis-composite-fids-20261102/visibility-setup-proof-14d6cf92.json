@@ -1,0 +1,25 @@
+{
+  "status": "OWNED_SUCCESSFUL_SETUP_PRESERVED_AFTER_FORMAT_FAILURE",
+  "journal": "visibility-native-14d6cf92.json",
+  "journalSha256": "7191a13d471dfef8d24ed141acd2747444144841385f1db7939b4af076869c93",
+  "native": "14d6cf92151b01db8714906dc60fb6845dcf56b7095d14c53d35020034ec91f9",
+  "referenceSha256": "13a557304b0852f9cb93baf9aaabb2315c4361dcce2e391f2bb6983457ab4deb",
+  "catalogSha256": "9a2a896c1f05a1599183c65e2106ca602e180bb0c7e5c22b533b14d88c8c4131",
+  "runtimeStateSha256": "a9ec8ef499af0ee9e08a998340f6a76f17046689620ebf06664d567b64e6e725",
+  "createdStore": "qa:composite_visibility_20261103",
+  "publishedAliases": [
+    "visibility_assets",
+    "visibility_uuid",
+    "visibility_numeric"
+  ],
+  "visibility": false,
+  "completedComparisonCases": 0,
+  "creationResponses": 4,
+  "failedComparison": "XSD geom-first formatter changed declared label/geom order",
+  "reuseCondition": "New native differs only in WFS output formatting/test; exact source preimage verified by order-source-reuse.json; same owned persisted catalog required",
+  "rowBaseline": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  }
+}

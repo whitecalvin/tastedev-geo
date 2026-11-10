@@ -16,9 +16,13 @@ tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }
 image = { version = "0.25", default-features = false, features = ["webp"] }
 png.workspace = true
 quick-xml.workspace = true
-rusqlite.workspace = true
+rusqlite = { workspace = true, features = ["functions", "backup"] }
+same-file = "1.0.6"
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+uuid.workspace = true
+tempfile.workspace = true
 tokio.workspace = true
 tokio-stream.workspace = true
 tokio-util.workspace = true
@@ -26,7 +30,6 @@ zune-jpeg.workspace = true
 
 [dev-dependencies]
 jpeg-encoder.workspace = true
-tempfile.workspace = true
 tokio.workspace = true
 
 [lints]

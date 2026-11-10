@@ -589,6 +589,7 @@ fn literal_text(literal: &LiteralValue) -> String {
         LiteralValue::Boolean(value) => value.to_string(),
         LiteralValue::Int64(value) => value.to_string(),
         LiteralValue::Float64(value) => value.to_string(),
+        LiteralValue::Decimal(value) => value.to_string(),
         LiteralValue::String(value) | LiteralValue::Temporal(value) => value.clone(),
     }
 }

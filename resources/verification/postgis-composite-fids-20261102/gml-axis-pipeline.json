@@ -1,0 +1,15 @@
+{
+  "status": "PASS_SCOPED_WITH_VERIFIED_REUSE",
+  "qualification": "gml-axis-qualification-20261106.json",
+  "gates": [
+    "gml-axis-debug-qualified.json",
+    "gml-axis-release-gate.json",
+    "gml-axis-lint-reuse-proof.json",
+    "gml-axis-filter-debug-gate.json",
+    "gml-axis-filter-release-gate.json",
+    "gml-axis-clippy-gate.json",
+    "release-build-gate.json"
+  ],
+  "originalFailuresPreserved": true,
+  "wholePhaseComplete": false
+}

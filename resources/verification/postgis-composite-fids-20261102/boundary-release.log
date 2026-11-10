@@ -1,0 +1,247 @@
+   Compiling tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+   Compiling tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+    Finished `release` profile [optimized] target(s) in 3m 50s
+     Running unittests src\lib.rs (target/release-gate\release\deps\tastegeo_store_postgis-21aa4384c6aac08d.exe)
+
+running 34 tests
+test edit_receipts::recovery_tests::never_accepts_missing_untrusted_or_changed_snapshot ... ok
+test edit_receipts::recovery_tests::requires_rotation_verification_and_external_generation ... ok
+test recovery_manifest::tests::identifiers_are_quoted_without_changing_target ... ok
+test tests::classifies_retryable_transaction_conflicts_without_backend_text ... ok
+test tests::decimal_literals_bind_as_the_declared_float_type_in_comparisons_and_ranges ... ok
+test tests::geometry_ewkb_decode_contract_is_compatible ... ok
+test tests::insert_plan_materializes_required_string_primary_key_from_public_feature_id ... ok
+test tests::insert_plan_omits_generated_and_defaulted_columns_and_returns_native_id ... ok
+test tests::integration_discovers_and_streams_postgis_without_writes ... ignored, requires POSTGIS_URL and a readable compatible spatial relation
+test tests::integration_postgis_classifies_deadlock_and_cancels_mid_statement ... ignored, requires POSTGIS_URL; uses transaction-scoped advisory locks and a cancellable sleep
+test tests::integration_postgis_generated_insert_returns_id_and_rolls_back ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_streams_through_wfs_formats_without_persisting ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_transaction_updates_then_rolls_back ... ignored, requires POSTGIS_URL and a writable compatible spatial relation; every mutation is rolled back
+test tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile ... ignored, requires POSTGIS_URL; performs a read-only Unicode function parity query
+test tests::join_planner_qualifies_every_identifier_and_binds_paging ... ok
+test tests::maps_postgis_geometry_types_to_precise_gml_schema_hints ... ok
+test tests::mutation_plans_bind_temporal_text_before_database_casts ... ok
+test tests::mutation_plans_bind_values_and_require_filtered_unpaged_queries ... ok
+test tests::planner_allowlists_string_functions_and_binds_comparison_values ... ok
+test tests::planner_binds_arithmetic_operands_and_targets ... ok
+test tests::planner_binds_spatial_geometry_and_srid_separately ... ok
+test tests::planner_handles_geography_projection_bbox_and_spatial_bindings ... ok
+test tests::planner_lowers_bounded_patterns_ranges_nulls_and_constants ... ok
+test tests::planner_parameterizes_distance_and_converts_geography_units ... ok
+test tests::planner_quotes_identifiers_and_binds_every_runtime_value ... ok
+test tests::planner_uses_typed_temporal_comparison_and_bound_values ... ok
+test tests::rejects_unsafe_relation_identifiers ... ok
+test tests::resource_id_uses_the_primary_key_and_a_bind_parameter ... ok
+test tests::spatial_self_join_uses_distinct_safe_aliases_for_one_relation ... ok
+test view::tests::fills_placeholders_from_the_request_or_defaults ... ok
+test view::tests::parses_view_parameters ... ok
+test view::tests::plans_queries_over_the_view_sql_and_refuses_writes ... ok
+test view::tests::refuses_unsafe_definitions ... ok
+test view::tests::refuses_values_outside_the_validator ... ok
+
+test result: ok. 28 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\bin\postgis-fixture.rs (target/release-gate\release\deps\postgis_fixture-e1691bf406ef4257.exe)
+
+running 1 test
+test tests::fixture_identifiers_are_strict_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\composite_plans.rs (target/release-gate\release\deps\composite_plans-20193e7645879fb4.exe)
+
+running 5 tests
+test composite_identity_is_preserved_when_keys_are_not_projected ... ok
+test every_key_component_is_immutable_and_used_by_delete ... ok
+test insert_returns_the_complete_key_and_refuses_ambiguous_string_components ... ok
+test malformed_or_ambiguous_ids_never_become_partial_key_predicates ... ok
+test primary_key_descriptor_rejects_duplicates_and_empty_keys ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_composite.rs (target/release-gate\release\deps\isolated_composite-e824f82e3b7b1e3e.exe)
+
+running 3 tests
+test isolated_composite_identity_mutation_and_rollback ... ignored, requires owned disposable composite database and matching environment marker
+test isolated_generated_and_provided_composite_identities ... ignored, requires owned disposable composite database and matching environment marker
+test isolated_unqueryable_identity_aborts_insert_and_public_prefix_overflow_rolls_back ... ignored, requires owned disposable composite database and matching environment marker
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_discovery.rs (target/release-gate\release\deps\isolated_discovery-b9f6ffa2e4b89ead.exe)
+
+running 1 test
+test isolated_primary_key_include_and_composite_safety ... ignored, requires the owned disposable PostgreSQL/PostGIS discovery database
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_edit.rs (target/release-gate\release\deps\isolated_edit-676f85633faf7454.exe)
+
+running 7 tests
+test isolated_catalog_store_aborted_commit_is_not_success ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_concurrent_guarded_edits_have_one_winner ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_explicit_rollback_restores_deleted_and_updated_features ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_single_store_aborted_commit_is_not_success ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_insert_update_delete_commit_and_requery ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_persistent_lock_rejects_foreign_editor_then_releases ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_sql_failure_rolls_back_prior_update_and_insert ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+
+test result: ok. 0 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_lifecycle.rs (target/release-gate\release\deps\isolated_lifecycle-9ff8adc4be201728.exe)
+
+running 2 tests
+test isolated_cancel_interrupts_connection_acquisition ... ignored, requires the owned disposable lifecycle database
+test isolated_metadata_snapshot_survives_connection_loss ... ignored, requires the owned disposable lifecycle database
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_tls.rs (target/release-gate\release\deps\isolated_tls-eb762677e430f2c5.exe)
+
+running 1 test
+test isolated_verified_tls_and_cancel ... ignored, requires the owned lifecycle TLS fixture and explicit expected outcome
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target/release-gate\release\deps\tastegeo_wfs-2b6c86d2c918e50d.exe)
+
+running 123 tests
+test formats::tests::writes_a_dxf_drawing ... ok
+test formats::tests::writes_an_excel_workbook ... ok
+test formats::tests::writes_flatgeobuf_header_and_features ... ok
+test legacy_write::tests::legacy_urn_axes_decode_once_and_output_does_not_mutate_stored_geometry ... ok
+test tests::accepts_the_fixed_xml_namespace_binding_emitted_by_the_wfs20_suite ... ok
+test tests::bbox_in_another_crs_moves_to_the_layer_crs ... ok
+test tests::capabilities_advertise_only_runtime_enabled_wfs_200_write_operations ... ok
+test tests::capabilities_advertise_the_effective_get_feature_count_default ... ok
+test tests::capabilities_matches_captured_reference_core_structure ... ok
+test tests::committed_transaction_defers_failed_mutation_permit_cleanup ... ok
+test tests::committed_transaction_reports_deferred_release_without_inviting_retry ... ok
+test tests::component_identifier_is_stable ... ok
+test tests::composite_resource_ids_keep_every_component_across_wfs_versions ... ok
+test tests::decimal_properties_keep_exact_json_numbers_and_schema_types ... ok
+test tests::default_description_imports_each_configured_feature_namespace ... ok
+test tests::describe_schema_aliases_share_canonical_identity_and_reject_ambiguity ... ok
+test tests::describes_default_and_selected_types_with_safe_schema ... ok
+test tests::describes_generated_and_defaulted_nonnull_attributes_as_omittable ... ok
+test tests::describes_immutable_keys_independently_of_generated_values ... ok
+test tests::describes_precise_curve_and_surface_property_hints ... ok
+test tests::describes_selected_types_across_namespaces_with_versioned_imports ... ok
+test tests::durable_feature_version_history_survives_reopen_and_rejects_corruption ... ok
+test tests::durable_retired_feature_reactivation_survives_reopen ... ok
+test tests::empty_transaction_releases_the_owner_bound_lock_without_opening_a_store_transaction ... ok
+test tests::executes_bounded_store_stream_to_geojson_csv_and_gml ... ok
+test tests::feature_id_alias_preserves_lock_authorization_type_binding ... ok
+test tests::feature_lock_backend_is_atomic_across_multiple_types ... ok
+test tests::feature_lock_some_reports_conflicts_and_refreshes_for_owner ... ok
+test tests::feature_locks_are_atomic_owner_bound_bounded_and_expiring ... ok
+test tests::feature_version_history_tracks_state_and_navigation ... ok
+test tests::get_feature_with_lock_applies_sort_paging_and_projection_before_leasing ... ok
+test tests::get_feature_with_lock_multi_query_leases_cross_type_all_and_some ... ok
+test tests::get_feature_with_lock_releases_lease_when_revalidated_ids_change ... ok
+test tests::get_feature_with_lock_returns_an_empty_locked_collection_for_no_matches ... ok
+test tests::get_feature_with_lock_returns_the_leased_snapshot_and_cleans_output_failure ... ok
+test tests::get_feature_with_lock_revalidates_snapshot_after_lease_acquisition ... ok
+test tests::get_feature_with_lock_some_returns_only_the_revalidated_locked_subset ... ok
+test tests::get_property_value_treats_output_format_as_a_passive_hint ... ok
+test tests::gml_ordinates_retain_geoserver_compatible_precision ... ok
+test tests::insert_identity_is_versioned_and_complete_without_trusting_key_attributes ... ok
+test tests::join_public_schema_accepts_declared_projection_and_nullability_metadata ... ok
+test tests::join_stream_emits_validated_public_tuple_and_hits ... ok
+test tests::kvp_filter_binds_value_reference_local_namespace_by_uri ... ok
+test tests::kvp_namespaces_canonicalize_types_without_trusting_xmlns ... ok
+test tests::legacy_comma_separated_types_share_a_complete_application_schema_url ... ok
+test tests::legacy_lock_xml_and_token_transport_preserve_authorization_identity ... ok
+test tests::legacy_write_profiles_parse_bound_identities_and_wire_results ... ok
+test tests::lists_and_describes_only_the_fixed_standard_stored_query ... ok
+test tests::lock_execution_is_bounded_atomic_and_owner_bound ... ok
+test tests::lock_feature_revalidates_ids_and_releases_stale_acquisition ... ok
+test tests::lock_release_retries_only_bounded_backend_failures ... ok
+test tests::manages_and_expands_bounded_stored_query_definitions ... ok
+test tests::maps_store_scan_and_output_limits_to_resource_limit ... ok
+test tests::mixed_insert_version_results_remain_bound_to_their_feature_type ... ok
+test tests::mutation_permit_cleanup_retries_only_to_the_bounded_limit ... ok
+test tests::mutation_permit_closes_authorization_to_commit_lease_race ... ok
+test tests::mutation_xml_envelope_is_bounded_before_semantic_parsing ... ok
+test tests::negotiates_and_serializes_bounded_capabilities ... ok
+test tests::nested_kvp_query_planner_rejects_joins_misalignment_and_unsafe_shapes ... ok
+test tests::parses_bounded_get_feature_with_lock_all_gml_profile ... ok
+test tests::parses_bounded_managed_stored_query_templates_and_rejects_languages ... ok
+test tests::parses_bounded_owner_neutral_lock_feature_plan ... ok
+test tests::parses_bounded_xml_post_into_shared_get_feature_plan ... ok
+test tests::parses_cite_insert_without_confusing_gml_metadata_with_application_properties ... ok
+test tests::parses_describe_feature_type_xml_type_name_list ... ok
+test tests::parses_one_insert_containing_multiple_feature_types_as_atomic_groups ... ok
+test tests::parses_schema_aware_bounded_wfs_transaction_xml ... ok
+test tests::parses_the_admin_feature_editor_transaction ... ok
+test tests::parses_wfs20_replace_with_resource_filter ... ok
+test tests::parses_wfs_200_get_capabilities_ows_children_and_passive_handle ... ok
+test tests::plans_bounded_get_feature_with_lock_kvp_gml_profile ... ok
+test tests::plans_bounded_get_property_value_kvp_and_xml_profiles ... ok
+test tests::plans_bounded_nested_kvp_queries_with_geoserver_alignment ... ok
+test tests::plans_bounded_scalar_and_spatial_join ... ok
+test tests::plans_only_the_standard_get_feature_by_id_stored_query ... ok
+test tests::plans_standard_filter_kvp_for_single_and_grouped_queries ... ok
+test tests::plans_typed_get_feature_parameters_and_axis_order ... ok
+test tests::plans_versioned_feature_ids_with_type_inference_and_strict_exclusivity ... ok
+test tests::public_read_preserves_structurally_safe_legacy_topology ... ok
+test tests::rejects_catalog_names_that_cannot_form_safe_schema_qnames ... ok
+test tests::rejects_excessive_or_joined_get_feature_with_lock_kvp_groups ... ok
+test tests::rejects_get_feature_with_lock_xml_stored_query_like_reference ... ok
+test tests::self_join_canonicalizes_namespace_equivalent_source_prefixes ... ok
+test tests::serializes_declared_abstract_feature_properties_in_the_gml_namespace ... ok
+test tests::serializes_multi_and_collection_geometries_as_gml_32 ... ok
+test tests::serializes_nillable_null_feature_properties_explicitly ... ok
+test tests::serializes_schema_complete_provider_without_contact_configuration ... ok
+test tests::serializes_timezone_free_database_dates_with_explicit_utc_offset ... ok
+test tests::serializes_transaction_response_only_within_limit ... ok
+test tests::serializes_version_specific_gml_profiles ... ok
+test tests::streaming_output_limit_terminates_before_emitting_oversized_feature ... ok
+test tests::streams_geojson_csv_and_gml_one_feature_per_chunk_with_exact_counts ... ok
+test tests::streams_nested_queries_in_order_with_one_global_page_and_multi_namespace_gml ... ok
+test tests::streams_property_values_with_exact_counts_escaping_and_nulls ... ok
+test tests::transaction_canonicalizes_insert_update_and_delete_qnames_from_xml_context ... ok
+test tests::transaction_commits_all_operations_or_rolls_back_everything ... ok
+test tests::transaction_enforces_owner_bound_locks_before_mutation_and_releases_after_commit ... ok
+test tests::transaction_geometry_in_another_system_moves_into_the_layer_system ... ok
+test tests::transaction_some_releases_only_mutated_features_from_the_token ... ok
+test tests::transaction_xml_rejects_unsafe_unbounded_or_mistyped_mutations ... ok
+test tests::version_selector_and_transaction_response_match_wfs20_contract ... ok
+test tests::versioned_replace_serializes_gml_and_application_identifiers_separately ... ok
+test tests::wfs10_xml_post_recovers_only_the_fixed_legacy_gml_prefix ... ok
+test tests::wfs20_bbox_preserves_fes_literal_order_and_rejects_scalar_operands ... ok
+test tests::wfs20_replace_preserves_materialized_gml_description_and_name ... ok
+test tests::wfs_100_downgrades_curve_and_surface_schema_hints_to_gml2_types ... ok
+test tests::wfs_100_enforces_schema_and_feature_output_formats ... ok
+test tests::wfs_100_omits_optional_null_properties_instead_of_emitting_xsi_nil ... ok
+test tests::wfs_100_uses_declared_global_gml_properties_and_integer_schema_types ... ok
+test tests::wfs_110_xml_applies_schema_defaults_and_accepts_feature_version_all ... ok
+test tests::wfs_202_lock_id_with_query_uses_operation_parsing_failed ... ok
+test tests::wfs_202_profile_is_opt_in_and_preserves_client_selected_200 ... ok
+test tests::xml_get_feature_canonicalizes_single_and_query_set_qnames ... ok
+test tests::xml_post_accepts_resource_ids_and_normalizes_the_public_type_prefix ... ok
+test tests::xml_post_binds_filter_local_namespace_declarations_and_optional_gml_name ... ok
+test tests::xml_post_plans_multiple_ad_hoc_queries_through_the_shared_query_set ... ok
+test tests::xml_post_preserves_allowlisted_function_filter_for_shared_lowering ... ok
+test tests::xml_post_preserves_distance_filter_for_shared_lowering ... ok
+test tests::xml_post_preserves_join_type_names_aliases_and_filter ... ok
+test tests::xml_post_preserves_logical_like_and_spatial_filter_ast ... ok
+test tests::xml_post_preserves_scalar_temporal_literal_filter_ast ... ok
+test tests::xml_post_rejects_entities_and_unimplemented_children ... ok
+test tests::xml_stored_query_envelope_preserves_bounded_named_parameters ... ok
+
+test result: ok. 123 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests tastegeo_store_postgis
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tastegeo_wfs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

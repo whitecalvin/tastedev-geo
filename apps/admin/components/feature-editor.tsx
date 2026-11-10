@@ -12,6 +12,7 @@ import { buttonClass, dangerButtonClass, inputClass, labelClass, primaryButtonCl
 import { useT } from '@/lib/i18n/client';
 import { discardEditFields, useTabState } from '@/lib/tab-state';
 import { useEditSession } from '@/components/edit-session';
+import { roleAtLeast } from '@/lib/auth/roles';
 import { useServers } from '@/components/servers/server-store';
 import {
   EDIT_FEATURE_LIMIT, EDIT_SRS, EMPTY_EDIT_STATE, applyChanges, fieldProblem, fieldValue, newFeatureId, parseEditFeatures,
@@ -55,7 +56,7 @@ function textOf(value: unknown): string {
 
 export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: string; onSaved: () => void }) {
   const t = useT();
-  const { owner, check, expired } = useEditSession();
+  const { owner, role, check, expired } = useEditSession();
   const { activeId: serverId } = useServers();
   const [schema, setSchema] = useState<FeatureSchema | null>(null);
   const [schemaError, setSchemaError] = useState('');
@@ -105,6 +106,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
 
   // 지도 범위의 피처(지도 좌표계로) — 지도를 옮길 때마다 다시 읽는다.
   const loadFeatures = useCallback(async () => {
+    if (!schema) return;
     const extent = map.getView().calculateExtent(map.getSize());
     if (!extent.every(Number.isFinite)) return;
     setLoading(true);
@@ -113,12 +115,12 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
       const response = await fetch(`/api/tastegeo/features?${query}`, { cache: 'no-store' });
       if (response.status === 401) { expired(); return; }
       if (!response.ok) throw new Error(await readError(response));
-      const features = parseEditFeatures(await response.json());
+      const features = parseEditFeatures(await response.text(), schema);
       setLoaded(features);
       setCapped(features.length >= EDIT_FEATURE_LIMIT);
     } catch (caught) { setError(caught instanceof Error ? caught.message : t('피처를 읽지 못했습니다.')); }
     finally { setLoading(false); }
-  }, [map, layer, t, expired]);
+  }, [map, layer, schema, t, expired]);
   useEffect(() => {
     queueMicrotask(() => { void loadFeatures(); });
     const key = map.on('moveend', () => { void loadFeatures(); });
@@ -218,6 +220,13 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
     if (frozen || !schema || !selectedFeature) return false;
     const properties: Record<string, unknown> = {};
     for (const field of schema.fields) {
+      if (field.immutable && !edit.changes.some((change) => change.id === selectedFeature.id && change.kind === 'insert')) {
+        if ((draft[field.name] ?? '') !== textOf(original.properties[field.name] ?? null)) {
+          setError(t('기본키 속성은 변경할 수 없습니다.'));
+          return false;
+        }
+        continue;
+      }
       const value = fieldValue(field, draft[field.name] ?? '');
       const problem = fieldProblem(field, value);
       if (problem) { setError(t(problem)); return false; }
@@ -282,7 +291,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
           return;
         }
         const message = failure?.message || `HTTP ${response.status}`;
-        setError(/OperationNotSupported/i.test(message) ? t('이 레이어는 서버에서 편집(WFS-T)을 받지 않습니다. TASTEGEO 는 PostGIS 저장소의 레이어만 고칠 수 있습니다.') : message);
+        setError(/OperationNotSupported/i.test(message) ? t('이 레이어는 서버에서 편집(WFS-T)을 받지 않습니다.') : message);
         return;
       }
       const result = await response.json() as SaveResult;
@@ -302,7 +311,15 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
 
   return (
     <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
-      <FeatureOperations key={owner} owner={owner} />
+      <FeatureOperations key={owner+':'+serverId+':'+layer} owner={owner} layer={layer} serverId={serverId} onRestore={!frozen && !edit.changes.length && roleAtLeast(role,'editor')?async intent=>{
+        if(!await check() || frozenRef.current || pendingSave || editRef.current.changes.length || intent.layer!==layer) throw new Error(t('저장 복구 기록을 확인하지 못했습니다.'));
+        // Restore the original key and baseline; the regular save path performs execution.
+        frozenRef.current=true;
+        try {setPendingSave({key:intent.key,generation:intent.generation,changes:structuredClone(intent.changes),overwrite:intent.overwrite});}
+        catch(error) {frozenRef.current=false;throw error;}
+        setEdit(current=>({...current,changes:structuredClone(intent.changes)}));
+        setNotice(t('완료 결과가 없습니다. 쓰기를 실행하지 않았습니다. 필요하면 같은 요청으로 명시적으로 재시도하세요.'));
+      }:undefined} />
       <RecoveryMaintenance key={'recovery:'+owner} owner={owner} layer={layer}/>
       {pendingSave?<BlockedDraftComparison key={pendingSave.key} owner={owner} layer={layer} generation={pendingSave.generation} operationKey={pendingSave.key} changes={pendingSave.changes} disabled={busy} onAdopt={(changes,generation)=>{
         if(archivedSaves.length>=100) throw new Error(t('보존된 요청이 많습니다. 운영자에게 문의하세요.'));
@@ -343,7 +360,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
         <div className="flex flex-col gap-2">
           <h3 className="text-[13px] font-semibold">{selectedFeature ? t('피처 {0}', selectedFeature.id) : t('고른 피처 없음')}</h3>
           {selectedFeature && schema ? (
-            <fieldset disabled={frozen}><AttributeForm key={`${selectedFeature.id}|${JSON.stringify(selectedFeature.properties)}`} schema={schema} feature={selectedFeature} onApply={applyAttributes} onDelete={removeSelected} /></fieldset>
+            <fieldset disabled={frozen}><AttributeForm key={`${selectedFeature.id}|${JSON.stringify(selectedFeature.properties)}`} schema={schema} feature={selectedFeature} inserting={edit.changes.some((change) => change.id === selectedFeature.id && change.kind === 'insert')} onApply={applyAttributes} onDelete={removeSelected} /></fieldset>
           ) : <p className="text-xs text-muted">{t('지도에서 피처를 누르세요.')}</p>}
         </div>
 
@@ -361,7 +378,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
             </ul>
           ) : <p className="text-xs text-muted">{t('아직 바꾼 것이 없습니다.')}</p>}
           <div className="flex flex-wrap gap-2">
-            {pendingSave ? <button type="button" className={`${buttonClass} !h-9`} disabled={busy} onClick={() => void save(false)}>{t('같은 요청으로 재시도')}</button> : null}
+            {pendingSave ? <button type="button" className={`${buttonClass} !h-9`} disabled={busy} onClick={() => void save(false)}>{t(pendingSave.overwrite?'덮어쓰고 저장':'같은 요청으로 재시도')}</button> : null}
             <button type="button" onClick={() => void (pendingSave ? inspectSave() : save(false))} disabled={busy || (!edit.changes.length && !pendingSave)} className={`${primaryButtonClass} !h-9`}>{busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t(pendingSave ? '저장 결과 확인' : '저장')}</button>
             <button type="button" onClick={() => { discardEditFields(owner); setEdit((current) => ({ ...EMPTY_EDIT_STATE, nextId: current.nextId })); setSelected(null); setConflicts([]); }} disabled={frozen || !edit.changes.length} className={`${buttonClass} !h-9`}><RotateCcw size={14} aria-hidden="true" />{t('모두 버리기')}</button>
           </div>
@@ -372,7 +389,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
 }
 
 /** 고른 피처의 속성 칸 — 피처나 그 값이 바뀌면 새로 그린다(key). */
-function AttributeForm({ schema, feature, onApply, onDelete }: { schema: FeatureSchema; feature: EditFeature; onApply: (draft: Record<string, string>, original: EditFeature) => boolean; onDelete: () => void }) {
+function AttributeForm({ schema, feature, inserting, onApply, onDelete }: { schema: FeatureSchema; feature: EditFeature; inserting: boolean; onApply: (draft: Record<string, string>, original: EditFeature) => boolean; onDelete: () => void }) {
   const t = useT();
   const { owner } = useEditSession();
   const [kept, setKept] = useTabState<{ original: EditFeature; fields: Record<string, string> } | null>(`layerDetail.attributes.${feature.id}`, null, owner);
@@ -385,11 +402,11 @@ function AttributeForm({ schema, feature, onApply, onDelete }: { schema: Feature
           <label key={field.name} className={labelClass}>
             <span className="flex items-center gap-1 font-mono text-xs">{field.name}<span className="font-sans font-normal text-muted">{field.type}{field.required ? ' *' : ''}</span></span>
             {field.type === 'boolean' ? (
-              <select disabled={field.generated} value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} className={`${inputClass} !h-9`}>
+              <select disabled={field.generated || (field.immutable && !inserting)} value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} className={`${inputClass} !h-9`}>
                 <option value="">{t('(빈 값)')}</option><option value="true">true</option><option value="false">false</option>
               </select>
             ) : (
-              <input disabled={field.generated} value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} inputMode={field.type === 'integer' || field.type === 'number' ? 'decimal' : undefined} placeholder={field.generated ? t('자동 생성') : field.type === 'date' ? 'YYYY-MM-DD' : field.type === 'dateTime' ? 'YYYY-MM-DDTHH:MM:SS' : undefined} className={`${inputClass} !h-9`} />
+              <input disabled={field.generated || (field.immutable && !inserting)} value={draft[field.name] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))} inputMode={field.type === 'integer' || field.type === 'number' || field.type === 'decimal' ? 'decimal' : undefined} placeholder={field.generated ? t('자동 생성') : field.type === 'date' ? 'YYYY-MM-DD' : field.type === 'dateTime' ? 'YYYY-MM-DDTHH:MM:SS' : undefined} className={`${inputClass} !h-9`} />
             )}
           </label>
         ))}

@@ -1,0 +1,8 @@
+{
+  "pid": 167576,
+  "binary": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\release-gate\\debug\\deps\\tastegeo_server-d35ff72db8bfd0a6.exe",
+  "parentPid": 73448,
+  "ownedCargoMatched": true,
+  "stalledTest": "tests::readiness_probe_accepts_only_a_complete_success_status_line",
+  "logBytes": 20661
+}

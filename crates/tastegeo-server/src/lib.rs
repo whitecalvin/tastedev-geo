@@ -11,7 +11,11 @@ mod ogc_tiles;
 #[cfg(feature = "persistence-faults")]
 mod persistence_faults;
 mod print;
+#[cfg(test)]
+mod selector_conflict_tests;
 mod tile_packages;
+#[cfg(test)]
+mod unavailable_feature_record_tests;
 mod upload;
 mod wps_download;
 mod wps_jobs;
@@ -52,6 +56,7 @@ use tastegeo_ogc_common::{OgcException, RequestContext};
 use tastegeo_security::{
     Action, Decision, DenyReason, Policy, Principal, Resource as SecuredResource,
 };
+use tastegeo_wfs::SchemaEncodingProfile;
 use thiserror::Error;
 use tokio::io::AsyncReadExt as _;
 use tokio::net::TcpListener;
@@ -431,6 +436,22 @@ impl std::fmt::Debug for OwsServiceResponse {
 pub use tastegeo_catalog::ServiceSettings as RuntimeServiceSettings;
 
 const REST_STATE_SCHEMA_VERSION: u32 = 1;
+const FILE_OPTIONS_STATE_SCHEMA_VERSION: u32 = 2;
+const FILE_EDIT_STATE_SCHEMA_VERSION: u32 = 3;
+
+fn required_state_schema_version(catalog: &tastegeo_catalog::Catalog) -> u32 {
+    if catalog
+        .file_store_options
+        .values()
+        .any(|options| options.writable)
+    {
+        FILE_EDIT_STATE_SCHEMA_VERSION
+    } else if catalog.file_store_options.is_empty() {
+        REST_STATE_SCHEMA_VERSION
+    } else {
+        FILE_OPTIONS_STATE_SCHEMA_VERSION
+    }
+}
 
 /// Versioned process state written only to an explicitly separate Rust runtime path.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -470,7 +491,7 @@ impl DurableRestState {
     #[must_use]
     pub fn new(catalog: tastegeo_catalog::Catalog) -> Self {
         Self {
-            schema_version: REST_STATE_SCHEMA_VERSION,
+            schema_version: required_state_schema_version(&catalog),
             publication_operations: std::collections::BTreeMap::new(),
             catalog,
             wms: None,
@@ -484,7 +505,10 @@ impl DurableRestState {
     }
 
     fn validate(&self) -> Result<(), DurableRestStateError> {
-        if self.schema_version != REST_STATE_SCHEMA_VERSION {
+        if !(REST_STATE_SCHEMA_VERSION..=FILE_EDIT_STATE_SCHEMA_VERSION)
+            .contains(&self.schema_version)
+            || self.schema_version < required_state_schema_version(&self.catalog)
+        {
             return Err(DurableRestStateError::UnsupportedSchema);
         }
         self.catalog
@@ -691,6 +715,9 @@ impl DurableRestStateStore {
                     used_backup: false,
                 }),
             },
+            Err(DurableRestStateError::UnsupportedSchema) => {
+                Err(DurableRestStateError::UnsupportedSchema)
+            }
             Err(primary) => match self.load_path(&self.backup_path()) {
                 Ok(Some(state)) => Ok(DurableRestRecovery {
                     state: Some(state),
@@ -718,6 +745,15 @@ impl DurableRestStateStore {
             .map_err(|_| DurableRestStateError::Io)?;
         if bytes.len() > self.max_bytes {
             return Err(DurableRestStateError::TooLarge);
+        }
+        let header: serde_json::Value =
+            serde_json::from_slice(&bytes).map_err(|_| DurableRestStateError::Malformed)?;
+        if header
+            .get("schema_version")
+            .and_then(serde_json::Value::as_u64)
+            .is_some_and(|version| version > u64::from(FILE_EDIT_STATE_SCHEMA_VERSION))
+        {
+            return Err(DurableRestStateError::UnsupportedSchema);
         }
         let state = serde_json::from_slice::<DurableRestState>(&bytes)
             .map_err(|_| DurableRestStateError::Malformed)?;
@@ -750,6 +786,13 @@ impl DurableRestStateStore {
             return Err(DurableRestStateError::Stale);
         }
         let mut next = state.clone();
+        next.schema_version = next.schema_version.max(
+            previous
+                .as_ref()
+                .map_or(REST_STATE_SCHEMA_VERSION, |previous| {
+                    previous.schema_version
+                }),
+        );
         next.revision = current.max(self.seen_revision()) + 1;
         next.publication_operations = previous
             .as_ref()
@@ -762,7 +805,11 @@ impl DurableRestStateStore {
         if bytes.len() > self.max_bytes {
             return Err(DurableRestStateError::TooLarge);
         }
-        if let Some(previous) = previous {
+        if let Some(mut previous) = previous {
+            // Seal the previous committed document with the same reader requirement
+            // before installing the new primary. Older readers must not fall back
+            // to a version1 backup and silently discard decoding settings.
+            previous.schema_version = previous.schema_version.max(next.schema_version);
             let backup = serde_json::to_vec_pretty(&previous)
                 .map_err(|_| DurableRestStateError::Serialization)?;
             atomic_state_replace(&self.backup_path(), &backup)?;
@@ -1246,7 +1293,7 @@ impl ReloadableOwsHandler {
         security: tastegeo_security::SecurityDirectory,
     ) -> DurableRestState {
         DurableRestState {
-            schema_version: REST_STATE_SCHEMA_VERSION,
+            schema_version: required_state_schema_version(&catalog),
             publication_operations: std::collections::BTreeMap::new(),
             catalog,
             wms: active
@@ -1397,7 +1444,7 @@ impl ReloadableOwsHandler {
         if let Some(store) = &self.durable_store {
             store
                 .save(&DurableRestState {
-                    schema_version: REST_STATE_SCHEMA_VERSION,
+                    schema_version: required_state_schema_version(&staged.catalog),
                     publication_operations: std::collections::BTreeMap::new(),
                     catalog: staged.catalog.clone(),
                     wms: handler.service_settings(tastegeo_ogc_common::Service::Wms),
@@ -1843,6 +1890,9 @@ impl ReloadableOwsHandler {
                     resource.store.clone_from(&new_key);
                 }
             }
+            if let Some(options) = next.file_store_options.remove(&old_key) {
+                next.file_store_options.insert(new_key.clone(), options);
+            }
             next.stores.insert(new_key, store);
         }
         next.validate()
@@ -1971,6 +2021,27 @@ impl ReloadableOwsHandler {
         secret_variable: &str,
         native_schema: Option<String>,
     ) -> Result<u64, StoreMutationError> {
+        self.create_data_store_with_primary_key_visibility(
+            workspace,
+            local_name,
+            secret_variable,
+            native_schema,
+            None,
+        )
+    }
+
+    /// Creates a `PostGIS` store with explicit public key visibility.
+    ///
+    /// # Errors
+    /// Returns the same catalog and secret-reference errors as `create_data_store`.
+    pub fn create_data_store_with_primary_key_visibility(
+        &self,
+        workspace: &str,
+        local_name: &str,
+        secret_variable: &str,
+        native_schema: Option<String>,
+        expose_primary_keys: Option<bool>,
+    ) -> Result<u64, StoreMutationError> {
         let mut active = self
             .active
             .write()
@@ -1996,7 +2067,7 @@ impl ReloadableOwsHandler {
                 endpoint: tastegeo_catalog::StoreEndpoint::Database { connection },
                 kind: tastegeo_catalog::StoreKind::Vector,
                 native_schema,
-                expose_primary_keys: None,
+                expose_primary_keys,
             },
         );
         next.validate().map_err(|_| StoreMutationError::Invalid)?;
@@ -2034,6 +2105,37 @@ impl ReloadableOwsHandler {
         canonical_root: String,
         expose_primary_keys: Option<bool>,
     ) -> Result<u64, StoreMutationError> {
+        self.create_file_data_store_with_options(
+            workspace,
+            local_name,
+            canonical_root,
+            expose_primary_keys,
+            None,
+        )
+    }
+
+    /// Creates a file store and its decoding options as one catalog commit.
+    ///
+    /// # Errors
+    /// Rejects invalid settings without leaving a partially created datastore.
+    pub fn create_file_data_store_with_options(
+        &self,
+        workspace: &str,
+        local_name: &str,
+        canonical_root: String,
+        expose_primary_keys: Option<bool>,
+        options: Option<tastegeo_catalog::FileStoreOptions>,
+    ) -> Result<u64, StoreMutationError> {
+        let options = options.unwrap_or_default();
+        let options = merged_file_decoding_options(
+            &canonical_root,
+            tastegeo_catalog::FileStoreOptions {
+                writable: options.writable,
+                ..Default::default()
+            },
+            options.charset.as_deref(),
+            options.timezone.as_deref(),
+        )?;
         let mut active = self
             .active
             .write()
@@ -2049,6 +2151,9 @@ impl ReloadableOwsHandler {
             return Err(StoreMutationError::Conflict);
         }
         let mut next = current.as_ref().clone();
+        if options != tastegeo_catalog::FileStoreOptions::default() {
+            next.file_store_options.insert(qualified.clone(), options);
+        }
         next.stores.insert(
             qualified.clone(),
             tastegeo_catalog::Store {
@@ -2080,6 +2185,29 @@ impl ReloadableOwsHandler {
         secret_variable: Option<&str>,
         native_schema: Option<String>,
     ) -> Result<u64, StoreMutationError> {
+        self.update_data_store_with_primary_key_visibility(
+            workspace,
+            path_name,
+            document_name,
+            secret_variable,
+            native_schema,
+            None,
+        )
+    }
+
+    /// Atomically updates connection/schema and optional public key visibility.
+    ///
+    /// # Errors
+    /// Returns the same catalog, identity and secret errors as `update_data_store`.
+    pub fn update_data_store_with_primary_key_visibility(
+        &self,
+        workspace: &str,
+        path_name: &str,
+        document_name: &str,
+        secret_variable: Option<&str>,
+        native_schema: Option<String>,
+        expose_primary_keys: Option<bool>,
+    ) -> Result<u64, StoreMutationError> {
         if path_name != document_name {
             return Err(StoreMutationError::IdentityChange);
         }
@@ -2108,6 +2236,9 @@ impl ReloadableOwsHandler {
         if let Some(schema) = native_schema {
             store.native_schema = Some(schema);
         }
+        if let Some(exposed) = expose_primary_keys {
+            store.expose_primary_keys = Some(exposed);
+        }
         next.validate().map_err(|_| StoreMutationError::Invalid)?;
         self.publish_catalog(&mut active, next)?;
         active.generation += 1;
@@ -2125,6 +2256,78 @@ impl ReloadableOwsHandler {
         document_name: &str,
         exposed: bool,
     ) -> Result<u64, StoreMutationError> {
+        self.update_file_store_settings(
+            workspace,
+            path_name,
+            document_name,
+            Some(exposed),
+            None,
+            None,
+        )
+    }
+
+    /// Updates Shapefile decoding settings in the same staged catalog as other edits.
+    /// Empty values explicitly restore inheritance; omitted values preserve the setting.
+    ///
+    /// # Errors
+    /// Rejects identity changes, non-file targets and unsupported charset/timezone names.
+    pub fn update_file_decoding_options(
+        &self,
+        workspace: &str,
+        path_name: &str,
+        document_name: &str,
+        charset: Option<&str>,
+        timezone: Option<&str>,
+    ) -> Result<u64, StoreMutationError> {
+        self.update_file_store_settings(
+            workspace,
+            path_name,
+            document_name,
+            None,
+            charset,
+            timezone,
+        )
+    }
+
+    /// Saves public key visibility and decoding settings as one immutable snapshot.
+    ///
+    /// # Errors
+    /// Returns a stable identity, target, setting validation or persistence error.
+    pub fn update_file_store_settings(
+        &self,
+        workspace: &str,
+        path_name: &str,
+        document_name: &str,
+        exposed: Option<bool>,
+        charset: Option<&str>,
+        timezone: Option<&str>,
+    ) -> Result<u64, StoreMutationError> {
+        self.update_file_store_settings_with_writes(
+            workspace,
+            path_name,
+            document_name,
+            exposed,
+            charset,
+            timezone,
+            None,
+        )
+    }
+
+    /// Saves decoding, identity visibility and explicit local-write consent atomically.
+    ///
+    /// # Errors
+    /// Rejects unsupported targets/settings without publishing any part of the update.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_file_store_settings_with_writes(
+        &self,
+        workspace: &str,
+        path_name: &str,
+        document_name: &str,
+        exposed: Option<bool>,
+        charset: Option<&str>,
+        timezone: Option<&str>,
+        writable: Option<bool>,
+    ) -> Result<u64, StoreMutationError> {
         if path_name != document_name {
             return Err(StoreMutationError::IdentityChange);
         }
@@ -2135,16 +2338,41 @@ impl ReloadableOwsHandler {
         let Some(current) = &active.catalog else {
             return Err(StoreMutationError::Unavailable);
         };
-        let mut next = current.as_ref().clone();
-        let Some(store) = next.stores.get_mut(&format!("{workspace}:{path_name}")) else {
-            return Err(StoreMutationError::NotFound);
+        let key = format!("{workspace}:{path_name}");
+        let store = current
+            .stores
+            .get(&key)
+            .ok_or(StoreMutationError::NotFound)?;
+        let tastegeo_catalog::StoreEndpoint::File { root } = &store.endpoint else {
+            return Err(StoreMutationError::UnsupportedType);
         };
-        if store.kind != tastegeo_catalog::StoreKind::Vector
-            || !matches!(store.endpoint, tastegeo_catalog::StoreEndpoint::File { .. })
-        {
+        if store.kind != tastegeo_catalog::StoreKind::Vector {
             return Err(StoreMutationError::UnsupportedType);
         }
-        store.expose_primary_keys = Some(exposed);
+        if exposed.is_none() && charset.is_none() && timezone.is_none() && writable.is_none() {
+            return Ok(active.generation);
+        }
+        let mut options = current
+            .file_store_options
+            .get(&key)
+            .cloned()
+            .unwrap_or_default();
+        if let Some(writable) = writable {
+            options.writable = writable;
+        }
+        let options = merged_file_decoding_options(root, options, charset, timezone)?;
+        let mut next = current.as_ref().clone();
+        if let Some(exposed) = exposed {
+            next.stores
+                .get_mut(&key)
+                .ok_or(StoreMutationError::NotFound)?
+                .expose_primary_keys = Some(exposed);
+        }
+        if options == tastegeo_catalog::FileStoreOptions::default() {
+            next.file_store_options.remove(&key);
+        } else {
+            next.file_store_options.insert(key, options);
+        }
         next.validate().map_err(|_| StoreMutationError::Invalid)?;
         self.publish_catalog(&mut active, next)?;
         active.generation += 1;
@@ -2177,6 +2405,7 @@ impl ReloadableOwsHandler {
         }
         let mut next = current.as_ref().clone();
         next.stores.remove(&qualified);
+        next.file_store_options.remove(&qualified);
         next.validate()
             .map_err(|_| StoreMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -2295,6 +2524,7 @@ impl ReloadableOwsHandler {
         }
         let mut next = current.as_ref().clone();
         next.stores.remove(&qualified);
+        next.file_store_options.remove(&qualified);
         next.validate()
             .map_err(|_| StoreMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -2345,6 +2575,7 @@ impl ReloadableOwsHandler {
                 .retain(|name, _| !resource_names.contains(name));
         }
         next.stores.remove(&qualified);
+        next.file_store_options.remove(&qualified);
         next.validate()
             .map_err(|_| StoreMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -2395,6 +2626,7 @@ impl ReloadableOwsHandler {
                 .retain(|name, _| !resource_names.contains(name));
         }
         next.stores.remove(&qualified);
+        next.file_store_options.remove(&qualified);
         next.validate()
             .map_err(|_| StoreMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -3854,8 +4086,8 @@ pub struct StoreAssembly {
 
 fn shared_postgis_store_groups(
     catalog: &tastegeo_catalog::Catalog,
-) -> std::collections::BTreeMap<(String, String), Vec<String>> {
-    let mut groups = std::collections::BTreeMap::<(String, String), Vec<String>>::new();
+) -> std::collections::BTreeMap<String, Vec<String>> {
+    let mut groups = std::collections::BTreeMap::<String, Vec<String>>::new();
     for (store_name, store) in &catalog.stores {
         if store.kind != tastegeo_catalog::StoreKind::Vector {
             continue;
@@ -3863,7 +4095,7 @@ fn shared_postgis_store_groups(
         let tastegeo_catalog::StoreEndpoint::Database { connection } = &store.endpoint else {
             continue;
         };
-        let (Some(variable), Some(native_schema)) =
+        let (Some(variable), Some(_native_schema)) =
             (connection.variable_name(), store.native_schema.as_deref())
         else {
             continue;
@@ -3882,7 +4114,7 @@ fn shared_postgis_store_groups(
             continue;
         }
         groups
-            .entry((variable.to_owned(), native_schema.to_owned()))
+            .entry(variable.to_owned())
             .or_default()
             .push(store_name.clone());
     }
@@ -3893,9 +4125,10 @@ fn shared_postgis_store_groups(
 /// Constructs read-only vector store registries from an imported catalog.
 ///
 /// Database secrets are resolved into zeroizing values and never included in
-/// issues. Each `PostGIS` resource is connected through its imported native
-/// schema/type descriptor; missing metadata or a relation without a single
-/// primary key prevents the entire store from being activated.
+/// issues. Each `PostGIS` resource retains its qualified physical relation.
+/// Stores using the same exact secret reference share one actual atomic backend,
+/// including distinct schemas; different references are never merged by URL text.
+/// Missing metadata or an unsupported primary key prevents activation.
 ///
 /// # Errors
 ///
@@ -3905,13 +4138,26 @@ fn shared_postgis_store_groups(
 pub async fn assemble_vector_stores(
     catalog: &tastegeo_catalog::Catalog,
 ) -> Result<StoreAssembly, tastegeo_catalog::CatalogError> {
+    let generation = std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION").ok();
+    assemble_vector_stores_with_file_edit_generation(catalog, generation.as_deref()).await
+}
+
+/// Assembles explicit file-write consent using an operator-trusted recovery generation.
+/// This never initializes a file or accepts its own restored fence as the trusted value.
+///
+/// # Errors
+/// Returns catalog graph errors; per-store failures are retained as inactive diagnostics.
+#[allow(clippy::too_many_lines)]
+pub async fn assemble_vector_stores_with_file_edit_generation(
+    catalog: &tastegeo_catalog::Catalog,
+    file_edit_generation: Option<&str>,
+) -> Result<StoreAssembly, tastegeo_catalog::CatalogError> {
     catalog.validate()?;
     let resolver = tastegeo_security::SecretResolver::new(tastegeo_security::ProcessEnvironment);
     let context = tastegeo_datastore_api::QueryContext::new("store-assembly", 1);
     let mut assembly = StoreAssembly::default();
     let mut grouped_postgis_stores = std::collections::BTreeSet::new();
-    for ((_secret_variable, native_schema), store_names) in shared_postgis_store_groups(catalog) {
-        grouped_postgis_stores.extend(store_names.iter().cloned());
+    for store_names in shared_postgis_store_groups(catalog).into_values() {
         let reference = store_names
             .first()
             .and_then(|store_name| catalog.stores.get(store_name))
@@ -3920,15 +4166,10 @@ pub async fn assemble_vector_stores(
                 _ => None,
             });
         let Some(reference) = reference else {
-            for store_name in store_names {
-                assembly.issues.push(StoreAssemblyIssue {
-                    store: store_name,
-                    code: "postgis-relation-unavailable",
-                });
-            }
             continue;
         };
         let Ok(secret) = resolver.resolve(reference) else {
+            grouped_postgis_stores.extend(store_names.iter().cloned());
             for store_name in store_names {
                 assembly.issues.push(StoreAssemblyIssue {
                     store: store_name,
@@ -3945,38 +4186,68 @@ pub async fn assemble_vector_stores(
                     && resource.kind == tastegeo_catalog::ResourceKind::Feature
             })
             .collect::<Vec<_>>();
-        let (native_names, views) = postgis_relations(catalog, &resources).unwrap_or_default();
-        let Ok(backend) =
-            tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations_and_views(
-                secret.expose(),
-                &native_schema,
-                &native_names,
-                &views,
-            )
-            .await
-        else {
-            for store_name in store_names {
-                assembly.issues.push(StoreAssemblyIssue {
-                    store: store_name,
-                    code: "postgis-relation-unavailable",
-                });
-            }
+        let Some(scoped) = scoped_postgis_relations(catalog, &resources) else {
             continue;
         };
+        let backend =
+            match tastegeo_store_postgis::PostgisCatalogStore::connect_scoped_relations_and_views(
+                secret.expose(),
+                &scoped.tables,
+                &scoped.views,
+            )
+            .await
+            {
+                Ok(backend) => backend,
+                Err(error) => {
+                    let retry_individual = matches!(
+                        error,
+                        tastegeo_datastore_api::StoreError::InvalidSchema
+                            | tastegeo_datastore_api::StoreError::TypeNotFound
+                    );
+                    // A bad descriptor may fall back to the prior per-store profile.
+                    // A DB/transport outage must not multiply the timeout by retrying
+                    // the same connection once for every logical store.
+                    if !retry_individual {
+                        grouped_postgis_stores.extend(store_names.iter().cloned());
+                    }
+                    for store_name in store_names {
+                        assembly.issues.push(StoreAssemblyIssue {
+                            store: store_name,
+                            code: if retry_individual {
+                                "postgis-shared-backend-unavailable"
+                            } else {
+                                "postgis-relation-unavailable"
+                            },
+                        });
+                    }
+                    continue;
+                }
+            };
         let backend: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(backend);
         let mut routed = tastegeo_datastore_api::RoutedVectorStore::new();
         let mut failed = false;
         for resource in resources {
-            let Some(native_name) = resource.native_name.as_ref() else {
+            let Some(native_type) = scoped.type_names.get(&resource.name) else {
                 failed = true;
                 break;
             };
             if routed
                 .add_route(
                     resource.name.clone(),
-                    native_name.clone(),
+                    native_type.clone(),
                     Arc::clone(&backend),
                 )
+                .is_err()
+            {
+                failed = true;
+                break;
+            }
+            let exposed = catalog
+                .stores
+                .get(&resource.store)
+                .is_some_and(|store| store.expose_primary_keys.unwrap_or(true));
+            if routed
+                .set_primary_keys_exposed(&resource.name, exposed)
                 .is_err()
             {
                 failed = true;
@@ -3987,12 +4258,13 @@ pub async fn assemble_vector_stores(
             for store_name in store_names {
                 assembly.issues.push(StoreAssemblyIssue {
                     store: store_name,
-                    code: "postgis-relation-unavailable",
+                    code: "postgis-shared-backend-unavailable",
                 });
             }
             continue;
         }
         let routed: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(routed);
+        grouped_postgis_stores.extend(store_names.iter().cloned());
         for store_name in store_names {
             assembly
                 .vector_stores
@@ -4078,6 +4350,16 @@ pub async fn assemble_vector_stores(
                         failed = true;
                         break;
                     }
+                    if routed
+                        .set_primary_keys_exposed(
+                            &resource.name,
+                            store.expose_primary_keys.unwrap_or(true),
+                        )
+                        .is_err()
+                    {
+                        failed = true;
+                        break;
+                    }
                 }
                 if failed {
                     assembly.issues.push(StoreAssemblyIssue {
@@ -4094,6 +4376,8 @@ pub async fn assemble_vector_stores(
                     &resources,
                     &context,
                     store.expose_primary_keys.unwrap_or(false),
+                    catalog.file_store_options.get(store_name),
+                    file_edit_generation,
                 )
                 .await
                 {
@@ -4458,6 +4742,47 @@ async fn assemble_external_wms_store<T: tastegeo_outbound_http::OutboundTranspor
     Ok(routed)
 }
 
+fn merged_file_decoding_options(
+    root: &str,
+    mut options: tastegeo_catalog::FileStoreOptions,
+    charset: Option<&str>,
+    timezone: Option<&str>,
+) -> Result<tastegeo_catalog::FileStoreOptions, StoreMutationError> {
+    if let Some(value) = charset {
+        if value.chars().any(char::is_control) {
+            return Err(StoreMutationError::Invalid);
+        }
+        options.charset = (!value.trim().is_empty()).then(|| value.trim().to_owned());
+    }
+    if let Some(value) = timezone {
+        if value.chars().any(char::is_control) {
+            return Err(StoreMutationError::Invalid);
+        }
+        options.timezone = (!value.trim().is_empty()).then(|| value.trim().to_owned());
+    }
+    if let Some(value) = &options.charset {
+        tastegeo_store_shapefile::ShapefileEncoding::from_label(value)
+            .map_err(|_| StoreMutationError::Invalid)?;
+    }
+    if let Some(value) = &options.timezone {
+        tastegeo_store_shapefile::ShapefileStore::validate_timezone(value)
+            .map_err(|_| StoreMutationError::Invalid)?;
+    }
+    let geopackage = std::path::Path::new(root)
+        .extension()
+        .is_some_and(|value| value.eq_ignore_ascii_case("gpkg"));
+    if (geopackage && (options.charset.is_some() || options.timezone.is_some()))
+        || (options.writable
+            && !geopackage
+            && !std::path::Path::new(root)
+                .extension()
+                .is_some_and(|v| v.eq_ignore_ascii_case("shp")))
+    {
+        return Err(StoreMutationError::UnsupportedType);
+    }
+    Ok(options)
+}
+
 fn exact_https_host(endpoint: &str) -> Option<String> {
     let authority = endpoint.strip_prefix("https://")?.split('/').next()?;
     if authority.is_empty() || authority.contains('@') || authority.starts_with('[') {
@@ -4479,6 +4804,7 @@ enum FileStoreAssemblyError {
     SourceUnavailable,
     UnsupportedSource,
     ShapefileInvalidSchema,
+    ShapefileEditFence,
     ShapefilePath,
     ShapefileSidecar,
     ShapefileEncoding,
@@ -4492,6 +4818,7 @@ enum FileStoreAssemblyError {
     ShapefileSchema,
     ShapefileResourceMismatch,
     GeoPackageOpen,
+    GeoPackageEditFence,
     GeoPackageSchema,
     GeoPackageResourceMissing,
     DirectoryResourceMissing,
@@ -4506,6 +4833,7 @@ impl FileStoreAssemblyError {
             Self::SourceUnavailable => "file-store-source-unavailable",
             Self::UnsupportedSource => "file-store-source-unsupported",
             Self::ShapefileInvalidSchema => "shapefile-invalid-schema",
+            Self::ShapefileEditFence => "shapefile-edit-fence-unavailable",
             Self::ShapefilePath => "shapefile-path-unavailable",
             Self::ShapefileSidecar => "shapefile-sidecar-unavailable",
             Self::ShapefileEncoding => "shapefile-encoding-unsupported",
@@ -4519,6 +4847,7 @@ impl FileStoreAssemblyError {
             Self::ShapefileSchema => "shapefile-schema-unavailable",
             Self::ShapefileResourceMismatch => "shapefile-resource-mismatch",
             Self::GeoPackageOpen => "geopackage-open-failed",
+            Self::GeoPackageEditFence => "geopackage-edit-fence-unavailable",
             Self::GeoPackageSchema => "geopackage-schema-unavailable",
             Self::GeoPackageResourceMissing => "geopackage-resource-missing",
             Self::DirectoryResourceMissing => "file-store-resource-source-missing",
@@ -4571,13 +4900,46 @@ async fn assemble_file_store(
     resources: &[&tastegeo_catalog::Resource],
     context: &tastegeo_datastore_api::QueryContext,
     expose_primary_keys: bool,
+    options: Option<&tastegeo_catalog::FileStoreOptions>,
+    file_edit_generation: Option<&str>,
 ) -> Result<tastegeo_datastore_api::RoutedVectorStore, FileStoreAssemblyError> {
-    let source = std::path::Path::new(source)
-        .canonicalize()
-        .map_err(|_| FileStoreAssemblyError::SourceUnavailable)?;
+    let charset = options
+        .and_then(|options| options.charset.as_deref())
+        .map(tastegeo_store_shapefile::ShapefileEncoding::from_label)
+        .transpose()
+        .map_err(|_| FileStoreAssemblyError::ShapefileEncoding)?;
+    let timezone = options.and_then(|options| options.timezone.as_deref());
+    let candidate = std::path::Path::new(source);
+    let source = if candidate.exists() {
+        candidate
+            .canonicalize()
+            .map_err(|_| FileStoreAssemblyError::SourceUnavailable)?
+    } else if options.is_some_and(|v| v.writable)
+        && candidate
+            .extension()
+            .is_some_and(|v| v.eq_ignore_ascii_case("shp"))
+    {
+        candidate
+            .parent()
+            .ok_or(FileStoreAssemblyError::SourceUnavailable)?
+            .canonicalize()
+            .map_err(|_| FileStoreAssemblyError::SourceUnavailable)?
+            .join(
+                candidate
+                    .file_name()
+                    .ok_or(FileStoreAssemblyError::SourceUnavailable)?,
+            )
+    } else {
+        return Err(FileStoreAssemblyError::SourceUnavailable);
+    };
     let (root, exact_file) = if source.is_dir() {
         (source.clone(), None)
-    } else if source.is_file() {
+    } else if source.is_file()
+        || (options.is_some_and(|v| v.writable)
+            && source
+                .extension()
+                .is_some_and(|v| v.eq_ignore_ascii_case("shp")))
+    {
         (
             source
                 .parent()
@@ -4595,14 +4957,32 @@ async fn assemble_file_store(
             .and_then(std::ffi::OsStr::to_str)
             .ok_or(FileStoreAssemblyError::UnsupportedSource)?;
         if extension.eq_ignore_ascii_case("shp") {
-            let backend = tastegeo_store_shapefile::ShapefileStore::open_within(&root, &file)
-                .map_err(|error| match error {
-                    tastegeo_datastore_api::StoreError::InvalidSchema => {
-                        FileStoreAssemblyError::ShapefileInvalidSchema
-                    }
-                    _ => diagnose_shapefile_open(&root, &file),
-                })?;
-            let schema = tastegeo_datastore_api::VectorStore::feature_types(&backend, context)
+            let backend: Arc<dyn tastegeo_datastore_api::VectorStore> =
+                if options.is_some_and(|v| v.writable) {
+                    let generation = file_edit_generation
+                        .filter(|v| v.len() == 36 && uuid::Uuid::parse_str(v).is_ok())
+                        .ok_or(FileStoreAssemblyError::ShapefileEditFence)?;
+                    Arc::new(
+                        tastegeo_store_shapefile::EditableShapefileStore::open_within_with_options(
+                            &root, &file, generation, charset, timezone,
+                        )
+                        .map_err(|_| FileStoreAssemblyError::ShapefileEditFence)?,
+                    )
+                } else {
+                    Arc::new(
+                        tastegeo_store_shapefile::ShapefileStore::open_within_with_options(
+                            &root, &file, charset, timezone,
+                        )
+                        .map_err(|error| match error {
+                            tastegeo_datastore_api::StoreError::InvalidSchema => {
+                                FileStoreAssemblyError::ShapefileInvalidSchema
+                            }
+                            _ => diagnose_shapefile_open(&root, &file),
+                        })?,
+                    )
+                };
+            let schema = backend
+                .feature_types(context)
                 .await
                 .map_err(|_| FileStoreAssemblyError::ShapefileSchema)?
                 .into_iter()
@@ -4619,11 +4999,7 @@ async fn assemble_file_store(
                     return Err(FileStoreAssemblyError::ShapefileResourceMismatch);
                 }
                 routed
-                    .add_route(
-                        resource.name.clone(),
-                        schema.name.clone(),
-                        Arc::new(backend.clone()),
-                    )
+                    .add_route(resource.name.clone(), schema.name.clone(), backend.clone())
                     .map_err(|_| FileStoreAssemblyError::RouteInvalid)?;
             }
             return (!routed.is_empty())
@@ -4631,13 +5007,16 @@ async fn assemble_file_store(
                 .ok_or(FileStoreAssemblyError::Empty);
         }
         if extension.eq_ignore_ascii_case("gpkg") {
-            let backend = tastegeo_store_geopackage::GeoPackageStore::open(&file)
-                .map_err(|_| FileStoreAssemblyError::GeoPackageOpen)?
-                .with_primary_keys_exposed(expose_primary_keys);
-            let schemas = tastegeo_datastore_api::VectorStore::feature_types(&backend, context)
+            let backend = geopackage_backend(
+                &file,
+                expose_primary_keys,
+                options.is_some_and(|v| v.writable),
+                file_edit_generation,
+            )?;
+            let schemas = backend
+                .feature_types(context)
                 .await
                 .map_err(|_| FileStoreAssemblyError::GeoPackageSchema)?;
-            let backend = Arc::new(backend);
             for resource in resources {
                 let local_name = resource
                     .name
@@ -4668,13 +5047,15 @@ async fn assemble_file_store(
         let native_name = resource.native_name.as_deref().unwrap_or(local_name);
         let shapefile = root.join(format!("{native_name}.shp"));
         if shapefile.is_file() {
-            let backend = tastegeo_store_shapefile::ShapefileStore::open_within(&root, &shapefile)
-                .map_err(|error| match error {
-                    tastegeo_datastore_api::StoreError::InvalidSchema => {
-                        FileStoreAssemblyError::ShapefileInvalidSchema
-                    }
-                    _ => diagnose_shapefile_open(&root, &shapefile),
-                })?;
+            let backend = tastegeo_store_shapefile::ShapefileStore::open_within_with_options(
+                &root, &shapefile, charset, timezone,
+            )
+            .map_err(|error| match error {
+                tastegeo_datastore_api::StoreError::InvalidSchema => {
+                    FileStoreAssemblyError::ShapefileInvalidSchema
+                }
+                _ => diagnose_shapefile_open(&root, &shapefile),
+            })?;
             let schema = tastegeo_datastore_api::VectorStore::feature_types(&backend, context)
                 .await
                 .map_err(|_| FileStoreAssemblyError::ShapefileSchema)?
@@ -4708,6 +5089,30 @@ async fn assemble_file_store(
     (!routed.is_empty())
         .then_some(routed)
         .ok_or(FileStoreAssemblyError::Empty)
+}
+
+fn geopackage_backend(
+    file: &std::path::Path,
+    expose_primary_keys: bool,
+    writable: bool,
+    generation: Option<&str>,
+) -> Result<Arc<dyn tastegeo_datastore_api::VectorStore>, FileStoreAssemblyError> {
+    if writable {
+        let generation = generation
+            .filter(|generation| {
+                generation.len() == 36 && uuid::Uuid::parse_str(generation).is_ok()
+            })
+            .ok_or(FileStoreAssemblyError::GeoPackageEditFence)?;
+        let backend = tastegeo_store_geopackage::EditableGeoPackageStore::open(file, generation)
+            .map_err(|_| FileStoreAssemblyError::GeoPackageEditFence)?
+            .with_primary_keys_exposed(expose_primary_keys);
+        Ok(Arc::new(backend))
+    } else {
+        let backend = tastegeo_store_geopackage::GeoPackageStore::open(file)
+            .map_err(|_| FileStoreAssemblyError::GeoPackageOpen)?
+            .with_primary_keys_exposed(expose_primary_keys);
+        Ok(Arc::new(backend))
+    }
 }
 
 fn find_single_extension(
@@ -4806,12 +5211,9 @@ impl WfsOwsHandler {
                 usize::try_from(max_features.saturating_mul(10)).unwrap_or(usize::MAX),
                 Duration::from_hours(1),
             )),
-            versions: transactional.then(|| {
-                Arc::new(tastegeo_wfs::FeatureVersionManager::new(
-                    usize::try_from(max_features.saturating_mul(10)).unwrap_or(usize::MAX),
-                    64,
-                ))
-            }),
+            // History is an explicit extension, not the default public identity contract.
+            // Otherwise deleting and reusing a key changes its returned RID to a history RID.
+            versions: None,
             transactional,
             locking: false,
             corrigendum_202: false,
@@ -4905,11 +5307,27 @@ impl WfsOwsHandler {
         catalog: &tastegeo_wfs::WfsCatalog,
     ) -> Result<(&'static str, Vec<u8>), tastegeo_wfs::WfsError> {
         let media_type = tastegeo_wfs::describe_feature_type_media_type(context)?;
-        let body = tastegeo_wfs::describe_feature_type(
+        let identifiers =
+            self.store
+                .as_ref()
+                .map_or_else(std::collections::BTreeMap::new, |store| {
+                    catalog
+                        .feature_types
+                        .iter()
+                        .map(|published| {
+                            (
+                                published.name.clone(),
+                                store.identifier_attributes(&published.name),
+                            )
+                        })
+                        .collect()
+                });
+        let body = tastegeo_wfs::describe_feature_type_with_identifiers(
             context,
             catalog,
             &self.online_resource,
             self.max_output_bytes,
+            &identifiers,
         )?;
         // Authorization and request validation precede access to the backing store.
         // A catalog descriptor must not outlive its source generation.
@@ -5134,6 +5552,13 @@ impl OwsHandler for WfsOwsHandler {
         let level = overlay
             .map_or(service_level.as_deref(), |s| s.service_level.as_deref())
             .unwrap_or("BASIC");
+        if ["GetFeature", "GetFeatureWithLock", "LockFeature"]
+            .iter()
+            .any(|operation| context.operation.eq_ignore_ascii_case(operation))
+        {
+            tastegeo_wfs::validate_feature_selectors(context)
+                .map_err(|error| wfs_exception(&error))?;
+        }
         let policy = RuntimeServiceSettings {
             enabled,
             disabled_versions: Vec::new(),
@@ -5459,8 +5884,10 @@ impl OwsHandler for WfsOwsHandler {
                 );
                 let explicit_history_lookup = version_request.navigation
                     != tastegeo_wfs::FeatureVersionNavigation::Exact
-                    || version_request.resource_id_filter
-                    || versions.contains_immutable_rid(&plan.type_name, &version_request.rid);
+                    || versions.contains_immutable_rid(&plan.type_name, &version_request.rid)
+                    || (version_request.resource_id_filter
+                        && plan.output_format == tastegeo_wfs::FeatureOutputFormat::Gml
+                        && !records.is_empty());
                 if explicit_history_lookup {
                     return tastegeo_wfs::serialize_feature_versions(
                         &plan,
@@ -5563,7 +5990,8 @@ impl OwsHandler for WfsOwsHandler {
                 Some(context),
                 tastegeo_wfs::TransactionXmlLimits::default(),
             )
-            .map_err(|error| wfs_transaction_exception(&error))?;
+            .map_err(|error| wfs_transaction_exception(&error))?
+            .with_response_limit(self.max_output_bytes);
             let store = self
                 .store
                 .as_ref()
@@ -5636,6 +6064,7 @@ impl OwsHandler for WfsOwsHandler {
                     return wfs_legacy::failed_transaction(
                         plan.version,
                         &error,
+                        plan.handles.transaction.as_deref(),
                         self.max_output_bytes,
                     );
                 }
@@ -5809,6 +6238,9 @@ fn wfs_exception(error: &tastegeo_wfs::WfsError) -> OgcException {
         tastegeo_wfs::WfsError::InvalidParameter(parameter) => {
             ("InvalidParameterValue", Some((*parameter).to_owned()))
         }
+        tastegeo_wfs::WfsError::ConflictingSelectors { operation, .. } => {
+            ("OperationProcessingFailed", Some((*operation).to_owned()))
+        }
         tastegeo_wfs::WfsError::DuplicateStoredQueryId(id) => {
             ("DuplicateStoredQueryIdValue", Some(id.clone()))
         }
@@ -5822,7 +6254,13 @@ fn wfs_exception(error: &tastegeo_wfs::WfsError) -> OgcException {
             "OperationProcessingFailed",
             Some("GetPropertyValue".to_owned()),
         ),
+        tastegeo_wfs::WfsError::IllegalSortProperty { .. } => {
+            ("InvalidParameterValue", Some("GetFeature".to_owned()))
+        }
         tastegeo_wfs::WfsError::FeatureNotFound => ("NotFound", None),
+        tastegeo_wfs::WfsError::StoredQueryFeatureNotFound => {
+            ("NotFound", Some("GetFeature".to_owned()))
+        }
         tastegeo_wfs::WfsError::CannotLockAllFeatures => ("CannotLockAllFeatures", None),
         tastegeo_wfs::WfsError::LockHasExpired => ("LockHasExpired", Some("LOCKID".to_owned())),
         tastegeo_wfs::WfsError::OperationParsingFailed => ("OperationParsingFailed", None),
@@ -5831,7 +6269,9 @@ fn wfs_exception(error: &tastegeo_wfs::WfsError) -> OgcException {
         | tastegeo_wfs::WfsError::InvalidCatalog
         | tastegeo_wfs::WfsError::InvalidQuery
         | tastegeo_wfs::WfsError::InvalidFilter => ("OperationProcessingFailed", None),
-        tastegeo_wfs::WfsError::InvalidCql => ("NoApplicableCode", None),
+        tastegeo_wfs::WfsError::InvalidCql | tastegeo_wfs::WfsError::UnavailableFeatureRecord => {
+            ("NoApplicableCode", None)
+        }
         tastegeo_wfs::WfsError::InvalidOperation => {
             ("OperationNotSupported", Some("REQUEST".to_owned()))
         }
@@ -5839,7 +6279,10 @@ fn wfs_exception(error: &tastegeo_wfs::WfsError) -> OgcException {
     OgcException {
         code,
         locator,
-        message: if matches!(error, tastegeo_wfs::WfsError::InvalidCql) {
+        message: if matches!(error, tastegeo_wfs::WfsError::UnavailableFeatureRecord) {
+            // Fixed GeoServer's public indexed-reader failure text, never a native stack/path.
+            "java.io.IOException".to_owned()
+        } else if matches!(error, tastegeo_wfs::WfsError::InvalidCql) {
             "CQL parsing failed".to_owned()
         } else {
             error.to_string()
@@ -6061,6 +6504,9 @@ fn mvt_feature(
                 Value::Int32(number) => MvtValue::Int(i64::from(*number)),
                 Value::Int64(number) => MvtValue::Int(*number),
                 Value::Float64(number) if number.is_finite() => MvtValue::Double(*number),
+                // MVT's declared numeric representation is double precision;
+                // preserve that existing format boundary without dropping the attribute.
+                Value::Decimal(number) => MvtValue::Double(number.to_f64()?),
                 Value::String(text) | Value::Date(text) | Value::DateTime(text) => {
                     MvtValue::String(text.clone())
                 }
@@ -10885,6 +11331,9 @@ fn active_catalog(
         tastegeo_catalog::StoreKind::Raster => assembly.raster_stores.contains_key(name),
     });
     active
+        .file_store_options
+        .retain(|name, _| active.stores.contains_key(name));
+    active
         .resources
         .retain(|_, resource| active.stores.contains_key(&resource.store));
     active
@@ -11164,6 +11613,63 @@ fn postgis_relations(
     Some((tables.into_iter().collect(), views))
 }
 
+#[derive(Default)]
+struct ScopedPostgisRelations {
+    tables: Vec<tastegeo_store_postgis::CatalogRelation>,
+    views: Vec<tastegeo_store_postgis::CatalogView>,
+    type_names: std::collections::BTreeMap<String, String>,
+}
+
+/// Private map keys keep equal native names in different schemas unambiguous.
+/// Public aliases retain their names and share a single physical descriptor;
+/// SQL definitions and physical names stay intact.
+fn scoped_postgis_relations(
+    catalog: &tastegeo_catalog::Catalog,
+    resources: &[&tastegeo_catalog::Resource],
+) -> Option<ScopedPostgisRelations> {
+    let mut scoped = ScopedPostgisRelations::default();
+    let mut physical_tables = std::collections::BTreeMap::new();
+    for resource in resources {
+        let schema = catalog.stores.get(&resource.store)?.native_schema.clone()?;
+        let native_type = if let Some(view) = catalog
+            .resource_metadata
+            .get(&resource.name)
+            .and_then(|metadata| metadata.virtual_table.as_ref())
+        {
+            let type_name = format!("view_{}", scoped.views.len());
+            scoped.views.push(tastegeo_store_postgis::CatalogView {
+                type_name: type_name.clone(),
+                schema,
+                view: sql_view_of(view),
+            });
+            type_name
+        } else {
+            let table = resource.native_name.clone()?;
+            let key = (schema.clone(), table.clone());
+            physical_tables
+                .entry(key)
+                .or_insert_with(|| {
+                    let type_name = format!("table_{}", scoped.tables.len());
+                    scoped.tables.push(tastegeo_store_postgis::CatalogRelation {
+                        type_name: type_name.clone(),
+                        schema,
+                        table,
+                    });
+                    type_name
+                })
+                .clone()
+        };
+        if scoped
+            .type_names
+            .insert(resource.name.clone(), native_type)
+            .is_some()
+        {
+            return None;
+        }
+    }
+    Some(scoped)
+}
+
 /// Carries the request's `VIEWPARAMS` to SQL view layers.
 fn with_view_parameters(
     query: tastegeo_datastore_api::QueryContext,
@@ -11275,6 +11781,10 @@ async fn build_catalog_ows_handler(
             .map(|namespace| namespace.uri.clone())
             .ok_or(tastegeo_datastore_api::StoreError::InvalidSchema)?;
         published.push(tastegeo_wfs::PublishedFeatureType {
+            schema_encoding: SchemaEncodingProfile::GeoServerSimpleFeatures,
+            identifier_attributes: combined
+                .as_ref()
+                .map_or_else(Vec::new, |store| store.identifier_attributes(&schema.name)),
             title: metadata.map_or_else(|| resource.name.clone(), |value| value.title.clone()),
             abstract_text: metadata.and_then(|value| value.abstract_text.clone()),
             keywords: metadata
@@ -12814,6 +13324,7 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         grants.push(administrator_rest_grant(Action::Write, collection));
     }
     grants.push(administrator_rest_grant(Action::Administer, "catalog-mode"));
+    grants.push(administrator_rest_grant(Action::Administer, "datastores"));
     grants.push(administrator_rest_grant(
         Action::Administer,
         LAYER_RULES_COLLECTION,
@@ -13644,6 +14155,10 @@ pub fn router(state: AppState) -> Router {
             get(rest_wcs_settings).put(rest_update_wcs_settings),
         )
         .route(
+            "/rest/workspaces",
+            get(rest_workspaces).post(rest_create_workspace),
+        )
+        .route(
             "/rest/workspaces.json",
             get(rest_workspaces).post(rest_create_workspace),
         )
@@ -13656,6 +14171,10 @@ pub fn router(state: AppState) -> Router {
             get(rest_workspace)
                 .put(rest_update_workspace)
                 .delete(rest_delete_workspace),
+        )
+        .route(
+            "/rest/namespaces",
+            get(rest_namespaces).post(rest_create_namespace),
         )
         .route(
             "/rest/namespaces.json",
@@ -13672,6 +14191,10 @@ pub fn router(state: AppState) -> Router {
                 .delete(rest_delete_namespace),
         )
         .route(
+            "/rest/workspaces/{workspace}/datastores",
+            get(rest_data_stores).post(rest_create_data_store),
+        )
+        .route(
             "/rest/workspaces/{workspace}/datastores.json",
             get(rest_data_stores).post(rest_create_data_store),
         )
@@ -13684,6 +14207,14 @@ pub fn router(state: AppState) -> Router {
             get(rest_data_store)
                 .put(rest_update_data_store)
                 .delete(rest_delete_data_store),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/datastores/{name}/edit-preparation.json",
+            axum::routing::post(file_preparation::prepare),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/datastores/{store}/featuretypes",
+            get(rest_feature_types).post(rest_create_feature_type),
         )
         .route(
             "/rest/workspaces/{workspace}/datastores/{store}/featuretypes.json",
@@ -13707,7 +14238,12 @@ pub fn router(state: AppState) -> Router {
         .route("/rest/workspaces/{workspace}/layers.xml", get(rest_layers))
         .route("/rest/layers.json", get(catalog_visibility::global_layers))
         .route("/rest/layers.xml", get(catalog_visibility::global_layers))
-        .route("/rest/layers/{name}", get(catalog_visibility::global_layer))
+        .route(
+            "/rest/layers/{name}",
+            get(catalog_visibility::global_layer)
+                .put(catalog_visibility::update_global_layer)
+                .delete(catalog_visibility::delete_global_layer),
+        )
         .route(
             "/rest/workspaces/{workspace}/layers/{name}",
             get(rest_layer)
@@ -14323,6 +14859,7 @@ macro_rules! rest_principal {
 }
 
 mod edit_operations;
+mod file_preparation;
 pub mod publication_operations;
 mod recovery_catalog;
 mod recovery_set;
@@ -14982,7 +15519,7 @@ fn update_basic_service_settings(
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RestRepresentation {
     Json,
     Xml,
@@ -15010,6 +15547,83 @@ fn rest_representation_from_path(path: &str) -> Option<RestRepresentation> {
         Some(extension) if extension.eq_ignore_ascii_case("json") => Some(RestRepresentation::Json),
         Some(extension) if extension.eq_ignore_ascii_case("xml") => Some(RestRepresentation::Xml),
         _ => None,
+    }
+}
+
+fn rest_collection_representation(
+    path: &str,
+    headers: &HeaderMap,
+    input: bool,
+) -> Result<RestRepresentation, StatusCode> {
+    if let Some(explicit) = rest_representation_from_path(path) {
+        return Ok(explicit);
+    }
+    if std::path::Path::new(path).extension().is_some() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if input {
+        return if rest_request_media_matches(headers, RestRepresentation::Xml) {
+            Ok(RestRepresentation::Xml)
+        } else if rest_request_media_matches(headers, RestRepresentation::Json) {
+            Ok(RestRepresentation::Json)
+        } else {
+            Err(StatusCode::UNSUPPORTED_MEDIA_TYPE)
+        };
+    }
+    let accept = headers.get("accept").map_or(Ok("*/*"), |value| {
+        value.to_str().map_err(|_| StatusCode::NOT_ACCEPTABLE)
+    })?;
+    let accept = if accept.trim().is_empty() {
+        "*/*"
+    } else {
+        accept
+    };
+    let score = |target: &str| {
+        let mut best = (0.0_f32, 0_u8, 0_usize);
+        let mut specificity = None;
+        for (index, entry) in accept.split(',').enumerate() {
+            let mut parts = entry.split(';');
+            let media = parts.next().unwrap_or_default().trim();
+            let rank = if media.eq_ignore_ascii_case(target) {
+                2
+            } else if media.eq_ignore_ascii_case("application/*") {
+                1
+            } else if media == "*/*" {
+                0
+            } else {
+                continue;
+            };
+            let mut quality = 1.0_f32;
+            for parameter in parts {
+                if let Some((name, value)) = parameter.split_once('=')
+                    && name.trim().eq_ignore_ascii_case("q")
+                {
+                    quality = value
+                        .trim()
+                        .parse::<f32>()
+                        .ok()
+                        .filter(|quality| quality.is_finite() && (0.0..=1.0).contains(quality))
+                        .unwrap_or(0.0);
+                }
+            }
+            let candidate = (quality, rank, usize::MAX - index);
+            if specificity.is_none_or(|known| rank > known)
+                || (specificity == Some(rank) && candidate > best)
+            {
+                best = candidate;
+                specificity = Some(rank);
+            }
+        }
+        best
+    };
+    let json = score("application/json");
+    let xml = score("application/xml");
+    if json.0 <= 0.0 && xml.0 <= 0.0 {
+        Err(StatusCode::NOT_ACCEPTABLE)
+    } else if xml > json {
+        Ok(RestRepresentation::Xml)
+    } else {
+        Ok(RestRepresentation::Json)
     }
 }
 
@@ -15731,7 +16345,7 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
     let document = DurableRestState {
-        schema_version: REST_STATE_SCHEMA_VERSION,
+        schema_version: required_state_schema_version(&catalog),
         publication_operations: std::collections::BTreeMap::new(),
         catalog: catalog.as_ref().clone(),
         wms: runtime.service_settings(tastegeo_ogc_common::Service::Wms),
@@ -21288,8 +21902,9 @@ async fn rest_workspaces(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, false) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     let principal = rest_principal!(
         &state,
@@ -21376,8 +21991,9 @@ async fn rest_create_workspace(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, true) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     if !rest_request_media_matches(&headers, representation) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
@@ -21511,8 +22127,9 @@ async fn rest_namespaces(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, false) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     let principal = rest_principal!(
         &state,
@@ -21601,8 +22218,9 @@ async fn rest_create_namespace(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, true) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     if !rest_request_media_matches(&headers, representation) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
@@ -21741,8 +22359,9 @@ async fn rest_data_stores(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, false) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     let principal = rest_principal!(
         &state,
@@ -21824,6 +22443,7 @@ async fn rest_data_store(
     if store.kind != tastegeo_catalog::StoreKind::Vector {
         return StatusCode::NOT_FOUND.into_response();
     }
+    let shapefile = matches!(&store.endpoint,tastegeo_catalog::StoreEndpoint::File{root} if std::path::Path::new(root).extension().is_some_and(|v|v.eq_ignore_ascii_case("shp")));
     let store_type = match store.endpoint {
         tastegeo_catalog::StoreEndpoint::Database { .. } => "PostGIS",
         tastegeo_catalog::StoreEndpoint::File { .. } => "File",
@@ -21841,11 +22461,25 @@ async fn rest_data_store(
             enabled: true,
             connection_parameters: tastegeo_rest_api::RedactedConnectionParameters {
                 redacted: true,
-                expose_primary_keys: matches!(
+                writable: matches!(&store.endpoint, tastegeo_catalog::StoreEndpoint::File { root }
+                    if std::path::Path::new(root).extension().is_some_and(|value| value.eq_ignore_ascii_case("gpkg") || value.eq_ignore_ascii_case("shp")))
+                    .then(|| catalog.file_store_options.get(&store.name).is_some_and(|options| options.writable)),
+                expose_primary_keys: Some(store.expose_primary_keys.unwrap_or(matches!(
                     store.endpoint,
-                    tastegeo_catalog::StoreEndpoint::File { .. }
-                )
-                .then_some(store.expose_primary_keys.unwrap_or(false)),
+                    tastegeo_catalog::StoreEndpoint::Database { .. }
+                ))),
+                charset: catalog
+                    .file_store_options
+                    .get(&store.name)
+                    .and_then(|v| v.charset.clone())
+                    .or_else(||shapefile.then(String::new))
+                    .map(|string| tastegeo_rest_api::StringParameter { string }),
+                timezone: catalog
+                    .file_store_options
+                    .get(&store.name)
+                    .and_then(|v| v.timezone.clone())
+                    .or_else(||shapefile.then(String::new))
+                    .map(|string| tastegeo_rest_api::StringParameter { string }),
             },
         },
     };
@@ -21858,7 +22492,14 @@ async fn rest_data_store(
         )),
     };
     // The public body hides connection parameters; its hash alone cannot detect schema changes.
-    let bytes = serde_json::to_vec(store).unwrap_or_default();
+    let bytes = catalog
+        .file_store_options
+        .get(&store.name)
+        .map_or_else(
+            || serde_json::to_vec(store),
+            |options| serde_json::to_vec(&(store, options)),
+        )
+        .unwrap_or_default();
     if let Ok(value) = format!("\"{:x}\"", Sha256::digest(bytes)).parse() {
         response.headers_mut().insert("etag", value);
     }
@@ -21900,8 +22541,73 @@ fn valid_file_visibility_update(document: &tastegeo_rest_api::DataStoreInput) ->
         && document.connection_parameters.schema.is_none()
         && document.connection_parameters.secret_reference.is_none()
         && document.store_type.as_deref().is_none_or(|kind| {
-            kind.eq_ignore_ascii_case("geopackage") || kind.eq_ignore_ascii_case("file")
+            kind.eq_ignore_ascii_case("geopackage")
+                || kind.eq_ignore_ascii_case("file")
+                || kind.eq_ignore_ascii_case("shapefile")
         })
+}
+
+fn has_file_decoding_options(connection: &tastegeo_rest_api::DataStoreConnectionInput) -> bool {
+    connection.charset.is_some() || connection.timezone.is_some() || connection.writable.is_some()
+}
+
+fn request_file_options(
+    connection: &tastegeo_rest_api::DataStoreConnectionInput,
+) -> tastegeo_catalog::FileStoreOptions {
+    tastegeo_catalog::FileStoreOptions {
+        writable: connection.writable.unwrap_or(false),
+        charset: connection.charset.as_ref().map(|v| v.string.clone()),
+        timezone: connection.timezone.as_ref().map(|v| v.string.clone()),
+    }
+}
+
+async fn create_file_store_request(
+    state: &AppState,
+    runtime: &Arc<ReloadableOwsHandler>,
+    workspace: &str,
+    document: &tastegeo_rest_api::DataStoreInput,
+    root: String,
+) -> Result<u64, StoreMutationError> {
+    let connection = &document.connection_parameters;
+    apply_catalog_mutation(state, runtime, |staged| {
+        staged.create_file_data_store_with_options(
+            workspace,
+            &document.name,
+            root,
+            connection.expose_primary_keys,
+            Some(request_file_options(connection)),
+        )
+    })
+    .await
+}
+
+async fn apply_file_store_request(
+    state: &AppState,
+    runtime: &Arc<ReloadableOwsHandler>,
+    workspace: &str,
+    name: &str,
+    document: &tastegeo_rest_api::DataStoreInput,
+) -> Result<u64, StoreMutationError> {
+    let connection = &document.connection_parameters;
+    apply_catalog_mutation(state, runtime, |staged| {
+        staged.update_file_store_settings_with_writes(
+            workspace,
+            name,
+            &document.name,
+            connection.expose_primary_keys,
+            connection.charset.as_ref().map(|v| v.string.as_str()),
+            connection.timezone.as_ref().map(|v| v.string.as_str()),
+            connection.writable,
+        )
+    })
+    .await
+}
+
+fn new_postgis_key_visibility(document: &tastegeo_rest_api::DataStoreInput) -> bool {
+    document
+        .connection_parameters
+        .expose_primary_keys
+        .unwrap_or(false)
 }
 
 async fn rest_create_data_store(
@@ -21926,8 +22632,9 @@ async fn rest_create_data_store(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, true) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     let document = match parse_data_store_request(
         &headers,
@@ -21948,23 +22655,31 @@ async fn rest_create_data_store(
     let Some(store_type) = document.store_type.as_deref() else {
         return (StatusCode::BAD_REQUEST, "datastore type required").into_response();
     };
+    let exposed = new_postgis_key_visibility(&document);
     let result = if store_type.eq_ignore_ascii_case("postgis") {
-        if document.connection_parameters.expose_primary_keys.is_some() {
+        if has_file_decoding_options(&document.connection_parameters) {
             return (
-                StatusCode::NOT_IMPLEMENTED,
-                "PostGIS primary key visibility not supported",
+                StatusCode::BAD_REQUEST,
+                "file decoding options do not apply to database stores",
             )
                 .into_response();
         }
-        let Some(secret) = document.connection_parameters.secret_reference else {
+        let tastegeo_rest_api::DataStoreConnectionInput {
+            secret_reference,
+            schema,
+            ..
+        } = document.connection_parameters;
+        let Some(secret) = secret_reference else {
             return (StatusCode::BAD_REQUEST, "secret reference required").into_response();
         };
-        let schema = document
-            .connection_parameters
-            .schema
-            .map(|value| value.string);
         apply_catalog_mutation(&state, runtime, |staged| {
-            staged.create_data_store(&workspace, &document.name, &secret.string, schema)
+            staged.create_data_store_with_primary_key_visibility(
+                &workspace,
+                &document.name,
+                &secret.string,
+                schema.map(|value| value.string),
+                Some(exposed),
+            )
         })
         .await
     } else if store_type.eq_ignore_ascii_case("shapefile")
@@ -21974,15 +22689,7 @@ async fn rest_create_data_store(
             Ok(root) => root,
             Err(message) => return (StatusCode::BAD_REQUEST, message).into_response(),
         };
-        apply_catalog_mutation(&state, runtime, |staged| {
-            staged.create_file_data_store_with_primary_key_visibility(
-                &workspace,
-                &document.name,
-                root,
-                document.connection_parameters.expose_primary_keys,
-            )
-        })
-        .await
+        create_file_store_request(&state, runtime, &workspace, &document, root).await
     } else {
         return (StatusCode::BAD_REQUEST, "unsupported datastore type").into_response();
     };
@@ -22001,10 +22708,48 @@ async fn rest_create_data_store(
             StatusCode::NOT_FOUND.into_response()
         }
         Err(StoreMutationError::Conflict) => StatusCode::CONFLICT.into_response(),
-        Err(StoreMutationError::InvalidSecretReference | StoreMutationError::Invalid) => {
-            StatusCode::BAD_REQUEST.into_response()
-        }
+        Err(
+            StoreMutationError::InvalidSecretReference
+            | StoreMutationError::Invalid
+            | StoreMutationError::UnsupportedType,
+        ) => StatusCode::BAD_REQUEST.into_response(),
         Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+fn is_database_store(runtime: &ReloadableOwsHandler, workspace: &str, name: &str) -> bool {
+    runtime.catalog_snapshot().is_some_and(|(_, catalog)| {
+        catalog
+            .stores
+            .get(&format!("{workspace}:{name}"))
+            .is_some_and(|store| {
+                matches!(
+                    store.endpoint,
+                    tastegeo_catalog::StoreEndpoint::Database { .. }
+                )
+            })
+    })
+}
+
+fn invalid_database_store_update(document: &tastegeo_rest_api::DataStoreInput) -> Option<Response> {
+    if has_file_decoding_options(&document.connection_parameters) {
+        Some(
+            (
+                StatusCode::BAD_REQUEST,
+                "file decoding options do not apply to database stores",
+            )
+                .into_response(),
+        )
+    } else if document.connection_parameters.url.is_some() {
+        Some((StatusCode::BAD_REQUEST, "unsupported database URL update").into_response())
+    } else if document
+        .store_type
+        .as_deref()
+        .is_some_and(|value| !value.eq_ignore_ascii_case("postgis"))
+    {
+        Some((StatusCode::BAD_REQUEST, "unsupported datastore type").into_response())
+    } else {
+        None
     }
 }
 
@@ -22048,7 +22793,13 @@ async fn rest_update_data_store(
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let result = if let Some(exposed) = document.connection_parameters.expose_primary_keys {
+    let database_store = is_database_store(runtime, &workspace, name);
+    let result = if !database_store
+        && (document.connection_parameters.expose_primary_keys.is_some()
+            || document.connection_parameters.charset.is_some()
+            || document.connection_parameters.timezone.is_some()
+            || document.connection_parameters.writable.is_some())
+    {
         if !valid_file_visibility_update(&document) {
             return (
                 StatusCode::BAD_REQUEST,
@@ -22056,17 +22807,10 @@ async fn rest_update_data_store(
             )
                 .into_response();
         }
-        apply_catalog_mutation(&state, runtime, |staged| {
-            staged.update_file_primary_key_exposure(&workspace, name, &document.name, exposed)
-        })
-        .await
+        apply_file_store_request(&state, runtime, &workspace, name, &document).await
     } else {
-        if document
-            .store_type
-            .as_deref()
-            .is_some_and(|value| !value.eq_ignore_ascii_case("postgis"))
-        {
-            return (StatusCode::BAD_REQUEST, "unsupported datastore type").into_response();
+        if let Some(response) = invalid_database_store_update(&document) {
+            return response;
         }
         let secret = document
             .connection_parameters
@@ -22078,7 +22822,14 @@ async fn rest_update_data_store(
             .schema
             .map(|value| value.string);
         apply_catalog_mutation(&state, runtime, |staged| {
-            staged.update_data_store(&workspace, name, &document.name, secret, schema)
+            staged.update_data_store_with_primary_key_visibility(
+                &workspace,
+                name,
+                &document.name,
+                secret,
+                schema,
+                document.connection_parameters.expose_primary_keys,
+            )
         })
         .await
     };
@@ -25310,8 +26061,9 @@ async fn rest_feature_types(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, false) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     let principal = rest_principal!(
         &state,
@@ -25463,8 +26215,9 @@ async fn rest_create_feature_type(
     let Some(runtime) = &state.rest_catalog else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    let Some(representation) = rest_representation_from_path(uri.path()) else {
-        return StatusCode::NOT_FOUND.into_response();
+    let representation = match rest_collection_representation(uri.path(), &headers, true) {
+        Ok(representation) => representation,
+        Err(status) => return status.into_response(),
     };
     if !rest_request_media_matches(&headers, representation) {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
@@ -26620,6 +27373,30 @@ fn wcs_20_service_parameter_exception(context: &RequestContext) -> Option<OgcExc
     })
 }
 
+// A lost HTTP response must not release the catalog lease before the file COMMIT.
+// Tokio task locals do not cross spawn boundaries, so explicitly retain the
+// authenticated edit intent used by the durable result broker.
+async fn handle_file_transaction_with_lease(
+    handler: Arc<dyn OwsHandler>,
+    context: RequestContext,
+    body: axum::body::Bytes,
+    principal: Option<Principal>,
+    lease: tokio::sync::OwnedMutexGuard<()>,
+) -> Result<OwsServiceResponse, OgcException> {
+    let intent = edit_operations::INTENT.try_with(Clone::clone).ok();
+    tokio::spawn(async move {
+        let _lease = lease;
+        let execute = handler.handle(&context, &body, principal.as_ref());
+        if let Some(intent) = intent {
+            edit_operations::INTENT.scope(intent, execute).await
+        } else {
+            execute.await
+        }
+    })
+    .await
+    .map_err(|_| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?
+}
+
 #[allow(clippy::too_many_lines)]
 async fn dispatch_ows(
     state: AppState,
@@ -26751,6 +27528,27 @@ async fn dispatch_ows(
                     client_ip,
                     StatusCode::UNAUTHORIZED.into_response(),
                 );
+            };
+            // Serialize opt-in file transactions with catalog rebuild/disable. A queued
+            // request resolves authorization and the backend only after this lease, so
+            // it cannot retain a formerly writable handler through a settings change.
+            // Recovery controls already own the same lease in edit_operations.
+            let file_edit_catalog_guard = if context.service == tastegeo_ogc_common::Service::Wfs
+                && context.operation.eq_ignore_ascii_case("Transaction")
+                && edit_operations::CONTROL.try_with(|_| ()).is_err()
+                && state
+                    .rest_catalog
+                    .as_ref()
+                    .and_then(|runtime| runtime.catalog_snapshot())
+                    .is_some_and(|(_, catalog)| {
+                        catalog
+                            .file_store_options
+                            .values()
+                            .any(|options| options.writable)
+                    }) {
+                Some(Arc::clone(&state.catalog_mutation_gate).lock_owned().await)
+            } else {
+                None
             };
             let authorization_resource_names = if xml_reader_error.is_some() {
                 None
@@ -26962,7 +27760,19 @@ async fn dispatch_ows(
                 );
             }
             if let Some(handler) = &state.ows_handler {
-                let response = match handler.handle(&context, &body, principal.as_ref()).await {
+                let handled = if let Some(lease) = file_edit_catalog_guard {
+                    handle_file_transaction_with_lease(
+                        Arc::clone(handler),
+                        context.clone(),
+                        body.clone(),
+                        principal.clone(),
+                        lease,
+                    )
+                    .await
+                } else {
+                    handler.handle(&context, &body, principal.as_ref()).await
+                };
+                let response = match handled {
                     Ok(response) if response.content_type.is_empty() => (
                         StatusCode::INTERNAL_SERVER_ERROR,
                         "service response has no content type",
@@ -27440,11 +28250,89 @@ fn wms_exception_response(
     )
 }
 
+fn unavailable_record_legacy_exception(
+    context: &RequestContext,
+    exception: &OgcException,
+    max_output_bytes: usize,
+) -> Option<Response> {
+    if context.service == tastegeo_ogc_common::Service::Wfs
+        && context
+            .version
+            .is_some_and(|v| v.major == 1 && v.minor == 0)
+        && context.operation.eq_ignore_ascii_case("GetFeature")
+        && exception.code == "NoApplicableCode"
+        && exception.message == "java.io.IOException"
+        && exception.locator.is_none()
+    {
+        return Some(bounded_xml(
+            StatusCode::OK,
+            exception
+                .to_wfs_100_xml()
+                .replace(" code=\"NoApplicableCode\"", ""),
+            max_output_bytes,
+            "text/xml;charset=UTF-8",
+        ));
+    }
+    None
+}
+
 fn legacy_wfs_basic_exception(
     context: &RequestContext,
     exception: &OgcException,
     max_output_bytes: usize,
 ) -> Option<Response> {
+    if let Some(response) =
+        unavailable_record_legacy_exception(context, exception, max_output_bytes)
+    {
+        return Some(response);
+    }
+    if context.service == tastegeo_ogc_common::Service::Wfs
+        && context.version.is_some_and(|version| version.major == 1)
+        && exception.code == "OperationProcessingFailed"
+        && matches!(
+            exception.locator.as_deref(),
+            Some("GetFeature" | "LockFeature")
+        )
+        && exception
+            .message
+            .ends_with(" both specified but are mutually exclusive")
+    {
+        let mut exception = exception.clone();
+        exception.code = "NoApplicableCode";
+        exception.locator = None;
+        let (xml, mime) = if context.version.is_some_and(|version| version.minor == 0) {
+            (
+                exception
+                    .to_wfs_100_xml()
+                    .replace(" code=\"NoApplicableCode\"", ""),
+                "text/xml;charset=UTF-8",
+            )
+        } else {
+            (exception.to_xml(), "application/xml")
+        };
+        return Some(bounded_xml(StatusCode::OK, xml, max_output_bytes, mime));
+    }
+    if context.service == tastegeo_ogc_common::Service::Wfs
+        && context.version.is_some_and(|version| version.major == 1)
+        && context.operation.eq_ignore_ascii_case("GetFeature")
+        && exception.code == "InvalidParameterValue"
+        && exception.locator.as_deref() == Some("GetFeature")
+        && exception.message.starts_with("Illegal property name: ")
+    {
+        let mut exception = exception.clone();
+        exception.locator = None;
+        let (xml, content_type) = if context.version.is_some_and(|version| version.minor == 0) {
+            (exception.to_wfs_100_xml(), "text/xml;charset=UTF-8")
+        } else {
+            (exception.to_xml(), "application/xml")
+        };
+        return Some(bounded_xml(
+            StatusCode::OK,
+            xml,
+            max_output_bytes,
+            content_type,
+        ));
+    }
     if context.service == tastegeo_ogc_common::Service::Wfs
         && context.version.is_some_and(|v| v.major == 1)
         && ["Transaction", "LockFeature", "GetFeatureWithLock"]
@@ -27723,7 +28611,7 @@ fn service_exception_http_status(
         (tastegeo_ogc_common::Service::Wfs, "OperationProcessingFailed")
             if matches!(
                 exception.locator.as_deref(),
-                Some("GetFeature" | "GetPropertyValue" | "Transaction")
+                Some("GetFeature" | "GetPropertyValue" | "Transaction" | "LockFeature")
             ) =>
         {
             StatusCode::INTERNAL_SERVER_ERROR
@@ -27809,7 +28697,7 @@ fn request_resources_with_names(
         .or_else(|| context.parameters.first("FEATUREID"))
     {
         for identifier in value.split(',') {
-            if let Some((type_name, _)) = identifier.rsplit_once('.') {
+            if let Some((type_name, _)) = identifier.split_once('.') {
                 push_layer(&mut layers, type_name)?;
             }
         }
@@ -28116,7 +29004,7 @@ fn stored_query_type_name(context: &RequestContext) -> Option<&str> {
     context
         .parameters
         .first("ID")?
-        .rsplit_once('.')
+        .split_once('.')
         .map(|(type_name, _)| type_name)
         .filter(|type_name| !type_name.is_empty())
 }
@@ -28492,6 +29380,18 @@ pub async fn serve(
 
 #[cfg(test)]
 mod tests {
+    mod file_editing {
+        use super::*;
+        include!("file_editing_tests.rs");
+    }
+    mod file_decoding_options {
+        use super::*;
+        include!("file_decoding_options_tests.rs");
+    }
+    mod shared_postgis_schemas {
+        use super::*;
+        include!("shared_postgis_schemas_tests.rs");
+    }
     mod catalog_draft_concurrency {
         include!("catalog_preconditions_tests.rs");
     }
@@ -29087,6 +29987,97 @@ mod tests {
             store.load_recovering().unwrap_err(),
             DurableRestStateError::Malformed
         );
+    }
+
+    #[test]
+    fn durable_rest_state_future_schema_never_falls_back_to_old_catalog() {
+        let source = tempfile::tempdir().unwrap();
+        let state = tempfile::tempdir().unwrap();
+        let store = durable_store(state.path(), source.path(), 1024 * 1024);
+        let legacy = DurableRestState::new(tastegeo_catalog::Catalog::default());
+        store.save(&legacy).unwrap();
+        store.save(&legacy).unwrap();
+        let mut future = serde_json::to_value(&legacy).unwrap();
+        future["schema_version"] = serde_json::json!(99);
+        future["future_required_setting"] = serde_json::json!(true);
+        std::fs::write(
+            state.path().join("rest-state.json"),
+            serde_json::to_vec(&future).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            store.load_recovering().unwrap_err(),
+            DurableRestStateError::UnsupportedSchema
+        );
+        assert_eq!(
+            store.save(&legacy).unwrap_err(),
+            DurableRestStateError::UnsupportedSchema
+        );
+    }
+
+    #[test]
+    fn durable_rest_state_reader_requirement_seals_backup_and_survives_removal() {
+        let source = tempfile::tempdir().unwrap();
+        let state = tempfile::tempdir().unwrap();
+        let store = durable_store(state.path(), source.path(), 1024 * 1024);
+        let legacy = DurableRestState::new(tastegeo_catalog::Catalog::default());
+        store.save(&legacy).unwrap();
+        assert_eq!(store.load().unwrap().unwrap().schema_version, 1);
+        // The reader floor cannot drop after a settings-bearing document has
+        // been committed, even when a later catalog no longer needs the option.
+        let mut catalog = legacy.catalog.clone();
+        catalog.workspaces.insert(
+            "demo".into(),
+            tastegeo_catalog::Workspace {
+                name: "demo".into(),
+            },
+        );
+        catalog.stores.insert(
+            "demo:shape".into(),
+            tastegeo_catalog::Store {
+                name: "demo:shape".into(),
+                workspace: "demo".into(),
+                endpoint: tastegeo_catalog::StoreEndpoint::File {
+                    root: "data".into(),
+                },
+                kind: tastegeo_catalog::StoreKind::Vector,
+                native_schema: None,
+                expose_primary_keys: None,
+            },
+        );
+        catalog.file_store_options.insert(
+            "demo:shape".into(),
+            tastegeo_catalog::FileStoreOptions {
+                charset: Some("UTF-8".into()),
+                timezone: Some("Asia/Seoul".into()),
+                writable: false,
+            },
+        );
+        let upgraded = DurableRestState::new(catalog);
+        assert_eq!(upgraded.schema_version, FILE_OPTIONS_STATE_SCHEMA_VERSION);
+        let mut downgraded = upgraded.clone();
+        downgraded.schema_version = REST_STATE_SCHEMA_VERSION;
+        assert_eq!(
+            store.save(&downgraded).unwrap_err(),
+            DurableRestStateError::UnsupportedSchema
+        );
+        store.save(&upgraded).unwrap();
+        let backup = store.load_path(&store.backup_path()).unwrap().unwrap();
+        assert_eq!(backup.schema_version, FILE_OPTIONS_STATE_SCHEMA_VERSION);
+        assert_eq!(backup.revision, 1);
+        assert_eq!(backup.catalog, legacy.catalog);
+        store.save(&legacy).unwrap();
+        assert_eq!(
+            store.load().unwrap().unwrap().schema_version,
+            FILE_OPTIONS_STATE_SCHEMA_VERSION
+        );
+        std::fs::write(state.path().join("rest-state.json"), b"{").unwrap();
+        let recovery = store.load_recovering().unwrap();
+        assert!(recovery.used_backup);
+        let recovered = recovery.state.unwrap();
+        assert_eq!(recovered.schema_version, FILE_OPTIONS_STATE_SCHEMA_VERSION);
+        assert_eq!(recovered.revision, 2);
+        assert_eq!(recovered.catalog, upgraded.catalog);
     }
 
     #[test]
@@ -31189,6 +32180,8 @@ mod tests {
             provider: None,
             namespace_imports: Vec::new(),
             feature_types: vec![tastegeo_wfs::PublishedFeatureType {
+                schema_encoding: SchemaEncodingProfile::default(),
+                identifier_attributes: Vec::new(),
                 title: "Roads".to_owned(),
                 abstract_text: None,
                 keywords: Vec::new(),
@@ -31472,6 +32465,8 @@ mod tests {
             provider: None,
             namespace_imports: Vec::new(),
             feature_types: vec![tastegeo_wfs::PublishedFeatureType {
+                schema_encoding: SchemaEncodingProfile::default(),
+                identifier_attributes: Vec::new(),
                 name: "demo:roads".to_owned(),
                 title: "Roads".to_owned(),
                 abstract_text: None,
@@ -32355,7 +33350,7 @@ mod tests {
         let response = app
             .clone()
             .oneshot(
-                Request::get("/wfs?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo%3Aroads&CQL_FILTER=lanes%3E%3D2&BBOX=37.5,127.5,39.5,129.5,EPSG%3A4326&SORTBY=lanes%20D&COUNT=2&OUTPUTFORMAT=application%2Fjson")
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo%3Aroads&CQL_FILTER=BBOX(geom,127.5,37.5,129.5,39.5,%27EPSG%3A4326%27)%20AND%20lanes%3E%3D2&SORTBY=lanes%20D&COUNT=2&OUTPUTFORMAT=application%2Fjson")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -32374,6 +33369,25 @@ mod tests {
             serde_json::json!([129.0, 39.0])
         );
         assert_eq!(features[1]["properties"]["name"], "collector");
+
+        for version in ["1.0.0", "1.1.0", "2.0.0"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!(
+                        "/wfs?SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION={version}&TYPENAME=demo%3Aroads"
+                    ))
+                    .body(Body::empty())
+                    .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            let schema = String::from_utf8(body.to_vec()).unwrap();
+            assert!(schema.contains("name=\"geom\" type=\"gml:PointPropertyType\""));
+            assert!(!schema.contains("gml:GeometryPropertyType"));
+        }
 
         let response = app
             .clone()
@@ -32546,7 +33560,7 @@ mod tests {
     }
 
     #[test]
-    fn postgis_stores_share_a_transaction_backend_only_for_the_same_secret_and_schema() {
+    fn postgis_stores_share_a_transaction_backend_only_for_the_same_secret_across_schemas() {
         let mut catalog = tastegeo_catalog::Catalog::default();
         let mut add_store =
             |store_name: &str, variable: &str, schema: Option<&str>, native_name: Option<&str>| {
@@ -32595,8 +33609,75 @@ mod tests {
 
         assert_eq!(groups.len(), 1);
         assert_eq!(
-            groups.get(&("POSTGIS_URL".into(), "public".into())),
-            Some(&vec!["demo:first".into(), "demo:second".into()])
+            groups.get("POSTGIS_URL"),
+            Some(&vec![
+                "demo:first".into(),
+                "demo:other-schema".into(),
+                "demo:second".into()
+            ])
+        );
+    }
+
+    #[test]
+    fn postgis_primary_key_visibility_changes_atomically_with_connection_metadata() {
+        let mut catalog = tastegeo_catalog::Catalog::default();
+        catalog.workspaces.insert(
+            "qa".into(),
+            tastegeo_catalog::Workspace { name: "qa".into() },
+        );
+        let runtime =
+            ReloadableOwsHandler::new_with_catalog(Arc::new(NamedOwsHandler("ows")), catalog);
+        runtime
+            .create_data_store_with_primary_key_visibility(
+                "qa",
+                "pg",
+                "POSTGIS_URL",
+                Some("composite".into()),
+                Some(false),
+            )
+            .unwrap();
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.stores["qa:pg"].expose_primary_keys,
+            Some(false)
+        );
+        let before = runtime.generation();
+        assert!(
+            runtime
+                .update_data_store_with_primary_key_visibility(
+                    "qa",
+                    "pg",
+                    "pg",
+                    Some("bad secret"),
+                    None,
+                    Some(true)
+                )
+                .is_err()
+        );
+        assert_eq!(runtime.generation(), before);
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.stores["qa:pg"].expose_primary_keys,
+            Some(false)
+        );
+        runtime
+            .update_data_store_with_primary_key_visibility("qa", "pg", "pg", None, None, Some(true))
+            .unwrap();
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.stores["qa:pg"].expose_primary_keys,
+            Some(true)
+        );
+        runtime
+            .update_data_store("qa", "pg", "pg", None, Some("public".into()))
+            .unwrap();
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.stores["qa:pg"].expose_primary_keys,
+            Some(true)
+        );
+        runtime
+            .create_data_store("qa", "legacy", "POSTGIS_URL", None)
+            .unwrap();
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.stores["qa:legacy"].expose_primary_keys,
+            None
         );
     }
 
@@ -34296,7 +35377,7 @@ mod tests {
         );
         write(
             workspace.join("quakes/datastore.xml"),
-            r#"<dataStore><name>quakes</name><type>Shapefile</type><connectionParameters><entry key="url">file:data/quakes.shp</entry></connectionParameters></dataStore>"#,
+            r#"<dataStore><name>quakes</name><type>Shapefile</type><connectionParameters><entry key="url">file:data/quakes.shp</entry><entry key="timezone">UTC</entry></connectionParameters></dataStore>"#,
         );
         write(
             workspace.join("quakes/quakes/featuretype.xml"),
@@ -36717,6 +37798,8 @@ mod tests {
             provider: None,
             namespace_imports: Vec::new(),
             feature_types: vec![tastegeo_wfs::PublishedFeatureType {
+                schema_encoding: SchemaEncodingProfile::default(),
+                identifier_attributes: Vec::new(),
                 name: "roads".into(),
                 title: "Roads".into(),
                 abstract_text: None,
@@ -36884,29 +37967,22 @@ mod tests {
             geometry_attribute: None,
             crs: None,
         };
-        let committed = Arc::new(Mutex::new(vec![
-            tastegeo_datastore_api::Feature {
-                id: "inside".into(),
+        let committed = Arc::new(Mutex::new(
+            [
+                ("inside", "2024-02-29"),
+                ("outside", "2024-01-01"),
+                ("boundary", "2024-02-28"),
+            ]
+            .into_iter()
+            .map(|(id, date)| tastegeo_datastore_api::Feature {
+                id: id.into(),
                 values: BTreeMap::from([(
                     "occurred".into(),
-                    tastegeo_datastore_api::Value::Date("2024-02-29".into()),
+                    tastegeo_datastore_api::Value::Date(date.into()),
                 )]),
-            },
-            tastegeo_datastore_api::Feature {
-                id: "outside".into(),
-                values: BTreeMap::from([(
-                    "occurred".into(),
-                    tastegeo_datastore_api::Value::Date("2024-01-01".into()),
-                )]),
-            },
-            tastegeo_datastore_api::Feature {
-                id: "boundary".into(),
-                values: BTreeMap::from([(
-                    "occurred".into(),
-                    tastegeo_datastore_api::Value::Date("2024-02-28".into()),
-                )]),
-            },
-        ]));
+            })
+            .collect(),
+        ));
         let catalog = tastegeo_wfs::WfsCatalog {
             title: "GeoServer-RS WFS".into(),
             abstract_text: String::new(),
@@ -36914,6 +37990,8 @@ mod tests {
             provider: None,
             namespace_imports: Vec::new(),
             feature_types: vec![tastegeo_wfs::PublishedFeatureType {
+                schema_encoding: SchemaEncodingProfile::default(),
+                identifier_attributes: Vec::new(),
                 name: "events".into(),
                 title: "Events".into(),
                 abstract_text: None,
@@ -37052,6 +38130,8 @@ mod tests {
             namespace_imports: Vec::new(),
             feature_types: vec![
                 tastegeo_wfs::PublishedFeatureType {
+                    schema_encoding: SchemaEncodingProfile::default(),
+                    identifier_attributes: Vec::new(),
                     name: "demo:roads".into(),
                     title: "Roads".into(),
                     abstract_text: None,
@@ -37065,6 +38145,8 @@ mod tests {
                     schema_type_hints: tastegeo_datastore_api::SchemaTypeHints::new(),
                 },
                 tastegeo_wfs::PublishedFeatureType {
+                    schema_encoding: SchemaEncodingProfile::default(),
+                    identifier_attributes: Vec::new(),
                     name: "water:lakes".into(),
                     title: "Lakes".into(),
                     abstract_text: None,
@@ -37295,6 +38377,8 @@ mod tests {
             namespace_imports: Vec::new(),
             feature_types: vec![
                 tastegeo_wfs::PublishedFeatureType {
+                    schema_encoding: SchemaEncodingProfile::default(),
+                    identifier_attributes: Vec::new(),
                     name: "demo:roads".into(),
                     title: "Roads".into(),
                     abstract_text: None,
@@ -37308,6 +38392,8 @@ mod tests {
                     schema_type_hints: tastegeo_datastore_api::SchemaTypeHints::new(),
                 },
                 tastegeo_wfs::PublishedFeatureType {
+                    schema_encoding: SchemaEncodingProfile::default(),
+                    identifier_attributes: Vec::new(),
                     name: "water:lakes".into(),
                     title: "Lakes".into(),
                     abstract_text: None,
@@ -37787,6 +38873,16 @@ mod tests {
         Arc<tastegeo_wfs::FeatureLockManager>,
         Arc<Mutex<Vec<tastegeo_datastore_api::Feature>>>,
     ) {
+        lock_feature_test_state_with_versions(false)
+    }
+
+    fn lock_feature_test_state_with_versions(
+        versioned: bool,
+    ) -> (
+        AppState,
+        Arc<tastegeo_wfs::FeatureLockManager>,
+        Arc<Mutex<Vec<tastegeo_datastore_api::Feature>>>,
+    ) {
         let schema = tastegeo_datastore_api::FeatureType {
             name: "roads".into(),
             attributes: vec![tastegeo_datastore_api::AttributeDescriptor {
@@ -37819,6 +38915,8 @@ mod tests {
             provider: None,
             namespace_imports: Vec::new(),
             feature_types: vec![tastegeo_wfs::PublishedFeatureType {
+                schema_encoding: SchemaEncodingProfile::default(),
+                identifier_attributes: Vec::new(),
                 name: "roads".into(),
                 title: "Roads".into(),
                 abstract_text: None,
@@ -37835,6 +38933,23 @@ mod tests {
             Duration::from_secs(3600),
         ));
         let committed = Arc::new(Mutex::new(vec![feature, second_feature]));
+        let handler = WfsOwsHandler::new(
+            catalog,
+            "https://example.invalid/wfs".into(),
+            Some(Arc::new(HttpTransactionalStore {
+                schema,
+                committed: Arc::clone(&committed),
+            })),
+            10,
+            64 * 1024,
+        )
+        .with_lock_backend(locks.clone());
+        let handler = if versioned {
+            handler
+                .with_version_manager(Arc::new(tastegeo_wfs::FeatureVersionManager::new(100, 64)))
+        } else {
+            handler
+        };
         let state = AppState::new(RequestLimits {
             max_body_bytes: 4096,
             max_upload_bytes: 512 * 1024 * 1024,
@@ -37865,25 +38980,73 @@ mod tests {
                 },
             ])),
         )
-        .with_ows_handler(Arc::new(
-            WfsOwsHandler::new(
-                catalog,
-                "https://example.invalid/wfs".into(),
-                Some(Arc::new(HttpTransactionalStore {
-                    schema,
-                    committed: Arc::clone(&committed),
-                })),
-                10,
-                64 * 1024,
-            )
-            .with_lock_backend(locks.clone()),
-        ));
+        .with_ows_handler(Arc::new(handler));
         (state, locks, committed)
     }
 
     #[tokio::test]
+    async fn wfs20_core_key_reuse_preserves_live_identity_without_implicit_history() {
+        let (state, _, committed) = lock_feature_test_state();
+        let app = router(state);
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get("/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let capabilities = String::from_utf8(
+            to_bytes(response.into_body(), 64 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        for name in ["ImplementsFeatureVersioning", "ImplementsVersionNav"] {
+            assert!(capabilities.contains(&format!(
+                "name=\"{name}\"><ows:NoValues/><ows:DefaultValue>FALSE"
+            )));
+        }
+        let transaction = |operation: &str| {
+            format!(
+                r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:feature="urn:test" service="WFS" version="2.0.0">{operation}</wfs:Transaction>"#
+            )
+        };
+        for cycle in 0..3 {
+            let delete = transaction(
+                r#"<wfs:Delete typeName="roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Delete>"#,
+            );
+            let (status, deleted) = post_wfs_xml(&app, delete).await;
+            assert_eq!(status, StatusCode::OK, "{deleted}");
+            assert!(deleted.contains("<wfs:totalDeleted>1</wfs:totalDeleted>"));
+            let name = format!("Reused Road {cycle}");
+            let insert = transaction(&format!(
+                r#"<wfs:Insert><feature:roads gml:id="2"><feature:name>{name}</feature:name></feature:roads></wfs:Insert>"#
+            ));
+            let (status, inserted) = post_wfs_xml(&app, insert).await;
+            assert_eq!(status, StatusCode::OK, "{inserted}");
+            assert!(inserted.contains("rid=\"roads.2\""), "{inserted}");
+            assert!(!inserted.contains("previousRid="), "{inserted}");
+            assert!(!inserted.contains("rid=\"roads.2-v"), "{inserted}");
+            for format in ["", " outputFormat=\"application/json\""] {
+                let query = format!(
+                    r#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0"{format}><wfs:Query typeNames="roads"><fes:Filter><fes:ResourceId rid="roads.2"/></fes:Filter></wfs:Query></wfs:GetFeature>"#
+                );
+                let (status, current) = post_wfs_xml(&app, query).await;
+                assert_eq!(status, StatusCode::OK, "{current}");
+                assert!(current.contains(&name), "{current}");
+                assert!(!current.contains("Second Road"), "{current}");
+            }
+            assert_eq!(committed.lock().unwrap().len(), 2);
+        }
+    }
+
+    #[tokio::test]
     async fn wfs20_feature_versioning_http_lifecycle_matches_cite_semantics() {
-        let (state, _, _) = lock_feature_test_state();
+        let (state, _, _) = lock_feature_test_state_with_versions(true);
         let app = router(state);
         let capabilities = app
             .clone()
@@ -37982,7 +39145,7 @@ mod tests {
 
     #[tokio::test]
     async fn wfs20_explicit_update_reactivates_retired_feature_with_previous_rid() {
-        let (state, _, _) = lock_feature_test_state();
+        let (state, _, _) = lock_feature_test_state_with_versions(true);
         let app = router(state);
         let transaction = |operation: &str| {
             format!(
@@ -38022,7 +39185,7 @@ mod tests {
 
     #[tokio::test]
     async fn wfs20_retired_fixture_replace_restore_and_stored_query_lock_lifecycle() {
-        let (state, _, _) = lock_feature_test_state();
+        let (state, _, _) = lock_feature_test_state_with_versions(true);
         let app = router(state);
         let transaction = |operation: &str| {
             format!(
@@ -38943,6 +40106,38 @@ mod tests {
         assert!(xml.contains("<ogc:ServiceException code=\"InvalidParameterValue\""));
         assert!(xml.contains("locator=\"OUTPUTFORMAT\""));
         assert!(!xml.contains("ows:ExceptionReport"));
+    }
+
+    #[tokio::test]
+    async fn invalid_sort_property_preserves_versioned_exception_contract() {
+        for (version, status, mime, locator) in [
+            ("1.0.0", StatusCode::OK, "text/xml;charset=UTF-8", false),
+            ("1.1.0", StatusCode::OK, "application/xml", false),
+            ("2.0.0", StatusCode::BAD_REQUEST, "application/xml", true),
+        ] {
+            let raw = format!(
+                "SERVICE=WFS&REQUEST=GetFeature&VERSION={version}&TYPENAMES=demo:roads&SORTBY=NAME+A"
+            );
+            let context = RequestContext::from_query_with_service_hint(
+                "sort-error".to_owned(),
+                raw.as_bytes(),
+                Some(tastegeo_ogc_common::Service::Wfs),
+            )
+            .unwrap();
+            let exception = wfs_exception(&tastegeo_wfs::WfsError::IllegalSortProperty {
+                property: "NAME".into(),
+                type_name: "demo:roads".into(),
+            });
+            let response = ows_exception_response(&context, &exception, 4096);
+            assert_eq!(response.status(), status, "{version}");
+            assert_eq!(response.headers()["content-type"], mime, "{version}");
+            let xml =
+                String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec())
+                    .unwrap();
+            assert!(xml.contains("InvalidParameterValue"));
+            assert!(xml.contains("Illegal property name: NAME for feature type demo:roads"));
+            assert_eq!(xml.contains("locator=\"GetFeature\""), locator, "{version}");
+        }
     }
 
     #[tokio::test]
@@ -45268,6 +46463,127 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn rest_extensionless_collections_keep_permissions_and_serializers() {
+        let mut initial = tastegeo_catalog::Catalog::default();
+        initial.workspaces.insert(
+            "demo".into(),
+            tastegeo_catalog::Workspace {
+                name: "demo".into(),
+            },
+        );
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            initial,
+        ));
+        let grant = |action| tastegeo_security::Grant {
+            role: "reader".into(),
+            action,
+            resource: SecuredResource {
+                service: "REST".into(),
+                workspace: Some("demo".into()),
+                layer: Some("datastores".into()),
+            },
+        };
+        let state = || AppState::new(RequestLimits::default()).with_rest_catalog(runtime.clone());
+        let app = router(state().with_security(
+            Arc::new(TestAuthenticator),
+            Arc::new(Policy::new(vec![grant(Action::Read), grant(Action::Write)])),
+        ));
+        let document = r#"{"dataStore":{"name":"alias_pg","type":"PostGIS","connectionParameters":{"secretReference":{"string":"TEST_DATABASE_URL"},"schema":{"string":"public"}}}}"#;
+        let created = app
+            .clone()
+            .oneshot(
+                Request::post("/rest/workspaces/demo/datastores")
+                    .header("content-type", "application/json")
+                    .body(Body::from(document))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(created.status(), StatusCode::CREATED);
+        for (accept, expected) in [
+            ("application/json", "application/json"),
+            ("application/xml", "application/xml"),
+        ] {
+            let listed = app
+                .clone()
+                .oneshot(
+                    Request::get("/rest/workspaces/demo/datastores")
+                        .header("accept", accept)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(listed.status(), StatusCode::OK);
+            assert!(
+                listed.headers()["content-type"]
+                    .to_str()
+                    .unwrap()
+                    .starts_with(expected)
+            );
+            let body =
+                String::from_utf8(to_bytes(listed.into_body(), 65536).await.unwrap().to_vec())
+                    .unwrap();
+            assert!(body.contains("alias_pg"));
+            assert!(!body.contains("TEST_DATABASE_URL"));
+        }
+        let denied = router(state().with_security(
+            Arc::new(TestAuthenticator),
+            Arc::new(Policy::new(vec![grant(Action::Read)])),
+        ))
+        .oneshot(
+            Request::post("/rest/workspaces/demo/datastores")
+                .header("content-type", "application/json")
+                .body(Body::from(document))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+        assert_eq!(runtime.generation(), 1);
+    }
+
+    #[test]
+    fn rest_extensionless_negotiation_matches_frozen_reference_profiles() {
+        let mut headers = HeaderMap::new();
+        assert_eq!(
+            rest_collection_representation("/rest/workspaces", &headers, false),
+            Ok(RestRepresentation::Json)
+        );
+        for (accept, expected) in [
+            ("application/json", Ok(RestRepresentation::Json)),
+            ("application/xml", Ok(RestRepresentation::Xml)),
+            (
+                "application/json;q=0.2, application/xml;q=0.8",
+                Ok(RestRepresentation::Xml),
+            ),
+            (
+                "application/json;q=0.8, application/xml;q=0.2",
+                Ok(RestRepresentation::Json),
+            ),
+            ("application/pdf", Err(StatusCode::NOT_ACCEPTABLE)),
+            ("text/xml", Err(StatusCode::NOT_ACCEPTABLE)),
+        ] {
+            headers.insert("accept", accept.parse().unwrap());
+            assert_eq!(
+                rest_collection_representation("/rest/workspaces", &headers, false),
+                expected
+            );
+        }
+        headers.remove("accept");
+        headers.insert("content-type", "application/xml".parse().unwrap());
+        assert_eq!(
+            rest_collection_representation("/rest/workspaces", &headers, false),
+            Ok(RestRepresentation::Json)
+        );
+        assert_eq!(
+            rest_collection_representation("/rest/workspaces", &headers, true),
+            Ok(RestRepresentation::Xml)
+        );
+    }
+
+    #[tokio::test]
     async fn rest_datastore_json_crud_redacts_secret_references() {
         let mut initial = tastegeo_catalog::Catalog::default();
         initial.workspaces.insert(
@@ -50926,6 +52242,10 @@ EOF
             );
             assert!(committed.lock().unwrap().is_empty());
         }
+    }
+    include!("fixed_stored_query_tests.rs");
+    mod global_layer_mutations_tests {
+        include!("global_layer_mutations_tests.rs");
     }
 }
 

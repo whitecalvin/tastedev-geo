@@ -3,6 +3,68 @@ import { describe, it } from 'node:test';
 import { applyForm, formProblems, formValues, hasForm, sqlViewOf } from '@/lib/tastegeo/resource-forms';
 
 describe('catalog forms', () => {
+  it('keeps advertised Shapefile decoding fields with native write consent', () => {
+    const source = { dataStore: { type: 'File', connectionParameters: { redacted: true, writable: false, charset: { string: '' }, timezone: { string: '' } } } };
+    const values = formValues('datastores', source);
+    assert.equal(values.writable, false);
+    assert.equal(values.charset, '');
+    assert.equal(values.timezone, '');
+    const edited = applyForm('datastores', source, { ...values, writable: true, charset: 'windows-1252', timezone: 'Asia/Seoul' }) as typeof source;
+    assert.equal(edited.dataStore.connectionParameters.writable, true);
+    assert.equal(edited.dataStore.connectionParameters.charset.string, 'windows-1252');
+    assert.equal(edited.dataStore.connectionParameters.timezone.string, 'Asia/Seoul');
+    assert.equal(source.dataStore.connectionParameters.writable, false);
+    assert.equal(formProblems('datastores', { ...values, timezone: 'UTC\n' }, 'edit')[0]?.field, 'timezone');
+  });
+  it('exposes native GeoPackage write consent only when the server advertises it', () => {
+    const file = { dataStore: { name: 'file', type: 'File', connectionParameters: { redacted: true, writable: false, exposePrimaryKeys: false } } };
+    const values = formValues('datastores', file);
+    assert.equal(values.writable, false);
+    assert.equal('charset' in values, false);
+    assert.equal('timezone' in values, false);
+    const enabled = applyForm('datastores', file, { writable: true, charset: 'UTF-8', timezone: 'UTC' }) as typeof file;
+    assert.deepEqual(enabled.dataStore.connectionParameters, { redacted: true, writable: true, exposePrimaryKeys: false });
+    assert.equal(file.dataStore.connectionParameters.writable, false);
+    assert.equal(formProblems('datastores', { writable: 'false' }, 'edit')[0]?.field, 'writable');
+    for (const type of ['PostGIS', 'Shapefile', 'GeoPackage', 'File']) {
+      const unsupported = { dataStore: { type, connectionParameters: { redacted: true } } };
+      assert.equal('writable' in formValues('datastores', unsupported), false);
+      assert.deepEqual(applyForm('datastores', unsupported, { writable: true }), unsupported);
+    }
+  });
+
+  it('updates file decoding parameters and explicitly clears them without changing other settings', () => {
+    const native = { dataStore: { type: 'File', connectionParameters: { redacted: true, charset: { string: 'UTF-8' }, timezone: { string: 'Asia/Seoul' } } } };
+    const values = formValues('datastores', native);
+    assert.equal(values.charset, 'UTF-8');
+    assert.equal(values.timezone, 'Asia/Seoul');
+    const edited = applyForm('datastores', native, { charset: '', timezone: 'UTC' });
+    assert.deepEqual(edited, { dataStore: { type: 'File', connectionParameters: { redacted: true, charset: { string: '' }, timezone: { string: 'UTC' } } } });
+    assert.equal(native.dataStore.connectionParameters.charset.string, 'UTF-8');
+    const inherited = { dataStore: { type: 'File', connectionParameters: { redacted: true } } };
+    assert.deepEqual(applyForm('datastores', inherited, { charset: '', timezone: '' }), inherited);
+    const pg = { dataStore: { type: 'PostGIS' } };
+    assert.deepEqual(applyForm('datastores', pg, { charset: 'UTF-8', timezone: 'UTC' }), pg);
+    assert.equal(formProblems('datastores', { type: 'File', timezone: 'UTC\n' }, 'edit').length, 1);
+  });
+
+  it('preserves GeoServer connection entries when changing decoding settings', () => {
+    const reference = { dataStore: { type: 'Shapefile', connectionParameters: { entry: [{ '@key': 'charset', $: 'ISO-8859-1' }, { '@key': 'url', $: 'file:sample.shp' }] } } };
+    assert.equal(formValues('datastores', reference).charset, 'ISO-8859-1');
+    assert.deepEqual(applyForm('datastores', reference, { charset: 'UTF-8', timezone: 'UTC' }), { dataStore: { type: 'Shapefile', connectionParameters: { entry: [{ '@key': 'charset', $: 'UTF-8' }, { '@key': 'url', $: 'file:sample.shp' }, { '@key': 'timezone', $: 'UTC' }] } } });
+    assert.deepEqual(applyForm('datastores', reference, { charset: '' }), { dataStore: { type: 'Shapefile', connectionParameters: { entry: [{ '@key': 'charset', $: '' }, { '@key': 'url', $: 'file:sample.shp' }] } } });
+  });
+  it('round trips key visibility without changing the connection or entry representation', () => {
+    const native = { dataStore: { name: 'pg', type: 'PostGIS', connectionParameters: { redacted: true, exposePrimaryKeys: true } } };
+    assert.equal(formValues('datastores', native).exposePrimaryKeys, true);
+    assert.deepEqual(applyForm('datastores', native, { exposePrimaryKeys: false }), { dataStore: { name: 'pg', type: 'PostGIS', connectionParameters: { redacted: true, exposePrimaryKeys: false } } });
+    const original = { dataStore: { name: 'pg', type: 'PostGIS', connectionParameters: { entry: [{ '@key': 'Expose primary keys', $: 'false' }, { '@key': 'schema', $: 'public' }] } } };
+    assert.equal(formValues('datastores', original).exposePrimaryKeys, false);
+    assert.deepEqual(applyForm('datastores', original, { exposePrimaryKeys: true }), { dataStore: { name: 'pg', type: 'PostGIS', connectionParameters: { entry: [{ '@key': 'Expose primary keys', $: 'true' }, { '@key': 'schema', $: 'public' }] } } });
+    const shape = { dataStore: { name: 'shape', type: 'Shapefile' } };
+    assert.deepEqual(applyForm('datastores', shape, { exposePrimaryKeys: true }), shape);
+    assert.equal(formValues('datastores', { dataStore: { connectionParameters: { entry: { '@key': 'Expose primary keys', $: 'true' } } } }).exposePrimaryKeys, true);
+  });
   it('reads form values from REST documents', () => {
     const doc = { featureType: { name: 'roads', nativeName: 'road_table', title: '도로', srs: 'EPSG:5186', keywords: { string: ['roads', '도로'] }, enabled: true, attributes: { attribute: [{ name: 'geom' }] } } };
     const noView = { viewName: '', viewSql: '', viewKey: '', viewGeometry: '', viewGeometryType: '', viewSrid: '', viewParameters: '', timeAttribute: '', timeEndAttribute: '', elevationAttribute: '' };

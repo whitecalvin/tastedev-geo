@@ -39,9 +39,7 @@ pub(super) fn normalize_transaction(
             token = Some(child.text.clone());
         }
     }
-    if version == V110 {
-        normalize_geometry_nodes(root, false, None, false)?;
-    }
+    // The shared GML parser handles authority axes once, including legacy URNs.
     root.children.retain(|child| child.name != "LockId");
     if let Some(token) = token {
         root.attributes.insert("lockId".into(), token);
@@ -75,9 +73,7 @@ pub(super) fn normalize_lock(
     if root.attributes.contains_key("lockId") {
         return Err(WfsError::InvalidParameter("LOCKID"));
     }
-    if version == V110 {
-        normalize_geometry_nodes(root, false, None, false)?;
-    }
+    // The shared GML parser handles authority axes once, including legacy URNs.
     if root.name == "LockFeature" {
         for child in &mut root.children {
             if child.name != "Lock" {
@@ -108,17 +104,25 @@ pub(super) fn transaction_response(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:{root} xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ogc=\"http://www.opengis.net/ogc\" version=\"{version}\">"
     );
     if version == V110 {
-        write!(xml,"<wfs:TransactionSummary><wfs:totalInserted>{}</wfs:totalInserted><wfs:totalUpdated>{}</wfs:totalUpdated><wfs:totalDeleted>{}</wfs:totalDeleted></wfs:TransactionSummary>",summary.inserted,summary.updated,summary.deleted).expect("String write");
-        if !summary.inserted_ids.is_empty() {
-            xml.push_str("<wfs:InsertResults>");
-        }
+        write!(xml,"<wfs:TransactionSummary><wfs:totalInserted>{}</wfs:totalInserted><wfs:totalUpdated>{}</wfs:totalUpdated><wfs:totalDeleted>{}</wfs:totalDeleted></wfs:TransactionSummary><wfs:InsertResults>",summary.inserted,summary.updated,summary.deleted).expect("String write");
     }
-    for id in &summary.inserted_ids {
+    // Both legacy schemas require the placeholder when there was no insertion.
+    let mut ids = summary
+        .inserted_ids
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    if ids.is_empty() {
+        ids.push("none");
+    }
+    for (index, id) in ids.into_iter().enumerate() {
         xml.push_str(if version == V100 {
-            "<wfs:InsertResult><ogc:FeatureId fid=\""
+            "<wfs:InsertResult"
         } else {
-            "<wfs:Feature><ogc:FeatureId fid=\""
+            "<wfs:Feature"
         });
+        transaction_handles::write_attribute(&mut xml, summary.handles.insertion(index))?;
+        xml.push_str("><ogc:FeatureId fid=\"");
         escape_xml(&mut xml, id);
         xml.push_str(if version == V100 {
             "\"/></wfs:InsertResult>"
@@ -127,8 +131,10 @@ pub(super) fn transaction_response(
         });
     }
     if version == V100 {
-        xml.push_str("<wfs:TransactionResult><wfs:Status><wfs:SUCCESS/></wfs:Status></wfs:TransactionResult>");
-    } else if !summary.inserted_ids.is_empty() {
+        xml.push_str("<wfs:TransactionResult");
+        transaction_handles::write_attribute(&mut xml, summary.handles.transaction.as_deref())?;
+        xml.push_str("><wfs:Status><wfs:SUCCESS/></wfs:Status></wfs:TransactionResult>");
+    } else {
         xml.push_str("</wfs:InsertResults>");
     }
     write!(xml, "</wfs:{root}>").expect("String write");
@@ -279,197 +285,4 @@ pub(super) fn validate_locked_format(
     valid
         .then_some(())
         .ok_or(WfsError::InvalidParameter("OUTPUTFORMAT"))
-}
-
-// GeoServer1.1 emits the historical strict EPSG URN. Normalize this legacy GML
-// spelling and decode its authority axes before the shared XY geometry parser.
-fn normalize_geometry_nodes(
-    node: &mut TransactionXmlNode,
-    mut axis: bool,
-    mut crs: Option<tastegeo_crs::CrsId>,
-    inside: bool,
-) -> Result<(), WfsError> {
-    let geometry = matches!(
-        node.name.as_str(),
-        "Point"
-            | "LineString"
-            | "LinearRing"
-            | "Polygon"
-            | "MultiPoint"
-            | "MultiLineString"
-            | "MultiPolygon"
-            | "MultiSurface"
-            | "MultiCurve"
-            | "GeometryCollection"
-            | "MultiGeometry"
-            | "Envelope"
-            | "Box"
-    );
-    if geometry && let Some(name) = node.attributes.get_mut("srsName") {
-        let lower = name.to_ascii_lowercase();
-        let strict = lower
-            .strip_prefix("urn:x-ogc:def:crs:epsg:")
-            .or_else(|| lower.strip_prefix("urn:ogc:def:crs:epsg::"))
-            .or_else(|| lower.strip_prefix("http://www.opengis.net/def/crs/epsg/0/"));
-        let parsed = if let Some(code) = strict {
-            let code = code
-                .parse::<u32>()
-                .ok()
-                .filter(|code| *code > 0)
-                .ok_or(WfsError::InvalidQuery)?;
-            tastegeo_crs::CrsId::Epsg(code)
-        } else {
-            name.parse().map_err(|_| WfsError::InvalidQuery)?
-        };
-        if inside && crs != Some(parsed) {
-            return Err(WfsError::InvalidQuery);
-        }
-        axis =
-            strict.is_some() && parsed.authority_axis_order() == tastegeo_crs::AxisOrder::NorthEast;
-        crs = Some(parsed);
-        *name = parsed.canonical();
-    }
-    if axis {
-        if node
-            .attributes
-            .get("srsDimension")
-            .is_some_and(|v| v != "2")
-        {
-            return Err(WfsError::InvalidQuery);
-        }
-        if matches!(
-            node.name.as_str(),
-            "pos" | "posList" | "lowerCorner" | "upperCorner"
-        ) {
-            let mut values = node
-                .text
-                .split_whitespace()
-                .map(str::to_owned)
-                .collect::<Vec<_>>();
-            if values.is_empty() || values.len() % 2 != 0 {
-                return Err(WfsError::InvalidQuery);
-            }
-            for pair in values.as_chunks_mut::<2>().0 {
-                pair.swap(0, 1);
-            }
-            node.text = values.join(" ");
-        } else if node.name == "coordinates" {
-            if node.attributes.iter().any(|(k, v)| {
-                !matches!(
-                    (k.as_str(), v.as_str()),
-                    ("decimal", ".") | ("cs", ",") | ("ts", " ")
-                )
-            }) {
-                return Err(WfsError::InvalidQuery);
-            }
-            let mut tuples = Vec::new();
-            for tuple in node.text.split_whitespace() {
-                let parts = tuple.split(',').collect::<Vec<_>>();
-                if parts.len() != 2 {
-                    return Err(WfsError::InvalidQuery);
-                }
-                tuples.push(format!("{},{}", parts[1], parts[0]));
-            }
-            if tuples.is_empty() {
-                return Err(WfsError::InvalidQuery);
-            }
-            node.text = tuples.join(" ");
-        }
-    }
-    for child in &mut node.children {
-        normalize_geometry_nodes(child, axis, crs, inside || geometry)?;
-    }
-    Ok(())
-}
-
-pub(super) fn output_geometry(
-    geometry: &tastegeo_geometry::Geometry,
-    version: Version,
-    crs: Option<tastegeo_crs::CrsId>,
-) -> std::borrow::Cow<'_, tastegeo_geometry::Geometry> {
-    if version == V110
-        && crs.is_some_and(|c| c.authority_axis_order() == tastegeo_crs::AxisOrder::NorthEast)
-    {
-        let mut geometry = geometry.clone();
-        swap_geometry(&mut geometry);
-        std::borrow::Cow::Owned(geometry)
-    } else {
-        std::borrow::Cow::Borrowed(geometry)
-    }
-}
-
-fn swap_coordinate(p: &mut tastegeo_geometry::Coordinate) {
-    std::mem::swap(&mut p.x, &mut p.y);
-}
-fn swap_geometry(geometry: &mut tastegeo_geometry::Geometry) {
-    use tastegeo_geometry::Geometry as G;
-    match geometry {
-        G::Point(point) => {
-            if let Some(point) = point {
-                swap_coordinate(point);
-            }
-        }
-        G::LineString(points) => {
-            for point in points {
-                swap_coordinate(point);
-            }
-        }
-        G::Polygon(lines) | G::MultiLineString(lines) => {
-            for point in lines.iter_mut().flatten() {
-                swap_coordinate(point);
-            }
-        }
-        G::MultiPoint(points) => {
-            for point in points.iter_mut().flatten() {
-                swap_coordinate(point);
-            }
-        }
-        G::MultiPolygon(polygons) => {
-            for point in polygons.iter_mut().flatten().flatten() {
-                swap_coordinate(point);
-            }
-        }
-        G::GeometryCollection(geometries) => {
-            for geometry in geometries {
-                swap_geometry(geometry);
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn legacy_urn_axes_decode_once_and_output_does_not_mutate_stored_geometry() {
-        for name in ["urn:x-ogc:def:crs:EPSG:4326", "urn:ogc:def:crs:EPSG::4326"] {
-            let xml = format!("<Point srsName=\"{name}\"><pos>37 127</pos></Point>");
-            let mut root =
-                parse_transaction_xml_tree(xml.as_bytes(), TransactionXmlLimits::default())
-                    .unwrap();
-            normalize_geometry_nodes(&mut root, false, None, false).unwrap();
-            assert_eq!(root.children[0].text, "127 37");
-            assert_eq!(root.attributes["srsName"], "EPSG:4326");
-        }
-        let geometry = tastegeo_geometry::Geometry::Point(Some(tastegeo_geometry::Coordinate::xy(
-            127.0, 37.0,
-        )));
-        let output = output_geometry(&geometry, V110, Some(tastegeo_crs::CrsId::Epsg(4326)));
-        assert_eq!(
-            *output,
-            tastegeo_geometry::Geometry::Point(Some(tastegeo_geometry::Coordinate::xy(
-                37.0, 127.0
-            )))
-        );
-        assert_eq!(
-            geometry,
-            tastegeo_geometry::Geometry::Point(Some(tastegeo_geometry::Coordinate::xy(
-                127.0, 37.0
-            )))
-        );
-        assert_eq!(
-            *output_geometry(&geometry, V200, Some(tastegeo_crs::CrsId::Epsg(4326))),
-            geometry
-        );
-    }
 }

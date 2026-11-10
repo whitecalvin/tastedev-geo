@@ -169,9 +169,11 @@ pub(super) async fn lookup(
 ) -> OwsServiceResponse {
     let mut status = StatusCode::SERVICE_UNAVAILABLE;
     let mut body = Vec::new();
-    // Lookup must preserve the original single-backend key namespace too.
+    // Resolve the same explicit target set for capability checks and the read
+    // transaction. Unrelated published backends must not make a targeted lookup
+    // ambiguous; mixed targets still fail closed in the router.
     if store
-        .transaction_capabilities(&[])
+        .transaction_capabilities(targets)
         .is_ok_and(|caps| caps.supports(tastegeo_datastore_api::Capability::Transactions))
         && let Ok(mut tx) = store
             .begin_for_types(context, TransactionMode::ReadOnly, targets)
@@ -278,7 +280,7 @@ pub(super) async fn recovery(
     } else {
         TransactionMode::ReadWrite
     };
-    if let Ok(mut tx) = store.begin_for_types(context, mode, &[]).await {
+    if let Ok(mut tx) = store.begin_recovery(context, mode).await {
         match tx.edit_recovery(&command).await {
             Ok(state) => {
                 let matched = state.generation == command.external_generation;
@@ -365,6 +367,8 @@ fn recovery_command(
 
 #[cfg(test)]
 mod tests {
+    mod targeted_lookup;
+
     use super::content_digest;
     #[test]
     fn edit_intent_normalizes_refreshed_locks_but_binds_content() {

@@ -1,0 +1,24 @@
+{
+  "status": "TEST_FIXTURE_ONLY_CORRECTION",
+  "path": "crates/tastegeo-server/tests/shared_postgis_assembly.rs",
+  "beforeSha256": "37c07a7e7b681f93c7f169f0f5b72db78f0620eff4977a5d562062074e495a98",
+  "afterSha256": "aecbb9878e859c6ef6b8b1f4f221c0116a25efe3d32f3f924b5149eda78d60f3",
+  "delta": "Add mandatory nonempty title to read-only SQL-view test metadata; keep catalog validation unchanged",
+  "productionInputsChanged": false,
+  "oldFullServerDebugExecutedCasesChanged": false,
+  "integrationTestWasIgnoredInFullServerDebug": true,
+  "requiredNewChecks": [
+    "shared-postgis-fixture-clippy",
+    "identity-live-shared-postgis-server-debug",
+    "identity-live-shared-postgis-server-release"
+  ],
+  "reusedPriorGates": [
+    "shared-postgis-clippy",
+    "shared-postgis-store-debug",
+    "identity-live-shared-postgis-debug",
+    "shared-postgis-store-release",
+    "identity-live-shared-postgis-release",
+    "shared-postgis-server-debug"
+  ],
+  "wholeProductComplete": false
+}

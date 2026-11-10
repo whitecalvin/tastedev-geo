@@ -1,0 +1,4 @@
+error: failed to open: D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\debug\.cargo-build-lock
+
+Caused by:
+  다른 프로세스가 파일을 사용 중이기 때문에 프로세스가 액세스 할 수 없습니다. (os error 32)

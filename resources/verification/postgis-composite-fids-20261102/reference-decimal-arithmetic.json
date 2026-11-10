@@ -1,0 +1,34 @@
+[
+  {
+    "expression": "amount + 0 = 9007199254740992",
+    "status": 200,
+    "ids": [
+      "numeric_assets.north.9007199254740992"
+    ],
+    "body": "reference-decimal-arithmetic-0.bin"
+  },
+  {
+    "expression": "amount + 0.0 = 9007199254740992",
+    "status": 200,
+    "ids": [
+      "numeric_assets.north.9007199254740992"
+    ],
+    "body": "reference-decimal-arithmetic-1.bin"
+  },
+  {
+    "expression": "amount = 9007199254740993.0",
+    "status": 200,
+    "ids": [
+      "numeric_assets.north.9007199254740992"
+    ],
+    "body": "reference-decimal-arithmetic-2.bin"
+  },
+  {
+    "expression": "amount = 9007199254740993",
+    "status": 200,
+    "ids": [
+      "numeric_assets.north.9007199254740993"
+    ],
+    "body": "reference-decimal-arithmetic-3.bin"
+  }
+]

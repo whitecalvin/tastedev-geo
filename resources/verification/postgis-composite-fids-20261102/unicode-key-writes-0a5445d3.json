@@ -1,0 +1,392 @@
+{
+  "status": "FAILED",
+  "nativeSha256": "0a5445d35de3694d345f09feb437f1f2e0125163b57126ea3a9071455ea19840",
+  "requests": [
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "442297ded485038669f6b6f8dfedadf8bb4c6260f22c31a586061549c7a48566"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "status": 201,
+      "requestShapeOnly": true,
+      "responseSha256": "385aaab56361b998b8c84e65f39b7926e87a0b395216b82dfb249f6b41a5ae3e"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes.json",
+      "status": 201,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-2.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aunicode_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-3.bin",
+      "sha256": "d861227b112e7785e57ab2d3b28eaf8a64fa4677679ae2dcccca496b089facc8"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-4.bin",
+      "sha256": "f02d0934986911b0fce0f89edf3d41a399a2c5351f3c6161b6fbe3c987ba5155"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-5.bin",
+      "sha256": "869798810b73977817ae096aee6e6c25552938a90d0698c22c12a3568119d401"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-6.bin",
+      "sha256": "869798810b73977817ae096aee6e6c25552938a90d0698c22c12a3568119d401"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-7.bin",
+      "sha256": "01744fd7f1937e491d99a5d9a73d42c67fcf3a5e0ebcec2d3e599cedb3098783"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-8.bin",
+      "sha256": "f350d6ecbce95a681450711a83d0e55ac3ad6653625d51bdd5c3372e143cc483"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-9.bin",
+      "sha256": "3cfe548943ef29305cbca451a14c694019db7c57ef454ecdd50678242bedc6a6"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-10.bin",
+      "sha256": "76acba848ad9a78078d040bfe997f868f7e66d8895f9ca1a46b31dfa7ee67741"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-11.bin",
+      "sha256": "8cd8b28857f49a5f967ea8b0e50645421f151c9e6db8c47d98de7728515cabe0"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "status": 201,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes.json",
+      "status": 201,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-14.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aunicode_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-15.bin",
+      "sha256": "e3bcf8b9c9c21dc720a74ae3de0ab4644ce848540e33074d2da50fd2c603a163"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-16.bin",
+      "sha256": "ba09b02e0fa86d611961fa14e3d86557c2bdc439185c834b8bb5d52c6642feeb"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/layers/unicode_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-17.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes/unicode_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-18.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/layers/unicode_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-21.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes/unicode_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-writes-0a5445d3-22.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "442297ded485038669f6b6f8dfedadf8bb4c6260f22c31a586061549c7a48566"
+    }
+  ],
+  "cases": [
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "operation": "Insert",
+      "status": 200,
+      "accepted": true,
+      "labelsAfter": [
+        "inserted"
+      ],
+      "insertedIds": [
+        "unicode_keys_9cd2525b8442.7108.검증_74816793f258"
+      ],
+      "counters": {
+        "totalInserted": "1",
+        "totalUpdated": "0",
+        "totalDeleted": "0"
+      }
+    },
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "operation": "Update",
+      "status": 200,
+      "accepted": true,
+      "labelsAfter": [
+        "changed"
+      ],
+      "insertedIds": [
+        "none"
+      ],
+      "counters": {}
+    },
+    {
+      "product": "reference",
+      "version": "1.0.0",
+      "operation": "Delete",
+      "status": 200,
+      "accepted": true,
+      "labelsAfter": [],
+      "insertedIds": [
+        "none"
+      ],
+      "counters": {}
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "operation": "Update",
+      "status": 200,
+      "accepted": true,
+      "labelsAfter": [
+        "changed"
+      ],
+      "insertedIds": [
+        "none"
+      ],
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "1",
+        "totalDeleted": "0"
+      }
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "operation": "Delete",
+      "status": 200,
+      "accepted": true,
+      "labelsAfter": [],
+      "insertedIds": [
+        "none"
+      ],
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "1"
+      }
+    },
+    {
+      "product": "reference",
+      "version": "2.0.0",
+      "operation": "Update",
+      "status": 200,
+      "accepted": true,
+      "labelsAfter": [
+        "changed"
+      ],
+      "insertedIds": [],
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "1",
+        "totalDeleted": "0"
+      }
+    },
+    {
+      "product": "reference",
+      "version": "2.0.0",
+      "operation": "Delete",
+      "status": 200,
+      "accepted": true,
+      "labelsAfter": [],
+      "insertedIds": [],
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "1"
+      }
+    },
+    {
+      "product": "reference",
+      "version": "1.1.0",
+      "operation": "Rollback",
+      "status": 200,
+      "accepted": false,
+      "labelsAfter": [
+        "seed"
+      ],
+      "insertedIds": [],
+      "counters": {}
+    }
+  ],
+  "probeKey": {
+    "순번": 7108,
+    "구역": "검증_74816793f258"
+  },
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "visibleKeys": {
+    "reference": [
+      {
+        "id": "unicode_keys_9cd2525b8442.7.서울",
+        "properties": {
+          "구역": "서울",
+          "순번": 7,
+          "label": "seoul"
+        }
+      },
+      {
+        "id": "unicode_keys_9cd2525b8442.8.부산",
+        "properties": {
+          "구역": "부산",
+          "순번": 8,
+          "label": "busan"
+        }
+      }
+    ],
+    "native": [
+      {
+        "id": "unicode_keys_9cd2525b8442.7.서울",
+        "properties": {
+          "label": "seoul",
+          "구역": "서울",
+          "순번": 7
+        }
+      },
+      {
+        "id": "unicode_keys_9cd2525b8442.8.부산",
+        "properties": {
+          "label": "busan",
+          "구역": "부산",
+          "순번": 8
+        }
+      }
+    ]
+  },
+  "failureType": "AssertionError",
+  "failure": "('native', '1.1.0', 'Insert', 200, [], ['inserted'])",
+  "originalRowsPreserved": true
+}

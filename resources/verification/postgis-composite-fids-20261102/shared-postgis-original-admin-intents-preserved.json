@@ -1,0 +1,19 @@
+{
+  "status": "ORIGINAL_ADMIN_METADATA_AND_QUERIES_UNCHANGED",
+  "historicalQualificationSha256": "1ecf2e7a12478e6b023581fc667511277507d1902dcea035a154c808d56dab0e",
+  "retained": {
+    "d37a1707-a46b-416c-98f7-8400fa7f4511": {
+      "metadataSha256": "8f32fb379bef0ac2cd919f8ed7522f73706a2c89e802b9c70e53766a6eed9f1c",
+      "querySha256": "ca074ad541105eefa246cdd77b47247a008e87020e6d4d65067a3a61888dcbad",
+      "payloadMatchesOriginalEvidence": "browser-server-restore-unconfirmed.json"
+    },
+    "e01383f0-683c-4b96-83e3-c0ab832fd07d": {
+      "metadataSha256": "984b768db0245a4154ef6c349d78a9b5feb927567f37233f7d22066c5cc26942",
+      "querySha256": "3def471ca2834c0ced62fd3781a74a41595de835363b68b14f07e3a7f1ac2d11",
+      "payloadMatchesOriginalEvidence": "browser-server-restore-conflict-prepared.json"
+    }
+  },
+  "newCompletedAndConflictRecordsRetained": true,
+  "operatingDataTouched": false,
+  "wholeProductComplete": false
+}

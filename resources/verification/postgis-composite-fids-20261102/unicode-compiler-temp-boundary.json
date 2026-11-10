@@ -1,0 +1,9 @@
+{
+  "scope": "Future change-gate subprocess temporary files only",
+  "from": "resources/verification/postgis-composite-fids-20261102/private/tmp",
+  "to": "target/release-gate/tmp",
+  "existingActiveRunPreserved": true,
+  "existingFilesMovedOrDeleted": false,
+  "successfulBuildsInvalidatedForTemporaryPathOnly": false,
+  "reason": "Keep new compiler scratch files with product target cache; evidence directory retains logs, fixtures and checkpoint evidence."
+}

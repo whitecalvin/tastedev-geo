@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "currentReceiptFilesChecked": 62281,
+  "historicalFilesPreserved": 4571,
+  "rawArchiveEntries": 2011,
+  "sourceSnapshotFiles": 1120,
+  "nativeFreshTestsEach": 412,
+  "adminFreshTests": 380,
+  "commonUnits": 13,
+  "nativeSha256": "c43fd8904757a22d61e6c26b21e1cc56d9d3206d95fef67bb51c4685ca78a30f",
+  "allOwnedProcessesExited": true,
+  "privateAuthExcluded": true,
+  "next": "A-FILE-PRIMARY-KEY-VISIBILITY",
+  "wholeProductComplete": false
+}

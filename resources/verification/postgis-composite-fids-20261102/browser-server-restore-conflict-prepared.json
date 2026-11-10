@@ -1,0 +1,12 @@
+{
+  "body": {
+    "code": "FEATURE_CONFLICT",
+    "details": [
+      "literal_assets.a,b.7"
+    ],
+    "message": "다른 사용자가 먼저 바꾼 피처가 있습니다",
+    "status": 409
+  },
+  "serializedIntent": "{\"layer\":\"qa:literal_assets\",\"operationKey\":\"e01383f0-683c-4b96-83e3-c0ab832fd07d\",\"generation\":\"8f2ddfed-2be0-4e06-b1cc-ba55e6896ba9\",\"changes\":[{\"kind\":\"update\",\"id\":\"literal_assets.a,b.7\",\"original\":{\"geometry\":{\"coordinates\":[14137575.330745745,4439106.787250583],\"type\":\"Point\"},\"geometry_name\":\"geom\",\"id\":\"literal_assets.a,b.7\",\"properties\":{\"label\":\"server-restored\"},\"type\":\"Feature\"},\"properties\":{\"label\":\"restored-stale-must-not-write\"}}]}",
+  "status": 409
+}

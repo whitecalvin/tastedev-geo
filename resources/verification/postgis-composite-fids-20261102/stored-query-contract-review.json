@@ -1,0 +1,252 @@
+{
+  "finding": "B-WFS-LEGACY-PAYLOAD-PARITY",
+  "beforeNativeSha256": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653",
+  "baseline": "get-feature-by-id-baseline-628931a0.json",
+  "baselineSha256": "e581c85c46017c134bc21b037ad62fa4b8c417ca169a7e960df48672017419d5",
+  "measuredPairs": 13,
+  "mismatchedPairsBefore": [
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": null
+      },
+      "nativeBefore": {
+        "status": 400,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "InvalidParameterValue",
+              "locator": "typeName"
+            }
+          ]
+        }
+      },
+      "reference": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound",
+              "locator": "GetFeature"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": null
+      },
+      "nativeBefore": {
+        "status": 400,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "InvalidParameterValue",
+              "locator": "typeName"
+            }
+          ]
+        }
+      },
+      "reference": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound",
+              "locator": "GetFeature"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": null
+      },
+      "nativeBefore": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound"
+            }
+          ]
+        }
+      },
+      "reference": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound",
+              "locator": "GetFeature"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "nativeBefore": {
+        "status": 400,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "InvalidParameterValue",
+              "locator": "typeName"
+            }
+          ]
+        }
+      },
+      "reference": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound",
+              "locator": "GetFeature"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": "application/json"
+      },
+      "nativeBefore": {
+        "status": 400,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "InvalidParameterValue",
+              "locator": "typeName"
+            }
+          ]
+        }
+      },
+      "reference": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound",
+              "locator": "GetFeature"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": "application/json"
+      },
+      "nativeBefore": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound"
+            }
+          ]
+        }
+      },
+      "reference": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound",
+              "locator": "GetFeature"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "nativeBefore": {
+        "status": 400,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "InvalidParameterValue",
+              "locator": "typeName"
+            }
+          ]
+        }
+      },
+      "reference": {
+        "status": 404,
+        "summary": {
+          "root": "ExceptionReport",
+          "exceptions": [
+            {
+              "exceptionCode": "NotFound",
+              "locator": "GetFeature"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "referenceSource": {
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "requestFailure": "src/wfs-core/src/main/java/org/geoserver/wfs/GetFeature.java:901",
+    "emptyGmlFailure": "src/wfs2_x/src/main/java/org/geoserver/wfs/xml/GML32OutputFormat.java:153"
+  },
+  "implementationBoundary": "Separate request-resolution NotFound/GetFeature from known-type empty GML NotFound without locator; preserve empty JSON success and authorization ordering. Map only UnknownType to request-level failure, leaving ambiguous and malformed namespace errors rejected.",
+  "reviewedSourceDelta": {
+    "crates/tastegeo-server/src/lib.rs": {
+      "beforeSha256": "ee43721b4139387f5c511affaae2781476537def18249451e521a735cc8d8707",
+      "afterSha256": "fcce80af661a048cadb3f6b99503ba0943a000e2a17b52170c673dbb2715b7a3",
+      "delta": "stored-query-tastegeo-server-delta.patch",
+      "deltaSha256": "41800b58d9903ad933a763c095ff11a57ced077f6336c46d42d14dd080023397"
+    },
+    "crates/tastegeo-wfs/src/lib.rs": {
+      "beforeSha256": "fdbb9eab6de20ceb51d9f86dd3ca4b4e48ea7be6f1aa42a1f3673294ddeb9f5b",
+      "afterSha256": "51214241d3cbd70a1ad0135f4100ecb372a5c68110189c6b25289311a7eeacc5",
+      "delta": "stored-query-tastegeo-wfs-delta.patch",
+      "deltaSha256": "7a60b4cc54fae69ecaeb021f1894ee423cfaabbd781c39e2cd9775f0fbc31be7"
+    }
+  },
+  "unchangedNativeProducerFiles": 1377,
+  "newTestFiles": [
+    "crates/tastegeo-wfs/src/fixed_stored_query_tests.rs",
+    "crates/tastegeo-server/src/fixed_stored_query_tests.rs"
+  ],
+  "sqlMutationOrReceiptSchemaChanged": false,
+  "currentNativeQualification": "PENDING: current source differs from before Native; component gates running",
+  "wholeProductComplete": false
+}

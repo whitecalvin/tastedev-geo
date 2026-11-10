@@ -1,0 +1,10 @@
+{
+  "key": "4239b38a-2681-464b-b3d1-73863abdc02f",
+  "label": "handle-restart-53264b42d9bf40be9b4bc376c59791f0",
+  "handle": "재시작 & \"safe\"",
+  "xml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Insert handle='재시작 &amp; \"safe\"'><q:literal_assets><q:label>handle-restart-53264b42d9bf40be9b4bc376c59791f0</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert></wfs:Transaction>",
+  "owner": "5cb6dc8bc9ac7f8ef361e93fdf0dd443c10ee90bca7533189636cfaf286e91ce",
+  "digest": "904cfcb0466644882e191cbc1d5ba2e4f2b85b49c3258d1c766436b5c899a4fc",
+  "beforePid": 194116,
+  "nativeSha256": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653"
+}

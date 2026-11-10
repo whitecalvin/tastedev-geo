@@ -1,6 +1,28 @@
 #![doc = "Read-only `Shapefile` vector data-store adapter with constrained file access."]
 #![forbid(unsafe_code)]
 
+mod dbf_source;
+mod editing;
+mod fid_index;
+pub use editing::EditableShapefileStore;
+mod physical_dbf;
+mod sorting;
+mod temporal;
+mod timezone_legacy;
+mod timezone_offsets;
+mod timezone_rules;
+
+#[cfg(test)]
+mod fid_index_tests;
+#[cfg(test)]
+mod large_tests;
+#[cfg(test)]
+mod sorting_tests;
+#[cfg(test)]
+mod temporal_tests;
+#[cfg(test)]
+mod typed_tests;
+
 use std::collections::{BTreeMap, BinaryHeap};
 use std::fs::File;
 use std::io::{BufReader, Read};
@@ -14,8 +36,8 @@ use shapefile::{PolygonRing, Shape, ShapeType};
 use tastegeo_datastore_api::local_source::LocalSourceSnapshot;
 use tastegeo_datastore_api::{
     AttributeDescriptor, Capabilities, Capability, DataType, Feature, FeatureStream, FeatureType,
-    Predicate, Query, QueryContext, SchemaTypeHint, SchemaTypeHints, StoreError, Transaction,
-    TransactionMode, Value, VectorStore, evaluate_predicate,
+    Predicate, Query, QueryContext, SchemaTypeHint, SchemaTypeHints, SortBy, StoreError,
+    Transaction, TransactionMode, Value, VectorStore, evaluate_predicate,
 };
 use tastegeo_geometry::{Coordinate, Geometry, GeometryLimits};
 use tokio_stream::wrappers::ReceiverStream;
@@ -43,6 +65,7 @@ impl RTreeObject for SpatialIndexEntry {
 pub enum ShapefileEncoding {
     Utf8,
     Windows1252,
+    Iso8859_1,
     EucKr,
 }
 
@@ -63,10 +86,16 @@ impl ShapefileEncoding {
     const fn encoding(self) -> &'static encoding_rs::Encoding {
         match self {
             Self::Utf8 => encoding_rs::UTF_8,
-            Self::Windows1252 => encoding_rs::WINDOWS_1252,
+            Self::Windows1252 | Self::Iso8859_1 => encoding_rs::WINDOWS_1252,
             Self::EucKr => encoding_rs::EUC_KR,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct DbfDecoding {
+    encoding: ShapefileEncoding,
+    timezone: Option<temporal::DbfTimezone>,
 }
 
 #[derive(Debug, Clone)]
@@ -74,12 +103,82 @@ pub struct ShapefileStore {
     path: PathBuf,
     source: LocalSourceSnapshot,
     schema: FeatureType,
-    encoding: ShapefileEncoding,
+    decoding: DbfDecoding,
     schema_type_hints: SchemaTypeHints,
-    spatial_index: Arc<RTree<SpatialIndexEntry>>,
+    spatial_index: Option<Arc<RTree<SpatialIndexEntry>>>,
+    bounds: tastegeo_geometry::Envelope,
+    physical_records: u64,
+    feature_ids: fid_index::FidIndex,
+    control: editing::Guard,
 }
 
 impl ShapefileStore {
+    fn record_candidates(
+        &self,
+        query: &Query,
+        pruning: Option<tastegeo_geometry::Envelope>,
+        context: &QueryContext,
+    ) -> Result<Option<Vec<u64>>, StoreError> {
+        if let Some(ids) = query
+            .predicate
+            .as_ref()
+            .map(|p| resource_id_record_candidates(p, &self.feature_ids))
+            .transpose()?
+            .flatten()
+        {
+            return Ok(Some(ids));
+        }
+        if let (Some(envelope), Some(index)) = (pruning, &self.spatial_index) {
+            let query = AABB::from_corners(
+                [envelope.min_x, envelope.min_y],
+                [envelope.max_x, envelope.max_y],
+            );
+            return bounded_sorted_candidates(
+                index
+                    .locate_in_envelope_intersecting(&query)
+                    .map(|entry| entry.record),
+                context.max_scan_features,
+                &context.cancellation,
+            )
+            .map(Some);
+        }
+        Ok(None)
+    }
+    fn count_bbox_covers_source(
+        &self,
+        envelope: tastegeo_geometry::Envelope,
+        crs: tastegeo_crs::CrsId,
+    ) -> bool {
+        self.schema.crs == Some(crs)
+            && [
+                self.bounds.min_x,
+                self.bounds.min_y,
+                self.bounds.max_x,
+                self.bounds.max_y,
+            ]
+            .iter()
+            .all(|value| value.is_finite())
+            && envelope.min_x <= self.bounds.min_x
+            && envelope.min_y <= self.bounds.min_y
+            && envelope.max_x >= self.bounds.max_x
+            && envelope.max_y >= self.bounds.max_y
+    }
+
+    fn count_predicate_covers_source(&self, predicate: &Predicate) -> bool {
+        match predicate {
+            Predicate::Include => true,
+            Predicate::Bbox {
+                property,
+                envelope,
+                crs,
+            } if property == GEOMETRY_COLUMN => self.count_bbox_covers_source(*envelope, *crs),
+            Predicate::And(children) => children
+                .iter()
+                .all(|child| self.count_predicate_covers_source(child)),
+            _ => false,
+        }
+    }
+
     /// Opens a `.shp` and its mandatory `.dbf` only when both resolve beneath `root`.
     ///
     /// # Errors
@@ -122,7 +221,7 @@ impl ShapefileStore {
             std::fs::read_to_string(prj).map_err(|_| ShapefileOpenStage::Projection)?;
         parse_prj(&projection).map_err(|_| ShapefileOpenStage::Projection)?;
         encoded_reader(&path, encoding).map_err(|_| ShapefileOpenStage::ShapeReader)?;
-        build_spatial_index(&path).map_err(|error| match error {
+        build_spatial_index(&path, encoding).map_err(|error| match error {
             StoreError::UnsupportedCapability(_) => ShapefileOpenStage::UnsupportedGeometry,
             StoreError::InvalidFeature => ShapefileOpenStage::InvalidGeometry,
             _ => ShapefileOpenStage::SpatialIndex,
@@ -140,6 +239,59 @@ impl ShapefileStore {
         root: impl AsRef<Path>,
         path: impl AsRef<Path>,
         fallback_encoding: ShapefileEncoding,
+    ) -> Result<Self, StoreError> {
+        Self::open_within_decoding(root, path, fallback_encoding, None, None)
+    }
+
+    /// Opens a GeoServer-compatible source: explicit charset wins over CPG;
+    /// otherwise CPG is used, with ISO-8859-1 as the source default.
+    ///
+    /// # Errors
+    /// Returns the same bounded path, sidecar, schema and backend errors as `open_within`.
+    pub fn open_within_with_charset(
+        root: impl AsRef<Path>,
+        path: impl AsRef<Path>,
+        charset: Option<ShapefileEncoding>,
+    ) -> Result<Self, StoreError> {
+        Self::open_within_with_options(root, path, charset, None)
+    }
+
+    /// Opens a source with explicit charset/timezone settings. System timezone is
+    /// resolved once at open; every feature in the snapshot uses that same zone.
+    ///
+    /// # Errors
+    /// Rejects unknown timezones, unsafe paths, source changes and malformed schemas.
+    pub fn open_within_with_options(
+        root: impl AsRef<Path>,
+        path: impl AsRef<Path>,
+        charset: Option<ShapefileEncoding>,
+        timezone: Option<&str>,
+    ) -> Result<Self, StoreError> {
+        let timezone =
+            timezone.map_or_else(temporal::DbfTimezone::system, temporal::DbfTimezone::parse)?;
+        Self::open_within_decoding(
+            root,
+            path,
+            ShapefileEncoding::Iso8859_1,
+            charset,
+            Some(timezone),
+        )
+    }
+
+    /// Validates a timezone setting without opening source files.
+    ///
+    /// # Errors
+    /// Returns `InvalidSchema` for unsupported or malformed timezone identifiers.
+    pub fn validate_timezone(label: &str) -> Result<(), StoreError> {
+        temporal::DbfTimezone::parse(label).map(|_| ())
+    }
+
+    fn open_within_decoding(
+        root: impl AsRef<Path>,
+        path: impl AsRef<Path>,
+        fallback_encoding: ShapefileEncoding,
+        explicit_encoding: Option<ShapefileEncoding>,
+        date_timezone: Option<temporal::DbfTimezone>,
     ) -> Result<Self, StoreError> {
         let root = root
             .as_ref()
@@ -161,25 +313,29 @@ impl ShapefileStore {
         {
             return Err(StoreError::InvalidSchema);
         }
+        let control = editing::Guard::capture(&path)?;
         let source = pin_shapefile(&path)?;
         let path = source.reader_path(&path)?;
         let dbf = sidecar(&path, "dbf")?;
         let prj = sidecar(&path, "prj")?;
         sidecar(&path, "shx")?;
-        let encoding = cpg_encoding(&path)?.unwrap_or(fallback_encoding);
-        let schema_type_hints = read_schema_type_hints(&path, &dbf)?;
+        let encoding = match explicit_encoding {
+            Some(encoding) => encoding,
+            None => cpg_encoding(&path)?.unwrap_or(fallback_encoding),
+        };
+        let mut schema_type_hints = read_schema_type_hints(&path, &dbf, encoding)?;
         let dbase = encoded_dbase_reader(&dbf, encoding)?;
         let mut attributes = dbase
             .fields()
             .iter()
             .map(|field| {
                 portable_name(field.name())?;
-                let data_type =
-                    if schema_type_hints.get(field.name()) == Some(&SchemaTypeHint::Integer64) {
-                        DataType::Int64
-                    } else {
-                        field_type(field.field_type())
-                    };
+                let data_type = if date_timezone.is_some() && field.field_type() == FieldType::Date
+                {
+                    DataType::DateTime
+                } else {
+                    dbf_field_type(field, &schema_type_hints)
+                };
                 Ok(AttributeDescriptor {
                     name: field.name().to_owned(),
                     data_type,
@@ -188,12 +344,20 @@ impl ShapefileStore {
                 })
             })
             .collect::<Result<Vec<_>, StoreError>>()?;
-        attributes.push(AttributeDescriptor {
-            name: GEOMETRY_COLUMN.to_owned(),
-            data_type: DataType::Geometry,
-            nullable: true,
-            write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
-        });
+        for descriptor in &attributes {
+            if descriptor.data_type == DataType::Int32 {
+                schema_type_hints.remove(&descriptor.name);
+            }
+        }
+        attributes.insert(
+            0,
+            AttributeDescriptor {
+                name: GEOMETRY_COLUMN.to_owned(),
+                data_type: DataType::Geometry,
+                nullable: true,
+                write_mode: tastegeo_datastore_api::AttributeWriteMode::Required,
+            },
+        );
         let crs = parse_prj(&std::fs::read_to_string(prj).map_err(|_| StoreError::Backend)?)?;
         let name = path
             .file_stem()
@@ -209,21 +373,46 @@ impl ShapefileStore {
         };
         schema.validate()?;
         encoded_reader(&path, encoding)?;
-        let spatial_index = Arc::new(build_spatial_index(&path)?);
+        let spatial_index = build_spatial_index(&path, encoding)?.map(Arc::new);
+        let (bounds, physical_records) = physical_shape_metadata(&path)?;
+        let feature_ids = fid_index::FidIndex::load(&path, physical_records)?;
+        control.validate_bundle(&path, &tokio_util::sync::CancellationToken::new())?;
         Ok(Self {
             path,
             source,
             schema,
-            encoding,
+            decoding: DbfDecoding {
+                encoding,
+                timezone: date_timezone,
+            },
             schema_type_hints,
             spatial_index,
+            bounds,
+            physical_records,
+            feature_ids,
+            control,
         })
     }
 }
 
+fn physical_shape_metadata(path: &Path) -> Result<(tastegeo_geometry::Envelope, u64), StoreError> {
+    let header_reader = shapefile::ShapeReader::from_path(path).map_err(|_| StoreError::Backend)?;
+    let header = header_reader.header().bbox;
+    let physical_records = u64::try_from(
+        header_reader
+            .shape_count()
+            .map_err(|_| StoreError::Backend)?,
+    )
+    .map_err(|_| StoreError::Backend)?;
+    let bounds =
+        tastegeo_geometry::Envelope::new(header.min.x, header.min.y, header.max.x, header.max.y);
+    Ok((bounds, physical_records))
+}
+
 fn pin_shapefile(path: &Path) -> Result<LocalSourceSnapshot, StoreError> {
     // Preserve small metadata limits before copying any potentially hostile sidecar.
-    cpg_encoding(path)?;
+    cpg_path(path)?;
+    fid_index::validate_size(path)?;
     let prj = sidecar(path, "prj")?;
     if prj.metadata().map_err(|_| StoreError::Backend)?.len() > 64 * 1024 {
         return Err(StoreError::InvalidSchema);
@@ -235,11 +424,15 @@ fn pin_shapefile(path: &Path) -> Result<LocalSourceSnapshot, StoreError> {
             path.with_extension("shx"),
             path.with_extension("prj"),
         ],
-        &[path.with_extension("cpg")],
+        &[path.with_extension("cpg"), path.with_extension("fix")],
     )
 }
 
-fn read_schema_type_hints(path: &Path, dbf: &Path) -> Result<SchemaTypeHints, StoreError> {
+fn read_schema_type_hints(
+    path: &Path,
+    dbf: &Path,
+    encoding: ShapefileEncoding,
+) -> Result<SchemaTypeHints, StoreError> {
     const DBF_FIXED_HEADER: usize = 32;
     const DBF_FIELD_DESCRIPTOR: usize = 32;
     const MAX_DBF_FIELDS: usize = 1024;
@@ -287,10 +480,8 @@ fn read_schema_type_hints(path: &Path, dbf: &Path) -> Result<SchemaTypeHints, St
             .iter()
             .position(|byte| *byte == 0)
             .unwrap_or(11);
-        let name =
-            std::str::from_utf8(&descriptor[..end]).map_err(|_| StoreError::InvalidSchema)?;
-        portable_name(name)?;
-        hints.insert(name.to_owned(), SchemaTypeHint::Integer64);
+        let name = dbf_descriptor_name(&descriptor[..end], encoding)?;
+        hints.insert(name, SchemaTypeHint::Integer64);
     }
     let mut terminator = [0_u8; 1];
     source
@@ -302,13 +493,35 @@ fn read_schema_type_hints(path: &Path, dbf: &Path) -> Result<SchemaTypeHints, St
     Ok(hints)
 }
 
-fn build_spatial_index(path: &Path) -> Result<RTree<SpatialIndexEntry>, StoreError> {
+fn build_spatial_index(
+    path: &Path,
+    encoding: ShapefileEncoding,
+) -> Result<Option<RTree<SpatialIndexEntry>>, StoreError> {
     let mut reader = shapefile::ShapeReader::from_path(path).map_err(|_| StoreError::Backend)?;
+    if matches!(
+        reader.header().shape_type,
+        ShapeType::PointM
+            | ShapeType::MultipointM
+            | ShapeType::PolylineM
+            | ShapeType::PolygonM
+            | ShapeType::Multipatch
+    ) {
+        return Err(StoreError::UnsupportedCapability(Capability::Streaming));
+    }
+    let count = reader.shape_count().map_err(|_| StoreError::Backend)?;
+    let mut physical = physical_dbf::PhysicalDbf::open(path, count, encoding)?;
+    if count > MAX_INDEX_ENTRIES {
+        // The ceiling bounds the optional in-memory accelerator, not the
+        // validity of a larger immutable source. Reads retain their own bounds.
+        return Ok(None);
+    }
     let mut entries = Vec::new();
-    for (index, shape) in reader.iter_shapes().enumerate() {
-        if entries.len() >= MAX_INDEX_ENTRIES {
-            return Err(StoreError::InvalidSchema);
-        }
+    for index in 0..count {
+        // Validate every physical flag, including rows the indexed GeoServer
+        // reader can return. Sequential queries still suppress deleted rows.
+        physical.is_deleted(u64::try_from(index).map_err(|_| StoreError::Backend)?)?;
+        reader.seek(index).map_err(|_| StoreError::Backend)?;
+        let shape = reader.iter_shapes().next().ok_or(StoreError::Backend)?;
         if let Some(entry) = spatial_index_entry(
             &shape.map_err(|_| StoreError::Backend)?,
             u64::try_from(index).map_err(|_| StoreError::Backend)?,
@@ -316,7 +529,21 @@ fn build_spatial_index(path: &Path) -> Result<RTree<SpatialIndexEntry>, StoreErr
             entries.push(entry);
         }
     }
-    Ok(RTree::bulk_load(entries))
+    Ok(Some(RTree::bulk_load(entries)))
+}
+
+// GeoServer falls back to its sequential reader when the index query covers
+// the complete file bounds; preserve that path's deletion semantics.
+fn indexed_physical_profile(
+    envelope: Option<tastegeo_geometry::Envelope>,
+    bounds: tastegeo_geometry::Envelope,
+) -> bool {
+    envelope.is_some_and(|envelope| {
+        envelope.min_x > bounds.min_x
+            || envelope.min_y > bounds.min_y
+            || envelope.max_x < bounds.max_x
+            || envelope.max_y < bounds.max_y
+    })
 }
 
 fn spatial_index_entry(
@@ -336,7 +563,7 @@ fn spatial_index_entry(
     }
 }
 
-fn cpg_encoding(path: &Path) -> Result<Option<ShapefileEncoding>, StoreError> {
+fn cpg_path(path: &Path) -> Result<Option<PathBuf>, StoreError> {
     let candidate = path.with_extension("cpg");
     if !candidate.exists() {
         return Ok(None);
@@ -355,26 +582,47 @@ fn cpg_encoding(path: &Path) -> Result<Option<ShapefileEncoding>, StoreError> {
     {
         return Err(StoreError::InvalidSchema);
     }
-    let label = std::fs::read_to_string(candidate).map_err(|_| StoreError::InvalidSchema)?;
-    let normalized = label
-        .trim()
-        .to_ascii_uppercase()
-        .replace(['-', '_', ' '], "");
-    match normalized.as_str() {
-        "UTF8" | "65001" => Ok(Some(ShapefileEncoding::Utf8)),
-        "WINDOWS1252" | "CP1252" | "1252" => Ok(Some(ShapefileEncoding::Windows1252)),
-        "EUCKR" | "CP949" | "WINDOWS949" | "949" => Ok(Some(ShapefileEncoding::EucKr)),
-        _ => Err(StoreError::InvalidSchema),
+    Ok(Some(candidate))
+}
+
+fn cpg_encoding(path: &Path) -> Result<Option<ShapefileEncoding>, StoreError> {
+    let Some(path) = cpg_path(path)? else {
+        return Ok(None);
+    };
+    let label = std::fs::read_to_string(path).map_err(|_| StoreError::InvalidSchema)?;
+    ShapefileEncoding::from_label(&label).map(Some)
+}
+
+impl ShapefileEncoding {
+    /// Parses a supported bounded Java/CPG charset label.
+    ///
+    /// # Errors
+    /// Rejects unknown or oversized labels without falling back to a different charset.
+    pub fn from_label(label: &str) -> Result<Self, StoreError> {
+        if u64::try_from(label.len()).unwrap_or(u64::MAX) > MAX_CPG_BYTES {
+            return Err(StoreError::InvalidSchema);
+        }
+        let normalized = label
+            .trim()
+            .to_ascii_uppercase()
+            .replace(['-', '_', ' '], "");
+        match normalized.as_str() {
+            "UTF8" | "65001" => Ok(Self::Utf8),
+            "WINDOWS1252" | "CP1252" | "1252" => Ok(Self::Windows1252),
+            "ISO88591" | "LATIN1" | "88591" => Ok(Self::Iso8859_1),
+            "EUCKR" | "CP949" | "WINDOWS949" | "949" => Ok(Self::EucKr),
+            _ => Err(StoreError::InvalidSchema),
+        }
     }
 }
 
 fn encoded_dbase_reader(
     path: &Path,
     encoding: ShapefileEncoding,
-) -> Result<shapefile::dbase::Reader<BufReader<File>>, StoreError> {
+) -> Result<shapefile::dbase::Reader<dbf_source::DbfSource<BufReader<File>>>, StoreError> {
     let source = BufReader::new(File::open(path).map_err(|_| StoreError::Backend)?);
     shapefile::dbase::Reader::new_with_encoding(
-        source,
+        dbf_source::DbfSource::new(source, encoding),
         shapefile::dbase::encoding::EncodingRs::from(encoding.encoding()),
     )
     .map_err(|_| StoreError::Backend)
@@ -383,7 +631,8 @@ fn encoded_dbase_reader(
 fn encoded_reader(
     path: &Path,
     encoding: ShapefileEncoding,
-) -> Result<shapefile::Reader<BufReader<File>, BufReader<File>>, StoreError> {
+) -> Result<shapefile::Reader<BufReader<File>, dbf_source::DbfSource<BufReader<File>>>, StoreError>
+{
     let shape = shapefile::ShapeReader::from_path(path).map_err(|_| StoreError::Backend)?;
     let dbase = encoded_dbase_reader(&sidecar(path, "dbf")?, encoding)?;
     Ok(shapefile::Reader::new(shape, dbase))
@@ -396,6 +645,15 @@ fn sidecar(path: &Path, extension: &str) -> Result<PathBuf, StoreError> {
         .ok()
         .filter(|value| value.is_file() && value.parent() == path.parent())
         .ok_or(StoreError::InvalidSchema)
+}
+
+fn dbf_descriptor_name(bytes: &[u8], encoding: ShapefileEncoding) -> Result<String, StoreError> {
+    let name = encoding
+        .encoding()
+        .decode_without_bom_handling_and_without_replacement(bytes)
+        .ok_or(StoreError::InvalidSchema)?;
+    portable_name(&name)?;
+    Ok(name.into_owned())
 }
 
 fn portable_name(value: &str) -> Result<(), StoreError> {
@@ -435,6 +693,14 @@ fn parse_prj(value: &str) -> Result<tastegeo_crs::CrsId, StoreError> {
     }
 }
 
+fn dbf_field_type(field: &shapefile::dbase::FieldInfo, hints: &SchemaTypeHints) -> DataType {
+    match (hints.get(field.name()), field.length()) {
+        (Some(SchemaTypeHint::Integer64), 0..=9) => DataType::Int32,
+        (Some(SchemaTypeHint::Integer64), _) => DataType::Int64,
+        _ => field_type(field.field_type()),
+    }
+}
+
 fn field_type(value: FieldType) -> DataType {
     match value {
         FieldType::Character | FieldType::Memo => DataType::String,
@@ -450,6 +716,67 @@ fn field_type(value: FieldType) -> DataType {
 
 #[async_trait]
 impl VectorStore for ShapefileStore {
+    async fn metadata_feature_count(
+        &self,
+        context: &QueryContext,
+        query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
+        self.control.verify_async(&context.cancellation).await?;
+        if query.type_name != self.schema.name {
+            return Err(StoreError::TypeNotFound);
+        }
+        query.validate(&self.schema)?;
+        if query.bbox.is_some()
+            || !query.sort.is_empty()
+            || query
+                .predicate
+                .as_ref()
+                .is_some_and(|p| !matches!(p, Predicate::Include))
+        {
+            return Ok(None);
+        }
+        // Checked SHX/DBF headers describe a physical total. No rows are read
+        // or allocated here; emitted rows are still decoded and validated.
+        Ok(Some(self.physical_records))
+    }
+
+    async fn reported_feature_count(
+        &self,
+        context: &QueryContext,
+        query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
+        self.control.verify_async(&context.cancellation).await?;
+        if query.type_name != self.schema.name {
+            return Err(StoreError::TypeNotFound);
+        }
+        query.validate(&self.schema)?;
+        let has_spatial_filter = query.bbox.is_some()
+            || query
+                .predicate
+                .as_ref()
+                .is_some_and(|predicate| !matches!(predicate, Predicate::Include));
+        if has_spatial_filter && !query.sort.is_empty() {
+            return Ok(None);
+        }
+        if query
+            .bbox
+            .is_some_and(|(envelope, crs)| !self.count_bbox_covers_source(envelope, crs))
+            || query
+                .predicate
+                .as_ref()
+                .is_some_and(|predicate| !self.count_predicate_covers_source(predicate))
+            || self.physical_records > context.max_features
+            || self.physical_records > context.max_scan_features
+        {
+            return Ok(None);
+        }
+        Ok(Some(self.physical_records))
+    }
+
     fn capabilities(&self) -> Capabilities {
         Capabilities::new([
             Capability::SchemaDiscovery,
@@ -457,6 +784,7 @@ impl VectorStore for ShapefileStore {
             Capability::Filter,
             Capability::Bbox,
             Capability::Paging,
+            Capability::Sort,
             Capability::Streaming,
             Capability::Cancellation,
         ])
@@ -465,6 +793,7 @@ impl VectorStore for ShapefileStore {
     async fn feature_types(&self, context: &QueryContext) -> Result<Vec<FeatureType>, StoreError> {
         cancelled(context)?;
         self.source.verify_async(&context.cancellation).await?;
+        self.control.verify_async(&context.cancellation).await?;
         Ok(vec![self.schema.clone()])
     }
 
@@ -475,6 +804,7 @@ impl VectorStore for ShapefileStore {
     ) -> Result<FeatureType, StoreError> {
         cancelled(context)?;
         self.source.verify_async(&context.cancellation).await?;
+        self.control.verify_async(&context.cancellation).await?;
         if type_name == self.schema.name {
             Ok(self.schema.clone())
         } else {
@@ -489,6 +819,7 @@ impl VectorStore for ShapefileStore {
     ) -> Result<SchemaTypeHints, StoreError> {
         cancelled(context)?;
         self.source.verify_async(&context.cancellation).await?;
+        self.control.verify_async(&context.cancellation).await?;
         if type_name != self.schema.name {
             return Err(StoreError::TypeNotFound);
         }
@@ -502,11 +833,16 @@ impl VectorStore for ShapefileStore {
     ) -> Result<FeatureStream, StoreError> {
         cancelled(context)?;
         self.source.verify_async(&context.cancellation).await?;
+        self.control.verify_async(&context.cancellation).await?;
         if query.type_name != self.schema.name {
             return Err(StoreError::TypeNotFound);
         }
         query.validate(&self.schema)?;
-        if !query.sort.is_empty() {
+        if query
+            .sort
+            .iter()
+            .any(|field| field.property == GEOMETRY_COLUMN)
+        {
             return Err(StoreError::UnsupportedCapability(Capability::Sort));
         }
         let projected = query.properties.clone().unwrap_or_else(|| {
@@ -522,31 +858,14 @@ impl VectorStore for ShapefileStore {
             .min(context.max_features);
         let path = self.path.clone();
         let offset = query.offset;
+        let sort = query.sort.clone();
         let pruning_envelope = query
             .bbox
             .map(|value| value.0)
             .or_else(|| query.predicate.as_ref().and_then(predicate_envelope));
-        let candidates = if let Some(resource_ids) = query
-            .predicate
-            .as_ref()
-            .and_then(resource_id_record_candidates)
-        {
-            Some(resource_ids)
-        } else if let Some(envelope) = pruning_envelope {
-            let query = AABB::from_corners(
-                [envelope.min_x, envelope.min_y],
-                [envelope.max_x, envelope.max_y],
-            );
-            Some(bounded_sorted_candidates(
-                self.spatial_index
-                    .locate_in_envelope_intersecting(&query)
-                    .map(|entry| entry.record),
-                context.max_scan_features,
-                &context.cancellation,
-            )?)
-        } else {
-            None
-        };
+        let candidates = self.record_candidates(&query, pruning_envelope, context)?;
+        let indexed_physical_rows =
+            self.spatial_index.is_some() && indexed_physical_profile(pruning_envelope, self.bounds);
         let predicate = match (query.predicate, query.bbox) {
             (Some(predicate), Some((envelope, crs))) => Some(Predicate::And(vec![
                 predicate,
@@ -565,11 +884,13 @@ impl VectorStore for ShapefileStore {
             (None, None) => None,
         };
         let schema = self.schema.clone();
-        let encoding = self.encoding;
+        let decoding = self.decoding;
         let max_scan_features = context.max_scan_features;
         let cancellation = context.cancellation.clone();
         let (sender, receiver) = tokio::sync::mpsc::channel(8);
         let source = self.source.clone();
+        let feature_ids = self.feature_ids.clone();
+        let control = self.control.clone();
         tokio::task::spawn_blocking(move || {
             let result = stream_file(
                 &path,
@@ -579,12 +900,16 @@ impl VectorStore for ShapefileStore {
                 requested_limit.is_none(),
                 predicate.as_ref(),
                 &schema,
-                encoding,
+                decoding,
                 candidates.as_deref(),
+                indexed_physical_rows,
+                &sort,
                 max_scan_features,
                 &cancellation,
                 &sender,
                 &source,
+                &feature_ids,
+                &control,
             );
             if let Err(error) = result {
                 let _ = sender.blocking_send(Err(error));
@@ -603,39 +928,33 @@ impl VectorStore for ShapefileStore {
     }
 }
 
-fn resource_id_record_candidates(predicate: &Predicate) -> Option<Vec<u64>> {
-    match predicate {
+fn resource_id_record_candidates(
+    predicate: &Predicate,
+    ids: &fid_index::FidIndex,
+) -> Result<Option<Vec<u64>>, StoreError> {
+    Ok(match predicate {
         Predicate::Exclude => Some(Vec::new()),
-        Predicate::ResourceId(resource_id) => Some(
-            resource_id
-                .parse::<u64>()
-                .ok()
-                .and_then(|value| value.checked_sub(1))
-                .into_iter()
-                .collect(),
-        ),
+        Predicate::ResourceId(resource_id) => Some(ids.record(resource_id)?.into_iter().collect()),
         Predicate::Or(children)
             if !children.is_empty()
                 && children
                     .iter()
                     .all(|child| matches!(child, Predicate::ResourceId(_))) =>
         {
-            let mut records = children
-                .iter()
-                .filter_map(|child| match child {
-                    Predicate::ResourceId(resource_id) => resource_id
-                        .parse::<u64>()
-                        .ok()
-                        .and_then(|value| value.checked_sub(1)),
-                    _ => None,
-                })
-                .collect::<Vec<_>>();
+            let mut records = Vec::new();
+            for child in children {
+                if let Predicate::ResourceId(resource_id) = child
+                    && let Some(record) = ids.record(resource_id)?
+                {
+                    records.push(record);
+                }
+            }
             records.sort_unstable();
             records.dedup();
             Some(records)
         }
         _ => None,
-    }
+    })
 }
 
 fn bounded_sorted_candidates(
@@ -703,23 +1022,31 @@ fn stream_file(
     enforce_feature_limit: bool,
     predicate: Option<&Predicate>,
     schema: &FeatureType,
-    encoding: ShapefileEncoding,
+    decoding: DbfDecoding,
     candidates: Option<&[u64]>,
+    indexed_physical_rows: bool,
+    sort: &[SortBy],
     max_scan_features: u64,
     cancellation: &tokio_util::sync::CancellationToken,
     sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
     source: &LocalSourceSnapshot,
+    feature_ids: &fid_index::FidIndex,
+    control: &editing::Guard,
 ) -> Result<(), StoreError> {
     source.verify_fast(cancellation)?;
+    control.verify(cancellation)?;
+    if limit == 0 && !enforce_feature_limit {
+        return Ok(());
+    }
     let geometry_only = schema
         .attributes
         .iter()
         .all(|descriptor| descriptor.name == GEOMETRY_COLUMN);
-    let mut shape_reader = geometry_only
+    let mut shape_reader = (geometry_only || indexed_physical_rows)
         .then(|| shapefile::ShapeReader::from_path(path).map_err(|_| StoreError::Backend))
         .transpose()?;
-    let mut reader = (!geometry_only)
-        .then(|| encoded_reader(path, encoding))
+    let mut reader = (!geometry_only && !indexed_physical_rows)
+        .then(|| encoded_reader(path, decoding.encoding))
         .transpose()?;
     let mut matched = 0_u64;
     let mut emitted = 0_u64;
@@ -732,7 +1059,9 @@ fn stream_file(
             .shape_count()
             .map_err(|_| StoreError::Backend)?
     };
+    let mut physical = physical_dbf::PhysicalDbf::open(path, count, decoding.encoding)?;
     let count = u64::try_from(count).map_err(|_| StoreError::Backend)?;
+    let mut ordering = (!sort.is_empty()).then(|| sorting::SortRecords::new(offset, limit, count));
     let records: Box<dyn Iterator<Item = u64> + '_> = if let Some(values) = candidates {
         Box::new(values.iter().copied().filter(|record| *record < count))
     } else {
@@ -746,12 +1075,18 @@ fn stream_file(
         if cancellation.is_cancelled() {
             return Err(StoreError::Cancelled);
         }
-        if !enforce_feature_limit && emitted == limit {
+        if ordering.is_none() && !enforce_feature_limit && emitted == limit {
             break;
         }
         if scanned >= max_scan_features {
             return Err(StoreError::ScanLimitExceeded);
         }
+        if physical.is_deleted(index)? && !indexed_physical_rows {
+            continue;
+        }
+        // Validate bounded physical scalar bytes before dbase decodes a T field.
+        // Invalid milliseconds must not reach a decoder that assumes a valid clock.
+        let integers = physical.read_scalar_values(index, decoding.encoding)?;
         let index = usize::try_from(index).map_err(|_| StoreError::Backend)?;
         let (shape, record) = if let Some(reader) = &mut shape_reader {
             reader.seek(index).map_err(|_| StoreError::Backend)?;
@@ -761,7 +1096,14 @@ fn stream_file(
                     .next()
                     .ok_or(StoreError::Backend)?
                     .map_err(|_| StoreError::Backend)?,
-                None,
+                if geometry_only {
+                    None
+                } else {
+                    Some(physical.read_physical_record(
+                        u64::try_from(index).map_err(|_| StoreError::Backend)?,
+                        decoding.encoding,
+                    )?)
+                },
             )
         } else {
             let reader = reader.as_mut().ok_or(StoreError::Backend)?;
@@ -777,6 +1119,8 @@ fn stream_file(
         for descriptor in &schema.attributes {
             let value = if descriptor.name == GEOMETRY_COLUMN {
                 shape_value(&shape)?
+            } else if let Some(value) = integers.get(&descriptor.name) {
+                value.clone()
             } else {
                 field_value(
                     record
@@ -784,17 +1128,28 @@ fn stream_file(
                         .and_then(|record| record.get(&descriptor.name))
                         .ok_or(StoreError::Backend)?,
                     descriptor.data_type,
+                    decoding.timezone,
                 )?
             };
             all_values.insert(descriptor.name.clone(), value);
         }
         let complete = Feature {
-            id: (index + 1).to_string(),
+            id: feature_ids.id(u64::try_from(index).map_err(|_| StoreError::Backend)?)?,
             values: all_values,
         };
         if let Some(predicate) = predicate
             && !evaluate_predicate(predicate, &complete, schema)?
         {
+            continue;
+        }
+        if let Some(ordering) = &mut ordering {
+            matched += 1;
+            ordering.offer(
+                u64::try_from(index).map_err(|_| StoreError::Backend)?,
+                record.as_ref(),
+                sort,
+                &complete.values,
+            )?;
             continue;
         }
         if matched < offset {
@@ -832,7 +1187,36 @@ fn stream_file(
             return Ok(());
         }
     }
-    source.verify_fast(cancellation)
+    source.verify_fast(cancellation)?;
+    control.verify(cancellation)?;
+    if let Some(ordering) = ordering {
+        if enforce_feature_limit && matched.saturating_sub(offset) > limit {
+            return Err(StoreError::FeatureLimitExceeded);
+        }
+        let records = ordering.page(offset, cancellation)?;
+        // Re-read only the selected records, in sorted order, using the same
+        // source-identity fence. Projection must not discard sort keys early.
+        return stream_file(
+            path,
+            projected,
+            0,
+            limit,
+            false,
+            None,
+            schema,
+            decoding,
+            Some(&records),
+            indexed_physical_rows,
+            &[],
+            u64::try_from(max_scan_features).unwrap_or(u64::MAX),
+            cancellation,
+            sender,
+            source,
+            feature_ids,
+            control,
+        );
+    }
+    Ok(())
 }
 
 fn shape_value(shape: &Shape) -> Result<Value, StoreError> {
@@ -934,24 +1318,45 @@ fn polygon_geometry_with<T>(
     Ok(Geometry::MultiPolygon(polygons))
 }
 
-fn field_value(value: &FieldValue, data_type: DataType) -> Result<Value, StoreError> {
+fn field_value(
+    value: &FieldValue,
+    data_type: DataType,
+    timezone: Option<temporal::DbfTimezone>,
+) -> Result<Value, StoreError> {
     let value = match value {
-        FieldValue::Character(value) => Value::String(value.clone().unwrap_or_default()),
+        FieldValue::Character(value) => Value::String(
+            value
+                .as_deref()
+                .unwrap_or_default()
+                .trim_matches(|c: char| c <= '\u{20}')
+                .to_owned(),
+        ),
         FieldValue::Numeric(value) if data_type == DataType::Int64 => value.map_or_else(
             || Ok(Value::Null),
             |value| exact_dbf_int64(value).map(Value::Int64),
         )?,
         FieldValue::Numeric(value) => value.map_or(Value::Null, Value::Float64),
         FieldValue::Logical(value) => value.map_or(Value::Null, Value::Boolean),
-        FieldValue::Date(value) => value
-            .as_ref()
-            .map_or(Value::Null, |value| Value::Date(value.to_string())),
+        FieldValue::Date(Some(value)) => match timezone {
+            Some(timezone) => Value::DateTime(timezone.date(value)?),
+            None => Value::Date(format!(
+                "{:04}-{:02}-{:02}",
+                value.year(),
+                value.month(),
+                value.day()
+            )),
+        },
+        FieldValue::Date(None) => Value::Null,
         FieldValue::Float(value) => {
             value.map_or(Value::Null, |value| Value::Float64(f64::from(value)))
         }
         FieldValue::Integer(value) => Value::Int32(*value),
         FieldValue::Currency(value) | FieldValue::Double(value) => Value::Float64(*value),
-        FieldValue::DateTime(value) => Value::DateTime(format!("{value:?}")),
+        FieldValue::DateTime(value) => Value::DateTime(
+            chrono::DateTime::from_timestamp(value.to_unix_timestamp(), 0)
+                .ok_or(StoreError::InvalidFeature)?
+                .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+        ),
         FieldValue::Memo(value) => Value::String(value.clone()),
     };
     Ok(value)
@@ -1111,7 +1516,9 @@ mod tests {
         assert_eq!(hints.get(GEOMETRY_COLUMN), Some(&SchemaTypeHint::Point));
         assert_eq!(hints.get("whole"), Some(&SchemaTypeHint::Integer64));
         let schema = store.schema(&context, "typed").await.unwrap();
-        assert_eq!(schema.attributes[0].data_type, DataType::Int64);
+        assert_eq!(schema.attributes[0].name, GEOMETRY_COLUMN);
+        assert_eq!(schema.attributes[1].name, "whole");
+        assert_eq!(schema.attributes[1].data_type, DataType::Int64);
         let features = store
             .query(
                 &context,
@@ -1253,7 +1660,7 @@ mod tests {
         connection
             .pragma_update(None, "user_version", 10_400_u32)
             .unwrap();
-        connection.execute_batch("CREATE TABLE gpkg_spatial_ref_sys (srs_name TEXT NOT NULL, srs_id INTEGER PRIMARY KEY, organization TEXT NOT NULL, organization_coordsys_id INTEGER NOT NULL, definition TEXT NOT NULL, description TEXT); CREATE TABLE gpkg_contents (table_name TEXT NOT NULL PRIMARY KEY, data_type TEXT NOT NULL, identifier TEXT UNIQUE, description TEXT DEFAULT '', last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE, srs_id INTEGER, FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id)); CREATE TABLE gpkg_geometry_columns (table_name TEXT NOT NULL, column_name TEXT NOT NULL, geometry_type_name TEXT NOT NULL, srs_id INTEGER NOT NULL, z TINYINT NOT NULL, m TINYINT NOT NULL, PRIMARY KEY (table_name, column_name), UNIQUE (table_name), FOREIGN KEY (table_name) REFERENCES gpkg_contents(table_name), FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id)); CREATE TABLE roads (fid INTEGER PRIMARY KEY, lanes REAL, the_geom POINT); INSERT INTO gpkg_spatial_ref_sys VALUES ('Undefined Cartesian', -1, 'NONE', -1, 'undefined', NULL), ('Undefined Geographic', 0, 'NONE', 0, 'undefined', NULL), ('WGS 84', 4326, 'EPSG', 4326, 'GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]', NULL); INSERT INTO gpkg_contents (table_name, data_type, srs_id) VALUES ('roads', 'features', 4326); INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m) VALUES ('roads', 'the_geom', 'POINT', 4326, 0, 0);").unwrap();
+        connection.execute_batch("CREATE TABLE gpkg_spatial_ref_sys (srs_name TEXT NOT NULL, srs_id INTEGER PRIMARY KEY, organization TEXT NOT NULL, organization_coordsys_id INTEGER NOT NULL, definition TEXT NOT NULL, description TEXT); CREATE TABLE gpkg_contents (table_name TEXT NOT NULL PRIMARY KEY, data_type TEXT NOT NULL, identifier TEXT UNIQUE, description TEXT DEFAULT '', last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE, srs_id INTEGER, FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id)); CREATE TABLE gpkg_geometry_columns (table_name TEXT NOT NULL, column_name TEXT NOT NULL, geometry_type_name TEXT NOT NULL, srs_id INTEGER NOT NULL, z TINYINT NOT NULL, m TINYINT NOT NULL, PRIMARY KEY (table_name, column_name), UNIQUE (table_name), FOREIGN KEY (table_name) REFERENCES gpkg_contents(table_name), FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id)); CREATE TABLE roads (fid INTEGER PRIMARY KEY, the_geom POINT, lanes REAL); INSERT INTO gpkg_spatial_ref_sys VALUES ('Undefined Cartesian', -1, 'NONE', -1, 'undefined', NULL), ('Undefined Geographic', 0, 'NONE', 0, 'undefined', NULL), ('WGS 84', 4326, 'EPSG', 4326, 'GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]', NULL); INSERT INTO gpkg_contents (table_name, data_type, srs_id) VALUES ('roads', 'features', 4326); INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m) VALUES ('roads', 'the_geom', 'POINT', 4326, 0, 0);").unwrap();
         for (lanes, x, y) in [(1.0_f64, 0.0, 0.0), (2.0, 1.0, 1.0), (3.0, 2.0, 2.0)] {
             let mut blob = b"GP\x00\x01\xE6\x10\x00\x00".to_vec();
             blob.extend(

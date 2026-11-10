@@ -1,0 +1,10 @@
+{
+  "ownedDatabase": "tastegeo_composite_20261102",
+  "ddl": "CREATE TABLE composite.derived_assets (part integer NOT NULL, tenant text NOT NULL, derived text GENERATED ALWAYS AS ('derived'::text) STORED, optional text DEFAULT 'database-default', geom geometry(Point,4326) DEFAULT ST_Point(127,37,4326), PRIMARY KEY(tenant,part)); GRANT SELECT,INSERT,UPDATE,DELETE ON composite.derived_assets TO store_app;",
+  "ddlSha256": "e93113b8ce5c1bea6df603aa9c514818c5f10490e0bf6a606d5c919388767a5f",
+  "owner": "life_owner",
+  "runtimeRole": "store_app",
+  "runtimeDdlGranted": false,
+  "originalTablesAltered": false,
+  "operatingDataTouched": false
+}

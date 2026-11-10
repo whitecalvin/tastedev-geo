@@ -1,0 +1,153 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_datastore_api-3vggk3vdy9y8o\s-hnsmcv53qi-118xt8w-working`
+
+warning: `tastegeo-datastore-api` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_filter-2kj1zrq8pvf4r\s-hnsmcxl54q-01ih8in-working`
+
+warning: `tastegeo-filter` (lib) generated 1 warning
+   Compiling tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_wfs-0uf5wq7za08ne\s-hnsmzts1h9-1ejxgrn-working`
+
+warning: `tastegeo-wfs` (lib) generated 1 warning
+   Compiling tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_lock_postgis-39akilzu7edl6\s-hnsmzwgzlv-1dx0ujl-working`
+
+warning: `tastegeo-lock-postgis` (lib) generated 1 warning
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_postgis-1h3ujcq1dhmjl\s-hnsmzwwn5d-1h3ffos-working`
+
+warning: `tastegeo-store-postgis` (lib) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\isolated_tls-34tziicv6pext\s-hnsmzyzcbg-117unc8-working`
+
+warning: `tastegeo-store-postgis` (test "isolated_tls") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\isolated_discovery-1v5ah672e407o\s-hnsn008s3u-1btptzr-working`
+
+warning: `tastegeo-store-postgis` (test "isolated_discovery") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\composite_plans-13oztdss91vcw\s-hnsn01terv-154jnus-working`
+
+warning: `tastegeo-store-postgis` (test "composite_plans") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\isolated_composite-0hgg1n7oe2aik\s-hnsn02sp2d-1ggh2cx-working`
+
+warning: `tastegeo-store-postgis` (test "isolated_composite") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\isolated_lifecycle-0bawlujfowdd0\s-hnsn05g9dw-16i68r3-working`
+
+warning: `tastegeo-store-postgis` (test "isolated_lifecycle") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\postgis_fixture-3445kzt9cvpba\s-hnsn06oitp-0mha9b7-working`
+
+warning: `tastegeo-store-postgis` (bin "postgis-fixture") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\isolated_edit-0uqhojexyi0x3\s-hnsn077u0q-1gtga8f-working`
+
+warning: `tastegeo-store-postgis` (test "isolated_edit") generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\postgis_fixture-3jzvf1rrml4iu\s-hnsn09c56u-019i3u8-working`
+
+warning: `tastegeo-store-postgis` (bin "postgis-fixture" test) generated 1 warning
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_store_postgis-08vy3nipojmec\s-hnsn09q84k-1038hnc-working`
+
+warning: `tastegeo-store-postgis` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.86s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_store_postgis-e11b17aa7de445ac.exe)
+
+running 34 tests
+test edit_receipts::recovery_tests::never_accepts_missing_untrusted_or_changed_snapshot ... ok
+test edit_receipts::recovery_tests::requires_rotation_verification_and_external_generation ... ok
+test recovery_manifest::tests::identifiers_are_quoted_without_changing_target ... ok
+test tests::classifies_retryable_transaction_conflicts_without_backend_text ... ok
+test tests::decimal_literals_bind_as_the_declared_float_type_in_comparisons_and_ranges ... ok
+test tests::geometry_ewkb_decode_contract_is_compatible ... ok
+test tests::insert_plan_materializes_required_string_primary_key_from_public_feature_id ... ok
+test tests::insert_plan_omits_generated_and_defaulted_columns_and_returns_native_id ... ok
+test tests::integration_discovers_and_streams_postgis_without_writes ... ignored, requires POSTGIS_URL and a readable compatible spatial relation
+test tests::integration_postgis_classifies_deadlock_and_cancels_mid_statement ... ignored, requires POSTGIS_URL; uses transaction-scoped advisory locks and a cancellable sleep
+test tests::integration_postgis_generated_insert_returns_id_and_rolls_back ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_streams_through_wfs_formats_without_persisting ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_transaction_updates_then_rolls_back ... ignored, requires POSTGIS_URL and a writable compatible spatial relation; every mutation is rolled back
+test tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile ... ignored, requires POSTGIS_URL; performs a read-only Unicode function parity query
+test tests::join_planner_qualifies_every_identifier_and_binds_paging ... ok
+test tests::maps_postgis_geometry_types_to_precise_gml_schema_hints ... ok
+test tests::mutation_plans_bind_temporal_text_before_database_casts ... ok
+test tests::mutation_plans_bind_values_and_require_filtered_unpaged_queries ... ok
+test tests::planner_allowlists_string_functions_and_binds_comparison_values ... ok
+test tests::planner_binds_arithmetic_operands_and_targets ... ok
+test tests::planner_binds_spatial_geometry_and_srid_separately ... ok
+test tests::planner_handles_geography_projection_bbox_and_spatial_bindings ... ok
+test tests::planner_lowers_bounded_patterns_ranges_nulls_and_constants ... ok
+test tests::planner_parameterizes_distance_and_converts_geography_units ... ok
+test tests::planner_quotes_identifiers_and_binds_every_runtime_value ... ok
+test tests::planner_uses_typed_temporal_comparison_and_bound_values ... ok
+test tests::rejects_unsafe_relation_identifiers ... ok
+test tests::resource_id_uses_the_primary_key_and_a_bind_parameter ... ok
+test tests::spatial_self_join_uses_distinct_safe_aliases_for_one_relation ... ok
+test view::tests::fills_placeholders_from_the_request_or_defaults ... ok
+test view::tests::parses_view_parameters ... ok
+test view::tests::plans_queries_over_the_view_sql_and_refuses_writes ... ok
+test view::tests::refuses_unsafe_definitions ... ok
+test view::tests::refuses_values_outside_the_validator ... ok
+
+test result: ok. 28 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src\bin\postgis-fixture.rs (target/release-gate\debug\deps\postgis_fixture-5cece62f1f2421ec.exe)
+
+running 1 test
+test tests::fixture_identifiers_are_strict_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\composite_plans.rs (target/release-gate\debug\deps\composite_plans-bc6f805bddbce537.exe)
+
+running 5 tests
+test composite_identity_is_preserved_when_keys_are_not_projected ... ok
+test every_key_component_is_immutable_and_used_by_delete ... ok
+test insert_returns_the_complete_key_and_refuses_ambiguous_string_components ... ok
+test malformed_or_ambiguous_ids_never_become_partial_key_predicates ... ok
+test primary_key_descriptor_rejects_duplicates_and_empty_keys ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_composite.rs (target/release-gate\debug\deps\isolated_composite-05897834004a8060.exe)
+
+running 2 tests
+test isolated_composite_identity_mutation_and_rollback ... ignored, requires owned disposable composite database and matching environment marker
+test isolated_generated_and_provided_composite_identities ... ignored, requires owned disposable composite database and matching environment marker
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_discovery.rs (target/release-gate\debug\deps\isolated_discovery-f943c15cdef08bb7.exe)
+
+running 1 test
+test isolated_primary_key_include_and_composite_safety ... ignored, requires the owned disposable PostgreSQL/PostGIS discovery database
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_edit.rs (target/release-gate\debug\deps\isolated_edit-e83a7f48c5d36acf.exe)
+
+running 7 tests
+test isolated_catalog_store_aborted_commit_is_not_success ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_concurrent_guarded_edits_have_one_winner ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_explicit_rollback_restores_deleted_and_updated_features ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_single_store_aborted_commit_is_not_success ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_insert_update_delete_commit_and_requery ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_persistent_lock_rejects_foreign_editor_then_releases ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+test isolated_wfs_sql_failure_rolls_back_prior_update_and_insert ... ignored, requires the owned disposable PostgreSQL/PostGIS cluster
+
+test result: ok. 0 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_lifecycle.rs (target/release-gate\debug\deps\isolated_lifecycle-1f15ea196e9d02cd.exe)
+
+running 2 tests
+test isolated_cancel_interrupts_connection_acquisition ... ignored, requires the owned disposable lifecycle database
+test isolated_metadata_snapshot_survives_connection_loss ... ignored, requires the owned disposable lifecycle database
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\isolated_tls.rs (target/release-gate\debug\deps\isolated_tls-042c2355382b3c7d.exe)
+
+running 1 test
+test isolated_verified_tls_and_cancel ... ignored, requires the owned lifecycle TLS fixture and explicit expected outcome
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tastegeo_store_postgis
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

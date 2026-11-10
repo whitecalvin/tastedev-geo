@@ -7,6 +7,18 @@ import type { ResourceId } from './resources';
 
 export type FieldKind = 'text' | 'textarea' | 'boolean' | 'select' | 'list' | 'url' | 'srs' | 'style' | 'sql' | 'viewparams';
 
+export function supportsPrimaryKeyVisibility(kind: unknown): boolean {
+  return typeof kind === 'string' && ['postgis', 'geopackage', 'file'].includes(kind.toLowerCase());
+}
+
+export function supportsFileDecoding(kind: unknown): boolean {
+  return typeof kind === 'string' && ['shapefile', 'directory of spatial files (shapefiles)', 'file'].includes(kind.toLowerCase());
+}
+
+const hiddenNativeDecoding = (document: unknown) => typeof read(document, ['dataStore', 'connectionParameters', 'writable']) === 'boolean' && read(document, ['dataStore', 'connectionParameters', 'charset', 'string']) === undefined && read(document, ['dataStore', 'connectionParameters', 'timezone', 'string']) === undefined;
+
+const isDecodingField = (id: string) => id === 'charset' || id === 'timezone';
+
 export type FieldSpec = {
   id: string;
   /** 문서 안 경로(['featureType', 'title']). */
@@ -66,6 +78,10 @@ export const RESOURCE_FORMS: Partial<Record<ResourceId, FieldSpec[]>> = {
   ],
   datastores: [
     name('dataStore'),
+    { id: 'exposePrimaryKeys', path: ['dataStore', 'connectionParameters', 'exposePrimaryKeys'], label: k('기본키를 속성으로 표시'), kind: 'boolean' },
+    { id: 'writable', path: ['dataStore', 'connectionParameters', 'writable'], label: k('파일 피처 편집 허용'), kind: 'boolean', help: k('준비된 파일과 외부 복구 세대가 일치해야 편집할 수 있습니다.') },
+    { id: 'charset', path: ['dataStore', 'connectionParameters', 'charset', 'string'], label: k('Shapefile 문자셋'), kind: 'text', help: k('직접 고른 문자셋은 CPG보다 우선합니다.') },
+    { id: 'timezone', path: ['dataStore', 'connectionParameters', 'timezone', 'string'], label: k('Shapefile 시간대'), kind: 'text', help: k('비우면 서버의 시스템 시간대를 사용합니다. 예: Asia/Seoul, UTC.') },
     { id: 'description', path: ['dataStore', 'description'], label: k('설명'), kind: 'text' },
     enabled('dataStore'),
     { id: 'type', path: ['dataStore', 'type'], label: k('종류'), kind: 'text', createOnly: true, help: k('연결 정보는 저장소 마법사나 고급(JSON) 탭에서 바꿉니다.') },
@@ -187,7 +203,13 @@ function settleVirtualTable(document: Record<string, unknown>) {
 export function formValues(resource: ResourceId, document: unknown): FormValues {
   const values: FormValues = {};
   for (const field of RESOURCE_FORMS[resource] ?? []) {
-    const raw = read(document, field.path);
+    if (resource === 'datastores' && field.id === 'writable' && typeof read(document, field.path) !== 'boolean') continue;
+    if (resource === 'datastores' && isDecodingField(field.id) && hiddenNativeDecoding(document)) continue;
+    const raw = resource === 'datastores' && field.id === 'exposePrimaryKeys'
+      ? read(document, field.path) ?? read(document, ['dataStore', 'connectionParameters', `${ENTRY}Expose primary keys`, '$'])
+      : resource === 'datastores' && isDecodingField(field.id)
+        ? read(document, field.path) ?? read(document, ['dataStore', 'connectionParameters', `${ENTRY}${field.id}`, '$'])
+        : read(document, field.path);
     if (field.kind === 'boolean') values[field.id] = raw === true || raw === 'true';
     else if (field.kind === 'list') values[field.id] = (Array.isArray(raw) ? raw : raw === undefined || raw === null ? [] : [raw]).map(String).join(', ');
     else if (field.kind === 'viewparams') values[field.id] = formatViewParameters(raw);
@@ -199,9 +221,42 @@ export function formValues(resource: ResourceId, document: unknown): FormValues 
 /** 양식 값을 문서에 쓴다 — 문서의 다른 키는 그대로, 빈 선택 칸은 지운다. 새 문서를 돌려준다. */
 export function applyForm(resource: ResourceId, document: unknown, values: FormValues): Record<string, unknown> {
   const next = structuredClone(document && typeof document === 'object' ? document : {}) as Record<string, unknown>;
+  const previous = resource === 'datastores' ? formValues(resource, document) : {};
   for (const field of RESOURCE_FORMS[resource] ?? []) {
     if (!(field.id in values)) continue;
+    if (resource === 'datastores' && field.id === 'writable' && typeof read(document, field.path) !== 'boolean') continue;
+    if (resource === 'datastores' && isDecodingField(field.id)) {
+      if (hiddenNativeDecoding(document)) continue;
+      if (!supportsFileDecoding(values.type ?? read(document, ['dataStore', 'type']))) continue;
+      const value = String(values[field.id]).trim();
+      if (value === previous[field.id]) continue;
+      const parameters = read(next, ['dataStore', 'connectionParameters']);
+      if (parameters && typeof parameters === 'object' && 'entry' in parameters) {
+        const holder = parameters as Record<string, unknown>;
+        const existing = pick(holder.entry, field.id);
+        if (existing) existing.$ = value;
+        else holder.entry = [...entriesOf(holder.entry), { '@key': field.id, $: value }];
+      } else {
+        const store = (next.dataStore ??= {}) as Record<string, unknown>;
+        const holder = (parameters ?? {}) as Record<string, unknown>;
+        holder[field.id] = { string: value };
+        store.connectionParameters = holder;
+      }
+      continue;
+    }
+    if (resource === 'datastores' && field.id === 'exposePrimaryKeys' && !supportsPrimaryKeyVisibility(values.type ?? read(document, ['dataStore', 'type']))) continue;
     const raw = values[field.id];
+    if (resource === 'datastores' && field.id === 'exposePrimaryKeys') {
+      const parameters = read(next, ['dataStore', 'connectionParameters']);
+      if (parameters && typeof parameters === 'object' && 'entry' in parameters) {
+        const holder = parameters as Record<string, unknown>;
+        const entries = entriesOf(holder.entry);
+        const existing = pick(holder.entry, 'Expose primary keys');
+        if (existing) existing.$ = String(raw === true);
+        else holder.entry = [...entries, { '@key': 'Expose primary keys', $: String(raw === true) }];
+        continue;
+      }
+    }
     let value: unknown;
     if (field.kind === 'boolean') value = raw === true;
     else if (field.kind === 'list') value = String(raw).split(',').map((one) => one.trim()).filter(Boolean);
@@ -253,6 +308,8 @@ export function formProblems(resource: ResourceId, values: FormValues, mode: 'cr
   for (const field of RESOURCE_FORMS[resource] ?? []) {
     const raw = values[field.id];
     const text = typeof raw === 'string' ? raw.trim() : '';
+    if (resource === 'datastores' && field.id === 'timezone' && supportsFileDecoding(values.type) && typeof raw === 'string' && (text.length > 128 || /[\u0000-\u001f\u007f-\u009f]/.test(raw))) problems.push({ field: field.id, message: k('시간대는 제어 문자 없이 128자 이내로 넣으세요.') });
+    if (resource === 'datastores' && field.id === 'writable' && field.id in values && typeof raw !== 'boolean') problems.push({ field: field.id, message: k('요청이 올바르지 않습니다.') });
     if (field.kind === 'boolean') continue;
     if (field.required && !text && !(field.createOnly && mode === 'edit')) { problems.push({ field: field.id, message: k('값이 필요합니다.') }); continue; }
     if (!text) continue;

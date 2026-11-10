@@ -1,0 +1,40 @@
+{
+  "buildId": "WBH2PO6bxIAN6db3NtsDs",
+  "native": "2fc50207 preceding candidate",
+  "dark": {
+    "buildMarker": true,
+    "buttons": [
+      {
+        "disabled": true,
+        "name": "composite_pg 수정"
+      },
+      {
+        "disabled": true,
+        "name": "composite_pg 삭제"
+      },
+      {
+        "disabled": true,
+        "name": "composite_visibility_20261103 수정"
+      },
+      {
+        "disabled": true,
+        "name": "composite_visibility_20261103 삭제"
+      }
+    ],
+    "code": "FORBIDDEN_ROLE",
+    "creationLinks": 0,
+    "putStatus": 403,
+    "theme": "dark"
+  },
+  "light": {
+    "disabledEditButtons": true,
+    "editorDialog": false,
+    "theme": "light",
+    "viewer": true
+  },
+  "screenshots": [
+    "viewer-final-dark.png",
+    "viewer-final-light.png"
+  ],
+  "visualInspection": "Both themes visually inspected; disabled edit/delete and absent create entry; no editor draft shown for viewer; API PUT403."
+}

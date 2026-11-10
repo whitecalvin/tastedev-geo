@@ -1,0 +1,31 @@
+{
+  "status": "SOURCE_GATES_PASS_LIVE_ACCEPTANCE_PENDING",
+  "reason": "Extensionless global mutation contract added; previous Debug inputs changed before later gates. Clippy also invalidated.",
+  "started": 1793914775.5853586,
+  "gates": [
+    {
+      "mode": "global-layers-clippy",
+      "exit": 0
+    },
+    {
+      "mode": "global-layers-debug",
+      "exit": 0
+    },
+    {
+      "mode": "global-layers-release",
+      "exit": 0
+    },
+    {
+      "mode": "global-layers-preconditions-release",
+      "exit": 0
+    },
+    {
+      "mode": "release-build",
+      "exit": 0
+    }
+  ],
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "activeGate": null,
+  "lastSuccessfulGate": "release-build"
+}

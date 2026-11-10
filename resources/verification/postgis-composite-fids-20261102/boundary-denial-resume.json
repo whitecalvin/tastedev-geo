@@ -1,0 +1,12 @@
+{
+  "lastSuccess": "Five HTTP ID rejection cases; each actual three-table baseline unchanged",
+  "failedGate": "Reader authorization result parser",
+  "cause": "Existing authorization middleware returns plain text request denied with403, while harness incorrectly required XML",
+  "resumeAt": "Reader denial; five prior successful rejection cases reused by raw response hashes and baseline identity",
+  "preservedFailedResponse": {
+    "path": "boundary-http-86f202a8-05.bin",
+    "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+  },
+  "applicationSourceChanged": false,
+  "recompileNeeded": false
+}

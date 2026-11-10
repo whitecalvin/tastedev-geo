@@ -1,0 +1,37 @@
+    Checking tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+    Checking tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+    Checking tastegeo-style v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-style)
+    Checking tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+    Checking tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+error: item in documentation is missing backticks
+ --> crates\tastegeo-store-postgis\src\generated_identity.rs:1:5
+  |
+1 | //! GeoTools' string-key profile: `fid-` plus a Java UID with `_` separators.
+  |     ^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#doc_markdown
+  = note: `-D clippy::doc-markdown` implied by `-D clippy::pedantic`
+  = help: to override `-D clippy::pedantic` add `#[allow(clippy::doc_markdown)]`
+help: try
+  |
+1 - //! GeoTools' string-key profile: `fid-` plus a Java UID with `_` separators.
+1 + //! `GeoTools`' string-key profile: `fid-` plus a Java UID with `_` separators.
+  |
+
+error: this function has too many lines (101/100)
+    --> crates\tastegeo-store-postgis\src\lib.rs:2882:1
+     |
+2882 | / async fn materialize_insert_identity(
+2883 | |     client: &Client,
+2884 | |     transport_policy: TransportPolicy,
+2885 | |     context: &QueryContext,
+...    |
+2888 | |     feature: &Feature,
+2889 | | ) -> Result<Feature, StoreError> {
+     | |________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#too_many_lines
+     = note: `-D clippy::too-many-lines` implied by `-D clippy::pedantic`
+     = help: to override `-D clippy::pedantic` add `#[allow(clippy::too_many_lines)]`
+
+error: could not compile `tastegeo-store-postgis` (lib) due to 2 previous errors

@@ -14,6 +14,11 @@ non-executable.
 
 ## Decision
 
+- Amendment 2026-11-05: ordinary WFS handlers do not implicitly create an in-memory
+  history manager. A reused physical key retains its live public FID. Enable the history
+  extension explicitly with `with_version_manager`, or configure the durable history path
+  in the server. Capability claims follow that explicit selection. Existing history files
+  and explicitly configured version navigation remain supported and are never discarded.
 - Attach a bounded version manager only to transactional WFS handlers and derive both capability
   claims from its presence.
 - Retain complete immutable feature snapshots, their datastore physical identity, public version
@@ -55,7 +60,7 @@ non-executable.
 ## Consequences
 
 The feature-version CITE branch is now connected to an executable transactional fixture rather than
-a capability-only declaration. In-memory mode remains available when no durable path is configured;
+a capability-only declaration. In-memory mode remains available through explicit manager injection;
 release fixtures requiring restart survival must configure the durable path. A newly built native
 candidate and fresh official suite cardinalities must be verified before release evidence or
 historical skip totals are changed.

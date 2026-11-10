@@ -1,0 +1,14 @@
+[
+  {
+    "name": "lint",
+    "exit": 0,
+    "seconds": 5.38,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "build",
+    "exit": 0,
+    "seconds": 49.37,
+    "logSha256": "11897307e7a68b6365d5b439f138a53a58c4c4496a09e9df07166d8c3d82be7d"
+  }
+]

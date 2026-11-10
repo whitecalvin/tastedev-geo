@@ -197,6 +197,7 @@ export function StoreWizard() {
                 <label className={labelClass}>{t('비밀번호')}<input type="password" value={input.postgis.password} onChange={(event) => set({ postgis: { ...input.postgis, password: event.target.value } })} autoComplete="new-password" className={inputClass} /></label>
               </div>
             )}
+            <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={input.postgis.exposePrimaryKeys === true} onChange={(event) => set({ postgis: { ...input.postgis, exposePrimaryKeys: event.target.checked } })} />{t('기본키를 속성으로 표시')}</label>
           </Section>
         ) : (
           <Section title={input.choice === 'shapefile' ? t('폴더 고르기') : t('파일 고르기')} description={t('서버의 데이터 폴더 안에서 고릅니다. 내 컴퓨터의 파일은 「데이터 올리기」에서 올립니다.')}>
@@ -206,6 +207,21 @@ export function StoreWizard() {
               selected={input.path}
               onPick={(path, shp) => { set({ path, storeName: '' }); setShapefiles(shp); setItems([]); }}
             />
+            {input.choice === 'shapefile' ? (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className={labelClass}>{t('Shapefile 문자셋')}
+                  <select aria-label={t('Shapefile 문자셋')} value={input.shapefileCharset ?? ''} onChange={(event) => set({ shapefileCharset: event.target.value })} className={inputClass}>
+                    <option value="">{t('CPG 사용 · 없으면 ISO-8859-1')}</option>
+                    {['UTF-8', 'ISO-8859-1', 'Windows-1252', 'EUC-KR'].map((encoding) => <option key={encoding} value={encoding}>{encoding}</option>)}
+                  </select>
+                  <span className="text-xs font-normal text-muted">{t('직접 고른 문자셋은 CPG보다 우선합니다.')}</span>
+                </label>
+                <label className={labelClass}>{t('Shapefile 시간대')}
+                  <input aria-label={t('Shapefile 시간대')} value={input.shapefileTimezone ?? ''} maxLength={128} placeholder="Asia/Seoul" spellCheck={false} autoComplete="off" onChange={(event) => set({ shapefileTimezone: event.target.value })} className={inputClass} />
+                  <span className="text-xs font-normal text-muted">{t('비우면 서버의 시스템 시간대를 사용합니다. 예: Asia/Seoul, UTC.')}</span>
+                </label>
+              </div>
+            ) : null}
           </Section>
         )
       ) : null}

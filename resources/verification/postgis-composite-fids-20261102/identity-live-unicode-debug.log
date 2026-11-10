@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s
+     Running tests\isolated_unicode_identifiers.rs (target/release-gate\debug\deps\isolated_unicode_identifiers-56b23de5606a301b.exe)
+
+running 1 test
+test unicode_key_discovery_crud_and_rollback_preserve_order_and_rows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+

@@ -1,0 +1,41 @@
+{
+  "status": "ACTUAL_SECOND_BROWSER_DELETED_ROW_DELETE_REJECTED",
+  "nativeSha256": "ebcc718d7976c29d50834cfe6b42ea9cf88477839a7e252a127658a0f995ae5d",
+  "session": "geo-composite-unicode-b",
+  "overwriteUsed": false,
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "requests": [
+    {
+      "url": "/api/tastegeo/features/operations?prepare=true&layer=qa%3Aunicode_ui_77039f486d56",
+      "method": "GET",
+      "body": null,
+      "status": 200,
+      "response": "{\"generation\":\"8f2ddfed-2be0-4e06-b1cc-ba55e6896ba9\"}"
+    },
+    {
+      "url": "/api/tastegeo/features/transaction",
+      "method": "POST",
+      "body": "{\"layer\":\"qa:unicode_ui_77039f486d56\",\"changes\":[{\"kind\":\"update\",\"id\":\"unicode_ui_77039f486d56.7110.브라우저_77039f486d56\",\"properties\":{\"label\":\"한글-동시수정\"},\"original\":{\"id\":\"unicode_ui_77039f486d56.7110.브라우저_77039f486d56\",\"geometry\":{\"coordinates\":[14248894.821539016,4300621.372044271],\"type\":\"Point\"},\"properties\":{\"label\":\"browser-seed\",\"구역\":\"브라우저_77039f486d56\",\"순번\":7110}}}],\"overwrite\":false,\"operationKey\":\"76099e36-965a-471f-91bd-d704d8919204\",\"generation\":\"8f2ddfed-2be0-4e06-b1cc-ba55e6896ba9\"}",
+      "status": 409,
+      "response": "{\"status\":409,\"code\":\"FEATURE_CONFLICT\",\"message\":\"다른 사용자가 먼저 바꾼 피처가 있습니다\",\"details\":[\"unicode_ui_77039f486d56.7110.브라우저_77039f486d56\"]}"
+    },
+    {
+      "url": "/api/tastegeo/features/operations?prepare=true&layer=qa%3Aunicode_ui_77039f486d56",
+      "method": "GET",
+      "body": null,
+      "status": 200,
+      "response": "{\"generation\":\"8f2ddfed-2be0-4e06-b1cc-ba55e6896ba9\"}"
+    },
+    {
+      "url": "/api/tastegeo/features/transaction",
+      "method": "POST",
+      "body": "{\"layer\":\"qa:unicode_ui_77039f486d56\",\"changes\":[{\"kind\":\"delete\",\"id\":\"unicode_ui_77039f486d56.7110.브라우저_77039f486d56\",\"original\":{\"id\":\"unicode_ui_77039f486d56.7110.브라우저_77039f486d56\",\"geometry\":{\"coordinates\":[14248894.821539016,4300621.372044271],\"type\":\"Point\"},\"properties\":{\"label\":\"browser-seed\",\"구역\":\"브라우저_77039f486d56\",\"순번\":7110}}}],\"overwrite\":false,\"operationKey\":\"77649b9e-1781-4f86-afab-f3f15c5ea992\",\"generation\":\"8f2ddfed-2be0-4e06-b1cc-ba55e6896ba9\"}",
+      "status": 409,
+      "response": "{\"status\":409,\"code\":\"FEATURE_CONFLICT\",\"message\":\"다른 사용자가 먼저 바꾼 피처가 있습니다\",\"details\":[\"unicode_ui_77039f486d56.7110.브라우저_77039f486d56\"]}"
+    }
+  ],
+  "statuses": [
+    "다른 사용자가 먼저 바꾼 피처가 있습니다읽은 뒤 서버에서 바뀌거나 지워진 피처: unicode_ui_77039f486d56.7110.브라우저_77039f486d56덮어쓰고 저장그 피처의 변경 버리기"
+  ]
+}

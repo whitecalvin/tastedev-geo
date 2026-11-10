@@ -1,0 +1,17 @@
+{
+  "status": "FAILED",
+  "gates": [
+    {
+      "gate": "gml-axis-debug-qualified.json",
+      "exit": 0
+    },
+    {
+      "gate": "gml-axis-release",
+      "exit": 0
+    },
+    {
+      "gate": "gml-axis-clippy",
+      "exit": 101
+    }
+  ]
+}

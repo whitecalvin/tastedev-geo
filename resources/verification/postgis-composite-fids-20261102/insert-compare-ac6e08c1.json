@@ -1,0 +1,292 @@
+{
+  "candidate": "ac6e08c126a7dd8181262acc13d201a81882c494533c353495799be00cb7cbf6",
+  "referenceReused": "reference-insert-profiles.json",
+  "referenceSha256": "27f3d828d1ea00531462e3b23b514d10c81736583b0f936d55ed80e6d3e79b31",
+  "cases": [
+    {
+      "version": "1.0.0",
+      "mode": "default",
+      "equal": false,
+      "nativeFid": "assets.2266b649-2bac-4eed-8a07-233ef65750e5.9",
+      "preserved": false,
+      "identityDispositionMatches": true,
+      "propertiesMatchExceptGeneratedNonce": true,
+      "geometryMatches": false,
+      "nativeGeometry": {
+        "coordinates": [
+          127.0,
+          37.0
+        ],
+        "type": "Point"
+      },
+      "referenceGeometry": null,
+      "baselineRestored": true
+    },
+    {
+      "version": "1.1.0",
+      "mode": "default",
+      "equal": false,
+      "nativeFid": "assets.d684d120-a7c4-4a42-afc2-2ae578112579.9",
+      "preserved": false,
+      "identityDispositionMatches": true,
+      "propertiesMatchExceptGeneratedNonce": true,
+      "geometryMatches": false,
+      "nativeGeometry": {
+        "coordinates": [
+          127.0,
+          37.0
+        ],
+        "type": "Point"
+      },
+      "referenceGeometry": null,
+      "baselineRestored": true
+    },
+    {
+      "version": "2.0.0",
+      "mode": "default",
+      "equal": false,
+      "nativeFid": "assets.3a2029f5-bf50-40ed-8f64-393e88b09ad0.9",
+      "preserved": false,
+      "identityDispositionMatches": true,
+      "propertiesMatchExceptGeneratedNonce": true,
+      "geometryMatches": false,
+      "nativeGeometry": {
+        "coordinates": [
+          127.0,
+          37.0
+        ],
+        "type": "Point"
+      },
+      "referenceGeometry": null,
+      "baselineRestored": true
+    },
+    {
+      "version": "1.0.0",
+      "mode": "UseExisting",
+      "equal": false,
+      "nativeFid": "assets.f30cbfda-2b74-4eb5-a365-fef84ed35bd4.9",
+      "preserved": false,
+      "identityDispositionMatches": true,
+      "propertiesMatchExceptGeneratedNonce": true,
+      "geometryMatches": false,
+      "nativeGeometry": {
+        "coordinates": [
+          127.0,
+          37.0
+        ],
+        "type": "Point"
+      },
+      "referenceGeometry": null,
+      "baselineRestored": true
+    },
+    {
+      "version": "1.1.0",
+      "mode": "UseExisting",
+      "equal": false,
+      "nativeFid": "assets.explicit_reference_4.73",
+      "preserved": true,
+      "identityDispositionMatches": true,
+      "propertiesMatchExceptGeneratedNonce": true,
+      "geometryMatches": false,
+      "nativeGeometry": {
+        "coordinates": [
+          127.0,
+          37.0
+        ],
+        "type": "Point"
+      },
+      "referenceGeometry": null,
+      "baselineRestored": true
+    },
+    {
+      "version": "2.0.0",
+      "mode": "UseExisting",
+      "equal": false,
+      "nativeFid": "assets.4de6e76d-a9d8-467a-80c7-200dfe502dda.9",
+      "preserved": false,
+      "identityDispositionMatches": true,
+      "propertiesMatchExceptGeneratedNonce": true,
+      "geometryMatches": false,
+      "nativeGeometry": {
+        "coordinates": [
+          127.0,
+          37.0
+        ],
+        "type": "Point"
+      },
+      "referenceGeometry": null,
+      "baselineRestored": true
+    },
+    {
+      "version": "1.1.0",
+      "mode": "ReplaceDuplicate",
+      "equal": false,
+      "nativeFid": "assets.442a10d7-b737-45af-a916-d66b6afe4fb2.9",
+      "preserved": false,
+      "identityDispositionMatches": true,
+      "propertiesMatchExceptGeneratedNonce": true,
+      "geometryMatches": false,
+      "nativeGeometry": {
+        "coordinates": [
+          127.0,
+          37.0
+        ],
+        "type": "Point"
+      },
+      "referenceGeometry": null,
+      "baselineRestored": true
+    }
+  ],
+  "requests": [
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Insert><f:assets gml:id=\"assets.explicit_reference_0.73\"><f:label>identity_profile_0</f:label></f:assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-00.bin",
+      "sha256": "69a0a70a691ff2285d56791e64a11b548779d50102b8e5f1def8cd00f6e31362"
+    },
+    {
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Aassets&featureID=assets.2266b649-2bac-4eed-8a07-233ef65750e5.9&outputFormat=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-01.bin",
+      "sha256": "08a286d8ea089309ff8ae41793526b8a802708eece99bbb1b2229ae5c101aa06"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Delete typeName=\"f:assets\"><ogc:Filter><ogc:FeatureId fid=\"assets.2266b649-2bac-4eed-8a07-233ef65750e5.9\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-02.bin",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert><f:assets gml:id=\"assets.explicit_reference_1.73\"><f:label>identity_profile_1</f:label></f:assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-03.bin",
+      "sha256": "82a997bda25bbf17638065a4e19e971c470c5a751e8effe6ce6334453aabf9a2"
+    },
+    {
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Aassets&featureID=assets.d684d120-a7c4-4a42-afc2-2ae578112579.9&outputFormat=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-04.bin",
+      "sha256": "bf69dc32f6f9df0f247a5890e986ea138d4cf79c32684df7d21042f1e4122d14"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"f:assets\"><ogc:Filter><ogc:FeatureId fid=\"assets.d684d120-a7c4-4a42-afc2-2ae578112579.9\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-05.bin",
+      "sha256": "a355c6535088ecd0eb44c105ea231c9d24ce9c191212f20138797283e33bd323"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Insert><f:assets gml:id=\"assets.explicit_reference_2.73\"><f:label>identity_profile_2</f:label></f:assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-06.bin",
+      "sha256": "4733ca72c6d0d0a71c2033edb6ba6c8524d3d79929d71573dbe6521f098a34ae"
+    },
+    {
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Aassets&featureID=assets.3a2029f5-bf50-40ed-8f64-393e88b09ad0.9&outputFormat=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-07.bin",
+      "sha256": "e090ef1d5d81f844ac44b149d239458b052e2e150be01efcdd9dc9a3b6fd413a"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"2.0.0\"><wfs:Delete typeName=\"f:assets\"><fes:Filter><fes:ResourceId rid=\"assets.3a2029f5-bf50-40ed-8f64-393e88b09ad0.9\"/></fes:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-08.bin",
+      "sha256": "42c2cccf2af47ed5f78aa3ed7e1da5caff1ad5a6b53567c715eb2b834798e531"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Insert idgen=\"UseExisting\"><f:assets gml:id=\"assets.explicit_reference_3.73\"><f:label>identity_profile_3</f:label></f:assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-09.bin",
+      "sha256": "7cc02da0b98f9b920ab157f1a0e56cd64a072f9e8d9ca98983551a2ea9b39fcc"
+    },
+    {
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Aassets&featureID=assets.f30cbfda-2b74-4eb5-a365-fef84ed35bd4.9&outputFormat=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-10.bin",
+      "sha256": "f9c8ec41eb6ec7d4fef627cfcd5d4908e396a8634f5407cc1b15bfe4677ec9e8"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Delete typeName=\"f:assets\"><ogc:Filter><ogc:FeatureId fid=\"assets.f30cbfda-2b74-4eb5-a365-fef84ed35bd4.9\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-11.bin",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert idgen=\"UseExisting\"><f:assets gml:id=\"assets.explicit_reference_4.73\"><f:label>identity_profile_4</f:label></f:assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-12.bin",
+      "sha256": "71a660c738d93474594dc5e1b3f6e1feb3da67a97d908c2ca66b043ffc8b52c6"
+    },
+    {
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Aassets&featureID=assets.explicit_reference_4.73&outputFormat=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-13.bin",
+      "sha256": "44cb5da14bf7f2549a53a8c3c796d193e52d57f7fd508ac31514103d93a79f62"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"f:assets\"><ogc:Filter><ogc:FeatureId fid=\"assets.explicit_reference_4.73\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-14.bin",
+      "sha256": "a355c6535088ecd0eb44c105ea231c9d24ce9c191212f20138797283e33bd323"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Insert idgen=\"UseExisting\"><f:assets gml:id=\"assets.explicit_reference_5.73\"><f:label>identity_profile_5</f:label></f:assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-15.bin",
+      "sha256": "d25c031152504eb2fdb30e7d391d9f238b9d2907f8c45bfc7423dae1f963ac15"
+    },
+    {
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Aassets&featureID=assets.4de6e76d-a9d8-467a-80c7-200dfe502dda.9&outputFormat=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-16.bin",
+      "sha256": "c8c0831bc60b34881094b9c7fafe87e78e4e54a8902bf4b88ad8ada514f657d3"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"2.0.0\"><wfs:Delete typeName=\"f:assets\"><fes:Filter><fes:ResourceId rid=\"assets.4de6e76d-a9d8-467a-80c7-200dfe502dda.9\"/></fes:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-17.bin",
+      "sha256": "42c2cccf2af47ed5f78aa3ed7e1da5caff1ad5a6b53567c715eb2b834798e531"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert idgen=\"ReplaceDuplicate\"><f:assets gml:id=\"assets.explicit_reference_6.73\"><f:label>identity_profile_6</f:label></f:assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-18.bin",
+      "sha256": "9abd4ae648efdfc39be32920cc34e93394eab3e594764dc3319e6a29f881702c"
+    },
+    {
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Aassets&featureID=assets.442a10d7-b737-45af-a916-d66b6afe4fb2.9&outputFormat=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-19.bin",
+      "sha256": "2cc56294e62e8f422eb9b18e442f067284466435960b0e836a86f662ad8cf51a"
+    },
+    {
+      "path": "/ows",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"f:assets\"><ogc:Filter><ogc:FeatureId fid=\"assets.442a10d7-b737-45af-a916-d66b6afe4fb2.9\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "insert-compare-ac6e08c1-20.bin",
+      "sha256": "a355c6535088ecd0eb44c105ea231c9d24ce9c191212f20138797283e33bd323"
+    }
+  ],
+  "same": 0,
+  "different": 7,
+  "operatingDataTouched": false
+}

@@ -1,0 +1,126 @@
+{
+  "status": "SCOPED_REFERENCE_OBSERVED",
+  "reference": {
+    "baseUrl": "http://127.0.0.1:64745/geoserver",
+    "pid": 25316,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "alias": "global_b788d96e0a684b01",
+  "beforeRowsSha256": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 404,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-0.bin",
+      "sha256": "3c2672c4324a4d6c455339d9ed7171a6017c16d988f33507c7d026ab0f7638d7"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "request": "{\"featureType\": {\"name\": \"global_b788d96e0a684b01\", \"nativeName\": \"assets\", \"srs\": \"EPSG:4326\"}}",
+      "media": "application/json",
+      "status": 201,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-1.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "PUT",
+      "path": "/rest/layers/qa:global_b788d96e0a684b01.json",
+      "request": "{\"layer\":{\"queryable\":false}}",
+      "media": "application/json",
+      "status": 200,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-2.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/layers/qa:global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 200,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-3.bin",
+      "sha256": "ddb5292c963757072bb5616c74522713f470356192f1617119a9fbe12e166020"
+    },
+    {
+      "method": "PUT",
+      "path": "/rest/layers/global_b788d96e0a684b01.xml",
+      "request": "<layer><queryable>true</queryable></layer>",
+      "media": "application/xml",
+      "status": 200,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-4.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/layers/qa:global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 200,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-5.bin",
+      "sha256": "0666709d788005dafca2d4eaaf1f852efea5123f8d33b6003f4e05caf484be3f"
+    },
+    {
+      "method": "DELETE",
+      "path": "/rest/layers/qa:global_b788d96e0a684b01.json?recurse=true",
+      "request": null,
+      "media": "application/json",
+      "status": 200,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-6.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/layers/qa:global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 404,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-7.bin",
+      "sha256": "1e11628fe6c495cbea611d5b72a40bd8098dc253f04b1e691482d241d1c45373"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 404,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-8.bin",
+      "sha256": "3c2672c4324a4d6c455339d9ed7171a6017c16d988f33507c7d026ab0f7638d7"
+    },
+    {
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/layers/global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 404,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-9.bin",
+      "sha256": "a20124e169a6f7ee2041dc2368c0d412fe34dc1a57bf2ddb4905061116ade589"
+    },
+    {
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 404,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-10.bin",
+      "sha256": "3c2672c4324a4d6c455339d9ed7171a6017c16d988f33507c7d026ab0f7638d7"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/global_b788d96e0a684b01.json",
+      "request": null,
+      "media": "application/json",
+      "status": 404,
+      "body": "global-layer-reference-recursive-global_b788d96e0a684b01-11.bin",
+      "sha256": "3c2672c4324a4d6c455339d9ed7171a6017c16d988f33507c7d026ab0f7638d7"
+    }
+  ],
+  "scope": "Fresh owned reference alias only; no existing layer or physical row mutations",
+  "afterRowsSha256": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+  "originalRowsPreserved": true
+}

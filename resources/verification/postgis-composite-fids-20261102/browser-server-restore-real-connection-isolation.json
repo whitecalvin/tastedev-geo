@@ -1,0 +1,10 @@
+{
+  "knownOriginalKeyRestoreStatus": 404,
+  "listStatus": 200,
+  "ownOperationsInOtherConnection": 0,
+  "restoreBody": {
+    "message": "저장 기록이 없습니다."
+  },
+  "sameEndpointFeatureId": "literal_assets.a,b.7",
+  "sameEndpointReadStatus": 200
+}

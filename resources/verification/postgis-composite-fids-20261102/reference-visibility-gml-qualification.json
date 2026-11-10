@@ -1,0 +1,10 @@
+{
+  "status": "SCOPED_FIXED_GML_ORDER_VERIFIED",
+  "record": "reference-visibility-gml.json",
+  "sha256": "60bcf469f4867f0748236bc5c529bccc26f11a9b3d2e82f491c425e27ffbfecf",
+  "cases": 27,
+  "requests": 30,
+  "scope": "Business property sequence, complete IDs and scalar values. GML geometry representation not asserted. Parent captures implicit default; this run sets same effective modes explicitly.",
+  "baselineUnchanged": true,
+  "newOwnedStoreOnly": true
+}

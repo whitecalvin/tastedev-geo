@@ -1,6 +1,8 @@
 #![doc = "`PostGIS` schema discovery, parameterized query pushdown, and feature streaming."]
 #![forbid(unsafe_code)]
 
+mod generated_identity;
+
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -14,10 +16,10 @@ use futures_util::StreamExt;
 use tastegeo_crs::CrsId;
 use tastegeo_datastore_api::{
     AttributeDescriptor, AttributeWriteMode, Capabilities, Capability, Comparison, DataType,
-    Feature, FeatureStream, FeatureType, JoinPredicate, JoinProperty, JoinQuery, JoinSource,
-    JoinStream, JoinedFeature, JoinedFeatureMember, Literal, Predicate, Query, QueryContext,
-    SchemaTypeHint, SchemaTypeHints, SortDirection, SpatialRelation, StoreError, TemporalRelation,
-    Transaction, TransactionMode, Value, VectorStore,
+    Feature, FeatureStream, FeatureType, InsertIdentity, JoinPredicate, JoinProperty, JoinQuery,
+    JoinSource, JoinStream, JoinedFeature, JoinedFeatureMember, Literal, Predicate, Query,
+    QueryContext, SchemaTypeHint, SchemaTypeHints, SortDirection, SpatialRelation, StoreError,
+    TemporalRelation, Transaction, TransactionMode, Value, VectorStore,
 };
 use tastegeo_geometry::{GeometryLimits, from_wkb};
 use tastegeo_postgis_transport::TransportPolicy;
@@ -46,6 +48,8 @@ pub struct Relation {
     schema: String,
     table: String,
     id_column: String,
+    key_columns: Vec<String>,
+    key_casts: BTreeMap<String, &'static str>,
     /// A SQL view instead of a table (read-only).
     view: Option<Arc<SqlView>>,
 }
@@ -64,8 +68,67 @@ impl Relation {
             schema: schema.to_owned(),
             table: table.to_owned(),
             id_column: id_column.to_owned(),
+            key_columns: vec![id_column.to_owned()],
+            key_casts: BTreeMap::new(),
             view: None,
         })
+    }
+
+    /// Creates a relation whose ordered primary key contains every identifying column.
+    ///
+    /// # Errors
+    /// Rejects empty, duplicate, excessive, or unsafe key identifiers.
+    pub fn with_primary_key(
+        schema: &str,
+        table: &str,
+        columns: &[String],
+    ) -> Result<Self, StoreError> {
+        if columns.is_empty() || columns.len() > 32 {
+            return Err(StoreError::InvalidSchema);
+        }
+        let mut relation = Self::new(schema, table, &columns[0])?;
+        for (index, column) in columns.iter().enumerate() {
+            validate_identifier(column)?;
+            if columns[..index].contains(column) {
+                return Err(StoreError::InvalidSchema);
+            }
+        }
+        relation.key_columns = columns.to_vec();
+        Ok(relation)
+    }
+
+    /// Key columns in the database's primary-key index order, excluding INCLUDE columns.
+    #[must_use]
+    pub fn primary_key_columns(&self) -> &[String] {
+        &self.key_columns
+    }
+
+    fn feature_id_sql(&self, alias: Option<&str>) -> String {
+        let columns: Vec<_> = self
+            .key_columns
+            .iter()
+            .map(|column| {
+                let column = alias.map_or_else(
+                    || quote(column),
+                    |alias| format!("{}.{}", quote(alias), quote(column)),
+                );
+                format!("{column}::text")
+            })
+            .collect();
+        if columns.len() == 1 {
+            return columns[0].clone();
+        }
+        // GeoTools joins components with dots without escaping. Never expose an ID
+        // that could identify a different row when a key component contains a dot.
+        let valid = columns
+            .iter()
+            .map(|column| format!("({column} IS NOT NULL AND position('.' in {column}) = 0)"))
+            .collect::<Vec<_>>()
+            .join(" AND ");
+        format!(
+            "CASE WHEN {valid} THEN {} ELSE NULL END",
+            columns.join(" || '.' || ")
+        )
     }
 
     /// A read-only relation over a SQL view; its id is the key column or the row number.
@@ -83,6 +146,12 @@ impl Relation {
                 .key_column
                 .clone()
                 .unwrap_or_else(|| VIEW_ROW_ID.to_owned()),
+            key_columns: vec![
+                view.key_column
+                    .clone()
+                    .unwrap_or_else(|| VIEW_ROW_ID.to_owned()),
+            ],
+            key_casts: BTreeMap::new(),
             view: Some(Arc::new(view)),
         })
     }
@@ -133,8 +202,8 @@ fn validate_identifier(identifier: &str) -> Result<(), StoreError> {
     if identifier.len() > 63
         || !characters
             .next()
-            .is_some_and(|character| character == '_' || character.is_ascii_alphabetic())
-        || !characters.all(|character| character == '_' || character.is_ascii_alphanumeric())
+            .is_some_and(|character| character == '_' || character.is_alphabetic())
+        || !characters.all(|character| character == '_' || character.is_alphanumeric())
     {
         Err(StoreError::InvalidSchema)
     } else {
@@ -188,12 +257,11 @@ impl PostgisStore {
     /// Connects to an explicitly named relation after discovering its primary-key column.
     ///
     /// Schema and relation names are validated as identifiers and are supplied as bound query
-    /// parameters. Composite primary keys are intentionally rejected until feature identifiers
-    /// can preserve every key component.
+    /// parameters. Every primary-key column is retained in index order.
     ///
     /// # Errors
     ///
-    /// Returns a stable error when the relation is absent, has no single-column primary key, or
+    /// Returns a stable error when the relation is absent, has no primary key, or
     /// its schema cannot be discovered. Connection details and backend diagnostics are not exposed.
     pub async fn connect_named_relation(
         connection_url: &str,
@@ -237,13 +305,13 @@ impl PostgisStore {
     /// # Errors
     ///
     /// Returns a stable backend or not-found error without exposing discovered names or connection
-    /// details. Only single-key relations are eligible; index INCLUDE columns are not key columns.
+    /// details. Every primary-key component is retained; INCLUDE columns are not key columns.
     pub async fn connect_first_compatible(connection_url: &str) -> Result<Self, StoreError> {
         let initialize = async {
             let (client, transport_policy) = connect_client(connection_url).await?;
             let candidates = client
             .query(
-                "SELECT g.f_table_schema, g.f_table_name, a.attname FROM (SELECT f_table_schema, f_table_name FROM public.geometry_columns UNION SELECT f_table_schema, f_table_name FROM public.geography_columns) g JOIN pg_catalog.pg_namespace n ON n.nspname = g.f_table_schema JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = g.f_table_name JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary AND i.indnkeyatts = 1 JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0] WHERE c.relkind IN ('r','p','v','m') ORDER BY g.f_table_schema, g.f_table_name, a.attnum",
+                "SELECT g.f_table_schema, g.f_table_name FROM (SELECT f_table_schema, f_table_name FROM public.geometry_columns UNION SELECT f_table_schema, f_table_name FROM public.geography_columns) g JOIN pg_catalog.pg_namespace n ON n.nspname = g.f_table_schema JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = g.f_table_name JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary WHERE c.relkind IN ('r','p') ORDER BY g.f_table_schema, g.f_table_name",
                 &[],
             )
             .await
@@ -251,11 +319,9 @@ impl PostgisStore {
             for row in candidates {
                 let schema: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
                 let table: String = row.try_get(1).map_err(|_| StoreError::Backend)?;
-                let id: String = row.try_get(2).map_err(|_| StoreError::Backend)?;
-                let Ok(relation) = Relation::new(&schema, &table, &id) else {
-                    continue;
-                };
-                let Ok(discovered) = discover_schema(&client, &relation).await else {
+                let Ok((relation, discovered)) =
+                    discover_named_relation(&client, &schema, &table).await
+                else {
                     continue;
                 };
                 let Ok(type_hints) = discover_schema_type_hints(&client, &relation).await else {
@@ -290,12 +356,75 @@ pub struct PostgisCatalogStore {
     type_hints: BTreeMap<String, SchemaTypeHints>,
 }
 
+/// A logical type mapped to one explicitly qualified physical relation.
+/// Logical names keep equal table names in different schemas distinct.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CatalogRelation {
+    /// Stable logical query name, independent of the physical table name.
+    pub type_name: String,
+    /// Explicit PostgreSQL namespace; never derived from a search path.
+    pub schema: String,
+    /// Physical table identifier, quoted by the existing SQL planner.
+    pub table: String,
+}
+
+/// A logical type mapped to a SQL view with its original schema and definition.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CatalogView {
+    /// Stable logical query name.
+    pub type_name: String,
+    /// Original namespace for the view descriptor.
+    pub schema: String,
+    /// Original validated SQL view, including its read-only behavior.
+    pub view: SqlView,
+}
+
+fn validate_scoped_types(
+    tables: &[CatalogRelation],
+    views: &[CatalogView],
+) -> Result<(), StoreError> {
+    if tables.len().saturating_add(views.len()) == 0
+        || tables.len().saturating_add(views.len()) > 256
+    {
+        return Err(StoreError::InvalidSchema);
+    }
+    let logical_name = |name: &str| {
+        !name.is_empty()
+            && name.len() <= 256
+            && !name.contains("..")
+            && name.chars().all(|character| {
+                character.is_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+            })
+    };
+    let mut names = BTreeMap::new();
+    for table in tables {
+        if !logical_name(&table.type_name) {
+            return Err(StoreError::InvalidSchema);
+        }
+        validate_identifier(&table.schema)?;
+        validate_identifier(&table.table)?;
+        if let Some(previous) = names.insert(table.type_name.clone(), Some(table))
+            && previous != Some(table)
+        {
+            return Err(StoreError::InvalidSchema);
+        }
+    }
+    for view in views {
+        if !logical_name(&view.type_name) || names.insert(view.type_name.clone(), None).is_some() {
+            return Err(StoreError::InvalidSchema);
+        }
+        validate_identifier(&view.schema)?;
+        view.view.validate()?;
+    }
+    Ok(())
+}
+
 impl PostgisCatalogStore {
     /// Connects once and discovers a bounded set of explicitly named relations.
     ///
     /// # Errors
     ///
-    /// Rejects empty, oversized, missing, or non-single-primary-key relation sets using stable
+    /// Rejects empty, oversized, missing, or unsupported-primary-key relation sets using stable
     /// errors that contain no connection or backend diagnostic. Repeated table names are discovered
     /// once so multiple public aliases can share the same native relation.
     pub async fn connect_named_relations(
@@ -318,22 +447,51 @@ impl PostgisCatalogStore {
         tables: &[String],
         views: &[SqlView],
     ) -> Result<Self, StoreError> {
+        if tables.len().saturating_add(views.len()) > 256 {
+            return Err(StoreError::InvalidSchema);
+        }
+        let tables = tables
+            .iter()
+            .map(|table| CatalogRelation {
+                type_name: table.clone(),
+                schema: schema.to_owned(),
+                table: table.clone(),
+            })
+            .collect::<Vec<_>>();
+        let views = views
+            .iter()
+            .map(|view| CatalogView {
+                type_name: view.name.clone(),
+                schema: schema.to_owned(),
+                view: view.clone(),
+            })
+            .collect::<Vec<_>>();
+        Self::connect_scoped_relations_and_views(connection_url, &tables, &views).await
+    }
+
+    /// Builds one atomic backend for explicitly named relations in multiple schemas.
+    /// Every transaction still uses exactly one connection and one commit boundary.
+    ///
+    /// # Errors
+    /// Rejects invalid, conflicting or oversized descriptors before connecting;
+    /// unavailable relations fail without activating a partial backend.
+    pub async fn connect_scoped_relations_and_views(
+        connection_url: &str,
+        tables: &[CatalogRelation],
+        views: &[CatalogView],
+    ) -> Result<Self, StoreError> {
         let initialize = async {
-            const MAX_RELATIONS: usize = 256;
-            let count = tables.len() + views.len();
-            if count == 0 || count > MAX_RELATIONS {
-                return Err(StoreError::InvalidSchema);
-            }
-            validate_identifier(schema)?;
+            validate_scoped_types(tables, views)?;
             let (client, transport_policy) = connect_client(connection_url).await?;
             let mut relations = BTreeMap::new();
             let mut type_hints = BTreeMap::new();
             for table in tables {
-                if relations.contains_key(table) {
+                if relations.contains_key(&table.type_name) {
                     continue;
                 }
-                let (relation, discovered) =
-                    discover_named_relation(&client, schema, table).await?;
+                let (relation, mut discovered) =
+                    discover_named_relation(&client, &table.schema, &table.table).await?;
+                discovered.name.clone_from(&table.type_name);
                 type_hints.insert(
                     discovered.name.clone(),
                     discover_schema_type_hints(&client, &relation).await?,
@@ -346,7 +504,9 @@ impl PostgisCatalogStore {
                 }
             }
             for view in views {
-                let (relation, discovered) = discover_sql_view(&client, schema, view).await?;
+                let (relation, mut discovered) =
+                    discover_sql_view(&client, &view.schema, &view.view).await?;
+                discovered.name.clone_from(&view.type_name);
                 if relations
                     .insert(discovered.name.clone(), (relation, discovered))
                     .is_some()
@@ -376,16 +536,37 @@ async fn discover_named_relation(
     validate_identifier(table)?;
     let rows = client
         .query(
-            "SELECT a.attname FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary AND i.indnkeyatts = 1 JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0] WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r','p') ORDER BY array_position(i.indkey, a.attnum)",
+            "SELECT a.attname, t.typname FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ordinal) ON k.ordinal <= i.indnkeyatts JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.attnum JOIN pg_catalog.pg_type t ON t.oid = a.atttypid WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r','p') ORDER BY k.ordinal",
             &[&schema, &table],
         )
         .await
         .map_err(|_| StoreError::Backend)?;
-    if rows.len() != 1 {
+    if rows.is_empty() {
         return Err(StoreError::TypeNotFound);
     }
-    let id: String = rows[0].try_get(0).map_err(|_| StoreError::Backend)?;
-    let relation = Relation::new(schema, table, &id)?;
+    let keys = rows
+        .iter()
+        .map(|row| row.try_get::<_, String>(0).map_err(|_| StoreError::Backend))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut relation = Relation::with_primary_key(schema, table, &keys)?;
+    for row in &rows {
+        let name: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
+        let raw_type: String = row.try_get(1).map_err(|_| StoreError::Backend)?;
+        // Only fixed built-in casts enter SQL. In particular, numeric identity must
+        // never pass through float8 and UUID comparison must preserve its native type.
+        let cast = match raw_type.as_str() {
+            "uuid" => Some("uuid"),
+            "numeric" => Some("numeric"),
+            "bool" => Some("boolean"),
+            "date" => Some("date"),
+            "timestamp" => Some("timestamp"),
+            "timestamptz" => Some("timestamptz"),
+            _ => None,
+        };
+        if let Some(cast) = cast {
+            relation.key_casts.insert(name, cast);
+        }
+    }
     let discovered = discover_schema(client, &relation).await?;
     Ok((relation, discovered))
 }
@@ -414,7 +595,8 @@ async fn discover_sql_view(
             "bool" => DataType::Boolean,
             "int2" | "int4" => DataType::Int32,
             "int8" => DataType::Int64,
-            "float4" | "float8" | "numeric" => DataType::Float64,
+            "float4" | "float8" => DataType::Float64,
+            "numeric" => DataType::Decimal,
             "date" => DataType::Date,
             "timestamp" | "timestamptz" => DataType::DateTime,
             "bytea" => DataType::Binary,
@@ -668,9 +850,10 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
             },
         });
     }
-    if !attributes
+    if relation
+        .key_columns
         .iter()
-        .any(|attribute| attribute.name == relation.id_column)
+        .any(|key| !attributes.iter().any(|attribute| attribute.name == *key))
     {
         return Err(StoreError::InvalidSchema);
     }
@@ -733,7 +916,8 @@ fn postgres_type(data_type: &str, udt_name: &str, geometry: bool) -> Result<Data
         ("boolean", _) => Ok(DataType::Boolean),
         ("smallint" | "integer", _) => Ok(DataType::Int32),
         ("bigint", _) => Ok(DataType::Int64),
-        ("real" | "double precision" | "numeric" | "decimal", _) => Ok(DataType::Float64),
+        ("real" | "double precision", _) => Ok(DataType::Float64),
+        ("numeric" | "decimal", _) => Ok(DataType::Decimal),
         ("date", _) => Ok(DataType::Date),
         ("timestamp without time zone" | "timestamp with time zone", _) => Ok(DataType::DateTime),
         ("bytea", _) => Ok(DataType::Binary),
@@ -823,8 +1007,8 @@ pub fn plan_join_query(
         from.push(format!("{} AS {alias}", relation.qualified()));
         let id_column_alias = format!("__j{source_index}_id");
         selections.push(format!(
-            "{alias}.{}::text AS {}",
-            quote(&relation.id_column),
+            "{} AS {}",
+            relation.feature_id_sql(Some(&source.alias)),
             quote(&id_column_alias)
         ));
         let projected = match &source.properties {
@@ -915,7 +1099,9 @@ fn join_selection_sql(alias: &str, attribute: &AttributeDescriptor, output: &str
         DataType::Geography => format!("ST_AsEWKB({property}::geometry)"),
         DataType::Int32 => format!("{property}::int4"),
         DataType::Float64 => format!("{property}::float8"),
-        DataType::String | DataType::Date | DataType::DateTime => format!("{property}::text"),
+        DataType::String | DataType::Decimal | DataType::Date | DataType::DateTime => {
+            format!("{property}::text")
+        }
         _ => property,
     };
     format!("{expression} AS {}", quote(output))
@@ -951,7 +1137,11 @@ fn join_predicate_sql(
                 .get(&source.type_name)
                 .ok_or(StoreError::TypeNotFound)?;
             let data_type = property_data_type(&property.property, schema)?;
-            parameters.push(literal_parameter(literal));
+            parameters.push(if data_type == DataType::Decimal {
+                numeric_key_parameter(literal)?
+            } else {
+                typed_literal_parameter(literal, data_type)?
+            });
             Ok(format!(
                 "{} {} ${}{}",
                 join_property_sql(property, sources, relations, true)?,
@@ -1126,7 +1316,12 @@ pub fn plan_update(
 ) -> Result<MutationPlan, StoreError> {
     relation.require_table()?;
     validate_mutation_query(schema, query)?;
-    if values.is_empty() || values.contains_key(&relation.id_column) {
+    if values.is_empty()
+        || relation
+            .key_columns
+            .iter()
+            .any(|key| values.contains_key(key))
+    {
         return Err(StoreError::InvalidQuery);
     }
     let mut parameters = Vec::new();
@@ -1140,7 +1335,7 @@ pub fn plan_update(
         ));
     }
     let predicate = query.predicate.as_ref().ok_or(StoreError::InvalidQuery)?;
-    let condition = predicate_sql(predicate, schema, &relation.id_column, &mut parameters)?;
+    let condition = predicate_sql(predicate, schema, relation, &mut parameters)?;
     Ok(MutationPlan {
         sql: format!(
             "UPDATE {} SET {} WHERE {}",
@@ -1168,7 +1363,8 @@ pub fn plan_insert(
         .attributes
         .iter()
         .find(|descriptor| descriptor.name == relation.id_column);
-    let feature = if !feature.values.contains_key(&relation.id_column)
+    let feature = if relation.key_columns.len() == 1
+        && !feature.values.contains_key(&relation.id_column)
         && id_descriptor.is_some_and(|descriptor| {
             descriptor.data_type == DataType::String
                 && descriptor.write_mode == AttributeWriteMode::Required
@@ -1187,21 +1383,34 @@ pub fn plan_insert(
         feature
     };
     feature.validate_insert(schema, GeometryLimits::default())?;
+    if relation.key_columns.len() > 1
+        && relation.key_columns.iter().any(|column| {
+            matches!(feature.values.get(column), Some(Value::String(value)) if value.contains('.'))
+        })
+    {
+        return Err(StoreError::InvalidFeature);
+    }
     let mut parameters = Vec::new();
     let mut columns = Vec::new();
     let mut values = Vec::new();
     for descriptor in &schema.attributes {
         if let Some(value) = feature.values.get(&descriptor.name) {
             columns.push(quote(&descriptor.name));
-            values.push(mutation_value_sql(
-                value,
-                descriptor.data_type,
-                schema.crs,
-                &mut parameters,
-            )?);
+            let value_sql =
+                mutation_value_sql(value, descriptor.data_type, schema.crs, &mut parameters)?;
+            // String-like native keys (notably UUID) must bind as text before
+            // conversion; asking tokio-postgres to bind a String as UUID fails.
+            values.push(if descriptor.data_type == DataType::String {
+                relation.key_casts.get(&descriptor.name).map_or_else(
+                    || value_sql.clone(),
+                    |cast| format!("({value_sql}::text)::{cast}"),
+                )
+            } else {
+                value_sql
+            });
         }
     }
-    let returning = format!("{}::text", quote(&relation.id_column));
+    let returning = relation.feature_id_sql(None);
     let sql = if columns.is_empty() {
         format!(
             "INSERT INTO {} DEFAULT VALUES RETURNING {returning}",
@@ -1231,7 +1440,7 @@ pub fn plan_delete(
     validate_mutation_query(schema, query)?;
     let mut parameters = Vec::new();
     let predicate = query.predicate.as_ref().ok_or(StoreError::InvalidQuery)?;
-    let condition = predicate_sql(predicate, schema, &relation.id_column, &mut parameters)?;
+    let condition = predicate_sql(predicate, schema, relation, &mut parameters)?;
     Ok(MutationPlan {
         sql: format!("DELETE FROM {} WHERE {}", relation.qualified(), condition),
         parameters,
@@ -1278,6 +1487,10 @@ fn mutation_value_sql(
         (Value::Float64(value), DataType::Float64) if value.is_finite() => {
             parameters.push(SqlParameter::Float64(*value));
             format!("${}", parameters.len())
+        }
+        (Value::Decimal(value), DataType::Decimal) => {
+            parameters.push(SqlParameter::String(value.to_string()));
+            format!("${}::text::numeric", parameters.len())
         }
         (Value::String(value), DataType::String) => {
             parameters.push(SqlParameter::String(value.clone()));
@@ -1412,8 +1625,8 @@ pub fn plan_query_with_view_parameters(
         None => schema.attributes.clone(),
     };
     let mut selections = vec![format!(
-        "{}::text AS \"__feature_id\"",
-        quote(&relation.id_column)
+        "{} AS \"__feature_id\"",
+        relation.feature_id_sql(None)
     )];
     for attribute in &projected {
         selections.push(match attribute.data_type {
@@ -1437,7 +1650,7 @@ pub fn plan_query_with_view_parameters(
                 quote(&attribute.name),
                 quote(&attribute.name)
             ),
-            DataType::String | DataType::Date | DataType::DateTime => format!(
+            DataType::String | DataType::Decimal | DataType::Date | DataType::DateTime => format!(
                 "{}::text AS {}",
                 quote(&attribute.name),
                 quote(&attribute.name)
@@ -1459,7 +1672,7 @@ pub fn plan_query_with_view_parameters(
         conditions.push(predicate_sql(
             predicate,
             schema,
-            &relation.id_column,
+            relation,
             &mut plan.parameters,
         )?);
     }
@@ -1527,39 +1740,93 @@ fn write_placeholder_clause(sql: &mut String, clause: &str, index: usize) {
 fn predicate_sql(
     predicate: &Predicate,
     schema: &FeatureType,
-    id_column: &str,
+    relation: &Relation,
     parameters: &mut Vec<SqlParameter>,
 ) -> Result<String, StoreError> {
     match predicate {
         Predicate::ResourceId(resource_id) => {
-            parameters.push(SqlParameter::String(resource_id.clone()));
-            Ok(format!(
-                "{}::text = ${}",
-                quote(id_column),
-                parameters.len()
-            ))
+            let id_columns = &relation.key_columns;
+            let components: Vec<_> = if id_columns.len() == 1 {
+                vec![resource_id.as_str()]
+            } else {
+                resource_id.split('.').collect()
+            };
+            if components.len() != id_columns.len() {
+                return Err(StoreError::InvalidQuery);
+            }
+            let mut conditions = Vec::with_capacity(id_columns.len());
+            for (column, component) in id_columns.iter().zip(components) {
+                if id_columns.len() > 1
+                    && let Some(cast) = relation.key_casts.get(column)
+                {
+                    parameters.push(SqlParameter::String(component.to_owned()));
+                    conditions.push(format!(
+                        "{} = ${}::text::{cast}",
+                        quote(column),
+                        parameters.len()
+                    ));
+                    continue;
+                }
+                let (parameter, cast) = if id_columns.len() > 1 {
+                    match property_data_type(column, schema)? {
+                        DataType::Int32 | DataType::Int64 => (
+                            SqlParameter::Int64(
+                                component.parse().map_err(|_| StoreError::InvalidQuery)?,
+                            ),
+                            "::int8",
+                        ),
+                        _ => (SqlParameter::String(component.to_owned()), "::text"),
+                    }
+                } else {
+                    (SqlParameter::String(component.to_owned()), "::text")
+                };
+                parameters.push(parameter);
+                conditions.push(format!("{}{cast} = ${}", quote(column), parameters.len()));
+            }
+            Ok(if conditions.len() == 1 {
+                conditions.remove(0)
+            } else {
+                format!("({})", conditions.join(" AND "))
+            })
         }
         Predicate::Compare {
             property,
             operator,
             literal,
         } => {
-            parameters.push(literal_parameter(literal));
+            let exact_numeric = property_data_type(property, schema)? == DataType::Decimal
+                || relation
+                    .key_casts
+                    .get(property)
+                    .is_some_and(|cast| *cast == "numeric");
+            parameters.push(if exact_numeric {
+                numeric_key_parameter(literal)?
+            } else {
+                typed_literal_parameter(literal, property_data_type(property, schema)?)?
+            });
             let data_type = schema
                 .attributes
                 .iter()
                 .find(|attribute| attribute.name == *property)
                 .map(|attribute| attribute.data_type)
                 .ok_or(StoreError::InvalidQuery)?;
-            let property = match data_type {
-                DataType::Int32 => format!("{}::int8", quote(property)),
-                DataType::Float64 => format!("{}::float8", quote(property)),
-                DataType::String => format!("{}::text", quote(property)),
-                DataType::Date => format!("{}::date", quote(property)),
-                DataType::DateTime => format!("{}::timestamptz", quote(property)),
-                _ => quote(property),
+            let property = if exact_numeric {
+                quote(property)
+            } else {
+                match data_type {
+                    DataType::Int32 => format!("{}::int8", quote(property)),
+                    DataType::Float64 => format!("{}::float8", quote(property)),
+                    DataType::String => format!("{}::text", quote(property)),
+                    DataType::Date => format!("{}::date", quote(property)),
+                    DataType::DateTime => format!("{}::timestamptz", quote(property)),
+                    _ => quote(property),
+                }
             };
-            let parameter_cast = temporal_parameter_cast(data_type);
+            let parameter_cast = if exact_numeric {
+                "::text::numeric"
+            } else {
+                temporal_parameter_cast(data_type)
+            };
             Ok(format!(
                 "{} {} ${}{}",
                 property,
@@ -1582,12 +1849,27 @@ fn predicate_sql(
             comparison,
             target,
         } => {
-            parameters.push(literal_parameter(operand));
-            let operand = parameters.len();
-            parameters.push(literal_parameter(target));
-            let target = parameters.len();
+            if property_data_type(property, schema)? == DataType::Decimal
+                || relation
+                    .key_casts
+                    .get(property)
+                    .is_some_and(|cast| *cast == "numeric")
+            {
+                parameters.push(numeric_key_parameter(operand)?);
+                let operand = parameters.len();
+                parameters.push(numeric_key_parameter(target)?);
+                let target = parameters.len();
+                return Ok(format!(
+                    "({} {} ${operand}::text::numeric) {} ${target}::text::numeric",
+                    quote(property),
+                    arithmetic_sql(*arithmetic),
+                    comparison_sql(*comparison)
+                ));
+            }
+            let operand = arithmetic_parameter_sql(operand, parameters)?;
+            let target = arithmetic_parameter_sql(target, parameters)?;
             Ok(format!(
-                "({}::float8 {} ${operand}::float8) {} ${target}::float8",
+                "({} {} {operand}) {} {target}",
                 quote(property),
                 arithmetic_sql(*arithmetic),
                 comparison_sql(*comparison)
@@ -1717,12 +1999,33 @@ fn predicate_sql(
             upper,
         } => {
             let data_type = property_data_type(property, schema)?;
-            let property = comparable_property(property, schema)?;
-            parameters.push(literal_parameter(lower));
+            let exact_numeric = data_type == DataType::Decimal
+                || relation
+                    .key_casts
+                    .get(property)
+                    .is_some_and(|cast| *cast == "numeric");
+            let property = if exact_numeric {
+                quote(property)
+            } else {
+                comparable_property(property, schema)?
+            };
+            parameters.push(if exact_numeric {
+                numeric_key_parameter(lower)?
+            } else {
+                typed_literal_parameter(lower, data_type)?
+            });
             let lower = parameters.len();
-            parameters.push(literal_parameter(upper));
+            parameters.push(if exact_numeric {
+                numeric_key_parameter(upper)?
+            } else {
+                typed_literal_parameter(upper, data_type)?
+            });
             let upper = parameters.len();
-            let cast = temporal_parameter_cast(data_type);
+            let cast = if exact_numeric {
+                "::text::numeric"
+            } else {
+                temporal_parameter_cast(data_type)
+            };
             Ok(format!(
                 "{property} BETWEEN ${lower}{cast} AND ${upper}{cast}"
             ))
@@ -1749,13 +2052,13 @@ fn predicate_sql(
             };
             let children = children
                 .iter()
-                .map(|child| predicate_sql(child, schema, id_column, parameters))
+                .map(|child| predicate_sql(child, schema, relation, parameters))
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(format!("({})", children.join(separator)))
         }
         Predicate::Not(child) => Ok(format!(
             "NOT ({})",
-            predicate_sql(child, schema, id_column, parameters)?
+            predicate_sql(child, schema, relation, parameters)?
         )),
         Predicate::Include => Ok("TRUE".to_owned()),
         Predicate::Exclude => Ok("FALSE".to_owned()),
@@ -1838,10 +2141,37 @@ fn property_data_type(property: &str, schema: &FeatureType) -> Result<DataType, 
 
 const fn temporal_parameter_cast(data_type: DataType) -> &'static str {
     match data_type {
+        DataType::Decimal => "::text::numeric",
         DataType::Date => "::text::date",
         DataType::DateTime => "::text::timestamptz",
         _ => "",
     }
+}
+
+fn numeric_key_parameter(literal: &Literal) -> Result<SqlParameter, StoreError> {
+    match literal {
+        Literal::Decimal(value) => Ok(SqlParameter::String(value.to_string())),
+        Literal::Int64(value) => Ok(SqlParameter::String(value.to_string())),
+        Literal::Float64(value) if value.is_finite() => Ok(SqlParameter::String(value.to_string())),
+        _ => Err(StoreError::InvalidQuery),
+    }
+}
+
+fn arithmetic_parameter_sql(
+    literal: &Literal,
+    parameters: &mut Vec<SqlParameter>,
+) -> Result<String, StoreError> {
+    let (parameter, cast) = match literal {
+        Literal::Int64(value) => match i32::try_from(*value) {
+            Ok(value) => (SqlParameter::Int32(value), "::int4"),
+            Err(_) => (SqlParameter::Int64(*value), "::int8"),
+        },
+        Literal::Float64(value) if value.is_finite() => (SqlParameter::Float64(*value), "::float8"),
+        Literal::Decimal(value) => (SqlParameter::String(value.to_string()), "::text::numeric"),
+        _ => return Err(StoreError::InvalidQuery),
+    };
+    parameters.push(parameter);
+    Ok(format!("${}{cast}", parameters.len()))
 }
 
 fn literal_parameter(literal: &Literal) -> SqlParameter {
@@ -1849,7 +2179,44 @@ fn literal_parameter(literal: &Literal) -> SqlParameter {
         Literal::Boolean(value) => SqlParameter::Boolean(*value),
         Literal::Int64(value) => SqlParameter::Int64(*value),
         Literal::Float64(value) => SqlParameter::Float64(*value),
+        Literal::Decimal(value) => SqlParameter::String(value.to_string()),
         Literal::String(value) => SqlParameter::String(value.clone()),
+    }
+}
+
+fn typed_literal_parameter(
+    literal: &Literal,
+    data_type: DataType,
+) -> Result<SqlParameter, StoreError> {
+    if let (DataType::DateTime, Literal::String(value)) = (data_type, literal) {
+        Ok(SqlParameter::String(datetime_comparison_literal(value)?))
+    } else if let (DataType::Float64, Literal::Decimal(value)) = (data_type, literal) {
+        Ok(SqlParameter::Float64(
+            value.to_f64().ok_or(StoreError::InvalidQuery)?,
+        ))
+    } else {
+        Ok(literal_parameter(literal))
+    }
+}
+
+// Read comparison values must use the same UTC interpretation as the
+// in-memory evaluator; a PostgreSQL session timezone must not change the row.
+fn datetime_comparison_literal(value: &str) -> Result<String, StoreError> {
+    if value.len() == 10 && tastegeo_datastore_api::is_valid_date_literal(value) {
+        return Ok(format!("{value}T00:00:00Z"));
+    }
+    if !tastegeo_datastore_api::is_valid_datetime_literal(value) {
+        return Err(StoreError::InvalidQuery);
+    }
+    let (index, separator) = value
+        .char_indices()
+        .find(|(_, c)| matches!(c, 'T' | 't') || c.is_whitespace())
+        .ok_or(StoreError::InvalidQuery)?;
+    let time = &value[index + separator.len_utf8()..];
+    if time.ends_with(['Z', 'z']) || time.contains(['+', '-']) {
+        Ok(value.to_owned())
+    } else {
+        Ok(format!("{}T{time}Z", &value[..index]))
     }
 }
 
@@ -1910,6 +2277,18 @@ impl PostgisStore {
 
 #[async_trait]
 impl VectorStore for PostgisStore {
+    fn identifier_attributes(&self, type_name: &str) -> Vec<String> {
+        if type_name == self.schema.name {
+            self.relation.key_columns.clone()
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn feature_ids_are_native(&self, type_name: &str) -> bool {
+        type_name == self.schema.name
+    }
+
     fn capabilities(&self) -> Capabilities {
         Self::capability_set()
     }
@@ -2013,6 +2392,16 @@ impl VectorStore for PostgisStore {
 
 #[async_trait]
 impl VectorStore for PostgisCatalogStore {
+    fn identifier_attributes(&self, type_name: &str) -> Vec<String> {
+        self.relations
+            .get(type_name)
+            .map_or_else(Vec::new, |(relation, _)| relation.key_columns.clone())
+    }
+
+    fn feature_ids_are_native(&self, type_name: &str) -> bool {
+        self.relations.contains_key(type_name)
+    }
+
     fn capabilities(&self) -> Capabilities {
         let mut capabilities = PostgisStore::capability_set().values().clone();
         capabilities.extend([
@@ -2412,7 +2801,16 @@ impl Transaction for PostgisTransaction {
         }
         let mut identifiers = Vec::with_capacity(features.len());
         for feature in &features {
-            let plan = plan_insert(&self.relation, &self.schema, feature)?;
+            let feature = materialize_insert_identity(
+                &self.client,
+                self.transport_policy,
+                context,
+                &self.relation,
+                &self.schema,
+                feature,
+            )
+            .await?;
+            let plan = plan_insert(&self.relation, &self.schema, &feature)?;
             identifiers
                 .push(execute_insert(&self.client, self.transport_policy, context, &plan).await?);
         }
@@ -2538,7 +2936,16 @@ impl Transaction for PostgisCatalogTransaction {
             .ok_or(StoreError::TypeNotFound)?;
         let mut identifiers = Vec::with_capacity(features.len());
         for feature in &features {
-            let plan = plan_insert(relation, schema, feature)?;
+            let feature = materialize_insert_identity(
+                &self.client,
+                self.transport_policy,
+                context,
+                relation,
+                schema,
+                feature,
+            )
+            .await?;
+            let plan = plan_insert(relation, schema, &feature)?;
             identifiers
                 .push(execute_insert(&self.client, self.transport_policy, context, &plan).await?);
         }
@@ -2586,6 +2993,166 @@ impl Transaction for PostgisCatalogTransaction {
     }
 }
 
+/// Resolve OGC insertion identities inside the same writable transaction. A
+/// table lock protects max+1 fallback keys against every database writer, not
+/// just writers in this process. Defaults/sequences remain database-owned.
+async fn materialize_insert_identity(
+    client: &Client,
+    transport_policy: TransportPolicy,
+    context: &QueryContext,
+    relation: &Relation,
+    schema: &FeatureType,
+    feature: &Feature,
+) -> Result<Feature, StoreError> {
+    if context.insert_identity == InsertIdentity::ProvidedAttributes {
+        return Ok(feature.clone());
+    }
+    relation.require_table()?;
+    check_cancelled(context)?;
+    let mut materialized = feature.clone();
+    for column in &relation.key_columns {
+        materialized.values.remove(column);
+    }
+    // GeoTools builds omitted nullable attributes as NULL. Leaving a column out
+    // of INSERT would instead apply its database default (including a default
+    // geometry), changing the feature represented by the same OGC request.
+    for attribute in &schema.attributes {
+        if attribute.nullable
+            && attribute.write_mode != AttributeWriteMode::GeneratedAlways
+            && !relation.key_columns.contains(&attribute.name)
+        {
+            materialized
+                .values
+                .entry(attribute.name.clone())
+                .or_insert(Value::Null);
+        }
+    }
+    if context.insert_identity == InsertIdentity::UseExisting {
+        let components: Vec<_> = feature.id.split('.').collect();
+        // Empty text is a valid SQL key component (GeoTools UseExisting),
+        // while typed conversion below still rejects empty numeric keys.
+        if components.len() != relation.key_columns.len() {
+            return Err(StoreError::InvalidFeature);
+        }
+        for (column, component) in relation.key_columns.iter().zip(components) {
+            let descriptor = schema
+                .attributes
+                .iter()
+                .find(|a| &a.name == column)
+                .ok_or(StoreError::InvalidSchema)?;
+            materialized.values.insert(
+                column.clone(),
+                identity_value(component, descriptor.data_type)?,
+            );
+        }
+        return Ok(materialized);
+    }
+    let manual_keys: Vec<_> = schema
+        .attributes
+        .iter()
+        .filter(|attribute| {
+            relation.key_columns.contains(&attribute.name)
+                && attribute.write_mode == AttributeWriteMode::Required
+        })
+        .collect();
+    if manual_keys.iter().any(|attribute| {
+        matches!(
+            attribute.data_type,
+            DataType::Int32 | DataType::Int64 | DataType::Decimal | DataType::Float64
+        )
+    }) {
+        identity_database_call(
+            client,
+            transport_policy,
+            context,
+            client.batch_execute(&format!(
+                "LOCK TABLE {} IN SHARE ROW EXCLUSIVE MODE",
+                relation.qualified()
+            )),
+        )
+        .await?;
+    }
+    for descriptor in manual_keys {
+        let value = match descriptor.data_type {
+            DataType::String => Value::String(generated_identity::for_column(
+                relation.key_casts.get(&descriptor.name).copied(),
+            )?),
+            kind @ (DataType::Int32 | DataType::Int64 | DataType::Decimal | DataType::Float64) => {
+                let sql = format!(
+                    "SELECT (COALESCE(MAX({})::numeric, 0) + 1)::text FROM {}",
+                    quote(&descriptor.name),
+                    relation.qualified()
+                );
+                let row = identity_database_call(
+                    client,
+                    transport_policy,
+                    context,
+                    client.query_one(&sql, &[]),
+                )
+                .await?;
+                let text: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
+                identity_value(&text, kind)?
+            }
+            _ => return Err(StoreError::UnsupportedCapability(Capability::Insert)),
+        };
+        materialized.values.insert(descriptor.name.clone(), value);
+    }
+    Ok(materialized)
+}
+
+fn identity_value(text: &str, data_type: DataType) -> Result<Value, StoreError> {
+    match data_type {
+        DataType::String => Ok(Value::String(text.to_owned())),
+        DataType::Int32 => text
+            .parse()
+            .map(Value::Int32)
+            .map_err(|_| StoreError::InvalidFeature),
+        DataType::Int64 => text
+            .parse()
+            .map(Value::Int64)
+            .map_err(|_| StoreError::InvalidFeature),
+        DataType::Decimal => text
+            .parse()
+            .map(Value::Decimal)
+            .map_err(|_| StoreError::InvalidFeature),
+        DataType::Float64 => text
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .map(Value::Float64)
+            .ok_or(StoreError::InvalidFeature),
+        DataType::Boolean => match text {
+            "true" => Ok(Value::Boolean(true)),
+            "false" => Ok(Value::Boolean(false)),
+            _ => Err(StoreError::InvalidFeature),
+        },
+        DataType::Date => Ok(Value::Date(text.to_owned())),
+        DataType::DateTime => Ok(Value::DateTime(text.to_owned())),
+        _ => Err(StoreError::InvalidFeature),
+    }
+}
+
+async fn identity_database_call<T, F>(
+    client: &Client,
+    transport_policy: TransportPolicy,
+    context: &QueryContext,
+    operation: F,
+) -> Result<T, StoreError>
+where
+    F: Future<Output = Result<T, tokio_postgres::Error>>,
+{
+    check_cancelled(context)?;
+    tokio::pin!(operation);
+    tokio::select! {
+        result = &mut operation => result.map_err(|error| classify_transaction_error(&error)),
+        () = context.cancellation.cancelled() => {
+            let _ = tastegeo_postgis_transport::cancel(client.cancel_token(), transport_policy).await;
+            let _ = operation.await;
+            Err(StoreError::Cancelled)
+        }
+    }
+}
+
 async fn execute_mutation(
     client: &Client,
     transport_policy: TransportPolicy,
@@ -2625,16 +3192,33 @@ async fn execute_insert(
     let query = client.query_one(&plan.sql, &parameters);
     tokio::pin!(query);
     tokio::select! {
-        result = &mut query => result
-            .map_err(|error| classify_transaction_error(&error))?
-            .try_get(0)
-            .map_err(|_| StoreError::TransactionFailed),
+        result = &mut query => {
+            let row = result.map_err(|error| classify_transaction_error(&error))?;
+            if let Ok(id) = row.try_get::<_, String>(0)
+                && queryable_native_id(&id)
+            {
+                Ok(id)
+            } else {
+                    // A generated key that cannot be represented safely must abort the
+                    // database transaction too. Returning a client-side error alone would
+                    // leave the inserted row committable if a caller ignored that error.
+                    let _ = client.batch_execute("SELECT 1 / 0").await;
+                    Err(StoreError::TransactionFailed)
+            }
+        },
         () = context.cancellation.cancelled() => {
             let _ = tastegeo_postgis_transport::cancel(client.cancel_token(), transport_policy).await;
             let _ = query.await;
             Err(StoreError::Cancelled)
         }
     }
+}
+
+// Keep a successful mutation inside the same identifier envelope accepted by
+// ResourceId predicates. Defaults and triggers can produce an ID that was not
+// present in the input; validating only the supplied feature is insufficient.
+fn queryable_native_id(id: &str) -> bool {
+    tastegeo_datastore_api::valid_resource_id(id)
 }
 
 async fn commit_transaction(client: &Client) -> Result<(), StoreError> {
@@ -2959,6 +3543,15 @@ fn decode_value_at(row: &Row, index: usize, data_type: DataType) -> Result<Value
         DataType::Float64 => row
             .try_get::<_, Option<f64>>(index)
             .map(|value| value.map_or(Value::Null, Value::Float64)),
+        DataType::Decimal => {
+            let value = row
+                .try_get::<_, Option<String>>(index)
+                .map_err(|_| StoreError::Backend)?;
+            return value
+                .map(|value| value.parse().map(Value::Decimal))
+                .transpose()
+                .map(|value| value.unwrap_or(Value::Null));
+        }
         DataType::String => row
             .try_get::<_, Option<String>>(index)
             .map(|value| value.map_or(Value::Null, Value::String)),
@@ -3061,6 +3654,9 @@ mod tests {
             .data_type = DataType::Geography;
         schema
     }
+
+    include!("unicode_identifier_tests.rs");
+    include!("scoped_catalog_tests.rs");
 
     #[test]
     fn rejects_unsafe_relation_identifiers() {
@@ -3418,14 +4014,14 @@ mod tests {
             limit: None,
         };
         query.predicate = Some(Predicate::ResourceId("1 OR TRUE".to_owned()));
-        assert!(matches!(
-            plan_query(
-                &Relation::new("public", "roads", "id").unwrap(),
-                &schema(),
-                &query,
-            ),
-            Err(StoreError::InvalidQuery)
-        ));
+        let literal = plan_query(
+            &Relation::new("public", "roads", "id").unwrap(),
+            &schema(),
+            &query,
+        )
+        .unwrap();
+        assert!(!literal.sql().contains("OR TRUE"));
+        assert_eq!(literal.parameter_count(), 1);
 
         query.predicate = Some(Predicate::ResourceId("roads.1".to_owned()));
         let plan = plan_query(
@@ -3503,12 +4099,57 @@ mod tests {
             &query,
         )
         .unwrap();
+        assert!(plan.sql().contains("(\"id\" * $1::int4) < $2::float8"));
+        assert!(matches!(plan.parameters[0], SqlParameter::Int32(-2)));
         assert!(
-            plan.sql()
-                .contains("(\"id\"::float8 * $1::float8) < $2::float8")
+            matches!(plan.parameters[1], SqlParameter::Float64(value) if value.to_bits() == (-5.0_f64).to_bits())
         );
         assert!(!plan.sql().contains("-5"));
         assert_eq!(plan.parameter_count(), 2);
+    }
+
+    #[test]
+    fn decimal_literals_bind_as_the_declared_float_type_in_comparisons_and_ranges() {
+        let mut declared = schema();
+        declared
+            .attributes
+            .iter_mut()
+            .find(|field| field.name == "name")
+            .unwrap()
+            .data_type = DataType::Float64;
+        let decimal = "0.12345678901234567890123456789".parse().unwrap();
+        for predicate in [
+            Predicate::Compare {
+                property: "name".into(),
+                operator: Comparison::Equal,
+                literal: Literal::Decimal(decimal),
+            },
+            Predicate::Between {
+                property: "name".into(),
+                lower: Literal::Decimal("0.1".parse().unwrap()),
+                upper: Literal::Decimal("0.2".parse().unwrap()),
+            },
+        ] {
+            let query = Query {
+                type_name: "roads".into(),
+                properties: None,
+                predicate: Some(predicate),
+                bbox: None,
+                sort: vec![],
+                offset: 0,
+                limit: None,
+            };
+            let plan = plan_query(
+                &Relation::new("public", "roads", "id").unwrap(),
+                &declared,
+                &query,
+            )
+            .unwrap();
+            assert!(plan.parameters.iter().all(
+                |parameter| matches!(parameter,SqlParameter::Float64(value) if value.is_finite())
+            ));
+            assert!(!plan.sql().contains("0.123"));
+        }
     }
 
     #[test]
@@ -3545,6 +4186,47 @@ mod tests {
         ));
         assert!(!plan.sql().contains("2024-"));
         assert_eq!(plan.parameter_count(), 3);
+    }
+
+    #[test]
+    fn datetime_read_parameters_are_independent_of_the_database_session_timezone() {
+        for (input, expected) in [
+            ("2020-02-29", "2020-02-29T00:00:00Z"),
+            (
+                "2020-02-29T01:02:03.123456789",
+                "2020-02-29T01:02:03.123456789Z",
+            ),
+            ("2020-02-29 01:02:03", "2020-02-29T01:02:03Z"),
+            ("2020-02-29T01:02:03+09:00", "2020-02-29T01:02:03+09:00"),
+        ] {
+            let query = Query {
+                type_name: "roads".into(),
+                properties: None,
+                predicate: Some(Predicate::Compare {
+                    property: "observed_at".into(),
+                    operator: Comparison::Equal,
+                    literal: Literal::String(input.into()),
+                }),
+                bbox: None,
+                sort: vec![],
+                offset: 0,
+                limit: None,
+            };
+            let plan = plan_query(
+                &Relation::new("public", "roads", "id").unwrap(),
+                &schema(),
+                &query,
+            )
+            .unwrap();
+            assert!(
+                plan.sql()
+                    .contains("\"observed_at\"::timestamptz = $1::text::timestamptz")
+            );
+            assert!(matches!(&plan.parameters[0],SqlParameter::String(value) if value==expected));
+        }
+        assert!(!tastegeo_datastore_api::is_valid_datetime_literal(
+            "2020-02-29"
+        ));
     }
 
     #[test]
@@ -3966,6 +4648,7 @@ mod tests {
             (tastegeo_wfs::FeatureOutputFormat::Csv, "text/csv", "first"),
         ] {
             let plan = tastegeo_wfs::GetFeaturePlan {
+                schema_encoding: tastegeo_wfs::SchemaEncodingProfile::default(),
                 version: tastegeo_ogc_common::Version {
                     major: 2,
                     minor: 0,
@@ -3976,6 +4659,7 @@ mod tests {
                 filter: None,
                 bbox: None,
                 output_crs: None,
+                gml_crs: None,
                 sort: vec![SortBy {
                     property: "id".to_owned(),
                     direction: SortDirection::Ascending,
@@ -4341,6 +5025,7 @@ mod tests {
             Value::Int32(value) => Some(Literal::Int64(i64::from(*value))),
             Value::Int64(value) => Some(Literal::Int64(*value)),
             Value::Float64(value) if value.is_finite() => Some(Literal::Float64(*value)),
+            Value::Decimal(value) => Some(Literal::Decimal(value.clone())),
             Value::String(value) | Value::Date(value) | Value::DateTime(value) => {
                 Some(Literal::String(value.clone()))
             }
@@ -4353,6 +5038,7 @@ mod tests {
             DataType::Boolean => Some(Literal::Boolean(false)),
             DataType::Int32 | DataType::Int64 => Some(Literal::Int64(0)),
             DataType::Float64 => Some(Literal::Float64(0.0)),
+            DataType::Decimal => Some(Literal::Decimal("0".parse().ok()?)),
             DataType::String => Some(Literal::String("__geoserver_rs_no_match__".to_owned())),
             DataType::Date => Some(Literal::String("0001-01-01".to_owned())),
             DataType::DateTime => Some(Literal::String("0001-01-01T00:00:00Z".to_owned())),

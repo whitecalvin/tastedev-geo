@@ -98,6 +98,118 @@ pub(super) async fn global_layer(
     .await
 }
 
+// Global writes use the existing workspace mutation path, including durable
+// publication, recovery maintenance, authorization and optimistic concurrency.
+// Resolve unqualified names only when unique; never pick an arbitrary workspace.
+fn global_write_target(
+    state: &AppState,
+    name: &str,
+    headers: &http::HeaderMap,
+) -> Result<(String, String), Box<Response>> {
+    // GeoServer also accepts extensionless mutation paths. Content-Type selects
+    // the input representation; an explicit suffix retains its existing checks.
+    let (local, suffix) = super::rest_resource_name(name).map_or_else(
+        || {
+            let media = headers
+                .get("content-type")
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.split(';').next())
+                .map(str::trim);
+            let xml = media.is_some_and(|value| {
+                value.eq_ignore_ascii_case("application/xml")
+                    || value.eq_ignore_ascii_case("text/xml")
+            });
+            (name, if xml { ".xml" } else { ".json" })
+        },
+        |(local, _)| (local, &name[local.len()..]),
+    );
+    let qualified = local.split_once(':');
+    let authorization = if let Some((workspace, _)) = qualified {
+        super::authorize_rest_workspace_collection(
+            state,
+            headers,
+            Action::Write,
+            workspace,
+            "layers",
+        )
+    } else {
+        super::authorize_rest_collection(state, headers, Action::Write, "layers")
+    };
+    if let Err(denial) = authorization {
+        return Err(Box::new(super::rest_denial(
+            state,
+            headers,
+            Action::Write,
+            denial,
+        )));
+    }
+    if let Some((workspace, resource)) = local.split_once(':') {
+        return Ok((workspace.to_owned(), format!("{resource}{suffix}")));
+    }
+    let Some((_, catalog)) = state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.catalog_snapshot())
+    else {
+        return Err(Box::new(StatusCode::SERVICE_UNAVAILABLE.into_response()));
+    };
+    let mut matches = catalog.layers.keys().filter_map(|key| {
+        key.rsplit_once(':')
+            .filter(|(_, resource)| *resource == local)
+    });
+    let Some((workspace, resource)) = matches.next() else {
+        return Err(Box::new(StatusCode::NOT_FOUND.into_response()));
+    };
+    if matches.next().is_some() {
+        return Err(Box::new(StatusCode::CONFLICT.into_response()));
+    }
+    Ok((workspace.to_owned(), format!("{resource}{suffix}")))
+}
+
+pub(super) async fn update_global_layer(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    headers: http::HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    Box::pin(super::catalog_preconditions::pin_current(&state, async {
+        let target = match global_write_target(&state, &name, &headers) {
+            Ok(target) => target,
+            Err(response) => return *response,
+        };
+        super::rest_update_layer(
+            axum::extract::State(state.clone()),
+            axum::extract::Path(target),
+            headers,
+            body,
+        )
+        .await
+    }))
+    .await
+}
+
+pub(super) async fn delete_global_layer(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    query: axum::extract::RawQuery,
+    headers: http::HeaderMap,
+) -> Response {
+    Box::pin(super::catalog_preconditions::pin_current(&state, async {
+        let target = match global_write_target(&state, &name, &headers) {
+            Ok(target) => target,
+            Err(response) => return *response,
+        };
+        super::rest_delete_layer(
+            axum::extract::State(state.clone()),
+            axum::extract::Path(target),
+            query,
+            headers,
+        )
+        .await
+    }))
+    .await
+}
+
 pub(super) fn layer_denial(
     state: &AppState,
     context: &RequestContext,

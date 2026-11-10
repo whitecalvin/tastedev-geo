@@ -1,0 +1,15 @@
+{
+  "completedBody": {
+    "message": "저장 복구 기록을 확인하지 못했습니다."
+  },
+  "completedRestoreStatus": 409,
+  "conflictKey": "e01383f0-683c-4b96-83e3-c0ab832fd07d",
+  "legacyBody": {
+    "message": "저장 복구 기록을 확인하지 못했습니다."
+  },
+  "legacyRestoreStatus": 409,
+  "wrongConnectionBody": {
+    "message": "선택한 연결이 바뀌었습니다."
+  },
+  "wrongConnectionStatus": 409
+}

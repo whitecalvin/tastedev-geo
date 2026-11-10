@@ -1,0 +1,62 @@
+{
+  "buildId": "O403EbUHIGdavt09U3urW",
+  "native": "2fc50207",
+  "administrator": {
+    "checked": [],
+    "conflict": false,
+    "requests": [
+      {
+        "method": "PUT",
+        "status": 200
+      }
+    ],
+    "saved": true
+  },
+  "editor": {
+    "checked": [
+      {
+        "checked": true,
+        "label": "기본키를 속성으로 표시"
+      },
+      {
+        "checked": true,
+        "label": "켬"
+      }
+    ],
+    "conflict": true,
+    "requests": [
+      {
+        "method": "PUT",
+        "status": 412
+      }
+    ],
+    "saved": false
+  },
+  "viewer": {
+    "buttons": [
+      {
+        "disabled": true,
+        "name": "composite_pg 수정"
+      },
+      {
+        "disabled": true,
+        "name": "composite_pg 삭제"
+      },
+      {
+        "disabled": true,
+        "name": "composite_visibility_20261103 수정"
+      },
+      {
+        "disabled": true,
+        "name": "composite_visibility_20261103 삭제"
+      }
+    ],
+    "code": "FORBIDDEN_ROLE",
+    "dialogOpen": false,
+    "registrationLink": false,
+    "status": 403
+  },
+  "status": "BROWSER_SAVE_CONFLICT_ROLE_VERIFIED",
+  "independentContexts": true,
+  "otherContextMarkerAbsent": true
+}

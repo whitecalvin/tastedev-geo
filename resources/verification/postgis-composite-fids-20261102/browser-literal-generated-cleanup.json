@@ -1,0 +1,52 @@
+[
+  {
+    "deleted": {
+      "body": {
+        "deleted": 1,
+        "inserted": 0,
+        "insertedIds": [],
+        "updated": 0
+      },
+      "status": 200
+    },
+    "id": "literal_assets.fid-61dbfa0f_1a1ab700e8d_-8000.8",
+    "layer": "qa:literal_assets",
+    "replay": {
+      "body": {
+        "deleted": 0,
+        "inserted": 1,
+        "insertedIds": [
+          "literal_assets.fid-61dbfa0f_1a1ab700e8d_-8000.8"
+        ],
+        "updated": 0
+      },
+      "status": 200
+    },
+    "rowsAfter": 0
+  },
+  {
+    "deleted": {
+      "body": {
+        "deleted": 1,
+        "inserted": 0,
+        "insertedIds": [],
+        "updated": 0
+      },
+      "status": 200
+    },
+    "id": "literal_default_assets.서울 a,b/&.1",
+    "layer": "qa:literal_default_assets",
+    "replay": {
+      "body": {
+        "deleted": 0,
+        "inserted": 1,
+        "insertedIds": [
+          "literal_default_assets.서울 a,b/&.1"
+        ],
+        "updated": 0
+      },
+      "status": 200
+    },
+    "rowsAfter": 0
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "reused": false,
+  "passed": 0,
+  "logSha256": null,
+  "nodeSha256": "1c331340fa6cac5e4294725959070a143fa0507195a78ad77eed7943f719aac9",
+  "dependencyInputs": {
+    "lib/tastegeo/feature-edit.ts": "af02e375c6e4f62dfda092e3fea6fcf52ccfdfcb7666a95af09692562a3d317a",
+    "lib/tastegeo/feature-transaction.ts": "45d378bd9799d71b75b0083cee5a3073d64924ca612c0c1b44256213f6f101d9",
+    "lib/i18n/format.ts": "b7d3ccd7f3b14879e0412f0995e648b3b007d8c7074d8f5056d74c44316bb2ff",
+    "lib/i18n/languages.ts": "af65d222d166cf33af6ed69c41e210564cbcbd76cb4d50c43be85abf8dc63ebf",
+    "tests/feature-edit.test.ts": "444b6138271443d4bffad227d77ca412f4b2b0a3ccf065ea270f3848590949f5",
+    "tests/feature-transaction.test.ts": "ffef22338483d5ff3957a2b77eb0f712bb0acd7ee7d669efad55e34dce263ee2",
+    "package.json": "7efb7620b68ffcdfa3fa0bdea9731bb43bfabdc584e191c31e08baeb4c12900b",
+    "package-lock.json": "a6301dea92d960ba7939f5314d62afe57c4c3960ed460ace09aa289ee8c92e78",
+    "tsconfig.json": "262c8f01c2ec58e3faed3391fa91fb8fad844057903016d34c2ee18d0551eb24"
+  },
+  "sourceBoundary": "All imported product modules and test/toolchain inputs predate the successful focused run; changed components are outside this pure-module test closure"
+}

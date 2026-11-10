@@ -1,0 +1,26 @@
+    Checking rstar v0.12.2
+    Checking geo-types v0.7.20
+    Checking geo v0.31.0
+    Checking tastegeo-geometry v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-geometry)
+    Checking tastegeo-crs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-crs)
+    Checking tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+    Checking tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+    Checking tastegeo-ogc-common v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-ogc-common)
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_ogc_common-221ff1564t8wi\s-hnw4512xjv-0191obo-working`
+
+warning: `tastegeo-ogc-common` (lib) generated 1 warning
+    Checking tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+    --> crates\tastegeo-wfs\src\lib.rs:1906:18
+     |
+1906 |           let id = explicit_id
+     |  __________________^
+1907 | |             .map(str::to_owned)
+1908 | |             .unwrap_or_else(|| format!("new-{generated_id:016x}"));
+     | |__________________________________________________________________^ help: try: `explicit_id.map_or_else(|| format!("new-{generated_id:016x}"), str::to_owned)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#map_unwrap_or
+     = note: `-D clippy::map-unwrap-or` implied by `-D clippy::pedantic`
+     = help: to override `-D clippy::pedantic` add `#[allow(clippy::map_unwrap_or)]`
+
+error: could not compile `tastegeo-wfs` (lib) due to 1 previous error

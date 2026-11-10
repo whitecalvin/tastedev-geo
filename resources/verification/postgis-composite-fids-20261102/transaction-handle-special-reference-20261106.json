@@ -1,0 +1,144 @@
+{
+  "referenceOnly": true,
+  "reference": {
+    "baseUrl": "http://127.0.0.1:57230/geoserver",
+    "pid": 83016,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "baselineSha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702",
+  "requests": [
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Insert handle='first &amp; \"quoted\"&#9;line'><q:literal_assets><q:label>handles-581cc37755a942449c3bd83f00422cf7-first</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert><wfs:Insert handle='second &amp; \"quoted\"'><q:literal_assets><q:label>handles-581cc37755a942449c3bd83f00422cf7-second</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "transaction-handle-special-reference-20261106-0.xml",
+      "sha256": "312247cda850ce6874caa8bfda2c1371d6add4c4ff035d0cc597b2ff03ad5607"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Delete typeName=\"q:literal_assets\"><f:Filter><f:Or><f:PropertyIsEqualTo><f:PropertyName>label</f:PropertyName><f:Literal>handles-581cc37755a942449c3bd83f00422cf7-first</f:Literal></f:PropertyIsEqualTo><f:PropertyIsEqualTo><f:PropertyName>label</f:PropertyName><f:Literal>handles-581cc37755a942449c3bd83f00422cf7-second</f:Literal></f:PropertyIsEqualTo></f:Or></f:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "transaction-handle-special-reference-20261106-1.xml",
+      "sha256": "5358c1698bc1f16db348c6e84640fc6092faae200907f0aceaeed14db7dc8dc1"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Insert handle='first &amp; \"quoted\"&#9;line'><q:literal_assets><q:label>handles-5917503c0fd14fea8c843917475e3a26-first</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert><wfs:Insert handle='second &amp; \"quoted\"'><q:literal_assets><q:label>reject-at-db</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "transaction-handle-special-reference-20261106-2.xml",
+      "sha256": "43295294e7df5dec42fb51ca02729090aeeed6f27437a0555fd12705b83056f1"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Delete typeName=\"q:literal_assets\"><f:Filter><f:Or><f:PropertyIsEqualTo><f:PropertyName>label</f:PropertyName><f:Literal>handles-5917503c0fd14fea8c843917475e3a26-first</f:Literal></f:PropertyIsEqualTo><f:PropertyIsEqualTo><f:PropertyName>label</f:PropertyName><f:Literal>handles-5917503c0fd14fea8c843917475e3a26-second</f:Literal></f:PropertyIsEqualTo></f:Or></f:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "transaction-handle-special-reference-20261106-3.xml",
+      "sha256": "1fee305d356dfdc0c5bb929d3ab43f17da01213f1d970bccb5d5dd9dd4cdcde4"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Insert handle='first &amp; \"quoted\"&#9;line'><q:literal_assets><q:label>handles-85567274339143acb7eae2f91a45756d-first</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert><wfs:Insert handle='second &amp; \"quoted\"'><q:literal_assets><q:label>handles-85567274339143acb7eae2f91a45756d-second</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "transaction-handle-special-reference-20261106-4.xml",
+      "sha256": "51d93a0649b1cd71a9dbf32e875cf05e21855ec841b06386af7371a1102b5170"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Delete typeName=\"q:literal_assets\"><f:Filter><f:Or><f:PropertyIsEqualTo><f:ValueReference>label</f:ValueReference><f:Literal>handles-85567274339143acb7eae2f91a45756d-first</f:Literal></f:PropertyIsEqualTo><f:PropertyIsEqualTo><f:ValueReference>label</f:ValueReference><f:Literal>handles-85567274339143acb7eae2f91a45756d-second</f:Literal></f:PropertyIsEqualTo></f:Or></f:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "transaction-handle-special-reference-20261106-5.xml",
+      "sha256": "1bffd6992387e7fa9f059c0f1b7b29380af8b6144c381c9f8d2c950f2a6b9436"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Insert handle='first &amp; \"quoted\"&#9;line'><q:literal_assets><q:label>handles-24205953c65843f6b12fae459b026856-first</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert><wfs:Insert handle='second &amp; \"quoted\"'><q:literal_assets><q:label>reject-at-db</q:label><q:geom><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></q:geom></q:literal_assets></wfs:Insert></wfs:Transaction>",
+      "status": 400,
+      "body": "transaction-handle-special-reference-20261106-6.xml",
+      "sha256": "7c3d1d45e57a7d2fcf0bae63a37bc9beca1c5bffd160f238017915d45cbd704d"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:f=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\" handle=\"whole &amp; &quot;quoted&quot;&#9;line\"><wfs:Delete typeName=\"q:literal_assets\"><f:Filter><f:Or><f:PropertyIsEqualTo><f:ValueReference>label</f:ValueReference><f:Literal>handles-24205953c65843f6b12fae459b026856-first</f:Literal></f:PropertyIsEqualTo><f:PropertyIsEqualTo><f:ValueReference>label</f:ValueReference><f:Literal>handles-24205953c65843f6b12fae459b026856-second</f:Literal></f:PropertyIsEqualTo></f:Or></f:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "transaction-handle-special-reference-20261106-7.xml",
+      "sha256": "fb4b206113c404882464e0e7798a22f8904ebd654dd8f46ad69deb627d421e06"
+    }
+  ],
+  "cases": [
+    {
+      "version": "1.1.0",
+      "databaseFailure": false,
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "handles": [
+          {
+            "element": "Feature",
+            "attributes": {
+              "handle": "first & \"quoted\"\tline"
+            }
+          },
+          {
+            "element": "Feature",
+            "attributes": {
+              "handle": "first & \"quoted\"\tline"
+            }
+          }
+        ],
+        "returnedIdCount": 2,
+        "markedRows": 2
+      }
+    },
+    {
+      "version": "1.1.0",
+      "databaseFailure": true,
+      "reference": {
+        "status": 200,
+        "accepted": false,
+        "handles": [],
+        "returnedIdCount": 0,
+        "markedRows": 0
+      }
+    },
+    {
+      "version": "2.0.0",
+      "databaseFailure": false,
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "handles": [
+          {
+            "element": "Feature",
+            "attributes": {
+              "handle": "first & \"quoted\"\tline"
+            }
+          },
+          {
+            "element": "Feature",
+            "attributes": {
+              "handle": "first & \"quoted\"\tline"
+            }
+          }
+        ],
+        "returnedIdCount": 2,
+        "markedRows": 2
+      }
+    },
+    {
+      "version": "2.0.0",
+      "databaseFailure": true,
+      "reference": {
+        "status": 400,
+        "accepted": false,
+        "handles": [],
+        "returnedIdCount": 0,
+        "markedRows": 0
+      }
+    }
+  ],
+  "status": "OBSERVED",
+  "finalSha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702"
+}

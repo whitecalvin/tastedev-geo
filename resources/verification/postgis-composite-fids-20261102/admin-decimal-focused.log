@@ -1,0 +1,41 @@
+▶ feature editing
+  ✔ allows generated nonnullable IDs to be omitted and rejects explicit generated edits (7.3545ms)
+  ✔ reads the editable schema from DescribeFeatureType (1.8557ms)
+  ✔ merges pending changes per feature and undoes them (17.4547ms)
+  ✔ shows loaded features with the pending changes applied (2.465ms)
+  ✔ checks values against the schema (1.6274ms)
+  ✔ writes one WFS 2.0 Transaction with GML 3.2 geometries (4.4832ms)
+  ✔ reads the transaction response and server errors (3.3724ms)
+  ✔ reads identity annotations without treating manual primary keys as generated (2.961ms)
+  ✔ permits composite keys on insertion and rejects restored or forged key updates (2.4732ms)
+  ✔ keeps 64-bit integer keys exact in drafts and transaction XML (3.4891ms)
+  ✔ preserves unsafe integer properties before browser or server JSON parsing (0.994ms)
+  ✔ preserves decimal lexemes through schema, read, draft and transaction XML (1.6636ms)
+  ✔ finds features changed on the server since they were read (0.8118ms)
+✔ feature editing (57.2273ms)
+▶ protected feature save
+  ✔ rejects invalid IDs and geometry as input errors before acquiring a lease (3.7529ms)
+  ✔ locks before comparing and carries the lease to the single transaction (66.5265ms)
+  ✔ rejects a changed original without writing and releases its lease (4.1879ms)
+  ✔ explicit overwrite still acquires the lease (3.4099ms)
+  ✔ overwrite cannot turn a deleted target into a partial batch success (1.9851ms)
+  ✔ does not fall back to unlocked writes when locking is unsupported or malformed (1.3099ms)
+  ✔ releases after a failed transaction (1.5369ms)
+  ✔ reports locking refusal without attempting an unprotected write (0.9174ms)
+  ✔ releases after an upstream requery exception (1.7493ms)
+  ✔ inserts need no existing-feature lease and XML identifiers remain validated (1.4586ms)
+✔ protected feature save (89.9768ms)
+▶ recoverable save result lookup
+  ✔ returns committed results before taking a new lock or comparing changed source rows (3.2581ms)
+  ✔ only an explicit pending response permits a new mutation (1.7389ms)
+  ✔ does not write when receipt lookup is unavailable or unauthorized (0.8062ms)
+  ✔ rejects a truncated or wrong-count stored result without repeating the transaction (0.7283ms)
+✔ recoverable save result lookup (7.2412ms)
+ℹ tests 27
+ℹ suites 3
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1754.4198

@@ -1,6 +1,7 @@
 import {link, mkdir, open, readFile, unlink, opendir, stat} from 'node:fs/promises';
 import {dirname, isAbsolute, join} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
+import type {Change} from './feature-edit';
 
 export class EditIntentError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -31,18 +32,34 @@ export async function bindEditIntent(directory: string, key: string, binding: Ed
 }
 
 export const validGeneration = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
-export type EditQuery = EditBinding & {layer: string; xml: string; createdAt: string};
+export type EditQuery = EditBinding & {layer: string; xml: string; createdAt: string; request?: string};
 const validKey = (key: string) => validGeneration(key);
 /** Persist the exact lookup XML; result inspection never reconstructs or executes a write. */
 export async function storeEditQuery(directory: string, key: string, query: EditQuery): Promise<void> {
+  const serialized = JSON.stringify(query);
+  if (Buffer.byteLength(serialized, 'utf8') > 2_097_152) throw new EditIntentError(400,'요청이 올바르지 않습니다.');
+  if (query.request !== undefined) restoreEditRequest(query, 'unconfirmed');
   await bindEditIntent(directory, key, query);
   const path = join(directory, key+'.query.json'), temporary = path+'.'+randomUUID()+'.tmp';
   const file = await open(temporary, 'wx', 0o600);
-  try { await file.writeFile(JSON.stringify(query)); await file.sync(); } finally { await file.close(); }
+  try { await file.writeFile(serialized); await file.sync(); } finally { await file.close(); }
   try { await link(temporary, path); } catch(error) { if((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
   finally { await unlink(temporary).catch(()=>undefined); }
   const original = await readEditQuery(directory,key,query.owner,query.target);
   if(original.digest!==query.digest || original.generation!==query.generation || original.xml!==query.xml || original.layer!==query.layer) throw new EditIntentError(409,'저장 조회 기록이 바뀌었습니다.');
+  if(original.request !== undefined && original.request !== query.request) throw new EditIntentError(409,'저장 조회 기록이 바뀌었습니다.');
+}
+/** Restore data only; execution remains behind the normal save/lock/conflict path. */
+export function restoreEditRequest(query: EditQuery, state: string): {changes: Change[]; overwrite: boolean} {
+  if (state !== 'unconfirmed' || typeof query.request !== 'string') throw new EditIntentError(409,'저장 복구 기록을 확인하지 못했습니다.');
+  let request: {layer?: unknown; changes?: unknown; overwrite?: unknown};
+  try { request = JSON.parse(query.request); }
+  catch { throw new EditIntentError(503,'저장 조회 기록을 확인하지 못했습니다.'); }
+  if (!request || request.layer !== query.layer || !Array.isArray(request.changes) || !request.changes.length || request.changes.length > 500 || typeof request.overwrite !== 'boolean'
+    || createHash('sha256').update(JSON.stringify([request.layer, request.changes, request.overwrite])).digest('hex') !== query.digest) {
+    throw new EditIntentError(503,'저장 조회 기록을 확인하지 못했습니다.');
+  }
+  return {changes: request.changes as Change[], overwrite: request.overwrite};
 }
 export async function readEditQuery(directory: string,key: string,owner: string,target: string): Promise<EditQuery> {
   if(!validKey(key)) throw new EditIntentError(404,'저장 기록이 없습니다.');

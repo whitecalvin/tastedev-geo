@@ -1,0 +1,22 @@
+diff --git "a/resources\\verification\\postgis-composite-fids-20261102\\stored-query-before\\crates\\tastegeo-server\\src\\lib.rs" b/crates/tastegeo-server/src/lib.rs
+index f35f2bd..0bc027e 100644
+--- "a/resources\\verification\\postgis-composite-fids-20261102\\stored-query-before\\crates\\tastegeo-server\\src\\lib.rs"
++++ b/crates/tastegeo-server/src/lib.rs
+@@ -5908,6 +5908,9 @@ fn wfs_exception(error: &tastegeo_wfs::WfsError) -> OgcException {
+             Some("GetPropertyValue".to_owned()),
+         ),
+         tastegeo_wfs::WfsError::FeatureNotFound => ("NotFound", None),
++        tastegeo_wfs::WfsError::StoredQueryFeatureNotFound => {
++            ("NotFound", Some("GetFeature".to_owned()))
++        }
+         tastegeo_wfs::WfsError::CannotLockAllFeatures => ("CannotLockAllFeatures", None),
+         tastegeo_wfs::WfsError::LockHasExpired => ("LockHasExpired", Some("LOCKID".to_owned())),
+         tastegeo_wfs::WfsError::OperationParsingFailed => ("OperationParsingFailed", None),
+@@ -51427,6 +51430,7 @@ EOF
+             assert!(committed.lock().unwrap().is_empty());
+         }
+     }
++    include!("fixed_stored_query_tests.rs");
+ }
+ 
+ mod workspace_services;

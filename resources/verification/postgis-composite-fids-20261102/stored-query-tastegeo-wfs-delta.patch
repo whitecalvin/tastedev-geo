@@ -1,0 +1,69 @@
+diff --git "a/resources\\verification\\postgis-composite-fids-20261102\\stored-query-before\\crates\\tastegeo-wfs\\src\\lib.rs" b/crates/tastegeo-wfs/src/lib.rs
+index 8f9f492..9ccda5c 100644
+--- "a/resources\\verification\\postgis-composite-fids-20261102\\stored-query-before\\crates\\tastegeo-wfs\\src\\lib.rs"
++++ b/crates/tastegeo-wfs/src/lib.rs
+@@ -4762,6 +4762,8 @@ pub enum WfsError {
+     NoSuchAttribute(String),
+     #[error("no feature matching the requested id was found")]
+     FeatureNotFound,
++    #[error("Could not find feature with specified id")]
++    StoredQueryFeatureNotFound,
+     #[error("WFS catalog is invalid")]
+     InvalidCatalog,
+     #[error("WFS response exceeds the configured limit")]
+@@ -7947,7 +7949,7 @@ fn plan_feature_type_name(context: &RequestContext, version: Version) -> Result<
+         })
+         .and_then(|id| feature_id_type_name(id, requested_type));
+     if stored_query_id.is_some() && inferred_type.is_none() {
+-        return Err(WfsError::FeatureNotFound);
++        return Err(WfsError::StoredQueryFeatureNotFound);
+     }
+     if let (Some(requested), Some(inferred)) = (requested_type, inferred_type)
+         && !same_public_type_name(requested, inferred)
+@@ -7985,7 +7987,11 @@ pub fn bind_get_feature_namespace(
+         .feature_types
+         .iter()
+         .find(|published| published.name == plan.type_name)
+-        .ok_or(WfsError::InvalidParameter("TYPENAMES"))?;
++        .ok_or(if plan.get_feature_by_id {
++            WfsError::StoredQueryFeatureNotFound
++        } else {
++            WfsError::InvalidParameter("TYPENAMES")
++        })?;
+     plan.feature_namespace_uri = Some(published.namespace_uri.clone());
+     plan.public_schema = Some(published.schema.clone());
+     Ok(())
+@@ -8000,8 +8006,14 @@ pub fn bind_get_feature_namespace_with_context(
+     catalog: &WfsCatalog,
+     context: &RequestContext,
+ ) -> Result<(), WfsError> {
+-    let published = resolve_context_published_type(context, catalog, &plan.type_name)
+-        .map_err(|_| WfsError::InvalidParameter("TYPENAMES"))?;
++    let published =
++        resolve_context_published_type(context, catalog, &plan.type_name).map_err(|error| {
++            if plan.get_feature_by_id && error == WfsError::UnknownType {
++                WfsError::StoredQueryFeatureNotFound
++            } else {
++                WfsError::InvalidParameter("TYPENAMES")
++            }
++        })?;
+     plan.type_name.clone_from(&published.name);
+     plan.feature_namespace_uri = Some(published.namespace_uri.clone());
+     plan.public_schema = Some(published.schema.clone());
+@@ -14966,7 +14978,7 @@ mod tests {
+         );
+         assert!(matches!(
+             plan_get_feature(&unknown_opaque, 100),
+-            Err(WfsError::FeatureNotFound)
++            Err(WfsError::StoredQueryFeatureNotFound)
+         ));
+ 
+         for query in [
+@@ -20061,6 +20073,7 @@ mod tests {
+             );
+         }
+     }
++    include!("fixed_stored_query_tests.rs");
+ }
+ 
+ mod legacy_write;

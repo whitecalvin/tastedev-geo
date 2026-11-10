@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "referencePreserved": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json"
+  },
+  "declaredImplementation": "partial",
+  "generatedCurrentVerification": "pending",
+  "generatedWorkType": "implementation-gap",
+  "wholeProductComplete": false,
+  "producerPaths": 16,
+  "sourceSnapshotMatchesCurrentBPaths": true,
+  "files": {
+    "docs/compatibility/product-scope.json": "3be570a72f58de4aace404bf484ecd85cafeb71a080c84de05f5fed7b7ef8717",
+    "docs/compatibility/product-roadmap.json": "3bdd757b6f74557b44fcff5f2a2f1258f43300a60999b2f1e7ff110401b9dc76",
+    "docs/compatibility/product-roadmap.md": "29f830237e351025d6e20ea503eeb290bac94be1e865b298e62a1acf10fa5e8a",
+    "docs/compatibility/product-source-snapshot.json": "c8a6789d33fd12af5d4a206d40616b528ad89c8f702940af861f52e3a3c53c8d"
+  }
+}

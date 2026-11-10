@@ -82,6 +82,19 @@ pub struct Store {
     pub expose_primary_keys: Option<bool>,
 }
 
+/// Explicit Shapefile decoding settings; absence retains the source's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileStoreOptions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timezone: Option<String>,
+    /// Explicit local-write consent; the backend still requires an externally trusted fence.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub writable: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resource {
     pub name: String,
@@ -454,6 +467,8 @@ pub struct Catalog {
     pub default_workspace: Option<String>,
     pub namespaces: BTreeMap<String, Namespace>,
     pub stores: BTreeMap<String, Store>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub file_store_options: BTreeMap<String, FileStoreOptions>,
     pub resources: BTreeMap<String, Resource>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub resource_metadata: BTreeMap<String, ResourceMetadata>,
@@ -521,6 +536,7 @@ impl Catalog {
             }
             validate_store_endpoint(store)?;
         }
+        validate_file_store_options(self)?;
         for (key, resource) in &self.resources {
             validate_entry(key, &resource.name, "resource")?;
             require(&self.stores, &resource.store, "resource store")?;
@@ -595,6 +611,35 @@ impl Catalog {
         self.url_checks.validate()?;
         Ok(())
     }
+}
+
+fn validate_file_store_options(catalog: &Catalog) -> Result<(), CatalogError> {
+    for (name, options) in &catalog.file_store_options {
+        require(&catalog.stores, name, "file options store")?;
+        let store = &catalog.stores[name];
+        if store.kind != StoreKind::Vector || !matches!(store.endpoint, StoreEndpoint::File { .. })
+        {
+            return Err(CatalogError::InvalidName("file options store"));
+        }
+        if options.writable
+            && !matches!(&store.endpoint, StoreEndpoint::File { root }
+            if std::path::Path::new(root).extension().is_some_and(|v| v.eq_ignore_ascii_case("gpkg") || v.eq_ignore_ascii_case("shp")))
+        {
+            return Err(CatalogError::InvalidName("writable file store"));
+        }
+        if options.writable
+            && (options.charset.is_some() || options.timezone.is_some())
+            && !matches!(&store.endpoint,StoreEndpoint::File{root} if std::path::Path::new(root).extension().is_some_and(|v|v.eq_ignore_ascii_case("shp")))
+        {
+            return Err(CatalogError::InvalidName("writable file decoding options"));
+        }
+        for value in [&options.charset, &options.timezone].into_iter().flatten() {
+            if value.trim().is_empty() || value.len() > 128 || value.chars().any(char::is_control) {
+                return Err(CatalogError::InvalidName("file decoding option"));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn validate_style(style: &Style) -> Result<(), CatalogError> {
@@ -2243,11 +2288,14 @@ fn import_stores(
             None
         };
         let Ok(expose_primary_keys) =
-            file_primary_key_exposure(&root.join(&entry.relative_path), max_bytes, &endpoint)?
+            primary_key_exposure(&root.join(&entry.relative_path), max_bytes, &endpoint)?
         else {
             issues.push(issue(entry, "invalid-primary-key-exposure"));
             continue;
         };
+        if kind.contains("shape") {
+            import_file_store_options(&document, max_bytes, &qualified, catalog)?;
+        }
         catalog.stores.insert(
             qualified.clone(),
             Store {
@@ -2263,20 +2311,38 @@ fn import_stores(
     Ok(())
 }
 
-fn file_primary_key_exposure(
+fn import_file_store_options(
+    document: &Path,
+    max_bytes: usize,
+    qualified: &str,
+    catalog: &mut Catalog,
+) -> Result<(), CatalogImportError> {
+    let charset = xml_allowlisted_entry(document, max_bytes, "charset")?;
+    let timezone = xml_allowlisted_entry(document, max_bytes, "timezone")?;
+    if charset.is_some() || timezone.is_some() {
+        catalog.file_store_options.insert(
+            qualified.to_owned(),
+            FileStoreOptions {
+                charset,
+                timezone,
+                writable: false,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn primary_key_exposure(
     path: &Path,
     max_bytes: usize,
     endpoint: &StoreEndpoint,
 ) -> Result<Result<Option<bool>, ()>, CatalogImportError> {
-    if !matches!(endpoint, StoreEndpoint::File { .. }) {
-        return Ok(Ok(None));
-    }
     Ok(
         match xml_allowlisted_entry(path, max_bytes, "Expose primary keys")? {
             Some(value) if value.trim().eq_ignore_ascii_case("true") => Ok(Some(true)),
             Some(value) if value.trim().eq_ignore_ascii_case("false") => Ok(Some(false)),
             Some(_) => Err(()),
-            None => Ok(None),
+            None => Ok(matches!(endpoint, StoreEndpoint::Database { .. }).then_some(false)),
         },
     )
 }
@@ -4183,6 +4249,111 @@ mod tests {
         assert!(renamed.validate_tile_gridsets().is_err());
     }
 
+    #[test]
+    fn shapefile_import_preserves_explicit_charset_and_timezone() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("workspaces/demo");
+        std::fs::create_dir_all(workspace.join("shape")).unwrap();
+        std::fs::create_dir_all(root.path().join("data")).unwrap();
+        std::fs::write(
+            workspace.join("workspace.xml"),
+            "<workspace><name>demo</name></workspace>",
+        )
+        .unwrap();
+        std::fs::write(
+            workspace.join("namespace.xml"),
+            "<namespace><prefix>demo</prefix><uri>urn:demo</uri></namespace>",
+        )
+        .unwrap();
+        std::fs::write(root.path().join("data/shape.shp"), []).unwrap();
+        std::fs::write(workspace.join("shape/datastore.xml"),
+            r#"<dataStore><name>shape</name><type>Shapefile</type><connectionParameters><entry key="url">file:data/shape.shp</entry><entry key="charset">UTF-8</entry><entry key="timezone">UTC</entry></connectionParameters></dataStore>"#).unwrap();
+        let imported = import_geoserver_data_dir(root.path(), 65536).unwrap();
+        assert_eq!(
+            imported.catalog.file_store_options.get("demo:shape"),
+            Some(&FileStoreOptions {
+                charset: Some("UTF-8".into()),
+                timezone: Some("UTC".into()),
+                writable: false,
+            })
+        );
+    }
+
+    #[test]
+    fn file_decoding_options_are_bounded_and_refer_to_vector_files() {
+        let mut catalog = valid_catalog("options");
+        let options = FileStoreOptions {
+            charset: Some("UTF-8".into()),
+            timezone: Some("Asia/Seoul".into()),
+            writable: false,
+        };
+        assert!(
+            serde_json::to_value(&catalog)
+                .unwrap()
+                .get("file_store_options")
+                .is_none()
+        );
+        catalog
+            .file_store_options
+            .insert("storeoptions".into(), options.clone());
+        assert!(catalog.validate().is_ok());
+        assert_eq!(
+            serde_json::from_value::<Catalog>(serde_json::to_value(&catalog).unwrap()).unwrap(),
+            catalog
+        );
+        for bad in [
+            String::new(),
+            " ".to_owned(),
+            "UTF-8\n".to_owned(),
+            "x".repeat(129),
+        ] {
+            catalog
+                .file_store_options
+                .get_mut("storeoptions")
+                .unwrap()
+                .charset = Some(bad);
+            assert!(catalog.validate().is_err());
+        }
+        catalog
+            .file_store_options
+            .insert("storeoptions".into(), options.clone());
+        catalog.stores.get_mut("storeoptions").unwrap().endpoint = StoreEndpoint::Database {
+            connection: SecretReference::environment("TEST_DB").unwrap(),
+        };
+        assert!(catalog.validate().is_err());
+        catalog.file_store_options.insert("missing".into(), options);
+        assert!(catalog.validate().is_err());
+    }
+
+    #[test]
+    fn write_consent_accepts_exact_shapefile_with_decoding_but_not_directory_or_gpkg_decoding() {
+        let mut catalog = valid_catalog("write");
+        catalog.stores.get_mut("storewrite").unwrap().endpoint = StoreEndpoint::File {
+            root: "data.shp".into(),
+        };
+        catalog.file_store_options.insert(
+            "storewrite".into(),
+            FileStoreOptions {
+                writable: true,
+                charset: Some("windows-1252".into()),
+                timezone: Some("Asia/Seoul".into()),
+            },
+        );
+        catalog.validate().unwrap();
+        catalog.stores.get_mut("storewrite").unwrap().endpoint = StoreEndpoint::File {
+            root: "data.gpkg".into(),
+        };
+        assert!(catalog.validate().is_err());
+        let options = catalog.file_store_options.get_mut("storewrite").unwrap();
+        options.charset = None;
+        options.timezone = None;
+        catalog.validate().unwrap();
+        catalog.stores.get_mut("storewrite").unwrap().endpoint = StoreEndpoint::File {
+            root: "directory".into(),
+        };
+        assert!(catalog.validate().is_err());
+    }
+
     fn valid_catalog(suffix: &str) -> Catalog {
         let workspace = format!("ws{suffix}");
         let store = format!("store{suffix}");
@@ -4959,6 +5130,37 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
                     .to_string_lossy()
                     .into_owned()
             }
+        );
+    }
+
+    #[test]
+    fn imports_postgis_primary_key_visibility_with_original_hidden_default() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("datastore.xml");
+        let endpoint = StoreEndpoint::Database {
+            connection: SecretReference::environment("POSTGIS_URL").unwrap(),
+        };
+        for (value, expected) in [
+            (None, Some(false)),
+            (Some("true"), Some(true)),
+            (Some("false"), Some(false)),
+        ] {
+            let entry = value.map_or_else(String::new, |value| {
+                format!("<entry key=\"Expose primary keys\">{value}</entry>")
+            });
+            fs::write(&path, format!("<dataStore><name>pg</name><type>PostGIS</type><connectionParameters>{entry}</connectionParameters></dataStore>")).unwrap();
+            assert_eq!(
+                primary_key_exposure(&path, 4096, &endpoint)
+                    .unwrap()
+                    .unwrap(),
+                expected
+            );
+        }
+        fs::write(&path, "<dataStore><connectionParameters><entry key=\"Expose primary keys\">invalid</entry></connectionParameters></dataStore>").unwrap();
+        assert!(
+            primary_key_exposure(&path, 4096, &endpoint)
+                .unwrap()
+                .is_err()
         );
     }
 

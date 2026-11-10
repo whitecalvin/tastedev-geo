@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "ownedFixtureOnly": true,
+  "deletedPublicFid": "single_baseline.9",
+  "baselineSha256": "7ade127d3e499aef1bcef11d215dc03e73a1e9291916a92b0e217633072763da",
+  "originalFailurePreserved": true,
+  "historyUnmodifiedByCleanupScript": true
+}

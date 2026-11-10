@@ -31,13 +31,18 @@ async fn isolated_primary_key_include_and_composite_safety() {
     );
     // CREATE, not IF NOT EXISTS: a reused or foreign fixture must fail before any mutation.
     client.batch_execute("CREATE SCHEMA discovery; CREATE TABLE discovery.aaa_composite (part bigint, suffix bigint, geom geometry(Point,4326), PRIMARY KEY(part,suffix)); INSERT INTO discovery.aaa_composite VALUES(1,1,ST_Point(127,37,4326)),(1,2,ST_Point(128,38,4326)); CREATE TABLE discovery.included (id bigint, label text, geom geometry(Point,4326), PRIMARY KEY(id) INCLUDE(label,geom)); INSERT INTO discovery.included VALUES(7,'same',ST_Point(127,37,4326)),(8,'same',ST_Point(128,38,4326)); CREATE TABLE discovery.no_key (id bigint, geom geometry(Point,4326))").await.unwrap();
-    let composite = PostgisStore::connect_named_relation(&url, "discovery", "aaa_composite").await;
-    assert!(matches!(composite, Err(StoreError::TypeNotFound)));
+    let composite = PostgisStore::connect_named_relation(&url, "discovery", "aaa_composite")
+        .await
+        .unwrap();
+    assert_eq!(
+        composite.relation().primary_key_columns(),
+        &["part", "suffix"]
+    );
     let automatic = PostgisStore::connect_first_compatible(&url).await.unwrap();
     assert_eq!(
         automatic.relation().table(),
-        "included",
-        "never select one component of a composite primary key"
+        "aaa_composite",
+        "retain the complete key when selecting a composite relation"
     );
     let store = PostgisStore::connect_named_relation(&url, "discovery", "included")
         .await
@@ -133,6 +138,6 @@ async fn isolated_primary_key_include_and_composite_safety() {
             &["included".into(), "aaa_composite".into()]
         )
         .await
-        .is_err()
+        .is_ok()
     );
 }

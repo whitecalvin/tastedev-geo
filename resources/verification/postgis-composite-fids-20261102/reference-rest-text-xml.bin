@@ -1,0 +1,1 @@
+{"detail":"Acceptable representations: [application/json, application/xml, text/html].","instance":"/geoserver/rest/workspaces","status":406,"title":"Not Acceptable"}

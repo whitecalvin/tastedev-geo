@@ -813,7 +813,7 @@ fn validate_request(
     let mut unique = std::collections::BTreeSet::new();
     if features.iter().any(|feature| {
         !safe_component(&feature.type_name, 256)
-            || !safe_component(&feature.feature_id, 512)
+            || !tastegeo_wfs::valid_resource_id(&feature.feature_id)
             || !unique.insert(feature)
     }) {
         Err(WfsError::InvalidQuery)
@@ -837,7 +837,7 @@ fn authorization_request_is_valid(
     let mut unique = std::collections::BTreeSet::new();
     features.iter().all(|feature| {
         safe_component(&feature.type_name, 256)
-            && safe_component(&feature.feature_id, 512)
+            && tastegeo_wfs::valid_resource_id(&feature.feature_id)
             && unique.insert(feature)
     })
 }
@@ -954,6 +954,64 @@ mod tests {
             &[feature.clone(), feature],
             2,
         ));
+    }
+
+    #[test]
+    fn literal_feature_ids_do_not_broaden_owner_or_token_rules() {
+        let features = [FeatureLockKey {
+            type_name: "qa:assets".into(),
+            feature_id: "서울 a,b/&.7".into(),
+        }];
+        assert!(
+            validate_request(
+                "owner-a",
+                &features,
+                Duration::from_secs(5),
+                2,
+                Duration::from_secs(10)
+            )
+            .is_ok()
+        );
+        assert!(authorization_request_is_valid(
+            Some("token-a"),
+            "owner-a",
+            &features,
+            2
+        ));
+        assert!(!authorization_request_is_valid(
+            Some("bad token"),
+            "owner-a",
+            &features,
+            2
+        ));
+        assert!(!authorization_request_is_valid(
+            Some("token-a"),
+            "bad owner",
+            &features,
+            2
+        ));
+        for id in ["a%20b.7", "a+b.7", "../secret", "assets./secret", "a\t.7"] {
+            let invalid = [FeatureLockKey {
+                feature_id: id.into(),
+                ..features[0].clone()
+            }];
+            assert!(
+                validate_request(
+                    "owner-a",
+                    &invalid,
+                    Duration::from_secs(5),
+                    2,
+                    Duration::from_secs(10)
+                )
+                .is_err()
+            );
+            assert!(!authorization_request_is_valid(
+                Some("token-a"),
+                "owner-a",
+                &invalid,
+                2
+            ));
+        }
     }
 
     #[tokio::test]

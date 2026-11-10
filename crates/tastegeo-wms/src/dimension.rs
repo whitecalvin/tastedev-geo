@@ -42,6 +42,7 @@ pub fn dimension_text(value: &Value, time: bool) -> Option<String> {
         Value::Int32(number) => number.to_string(),
         Value::Int64(number) => number.to_string(),
         Value::Float64(number) if number.is_finite() => number.to_string(),
+        Value::Decimal(number) => number.to_string(),
         _ => return None,
     };
     if time {

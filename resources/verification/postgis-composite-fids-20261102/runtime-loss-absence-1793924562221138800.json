@@ -1,0 +1,26 @@
+{
+  "status": "OWNED_RUNTIME_ABSENCE_CONFIRMED",
+  "watchdogHandlesMissing": [
+    76087,
+    24137
+  ],
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "runtimes": [
+    {
+      "liveRecord": "native-live.json",
+      "liveSha256": "dc0d070eebb09ee7dadd85b9006957c8468f750a12e5c4de3b4d2d0e1a3ce27e",
+      "pid": 45072,
+      "pidAbsent": true,
+      "portBindable": true
+    },
+    {
+      "liveRecord": "admin-server-restore-final-live.json",
+      "liveSha256": "22a95ff49f6faa4ba949cb1bc6ce0592206a60de7e59c1e9d52109a9da46c544",
+      "pid": 144416,
+      "pidAbsent": true,
+      "portBindable": true
+    }
+  ],
+  "time": 1793924560.3665655
+}

@@ -1,0 +1,10 @@
+{
+  "lastSuccess": "18 current Native XSD/JSON/all-FID/GML cases",
+  "failedGate": "XML visibility switch to .json resource produced415 as required by route/media contract",
+  "correction": "Use .xml resource with application/xml; product source unchanged",
+  "resumeAt": "explicit-hidden9 cases plus authorization checks",
+  "successfulCasesReusedByResponseHashes": 18,
+  "sourceRecompileNeeded": false,
+  "preservedResponse": "visibility-native-2fc50207-107.bin",
+  "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

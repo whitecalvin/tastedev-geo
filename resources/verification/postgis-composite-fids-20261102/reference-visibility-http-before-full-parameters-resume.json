@@ -1,0 +1,776 @@
+{
+  "reference": {
+    "baseUrl": "http://127.0.0.1:64852/geoserver",
+    "pid": 157804,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "sourceBinding": "reference-binding.json",
+  "ownedStore": "composite_visibility_20261103",
+  "tables": [
+    [
+      "assets",
+      "visibility_assets"
+    ],
+    [
+      "uuid_assets",
+      "visibility_uuid"
+    ],
+    [
+      "numeric_assets",
+      "visibility_numeric"
+    ]
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/rest/about/version.json",
+      "status": 200,
+      "responseSha256": "b4fbb3f258de8085e5c633166485a19ce7de0f272f83c694a75b86e41669f246"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "status": 404,
+      "responseSha256": "1deba15f736c1cc1d177ca9676463ce0b0cc122d52385ba26f1463574017de83"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "status": 201,
+      "responseSha256": "c11ad9b48b047957e2cf4de6d32e3ef34b7b28032a1ead7396bfd414e77ee181",
+      "requestSha256": "b93c39e8876c561f55a13a785a160bdeea851670898373828efca8c09f502337",
+      "body": "reference-visibility-http-002.bin"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "status": 201,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "requestSha256": "5a2709bee8a0bb81ea608c77c62f44400b2601cf63e71522ecfbcedf6194a899",
+      "body": "reference-visibility-http-003.bin"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "status": 201,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "requestSha256": "a1debb7066b4500c50a909acd135f5f34668815b3bc9664fb6273d7e4044b384",
+      "body": "reference-visibility-http-004.bin"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "status": 201,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "requestSha256": "e576cf29053055b4f68f66b4ac308ebc5c6bdb9802ff76dc6db9c22bfb80da07",
+      "body": "reference-visibility-http-005.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_assets&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "6919104458b547f0e17d9a50c77d80b9b6048bab8c11c72521e434ad0a44876e",
+      "body": "reference-visibility-http-006.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_assets&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "e6d4f40bd88b78320b04facccd4ffcb98445d8ee4c93505f7c16617bfdad5898",
+      "body": "reference-visibility-http-007.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_assets&request=GetFeature&featureID=visibility_assets.north.7&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "a47294347e99e42a6a652fe479777c0189a272ca8de52667f70b3273b57d13e6",
+      "body": "reference-visibility-http-008.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_assets&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "91418cba849f873194c287be0b9575f06320d27a8e1dbb5a18ccb7d47284b19a",
+      "body": "reference-visibility-http-009.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_assets&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "fb4ae2570734cab6cbf98b072f814ff9e32174af773fb244bba7e14598a35fdb",
+      "body": "reference-visibility-http-010.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_assets&request=GetFeature&featureID=visibility_assets.north.7&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "0eddcc94942af0577d48c4686e8a178fdf1dd2014b370510276efba7a51d2293",
+      "body": "reference-visibility-http-011.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_assets&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "7a9789a3a535d4ca14d14dfbb2e89fd27c382085411c78a8290bea7a3e52d07f",
+      "body": "reference-visibility-http-012.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_assets&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "2a9bb04010171215915eb4e1defa02f2f3774e08756aa07a79dba06f98fe42b4",
+      "body": "reference-visibility-http-013.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_assets&request=GetFeature&featureID=visibility_assets.north.7&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "ad49b07024dc618092d4d2b51ffbd092408e7405a9082c3d50e112f5cc9351a0",
+      "body": "reference-visibility-http-014.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_uuid&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "7b0611d4b681de9a4d634f2210d1486b1db43c1bde443745f1a343f0aefe731e",
+      "body": "reference-visibility-http-015.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_uuid&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "cbc7cd53fe0e35fdfad34e2cdaff6af32fe239480441f3a4c07c0a879d116f2d",
+      "body": "reference-visibility-http-016.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_uuid&request=GetFeature&featureID=visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "c23828c9ac96b22c1dfde5e058f5273172a0f929cbdc37b67829320b1d8453e1",
+      "body": "reference-visibility-http-017.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_uuid&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "1e1654ee3cf0989735f71da03743e8d9193c9d6ae8834b2cb5204a4a81f56423",
+      "body": "reference-visibility-http-018.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_uuid&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "c71e28b03f6a5c7809e2ac4a0b560da19ecc5e0476e585792d56cb865b66e9cf",
+      "body": "reference-visibility-http-019.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_uuid&request=GetFeature&featureID=visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "bbac1fb5c28e058420b670b37843b72f731813b5a691f4d02e51e14a1e4dad8b",
+      "body": "reference-visibility-http-020.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_uuid&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "b4b2145e9aa2e7054edd7c1a0ed488d826591fefad8b9bed7b6921e901890f40",
+      "body": "reference-visibility-http-021.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_uuid&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "90f872204409205423fb225c4e95b1ad84d43b15d1cb76234a2c3dd9f2c75219",
+      "body": "reference-visibility-http-022.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_uuid&request=GetFeature&featureID=visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "6ea8dfdfdd2acf8d43f1ccd758824044bfe4fac20edfb825ae0be9ffda47dab1",
+      "body": "reference-visibility-http-023.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_numeric&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "77c7602c9d58c556941b1a147d2754ea73545439615d8a869a7da1df7cc0b3a5",
+      "body": "reference-visibility-http-024.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_numeric&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "94135043afeb6829f728cdbe0fe2d3005440ea29b15828122cbd31835e778f5b",
+      "body": "reference-visibility-http-025.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_numeric&request=GetFeature&featureID=visibility_numeric.north.9007199254740992&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "b34304b2c4ba215a4a7ae6e69e372c68db4bd53286e4494021aa4ee6197c73c7",
+      "body": "reference-visibility-http-026.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_numeric&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "6339179752ce09d9a7b9c3df1001d71f9e0c90baa88c544e8bac7c9ee0ae3f11",
+      "body": "reference-visibility-http-027.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_numeric&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "970214c6a25ee8d4d4c602c3b15446509bdc01dd6f46fc711f31993c39424f6e",
+      "body": "reference-visibility-http-028.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&typeName=qa%3Avisibility_numeric&request=GetFeature&featureID=visibility_numeric.north.9007199254740992&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "0ac7d80cddad9f037f63d9b93232dfe0abbce4283808c35af84580ad4e07a950",
+      "body": "reference-visibility-http-029.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_numeric&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "52edbe3ddd5826d3f230b0583cd2b261b8491d98a649513c14bae6293687097c",
+      "body": "reference-visibility-http-030.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_numeric&request=GetFeature&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "d8a366a304463479af7c2c1911401839f5d6863acb08dff29088c71482cff8a9",
+      "body": "reference-visibility-http-031.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&typeNames=qa%3Avisibility_numeric&request=GetFeature&featureID=visibility_numeric.north.9007199254740992&outputFormat=application%2Fjson",
+      "status": 200,
+      "responseSha256": "075779fedf6be5ac47d61a4776c116684a6b87a808fcbef4193fa81120ba7bba",
+      "body": "reference-visibility-http-032.bin"
+    },
+    {
+      "method": "PUT",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "status": 200,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "requestSha256": "7ccb678645434f02fe5ee4d697dd5d6880851089cdd4ad72bce57a5ea43b29b6",
+      "body": "reference-visibility-http-033.bin"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_assets&request=DescribeFeatureType",
+      "status": 200,
+      "responseSha256": "1acb53807fc510d8dce2365d2a2e1c2aa2ed7ac70264b733701fdffbaf1d9bb8",
+      "body": "reference-visibility-http-034.bin"
+    }
+  ],
+  "cases": [
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.0.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_assets.north.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.north.8",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.south.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.assets.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.1.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_assets.north.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.north.8",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.south.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.assets.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "2.0.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_assets.north.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.north.8",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.south.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_assets.assets.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.0.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.1.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "2.0.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.0.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_numeric.north.9007199254740992",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_numeric.north.9007199254740993",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.1.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_numeric.north.9007199254740992",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_numeric.north.9007199254740993",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    },
+    {
+      "phase": "default-hidden",
+      "exposed": false,
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "2.0.0",
+      "fields": [
+        "label",
+        "geom"
+      ],
+      "features": [
+        {
+          "type": "Feature",
+          "id": "visibility_numeric.north.9007199254740992",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "visibility_numeric.north.9007199254740993",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              127,
+              37
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "label": "original"
+          }
+        }
+      ],
+      "fidRoundTrip": true
+    }
+  ],
+  "baselineBefore": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  },
+  "baselineAfter": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  },
+  "sourceTableWrites": false,
+  "originalStoresModified": false
+}

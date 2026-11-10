@@ -1,0 +1,30 @@
+[
+  {
+    "case": "prefer-xml",
+    "accept": "application/json;q=0.2, application/xml;q=0.8",
+    "status": 200,
+    "mime": "application/xml",
+    "sha256": "927694ea729f978123dcd037634c84bf6e7c913ad9096020648716e4231a1ef4"
+  },
+  {
+    "case": "prefer-json",
+    "accept": "application/json;q=0.8, application/xml;q=0.2",
+    "status": 200,
+    "mime": "application/json",
+    "sha256": "fc668734042f0b24a095fb74b543f13af0a009a9e204d1c5cd8ca431618ff4a2"
+  },
+  {
+    "case": "unsupported",
+    "accept": "application/pdf",
+    "status": 406,
+    "mime": "application/problem+json",
+    "sha256": "26d21840aaa5942067f85360fe5faa3f9de5103e4308f365e237e892de1bdf5b"
+  },
+  {
+    "case": "text-xml",
+    "accept": "text/xml",
+    "status": 406,
+    "mime": "application/problem+json",
+    "sha256": "26d21840aaa5942067f85360fe5faa3f9de5103e4308f365e237e892de1bdf5b"
+  }
+]

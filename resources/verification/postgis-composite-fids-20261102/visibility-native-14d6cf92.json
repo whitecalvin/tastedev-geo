@@ -1,0 +1,174 @@
+{
+  "status": "RUNNING",
+  "native": "14d6cf92151b01db8714906dc60fb6845dcf56b7095d14c53d35020034ec91f9",
+  "reference": "reference-visibility-http.json",
+  "referenceSha256": "13a557304b0852f9cb93baf9aaabb2315c4361dcce2e391f2bb6983457ab4deb",
+  "baselineBefore": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  },
+  "created": true,
+  "published": [
+    "visibility_assets",
+    "visibility_uuid",
+    "visibility_numeric"
+  ],
+  "phase": "default-hidden",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "role": "admin",
+      "status": 404,
+      "request": null,
+      "body": "visibility-native-14d6cf92-000.bin",
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "role": "anonymous",
+      "status": 401,
+      "request": {
+        "dataStore": {
+          "name": "composite_visibility_20261103",
+          "type": "PostGIS",
+          "connectionParameters": {
+            "secretReference": {
+              "string": "POSTGIS_URL"
+            },
+            "schema": {
+              "string": "composite"
+            }
+          }
+        }
+      },
+      "body": "visibility-native-14d6cf92-001.bin",
+      "responseSha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "role": "reader",
+      "status": 403,
+      "request": {
+        "dataStore": {
+          "name": "composite_visibility_20261103",
+          "type": "PostGIS",
+          "connectionParameters": {
+            "secretReference": {
+              "string": "POSTGIS_URL"
+            },
+            "schema": {
+              "string": "composite"
+            }
+          }
+        }
+      },
+      "body": "visibility-native-14d6cf92-002.bin",
+      "responseSha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "role": "admin",
+      "status": 201,
+      "request": {
+        "dataStore": {
+          "name": "composite_visibility_20261103",
+          "type": "PostGIS",
+          "connectionParameters": {
+            "secretReference": {
+              "string": "POSTGIS_URL"
+            },
+            "schema": {
+              "string": "composite"
+            }
+          }
+        }
+      },
+      "body": "visibility-native-14d6cf92-003.bin",
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "role": "admin",
+      "status": 200,
+      "request": null,
+      "body": "visibility-native-14d6cf92-004.bin",
+      "responseSha256": "8a47bb65206a62093da2a3b311cd5f22de14fa765c2e88a6ed18d4e02149959e"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "role": "admin",
+      "status": 201,
+      "request": {
+        "featureType": {
+          "name": "visibility_assets",
+          "nativeName": "assets",
+          "srs": "EPSG:4326"
+        }
+      },
+      "body": "visibility-native-14d6cf92-005.bin",
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "role": "admin",
+      "status": 201,
+      "request": {
+        "featureType": {
+          "name": "visibility_uuid",
+          "nativeName": "uuid_assets",
+          "srs": "EPSG:4326"
+        }
+      },
+      "body": "visibility-native-14d6cf92-006.bin",
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "role": "admin",
+      "status": 201,
+      "request": {
+        "featureType": {
+          "name": "visibility_numeric",
+          "nativeName": "numeric_assets",
+          "srs": "EPSG:4326"
+        }
+      },
+      "body": "visibility-native-14d6cf92-007.bin",
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "role": "admin",
+      "status": 200,
+      "request": null,
+      "body": "visibility-native-14d6cf92-008.bin",
+      "responseSha256": "8a47bb65206a62093da2a3b311cd5f22de14fa765c2e88a6ed18d4e02149959e"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&typeName=qa%3Avisibility_assets&request=DescribeFeatureType",
+      "role": "admin",
+      "status": 200,
+      "request": null,
+      "body": "visibility-native-14d6cf92-009.bin",
+      "responseSha256": "9c2cd330a881610045e1e22e55bb7065ffbb1c735f209db2c1843d36a3d44374"
+    }
+  ],
+  "cases": [],
+  "checks": [],
+  "baselineAfter": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  }
+}

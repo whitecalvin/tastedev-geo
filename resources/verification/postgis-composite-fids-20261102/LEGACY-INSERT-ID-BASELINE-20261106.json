@@ -1,0 +1,20 @@
+{
+  "status": "CONFIRMED_LEGACY_INSERT_IDENTITY_GAPS",
+  "nativeSha256": "0a5445d35de3694d345f09feb437f1f2e0125163b57126ea3a9071455ea19840",
+  "beforeSourceSha256": "bf9735b321a356319df5a6fec9d11c335c9ab7b14e08cbe620de1cc90eb74c23",
+  "actualEvidence": {
+    "unicode-key-writes-0a5445d3.json": "8e00039058a1a591d774bfcf89483405627614fb2a12bae7130e9ae3c2e2c27d",
+    "unicode-key-dotted-useexisting-0a5445d3.json": "7d70c62b3e260c2254e096abedaee5d4e9acd0c23d52f9f15d9059866376c1c9"
+  },
+  "scriptInputs": {
+    "verify-unicode-key-writes.py": "2e5ce377744932f56458fb85013ee3dd83b6af8557367ec9d72ace063c06aef8",
+    "probe-unicode-dotted-useexisting.py": "c7e19e76ab75d4237bb4ecd6e24c511ba89ab33db64a7b24700fbd2367f1a7ba"
+  },
+  "findings": [
+    "Unqualified legacy feature fid attribute is rejected although frozen3.x accepts UseExisting.",
+    "With gml:id and a dotted published alias the known full type prefix is not removed because the parser counts all dots before matching the prefix."
+  ],
+  "operatingDataTouched": false,
+  "originalRowsPreserved": true,
+  "wholeProductComplete": false
+}

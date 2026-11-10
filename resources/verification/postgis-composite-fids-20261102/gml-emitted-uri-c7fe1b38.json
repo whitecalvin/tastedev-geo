@@ -1,0 +1,268 @@
+{
+  "nativeSha256": "c7fe1b3820a6e42fbba4a1dbdf846e33b69a3f30e1bb5c1370fa3984204d7a24",
+  "reference": {
+    "baseUrl": "http://127.0.0.1:57230/geoserver",
+    "pid": 83016,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "cases": [
+    {
+      "version": "1.0.0",
+      "requestedSrsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "native": {
+        "status": 200,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+        "pos": "37,127"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "requestedSrsName": "urn:x-ogc:def:crs:OGC:1.3:CRS84",
+      "native": {
+        "status": 200,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+        "pos": "127,37"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "requestedSrsName": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+      "native": {
+        "status": 200,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "http://www.opengis.net/gml/srs/ogc.xml#84",
+        "pos": "127,37"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "requestedSrsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "native": {
+        "status": 200,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+        "pos": "37 127"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "requestedSrsName": "urn:x-ogc:def:crs:OGC:1.3:CRS84",
+      "native": {
+        "status": 200,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+        "pos": "127 37"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "requestedSrsName": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+      "native": {
+        "status": 200,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+        "pos": "127 37"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "requestedSrsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "native": {
+        "status": 400,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "urn:ogc:def:crs:EPSG::4326",
+        "pos": "37 127"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "requestedSrsName": "urn:x-ogc:def:crs:OGC:1.3:CRS84",
+      "native": {
+        "status": 400,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+        "pos": "127 37"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "requestedSrsName": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+      "native": {
+        "status": 400,
+        "srsName": null,
+        "pos": null
+      },
+      "reference": {
+        "status": 200,
+        "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+        "pos": "127 37"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fgml%2Fsrs%2Fepsg.xml%234326",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-0.xml",
+      "sha256": "8fe922e66aaa2c5521578992f6399a23700dd4194239b245ede7b53efd3217f6"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fgml%2Fsrs%2Fepsg.xml%234326",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-1.xml",
+      "sha256": "6a7c407d3bcdcd21b0498da63cfabf63a955eb37f60f91f6bcac709e00e6ffcb"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=urn%3Ax-ogc%3Adef%3Acrs%3AOGC%3A1.3%3ACRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-2.xml",
+      "sha256": "8fe922e66aaa2c5521578992f6399a23700dd4194239b245ede7b53efd3217f6"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=urn%3Ax-ogc%3Adef%3Acrs%3AOGC%3A1.3%3ACRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-3.xml",
+      "sha256": "b10774d2afa3f5f20942025a8762bfe828a3f7253f5261f412d2a472707b7746"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FOGC%2F1.3%2FCRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-4.xml",
+      "sha256": "8fe922e66aaa2c5521578992f6399a23700dd4194239b245ede7b53efd3217f6"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FOGC%2F1.3%2FCRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-5.xml",
+      "sha256": "4bb27dbeecedd0cc16f3de27466d30e170f1eae1275319064f08f3c6f3a51b18"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fgml%2Fsrs%2Fepsg.xml%234326",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-6.xml",
+      "sha256": "da19f3de23f0b7550acb21b9d828022b0ec4a59f64b60c15ee6f7c830cbb6971"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fgml%2Fsrs%2Fepsg.xml%234326",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-7.xml",
+      "sha256": "d932addb92251097430fe1707fbc710767be8d90c81a6e1d8c577dfd2719f52c"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=urn%3Ax-ogc%3Adef%3Acrs%3AOGC%3A1.3%3ACRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-8.xml",
+      "sha256": "da19f3de23f0b7550acb21b9d828022b0ec4a59f64b60c15ee6f7c830cbb6971"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=urn%3Ax-ogc%3Adef%3Acrs%3AOGC%3A1.3%3ACRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-9.xml",
+      "sha256": "87bcbd5b1188fc4aa8e01795a2f10fd8091bd1f157aff411114e6a83f212e8a2"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FOGC%2F1.3%2FCRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-10.xml",
+      "sha256": "da19f3de23f0b7550acb21b9d828022b0ec4a59f64b60c15ee6f7c830cbb6971"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_assets&MAXFEATURES=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FOGC%2F1.3%2FCRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-11.xml",
+      "sha256": "7cbec04c4a4484a3b52940ee59f7b67cb66dcb2ba15cd2acb0714e5b59505f05"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_assets&COUNT=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fgml%2Fsrs%2Fepsg.xml%234326",
+      "status": 400,
+      "body": "gml-emitted-uri-c7fe1b38-12.xml",
+      "sha256": "132a46b7126c0120499b0f38ba60fe6d61df2737838f937075f455d90069f34f"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_assets&COUNT=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fgml%2Fsrs%2Fepsg.xml%234326",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-13.xml",
+      "sha256": "d65bead32b09deda10115129b142abb5239a6854aa8629dad31e4b40850c4f40"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_assets&COUNT=1&SRSNAME=urn%3Ax-ogc%3Adef%3Acrs%3AOGC%3A1.3%3ACRS84",
+      "status": 400,
+      "body": "gml-emitted-uri-c7fe1b38-14.xml",
+      "sha256": "132a46b7126c0120499b0f38ba60fe6d61df2737838f937075f455d90069f34f"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_assets&COUNT=1&SRSNAME=urn%3Ax-ogc%3Adef%3Acrs%3AOGC%3A1.3%3ACRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-15.xml",
+      "sha256": "9f10f53fe6c219bb9163991b3f3d5cd9233aa5100552e409e17dccb4734e8b8d"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_assets&COUNT=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FOGC%2F1.3%2FCRS84",
+      "status": 400,
+      "body": "gml-emitted-uri-c7fe1b38-16.xml",
+      "sha256": "132a46b7126c0120499b0f38ba60fe6d61df2737838f937075f455d90069f34f"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_assets&COUNT=1&SRSNAME=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FOGC%2F1.3%2FCRS84",
+      "status": 200,
+      "body": "gml-emitted-uri-c7fe1b38-17.xml",
+      "sha256": "06ebfbbd4f8588cf850d2d913fcf3a99c774e75ecb637ba6a21cef68c855747a"
+    }
+  ],
+  "status": "OBSERVED"
+}

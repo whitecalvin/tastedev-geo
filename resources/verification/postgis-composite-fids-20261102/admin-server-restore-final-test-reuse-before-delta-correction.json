@@ -1,0 +1,20 @@
+{
+  "ordinaryTestsReused": 393,
+  "serverTestsReused": 4,
+  "priorGates": [
+    {
+      "name": "test",
+      "exit": 0,
+      "seconds": 11.82,
+      "logSha256": "7352c5f0c220aa3dee1c921e3813625d9584dc6fe6c4fbc173934b5874e829f7"
+    },
+    {
+      "name": "server-test",
+      "exit": 0,
+      "seconds": 1.07,
+      "logSha256": "12f5c09e22c503a44f6dc099d2853d174edab2d9c0b68de599d6bbf0f1920460"
+    }
+  ],
+  "changedSinceSuccessfulTests": [],
+  "scope": "Changed test source rerun; new translation dictionaries tested; component role/null and late-draft guard checked by lint/build and actual browser. Other production lib, route, test and dependency inputs unchanged."
+}

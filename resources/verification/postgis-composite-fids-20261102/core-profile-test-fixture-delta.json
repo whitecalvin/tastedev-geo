@@ -1,0 +1,9 @@
+{
+  "beforeSource": "resources/verification/postgis-composite-fids-20261102/core-profile-server-before-test-fixture.rs",
+  "beforeSha256": "ce2b24db9c27c3ec225f82a35e5fc36ee8f65677c1f74715abf3aabade7aa439",
+  "afterSha256": "0d7e76cfe6402bde92a34b08daecf6a37ad4e05ae0bcebff1c40f871dfa3251e",
+  "onlyChange": "In the new core-profile test, memory-store physical gml:id roads.2 -> 2; expected public FID roads.2 unchanged",
+  "productionCodeUnchanged": true,
+  "permissionRetryBinaryArchive": "artifacts/build/postgis-composite-debug-permission-20261105/7042417950ac8e90a8fd706a73888656b8e1b4e5840c2426a06c93b4d1d56599/tastegeo_server-9ff23f0b9afa607b.exe",
+  "permissionRetryBinarySha256": "7042417950ac8e90a8fd706a73888656b8e1b4e5840c2426a06c93b4d1d56599"
+}

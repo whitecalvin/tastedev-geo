@@ -8,6 +8,33 @@ import {
 const base: WizardInput = { serverKind: 'tastegeo', choice: 'shapefile', workspace: 'demo', storeName: 'roads', path: 'vectors/roads', postgis: EMPTY_POSTGIS };
 
 describe('store wizard', () => {
+  it('binds explicit Shapefile decoding settings to both server payload formats', () => {
+    const input = { ...base, shapefileCharset: ' UTF-8 ', shapefileTimezone: ' Asia/Seoul ' };
+    const native = storeRequest(input).payload as { dataStore: { connectionParameters: Record<string, unknown> } };
+    assert.deepEqual(native.dataStore.connectionParameters.charset, { string: 'UTF-8' });
+    assert.deepEqual(native.dataStore.connectionParameters.timezone, { string: 'Asia/Seoul' });
+    const original = storeRequest({ ...input, serverKind: 'geoserver' }).payload as { dataStore: { connectionParameters: { entry: Array<{ '@key': string; $: string }> } } };
+    assert.equal(original.dataStore.connectionParameters.entry.find((item) => item['@key'] === 'charset')?.$, 'UTF-8');
+    assert.equal(original.dataStore.connectionParameters.entry.find((item) => item['@key'] === 'timezone')?.$, 'Asia/Seoul');
+    const other = storeRequest({ ...input, choice: 'geopackage', path: 'roads.gpkg' }).payload;
+    assert.doesNotMatch(JSON.stringify(other), /charset|timezone/);
+  });
+
+  it('keeps inherited settings absent and rejects control characters in timezone input', () => {
+    assert.doesNotMatch(JSON.stringify(storeRequest({ ...base, shapefileCharset: '', shapefileTimezone: '  ' }).payload), /charset|timezone/);
+    assert.ok(storeProblems({ ...base, shapefileTimezone: 'UTC\n' }).length > 0);
+    assert.ok(storeProblems({ ...base, shapefileTimezone: 'x'.repeat(129) }).length > 0);
+  });
+
+  it('sends explicit primary key visibility for both server kinds', () => {
+    for (const exposePrimaryKeys of [false, true]) {
+      const input = { ...base, choice: 'postgis' as const, postgis: { ...EMPTY_POSTGIS, exposePrimaryKeys } };
+      const native = storeRequest(input).payload as { dataStore: { connectionParameters: { exposePrimaryKeys: boolean } } };
+      assert.equal(native.dataStore.connectionParameters.exposePrimaryKeys, exposePrimaryKeys);
+      const original = storeRequest({ ...input, serverKind: 'geoserver' }).payload as { dataStore: { connectionParameters: { entry: Array<{ '@key': string; $: string }> } } };
+      assert.equal(original.dataStore.connectionParameters.entry.find((entry) => entry['@key'] === 'Expose primary keys')?.$, String(exposePrimaryKeys));
+    }
+  });
   it('keeps file paths inside the data directory', () => {
     assert.equal(normalizeDataPath('vectors\\roads/'), 'vectors/roads');
     assert.equal(normalizeDataPath('./a/./b.gpkg'), 'a/b.gpkg');
@@ -19,7 +46,7 @@ describe('store wizard', () => {
   it('builds TASTEGEO documents: env variable name for PostGIS, file URL for files', () => {
     const postgis = storeRequest({ ...base, choice: 'postgis', storeName: 'pg', postgis: { ...EMPTY_POSTGIS, variable: 'POSTGIS_URL', schema: 'transport' } });
     assert.equal(postgis.resource, 'datastores');
-    assert.deepEqual(postgis.payload, { dataStore: { name: 'pg', workspace: { name: 'demo' }, type: 'PostGIS', connectionParameters: { secretReference: { string: 'POSTGIS_URL' }, schema: { string: 'transport' } } } });
+    assert.deepEqual(postgis.payload, { dataStore: { name: 'pg', workspace: { name: 'demo' }, type: 'PostGIS', connectionParameters: { secretReference: { string: 'POSTGIS_URL' }, schema: { string: 'transport' }, exposePrimaryKeys: false } } });
     // env: 접두어를 붙이지 않는다 — 서버는 대문자 변수 이름만 받는다.
     assert.doesNotMatch(JSON.stringify(postgis.payload), /env:/);
 
@@ -33,7 +60,7 @@ describe('store wizard', () => {
   it('builds GeoServer documents with connectionParameters entries', () => {
     const postgis = storeRequest({ ...base, serverKind: 'geoserver', choice: 'postgis', storeName: 'pg', postgis: { ...EMPTY_POSTGIS, host: 'db', database: 'gis', user: 'reader', password: 'p' } });
     const entries = (postgis.payload as { dataStore: { connectionParameters: { entry: Array<{ '@key': string; $: string }> } } }).dataStore.connectionParameters.entry;
-    assert.deepEqual(Object.fromEntries(entries.map((one) => [one['@key'], one.$])), { dbtype: 'postgis', host: 'db', port: '5432', database: 'gis', schema: 'public', user: 'reader', passwd: 'p' });
+    assert.deepEqual(Object.fromEntries(entries.map((one) => [one['@key'], one.$])), { dbtype: 'postgis', host: 'db', port: '5432', database: 'gis', schema: 'public', user: 'reader', passwd: 'p', 'Expose primary keys': 'false' });
     const gpkg = storeRequest({ ...base, serverKind: 'geoserver', choice: 'geopackage', path: 'pkg/demo.gpkg' });
     assert.deepEqual((gpkg.payload as { dataStore: { connectionParameters: unknown } }).dataStore.connectionParameters, { entry: [{ '@key': 'dbtype', $: 'geopkg' }, { '@key': 'database', $: 'file:pkg/demo.gpkg' }] });
   });

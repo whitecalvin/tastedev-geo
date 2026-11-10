@@ -1,0 +1,10 @@
+{
+  "result": {
+    "deleted": 0,
+    "inserted": 0,
+    "insertedIds": [],
+    "updated": 1
+  },
+  "retryStatus": 200,
+  "rowsAfterDelete": 0
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "service": "native",
+    "status": 200,
+    "reachable": true
+  },
+  {
+    "service": "reference",
+    "reachable": false,
+    "errorType": "HTTPError"
+  }
+]

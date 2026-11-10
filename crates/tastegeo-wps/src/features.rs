@@ -178,6 +178,12 @@ fn json_value(value: &Value, limits: GeometryLimits) -> Result<Json, String> {
         Value::Float64(number) => {
             serde_json::Number::from_f64(*number).map_or(Json::Null, Json::Number)
         }
+        Value::Decimal(number) => Json::Number(
+            number
+                .to_string()
+                .parse()
+                .map_err(|_| "invalid decimal".to_owned())?,
+        ),
         Value::String(text) | Value::Date(text) | Value::DateTime(text) => {
             Json::String(text.clone())
         }

@@ -1,0 +1,559 @@
+{
+  "status": "OBSERVED",
+  "nativeSha256": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653",
+  "reference": {
+    "baseUrl": "http://127.0.0.1:57230/geoserver",
+    "pid": 83016,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "requests": [
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "format": null
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.7",
+      "requestXml": null,
+      "status": 200,
+      "contentType": "application/gml+xml",
+      "body": "get-feature-by-id-baseline-628931a0-0.bin",
+      "sha256": "dc5876bc50938d1e71de9c2ee9be0ffaacbedc35ee90b6f042d010c19bda68b7",
+      "summary": {
+        "root": "assets",
+        "exceptions": []
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "format": null
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.7",
+      "requestXml": null,
+      "status": 200,
+      "contentType": "application/gml+xml; version=3.2",
+      "body": "get-feature-by-id-baseline-628931a0-1.bin",
+      "sha256": "687b102c098079ddd892114e0a54c1a8d97675d00fba9a784bb21c5eb5c3ae50",
+      "summary": {
+        "root": "assets",
+        "exceptions": []
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.999999",
+        "format": null
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.999999",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-2.bin",
+      "sha256": "eb45a1e2e5a9d0bb4faa971abca576dcfab538894214e477d70efd19f350d054",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.999999",
+        "format": null
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.999999",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-3.bin",
+      "sha256": "35e1cd14a1a2f19ab6c7aeed25d63c709a57a3e2f46a8616bd0cf5b5e696ca63",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": null
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=missing.north.7",
+      "requestXml": null,
+      "status": 400,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-4.bin",
+      "sha256": "3ada2e8f4b5eda60fe68336a5b2b3bef03540a185df70df948176667a383fa94",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "InvalidParameterValue",
+            "locator": "typeName"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": null
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=missing.north.7",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-5.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound",
+            "locator": "GetFeature"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": null
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=fid.parts_20261106.north.7",
+      "requestXml": null,
+      "status": 400,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-6.bin",
+      "sha256": "3ada2e8f4b5eda60fe68336a5b2b3bef03540a185df70df948176667a383fa94",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "InvalidParameterValue",
+            "locator": "typeName"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": null
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=fid.parts_20261106.north.7",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-7.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound",
+            "locator": "GetFeature"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": null
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=opaque-unknown",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-8.bin",
+      "sha256": "eb45a1e2e5a9d0bb4faa971abca576dcfab538894214e477d70efd19f350d054",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": null
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=opaque-unknown",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-9.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound",
+            "locator": "GetFeature"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.7&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "contentType": "application/json",
+      "body": "get-feature-by-id-baseline-628931a0-10.bin",
+      "sha256": "d5ceccc68b0895523508065f46acef75349c7c1053c94f34d933d468efd2a266",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 1
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.7&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "get-feature-by-id-baseline-628931a0-11.bin",
+      "sha256": "567b844f2818ab98146d33ac32a1cc1384351c3bb7865dcf1dad5d645b7c3ffe",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 1
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.999999",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.999999&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "contentType": "application/json",
+      "body": "get-feature-by-id-baseline-628931a0-12.bin",
+      "sha256": "c7c3259fc2f03b8ad71b0099952b715e59bdc0ddb97bb6298710542a5ccbd96f",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 0
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.999999",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=assets.north.999999&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "get-feature-by-id-baseline-628931a0-13.bin",
+      "sha256": "b90b186e3b11be2ecaaa766f4fae4c47caaafb78955975cfb588eae792ca6bdc",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 0
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=missing.north.7&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 400,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-14.bin",
+      "sha256": "3ada2e8f4b5eda60fe68336a5b2b3bef03540a185df70df948176667a383fa94",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "InvalidParameterValue",
+            "locator": "typeName"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=missing.north.7&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-15.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound",
+            "locator": "GetFeature"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=fid.parts_20261106.north.7&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 400,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-16.bin",
+      "sha256": "3ada2e8f4b5eda60fe68336a5b2b3bef03540a185df70df948176667a383fa94",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "InvalidParameterValue",
+            "locator": "typeName"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=fid.parts_20261106.north.7&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-17.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound",
+            "locator": "GetFeature"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=opaque-unknown&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-18.bin",
+      "sha256": "eb45a1e2e5a9d0bb4faa971abca576dcfab538894214e477d70efd19f350d054",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=opaque-unknown&OUTPUTFORMAT=application%2Fjson",
+      "requestXml": null,
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-19.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound",
+            "locator": "GetFeature"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "assets.north.7",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows",
+      "requestXml": "<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\" outputFormat=\"application/json\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Parameter name=\"id\">assets.north.7</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "get-feature-by-id-baseline-628931a0-20.bin",
+      "sha256": "df19f13aa1ee36db1f9ecd91838ec8bd0c3da0a30f1d9f92f80d74e5ee154d78",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 1
+      }
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "assets.north.7",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows",
+      "requestXml": "<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\" outputFormat=\"application/json\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Parameter name=\"id\">assets.north.7</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>",
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "get-feature-by-id-baseline-628931a0-21.bin",
+      "sha256": "c7de02ab4ac051c8779dadd1325a8c18e52518bf4f7fc9301eac1c81f71a4481",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 1
+      }
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "assets.north.999999",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows",
+      "requestXml": "<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\" outputFormat=\"application/json\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Parameter name=\"id\">assets.north.999999</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "get-feature-by-id-baseline-628931a0-22.bin",
+      "sha256": "9445ddb535ca162137d5f344320f6b22d42802b1ecf84931419340eb93b12565",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 0
+      }
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "assets.north.999999",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows",
+      "requestXml": "<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\" outputFormat=\"application/json\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Parameter name=\"id\">assets.north.999999</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>",
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "get-feature-by-id-baseline-628931a0-23.bin",
+      "sha256": "37313d1e213ad9dbee9ad192874faae513b6fa17fbd133aae99c60c116724019",
+      "summary": {
+        "root": "FeatureCollection",
+        "featureCount": 0
+      }
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "product": "native",
+      "path": "/ows",
+      "requestXml": "<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\" outputFormat=\"application/json\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Parameter name=\"id\">missing.north.7</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>",
+      "status": 400,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-24.bin",
+      "sha256": "3ada2e8f4b5eda60fe68336a5b2b3bef03540a185df70df948176667a383fa94",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "InvalidParameterValue",
+            "locator": "typeName"
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "product": "reference",
+      "path": "/ows",
+      "requestXml": "<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" service=\"WFS\" version=\"2.0.0\" outputFormat=\"application/json\"><wfs:StoredQuery id=\"urn:ogc:def:query:OGC-WFS::GetFeatureById\"><wfs:Parameter name=\"id\">missing.north.7</wfs:Parameter></wfs:StoredQuery></wfs:GetFeature>",
+      "status": 404,
+      "contentType": "application/xml",
+      "body": "get-feature-by-id-baseline-628931a0-25.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357",
+      "summary": {
+        "root": "ExceptionReport",
+        "exceptions": [
+          {
+            "exceptionCode": "NotFound",
+            "locator": "GetFeature"
+          }
+        ]
+      }
+    }
+  ],
+  "scope": "GetFeatureById known/missing/unknown/opaque IDs, KVP and XML; no writes"
+}

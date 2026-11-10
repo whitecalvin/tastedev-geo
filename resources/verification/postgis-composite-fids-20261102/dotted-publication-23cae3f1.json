@@ -1,0 +1,569 @@
+{
+  "nativeSha256": "23cae3f140bfda72e58e8cc1a8362b365734ba05cf10586e4b01091e66fc6650",
+  "reference": {
+    "baseUrl": "http://127.0.0.1:57230/geoserver",
+    "pid": 83016,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "scope": "Owned temporary alias over existing assets; full/FID/stored-query reads only",
+  "requests": [
+    {
+      "product": "native",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/fid.parts_20261106.json",
+      "method": "GET",
+      "request": null,
+      "status": 404,
+      "body": "dotted-publication-23cae3f1-0.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/fid.parts_20261106.json",
+      "method": "GET",
+      "request": null,
+      "status": 404,
+      "body": "dotted-publication-23cae3f1-1.bin",
+      "sha256": "5eea03db6c415a1f708f8e754c70ca2b2d3f7ae399a46fda2cdf85259f5bb6df"
+    },
+    {
+      "product": "native",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "method": "POST",
+      "request": {
+        "featureType": {
+          "name": "fid.parts_20261106",
+          "nativeName": "assets",
+          "srs": "EPSG:4326"
+        }
+      },
+      "status": 201,
+      "body": "dotted-publication-23cae3f1-2.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "method": "POST",
+      "request": {
+        "featureType": {
+          "name": "fid.parts_20261106",
+          "nativeName": "assets",
+          "srs": "EPSG:4326"
+        }
+      },
+      "status": 201,
+      "body": "dotted-publication-23cae3f1-3.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-4.bin",
+      "sha256": "1c410878841ac2cfdf1f79c47d6c5059cfc7b17fd330a1f6ecb24222820e5982"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson&FEATUREID=fid.parts_20261106.north.7",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-5.bin",
+      "sha256": "6c8ceafb04906ab26ea47b26e03d06ad98633cc734f9254ecc3304d352b3bef1"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-6.bin",
+      "sha256": "a68c8cbac5a25ff7d5bc8416bc8fc1438cb146c93e7d654344ee9addcb344719"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson&FEATUREID=fid.parts_20261106.north.7",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-7.bin",
+      "sha256": "dd9ce0e54c8983f88c94d5db38283a4270de83dbfec97eadd87b26f13125d374"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-8.bin",
+      "sha256": "4301262b0a61e0e49802ab5e3212e6a8d795a501a547ebda85c8b239959bebdf"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson&FEATUREID=fid.parts_20261106.north.7",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-9.bin",
+      "sha256": "b56069eedb1e7210ef903337c17c6a960e07ff5c72ed226416f660301c0d5bfd"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-10.bin",
+      "sha256": "8b4a449bc27142b1c6b88babfbae4d0299e9a0bedfeae55c0c19b3e45908b0ca"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson&FEATUREID=fid.parts_20261106.north.7",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-11.bin",
+      "sha256": "d2571edc4322775177c0099b065e3016da5cb611609acc49162358f6fc6e2e5f"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-12.bin",
+      "sha256": "20c3e0723192e9e88751f4405c1e190905bc2b6f16dddc591d9659acd660033a"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson&RESOURCEID=fid.parts_20261106.north.7",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-13.bin",
+      "sha256": "b90cbccad806b23dda1151bdd30cd9a83f4a313c561c8862f48e5288f69fca10"
+    },
+    {
+      "product": "native",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=fid.parts_20261106.north.7&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 400,
+      "body": "dotted-publication-23cae3f1-14.bin",
+      "sha256": "3ada2e8f4b5eda60fe68336a5b2b3bef03540a185df70df948176667a383fa94"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-15.bin",
+      "sha256": "6f02286e514bd8f549480d068dd8a462739ff17ffde9cd96db5056783b80d521"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Afid.parts_20261106&OUTPUTFORMAT=application%2Fjson&RESOURCEID=fid.parts_20261106.north.7",
+      "method": "GET",
+      "request": null,
+      "status": 200,
+      "body": "dotted-publication-23cae3f1-16.bin",
+      "sha256": "0aecbfea68922486335033c1f868bb0fa94b6e243bf78fc95aded19ee6100e96"
+    },
+    {
+      "product": "reference",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&STOREDQUERY_ID=urn%3Aogc%3Adef%3Aquery%3AOGC-WFS%3A%3AGetFeatureById&ID=fid.parts_20261106.north.7&OUTPUTFORMAT=application%2Fjson",
+      "method": "GET",
+      "request": null,
+      "status": 404,
+      "body": "dotted-publication-23cae3f1-17.bin",
+      "sha256": "a699f88ad3c4e4f68fb0a3fed1513a0582f14c6ea434580baa1b981cf351e357"
+    },
+    {
+      "product": "native",
+      "path": "/rest/layers/qa%3Afid.parts_20261106.json",
+      "method": "DELETE",
+      "request": null,
+      "status": 405,
+      "body": "dotted-publication-23cae3f1-18.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "cases": [
+    {
+      "version": "1.0.0",
+      "native": {
+        "full": {
+          "status": 200,
+          "ids": [
+            "fid.parts_20261106.north.7",
+            "fid.parts_20261106.north.8",
+            "fid.parts_20261106.south.7",
+            "fid.parts_20261106.assets.7"
+          ],
+          "properties": [
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            }
+          ]
+        },
+        "explicit": {
+          "status": 200,
+          "document": {
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            },
+            "numberMatched": 1,
+            "timeStamp": "2026-11-05T17:23:23.616364200+00:00",
+            "totalFeatures": 1,
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    127.0,
+                    37.0
+                  ],
+                  "type": "Point"
+                },
+                "geometry_name": "geom",
+                "id": "fid.parts_20261106.north.7",
+                "properties": {
+                  "label": "original"
+                },
+                "type": "Feature"
+              }
+            ],
+            "numberReturned": 1
+          }
+        }
+      },
+      "reference": {
+        "full": {
+          "status": 200,
+          "ids": [
+            "fid.parts_20261106.north.7",
+            "fid.parts_20261106.north.8",
+            "fid.parts_20261106.south.7",
+            "fid.parts_20261106.assets.7"
+          ],
+          "properties": [
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            }
+          ]
+        },
+        "explicit": {
+          "status": 200,
+          "document": {
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "type": "Feature",
+                "id": "fid.parts_20261106.north.7",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    127,
+                    37
+                  ]
+                },
+                "geometry_name": "geom",
+                "properties": {
+                  "label": "original"
+                }
+              }
+            ],
+            "totalFeatures": 1,
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "timeStamp": "2026-11-05T17:23:23.646Z",
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "version": "1.1.0",
+      "native": {
+        "full": {
+          "status": 200,
+          "ids": [
+            "fid.parts_20261106.north.7",
+            "fid.parts_20261106.north.8",
+            "fid.parts_20261106.south.7",
+            "fid.parts_20261106.assets.7"
+          ],
+          "properties": [
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            }
+          ]
+        },
+        "explicit": {
+          "status": 200,
+          "document": {
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            },
+            "numberMatched": 1,
+            "timeStamp": "2026-11-05T17:23:24.042438700+00:00",
+            "totalFeatures": 1,
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    127.0,
+                    37.0
+                  ],
+                  "type": "Point"
+                },
+                "geometry_name": "geom",
+                "id": "fid.parts_20261106.north.7",
+                "properties": {
+                  "label": "original"
+                },
+                "type": "Feature"
+              }
+            ],
+            "numberReturned": 1
+          }
+        }
+      },
+      "reference": {
+        "full": {
+          "status": 200,
+          "ids": [
+            "fid.parts_20261106.north.7",
+            "fid.parts_20261106.north.8",
+            "fid.parts_20261106.south.7",
+            "fid.parts_20261106.assets.7"
+          ],
+          "properties": [
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            }
+          ]
+        },
+        "explicit": {
+          "status": 200,
+          "document": {
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "type": "Feature",
+                "id": "fid.parts_20261106.north.7",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    127,
+                    37
+                  ]
+                },
+                "geometry_name": "geom",
+                "properties": {
+                  "label": "original"
+                }
+              }
+            ],
+            "totalFeatures": 1,
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "timeStamp": "2026-11-05T17:23:24.096Z",
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "version": "2.0.0",
+      "native": {
+        "full": {
+          "status": 200,
+          "ids": [
+            "fid.parts_20261106.north.7",
+            "fid.parts_20261106.north.8",
+            "fid.parts_20261106.south.7",
+            "fid.parts_20261106.assets.7"
+          ],
+          "properties": [
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            }
+          ]
+        },
+        "explicit": {
+          "status": 200,
+          "document": {
+            "crs": {
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              },
+              "type": "name"
+            },
+            "numberMatched": 1,
+            "timeStamp": "2026-11-05T17:23:24.469951400+00:00",
+            "totalFeatures": 1,
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    127.0,
+                    37.0
+                  ],
+                  "type": "Point"
+                },
+                "geometry_name": "geom",
+                "id": "fid.parts_20261106.north.7",
+                "properties": {
+                  "label": "original"
+                },
+                "type": "Feature"
+              }
+            ],
+            "numberReturned": 1
+          }
+        },
+        "stored": {
+          "status": 400,
+          "document": null
+        }
+      },
+      "reference": {
+        "full": {
+          "status": 200,
+          "ids": [
+            "fid.parts_20261106.north.7",
+            "fid.parts_20261106.north.8",
+            "fid.parts_20261106.south.7",
+            "fid.parts_20261106.assets.7"
+          ],
+          "properties": [
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            },
+            {
+              "label": "original"
+            }
+          ]
+        },
+        "explicit": {
+          "status": 200,
+          "document": {
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "type": "Feature",
+                "id": "fid.parts_20261106.north.7",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    127,
+                    37
+                  ]
+                },
+                "geometry_name": "geom",
+                "properties": {
+                  "label": "original"
+                }
+              }
+            ],
+            "totalFeatures": 1,
+            "numberMatched": 1,
+            "numberReturned": 1,
+            "timeStamp": "2026-11-05T17:23:24.517Z",
+            "crs": {
+              "type": "name",
+              "properties": {
+                "name": "urn:ogc:def:crs:EPSG::4326"
+              }
+            }
+          }
+        },
+        "stored": {
+          "status": 404,
+          "document": null
+        }
+      }
+    }
+  ],
+  "created": [
+    "native",
+    "reference"
+  ],
+  "status": "OBSERVED"
+}

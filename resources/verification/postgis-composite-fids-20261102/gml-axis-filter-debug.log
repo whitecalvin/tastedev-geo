@@ -1,0 +1,46 @@
+   Compiling tastegeo-crs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-crs)
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+   Compiling tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.14s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_filter-80201f4947498f28.exe)
+
+running 35 tests
+test gml_axis::tests::gml_axis_authority_input_and_short_names_decode_once ... ok
+test gml_axis::tests::gml_axis_dimension_and_nested_overrides_preserve_z ... ok
+test gml_axis::tests::gml_axis_malformed_dimensions_mixed_crs_and_foreign_attributes_fail_closed ... ok
+test gml_axis::tests::gml_axis_reordering_does_not_expand_exponents_or_mutate_input_tree ... ok
+test gml_axis::tests::gml_axis_spatial_distance_and_bbox_share_internal_xy ... ok
+test literal_feature_uri_tests::legacy_uri_is_decoded_once_before_literal_identity_validation ... ok
+test tests::arithmetic_cql_and_filter_xml_share_typed_semantics ... ok
+test tests::bounded_string_functions_are_typed_evaluated_and_allowlisted ... ok
+test tests::combines_spatial_predicates_with_other_conditions ... ok
+test tests::decimal_xml_precision_and_cql_numeric_types_follow_frozen_reference ... ok
+test tests::deterministic_parser_fuzz_corpus_never_panics ... ok
+test tests::distance_xml_rejects_ambiguous_or_unsafe_unit_semantics ... ok
+test tests::enforces_token_depth_node_literal_and_in_limits ... ok
+test tests::evaluator_matches_boolean_string_null_numeric_and_bbox_semantics ... ok
+test tests::evaluator_rejects_missing_values_and_treats_null_as_unknown_false ... ok
+test tests::fes_temporal_datetime_literals_use_utc_calendar_semantics_for_date_properties ... ok
+test tests::filter_xml_rejects_doctype_entity_and_resource_limits ... ok
+test tests::filter_xml_rejects_unknown_mixed_and_version_mismatched_namespaces ... ok
+test tests::injection_text_remains_a_literal_and_trailing_syntax_is_rejected ... ok
+test tests::parses_bbox_ilike_in_and_include_exclude ... ok
+test tests::parses_distance_xml_and_applies_explicit_projected_units ... ok
+test tests::parses_fes20_scalar_time_instant_and_period_predicates ... ok
+test tests::parses_fes_property_is_nil_as_nullable_property_predicate ... ok
+test tests::parses_namespaced_ogc_filter_xml_and_lowers_shared_ast ... ok
+test tests::parses_precedence_between_null_and_escaped_literal ... ok
+test tests::parses_property_to_property_join_operands_without_single_feature_lowering ... ok
+test tests::parses_versioned_xml_feature_identities_and_evaluates_feature_identity ... ok
+test tests::parses_wfs10_gml2_box_and_geometry_literals ... ok
+test tests::preserves_locally_declared_value_reference_namespace ... ok
+test tests::reads_predefined_entities_in_literals_and_refuses_others ... ok
+test tests::rejects_unknown_property_type_mismatch_and_reversed_bbox ... ok
+test tests::reverses_literal_first_fes_comparison_operands_without_changing_meaning ... ok
+test tests::spatial_predicates_use_topology_not_only_envelopes ... ok
+test tests::temporal_literals_validate_calendar_and_compare_on_timeline ... ok
+test tests::unsupported_filter_operations_are_never_silently_ignored ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

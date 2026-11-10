@@ -1,0 +1,294 @@
+{
+  "nativeSha256": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
+  "reference": {
+    "baseUrl": "http://127.0.0.1:57755/geoserver",
+    "pid": 102200,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "cases": [
+    {
+      "product": "native",
+      "version": "1.0.0",
+      "literalDefaultIdRoundTrip": true,
+      "crud": true,
+      "databaseSecondInsertRollback": true,
+      "readerWriteDenied": true,
+      "finalRows": 0
+    },
+    {
+      "product": "native",
+      "version": "1.1.0",
+      "literalDefaultIdRoundTrip": true,
+      "crud": true,
+      "databaseSecondInsertRollback": true,
+      "readerWriteDenied": true,
+      "finalRows": 0
+    },
+    {
+      "product": "native",
+      "version": "2.0.0",
+      "literalDefaultIdRoundTrip": true,
+      "crud": true,
+      "databaseSecondInsertRollback": true,
+      "readerWriteDenied": true,
+      "finalRows": 0
+    }
+  ],
+  "requests": [
+    {
+      "product": "reference",
+      "role": "admin",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes/literal_default_assets.json",
+      "requestBody": null,
+      "status": 404,
+      "body": "literal-write-205c31cf-000.bin",
+      "sha256": "5cbd3880ab29ee8fae5cd4927f13785d6db7ce01d826ff834818c30f0bb39b42"
+    },
+    {
+      "product": "reference",
+      "role": "admin",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "requestBody": {
+        "featureType": {
+          "name": "literal_default_assets",
+          "nativeName": "literal_default_assets",
+          "srs": "EPSG:4326"
+        }
+      },
+      "status": 201,
+      "body": "literal-write-205c31cf-001.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Insert><q:literal_default_assets><q:label>legacy-created</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-002.bin",
+      "sha256": "dd5b7c939c1e11d6600c748ea2a49c3f9c686aaefbf6348d9580f16a4814e185"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_default_assets.%25EC%2584%259C%25EC%259A%25B8%2520a%252Cb%252F%2526.3%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-003.bin",
+      "sha256": "ad3333e3cbba135371513f5febbc64bc684875e5cde93313388b5b6ea08fcf97"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_default_assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>legacy-updated</wfs:Value></wfs:Property><ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\"><ogc:FeatureId fid=\"literal_default_assets.%EC%84%9C%EC%9A%B8%20a%2Cb%2F%26.3\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-004.bin",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_default_assets.%25EC%2584%259C%25EC%259A%25B8%2520a%252Cb%252F%2526.3%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-005.bin",
+      "sha256": "ee71f5181008a6d7ddbf532022d04ac01f893dcc0cba15ae4101872216215749"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Delete typeName=\"q:literal_default_assets\"><ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\"><ogc:FeatureId fid=\"literal_default_assets.%EC%84%9C%EC%9A%B8%20a%2Cb%2F%26.3\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-006.bin",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_default_assets.%25EC%2584%259C%25EC%259A%25B8%2520a%252Cb%252F%2526.3%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-007.bin",
+      "sha256": "a7bf5ce04b60d1019516d77bb4315975206b9046fe1171a475cc8760c86a7b5e"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Insert><q:literal_default_assets><q:label>rollback-first</q:label></q:literal_default_assets></wfs:Insert><wfs:Insert><q:literal_default_assets><q:label>reject-at-db</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-008.bin",
+      "sha256": "09463d306e322e0c380634d2e40f487930f8342dcc26d757d80dfc66473ff2f4"
+    },
+    {
+      "product": "native",
+      "role": "reader",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Insert><q:literal_default_assets><q:label>must-not-write</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 403,
+      "body": "literal-write-205c31cf-009.bin",
+      "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert><q:literal_default_assets><q:label>legacy-created</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-010.bin",
+      "sha256": "cdf24739b57678080d02dcbc9316cc992892950e16da3e7f743f5e880d82abbf"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_default_assets.%25EC%2584%259C%25EC%259A%25B8%2520a%252Cb%252F%2526.6%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-011.bin",
+      "sha256": "208e6d99d97ac122dab264b52f3dd9750d8b4ab0f5c7afbc906ed3f07b6fa14f"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_default_assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>legacy-updated</wfs:Value></wfs:Property><ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\"><ogc:FeatureId fid=\"literal_default_assets.%EC%84%9C%EC%9A%B8%20a%2Cb%2F%26.6\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-012.bin",
+      "sha256": "6e7968e981456114c7a07259ef915669422610a4e50e83a9317b9434fad87766"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_default_assets.%25EC%2584%259C%25EC%259A%25B8%2520a%252Cb%252F%2526.6%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-013.bin",
+      "sha256": "12e4de206c5684535a622c8f8145d76c5883e5517983baeb5fcdbcce338327aa"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"q:literal_default_assets\"><ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\"><ogc:FeatureId fid=\"literal_default_assets.%EC%84%9C%EC%9A%B8%20a%2Cb%2F%26.6\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-014.bin",
+      "sha256": "a355c6535088ecd0eb44c105ea231c9d24ce9c191212f20138797283e33bd323"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_default_assets.%25EC%2584%259C%25EC%259A%25B8%2520a%252Cb%252F%2526.6%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-015.bin",
+      "sha256": "0699e15bb077eb8c26d5331b6bdc0d731e6fcac9342bfa8e3125d78d8018a487"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert><q:literal_default_assets><q:label>rollback-first</q:label></q:literal_default_assets></wfs:Insert><wfs:Insert><q:literal_default_assets><q:label>reject-at-db</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-016.bin",
+      "sha256": "ba09b02e0fa86d611961fa14e3d86557c2bdc439185c834b8bb5d52c6642feeb"
+    },
+    {
+      "product": "native",
+      "role": "reader",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert><q:literal_default_assets><q:label>must-not-write</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 403,
+      "body": "literal-write-205c31cf-017.bin",
+      "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"2.0.0\"><wfs:Insert><q:literal_default_assets><q:label>legacy-created</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-018.bin",
+      "sha256": "f8c24320eac5a83d0a317fe9565861d42c738d03bfd8a71b2b313933c9bdc592"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_default_assets.%EC%84%9C%EC%9A%B8+a%2Cb%2F%26amp%3B.9%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-019.bin",
+      "sha256": "8039c7fbbd64d7a26e594b29dff38fa70a698758ab4762ed2f0b8b93f7321283"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_default_assets\"><wfs:Property><wfs:ValueReference>label</wfs:ValueReference><wfs:Value>legacy-updated</wfs:Value></wfs:Property><fes:Filter xmlns:fes=\"http://www.opengis.net/fes/2.0\"><fes:ResourceId rid=\"literal_default_assets.서울 a,b/&amp;.9\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-020.bin",
+      "sha256": "7a46a827be8b7f940e3390ebb6be75e28e4e32a0d20761b717baee640d2d008a"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_default_assets.%EC%84%9C%EC%9A%B8+a%2Cb%2F%26amp%3B.9%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-021.bin",
+      "sha256": "bbb6cdd89e88c7e43a73902f2fc70c0df83f428b12820543d449e6dd9bc8985d"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"2.0.0\"><wfs:Delete typeName=\"q:literal_default_assets\"><fes:Filter xmlns:fes=\"http://www.opengis.net/fes/2.0\"><fes:ResourceId rid=\"literal_default_assets.서울 a,b/&amp;.9\"/></fes:Filter></wfs:Delete></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-022.bin",
+      "sha256": "42c2cccf2af47ed5f78aa3ed7e1da5caff1ad5a6b53567c715eb2b834798e531"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aliteral_default_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_default_assets.%EC%84%9C%EC%9A%B8+a%2Cb%2F%26amp%3B.9%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "requestBody": null,
+      "status": 200,
+      "body": "literal-write-205c31cf-023.bin",
+      "sha256": "13ac35284a62c0ca86f800b5eb04a3081d71422dc0ec84be501b2c9c26e3465c"
+    },
+    {
+      "product": "native",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"2.0.0\"><wfs:Insert><q:literal_default_assets><q:label>rollback-first</q:label></q:literal_default_assets></wfs:Insert><wfs:Insert><q:literal_default_assets><q:label>reject-at-db</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 400,
+      "body": "literal-write-205c31cf-024.bin",
+      "sha256": "8b06629e903276201c25f2af705cf6297e4e0e8c5e19386afa475ab92c3fc6fa"
+    },
+    {
+      "product": "native",
+      "role": "reader",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"2.0.0\"><wfs:Insert><q:literal_default_assets><q:label>must-not-write</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 403,
+      "body": "literal-write-205c31cf-025.bin",
+      "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "product": "reference",
+      "role": "admin",
+      "path": "/ows",
+      "requestBody": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:q=\"urn:qa\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.0.0\"><wfs:Insert><q:literal_default_assets><q:label>legacy-created</q:label></q:literal_default_assets></wfs:Insert></wfs:Transaction>",
+      "status": 200,
+      "body": "literal-write-205c31cf-026.bin",
+      "sha256": "8e11ed1939614308458727306fb5c391afdc1b7ccee04bc4b7f8b7dd5afccac5"
+    }
+  ],
+  "status": "FAILED",
+  "failureType": "AssertionError",
+  "failure": "('reference', '1.0.0', 200, 'see saved XML')"
+}

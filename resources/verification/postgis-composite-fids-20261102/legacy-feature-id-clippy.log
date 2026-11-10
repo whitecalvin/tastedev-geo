@@ -1,0 +1,5 @@
+warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_ogc_common-221ff1564t8wi\s-hnw4512xjv-0191obo-working`
+
+warning: `tastegeo-ogc-common` (lib) generated 1 warning
+    Checking tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.55s

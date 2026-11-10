@@ -1,0 +1,17 @@
+referenceKeyOrder=[tenant, part]
+encoded=north.7
+encoded=north.east.7
+encoded=a+b.7
+assetsKeyTypes=[tenant:java.lang.String, part:java.lang.Long]
+featureId=assets.north.7
+featureId=assets.north.8
+featureId=assets.south.7
+featureId=assets.assets.7
+uuid_assetsKeyTypes=[identity:java.util.UUID, part:java.lang.Long]
+featureId=uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7
+featureId=uuid_assets.abcdefab-1234-5678-9abc-123456789abc.8
+numeric_assetsKeyTypes=[tenant:java.lang.String, amount:java.math.BigDecimal]
+featureId=numeric_assets.north.9007199254740992
+featureId=numeric_assets.north.9007199254740993
+dotComponentDecode=REJECTED
+plusComponentDecode=[a b, 7]

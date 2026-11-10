@@ -1,0 +1,23 @@
+{
+  "scope": "One assertion in cfg(test) module; Polygon inherits dimension 2 from MultiSurface. No producer implementation change.",
+  "beforeSourceSha256": "4ebbbd2004170a4623047aa6513109c5b45c7add96e1f8987572e588a82578ba",
+  "afterSourceSha256": "87125d49812436093a19555148dd3f56198d431865b7d1800c146b0b7bffbcd6",
+  "before": "resources\\verification\\postgis-composite-fids-20261102\\gml-axis-debug-polygon-expectation-before.rs",
+  "diff": [
+    "--- \n",
+    "+++ \n",
+    "@@ -19227,7 +19227,7 @@\n",
+    "             \"<gml:Point/>\",",
+    "             \"<gml:MultiCurve srsDimension=\\\"2\\\">\",",
+    "             \"<gml:MultiSurface srsDimension=\\\"2\\\">\",",
+    "-            \"<gml:Polygon srsDimension=\\\"2\\\">\",",
+    "+            \"<gml:Polygon>\",",
+    "         ] {",
+    "             assert!(xml.contains(marker), \"missing {marker}: {xml}\");",
+    "         }"
+  ],
+  "failedGate": "gml-axis-debug-gate.json",
+  "remainingFailedTargets": [
+    "tastegeo-wfs lib"
+  ]
+}

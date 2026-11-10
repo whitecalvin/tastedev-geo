@@ -1,0 +1,168 @@
+{
+  "status": "PASS",
+  "nativeSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+  "sourceMatchesArtifact": true,
+  "referenceRecord": "get-feature-by-id-baseline-628931a0.json",
+  "referenceRecordSha256": "e581c85c46017c134bc21b037ad62fa4b8c417ca169a7e960df48672017419d5",
+  "liveReferenceRequests": 0,
+  "requests": [
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "format": null
+      },
+      "status": 200,
+      "body": "fixed-stored-query-a02dbe98-0.bin",
+      "sha256": "dc5876bc50938d1e71de9c2ee9be0ffaacbedc35ee90b6f042d010c19bda68b7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-1.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.999999",
+        "format": null
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-1.bin",
+      "sha256": "eb45a1e2e5a9d0bb4faa971abca576dcfab538894214e477d70efd19f350d054",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-3.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": null
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-2.bin",
+      "sha256": "631298ebf8dc0a1b25cfc5d01367a9ee38e85e0d1bcec4fda53a471f7ef757d7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-5.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": null
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-3.bin",
+      "sha256": "631298ebf8dc0a1b25cfc5d01367a9ee38e85e0d1bcec4fda53a471f7ef757d7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-7.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": null
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-4.bin",
+      "sha256": "631298ebf8dc0a1b25cfc5d01367a9ee38e85e0d1bcec4fda53a471f7ef757d7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-9.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "fixed-stored-query-a02dbe98-5.bin",
+      "sha256": "d8755ce2a941fd289058285f0bd142be7cccc1ced5006d67588617ede9aef358",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-11.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "assets.north.999999",
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "fixed-stored-query-a02dbe98-6.bin",
+      "sha256": "2d337d3fa52bb1dd13afbae9072d3d1125908d8597116865f13d772580be10bf",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-13.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-7.bin",
+      "sha256": "631298ebf8dc0a1b25cfc5d01367a9ee38e85e0d1bcec4fda53a471f7ef757d7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-15.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "fid.parts_20261106.north.7",
+        "format": "application/json"
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-8.bin",
+      "sha256": "631298ebf8dc0a1b25cfc5d01367a9ee38e85e0d1bcec4fda53a471f7ef757d7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-17.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "KVP",
+        "id": "opaque-unknown",
+        "format": "application/json"
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-9.bin",
+      "sha256": "631298ebf8dc0a1b25cfc5d01367a9ee38e85e0d1bcec4fda53a471f7ef757d7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-19.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "assets.north.7",
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "fixed-stored-query-a02dbe98-10.bin",
+      "sha256": "8a1e5d6e124018fec9b2016fb02fcd20cfa00c3ab79638c1119f86a05ddb4284",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-21.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "assets.north.999999",
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "fixed-stored-query-a02dbe98-11.bin",
+      "sha256": "e8cf812d32a8f72e5315f0f55be734335fc867bc72aba731ce67374ed615ed58",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-23.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "encoding": "XML",
+        "id": "missing.north.7",
+        "format": "application/json"
+      },
+      "status": 404,
+      "body": "fixed-stored-query-a02dbe98-12.bin",
+      "sha256": "631298ebf8dc0a1b25cfc5d01367a9ee38e85e0d1bcec4fda53a471f7ef757d7",
+      "referenceBody": "get-feature-by-id-baseline-628931a0-25.bin",
+      "matches": true
+    }
+  ],
+  "comparison": "HTTP, exception code/locator and feature ID/properties/geometry; not whole XML schema or exception prose",
+  "matchingConditions": 13
+}

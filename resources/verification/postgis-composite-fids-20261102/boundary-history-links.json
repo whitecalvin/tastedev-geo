@@ -1,0 +1,16 @@
+{
+  "priorQualification": "identity-qualification.json",
+  "preservedSupersededGateLocations": {
+    "decimal-clippy-gate.json": {
+      "oldLogSha256": "c4f9b6c20e3b8a6f92ea8802e1d6180569ae2f1cbba6cf5f8df22f65a9795892",
+      "preservedReceipt": "decimal-clippy-attempt-1793652772109365300-gate.json",
+      "receiptSha256": "dda21b176cf4d2c6b4b3e9d2f6e85d81945e75acbd615310127cf36229e446bc"
+    },
+    "release-build-gate.json": {
+      "oldLogSha256": "8496d343d572236ac6950c09c82705c3b61e3e440ec0e99c04637655c596e8e0",
+      "preservedReceipt": "release-build-attempt-1793653038179515200-gate.json",
+      "receiptSha256": "8781f01f96626631b1f585ca817a098d42052b21613a7680f20e8bbbcb6e4a85"
+    }
+  },
+  "historicalEvidenceRewritten": false
+}

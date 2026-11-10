@@ -1,0 +1,37 @@
+{
+  "gate": "literal-debug-gate.json",
+  "proof": [
+    {
+      "path": "crates/tastegeo-datastore-api/src/lib.rs",
+      "preimage": "crates_tastegeo-datastore-api_src_lib.rs-before-literal-clippy.txt",
+      "beforeSha256": "4c2fee6acfad62ba3f4afdfabe1b5e1606a172fb64505aef7860ae3e407f2017",
+      "afterSha256": "77cbb06cd9bf44c4dad667a909cb04340cd040af5c343355e740e5d868fe92ba",
+      "debugPreimageMatches": true
+    },
+    {
+      "path": "crates/tastegeo-filter/src/lib.rs",
+      "preimage": "crates_tastegeo-filter_src_lib.rs-before-literal-clippy.txt",
+      "beforeSha256": "0c6861cbc37ad5a3b77caa9f1b49d53f3f0647f48c0b3e27e424ce5768d8962d",
+      "afterSha256": "5f48d6da24116791278fd39f4d8ab56c6e47509b6f61041815bcdb2b6b40e39d",
+      "debugPreimageMatches": true
+    },
+    {
+      "path": "crates/tastegeo-store-postgis/src/generated_identity.rs",
+      "preimage": "crates_tastegeo-store-postgis_src_generated_identity.rs-before-literal-clippy.txt",
+      "beforeSha256": "a4e8dd6c2ffa41c3a5c78c21bd0028bbe761f03986056d5c2ed76d2e2d0b2970",
+      "afterSha256": "33dee899b9554108e5316788c90bff8b8f20f53b0cc105d376792c83efe46fa4",
+      "debugPreimageMatches": true
+    },
+    {
+      "path": "crates/tastegeo-store-postgis/src/lib.rs",
+      "preimage": "crates_tastegeo-store-postgis_src_lib.rs-before-literal-clippy.txt",
+      "beforeSha256": "a96290cc47c2fdc0d44d78e73a8b45cb1bdcaeeb882e17a65a8636339e3066c4",
+      "afterSha256": "ee3c5466618a2119bc0144973ea29824826e07f1b84f966799e99904e9880b4c",
+      "debugExactPreimage": "crates_tastegeo-store-postgis_src_lib.rs-before-literal-clippy.txt.debug-exact",
+      "debugExactSha256": "6d056e40c57a8bc39ee533dad69df229ed8e1773c5aededf2850955bd506bd8f",
+      "difference": "Line endings only before lint extraction"
+    }
+  ],
+  "scope": "Core Debug before lint advisory and test relocation retained; string-generator branch extracted without semantic change; current PostGIS Debug, live DB, Release and build gates still run",
+  "currentPostFormatHashesVerified": true
+}

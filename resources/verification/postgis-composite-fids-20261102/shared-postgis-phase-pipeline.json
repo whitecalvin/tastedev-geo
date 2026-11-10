@@ -1,0 +1,27 @@
+{
+  "status": "CURRENT_SOURCE_PHASE_GATES_PASS_REQUIREMENT_AUDIT_REQUIRED",
+  "gates": [
+    {
+      "mode": "shared-postgis-phase-clippy",
+      "exit": 0
+    },
+    {
+      "mode": "shared-postgis-phase-debug",
+      "exit": 0
+    },
+    {
+      "mode": "shared-postgis-phase-release",
+      "exit": 0
+    }
+  ],
+  "started": 1793934375.7722795,
+  "reason": "Actual registration/edit/original-key recovery/duplicate retry/two-browser conflicts now pass. One phase gate for current common catalog/WFS/storage/recovery boundaries.",
+  "wholeProductComplete": false,
+  "operatingDataTouched": false,
+  "packageInstallDeploymentVersionTagCommitPush": false,
+  "nativeSha256": "ebcc718d7976c29d50834cfe6b42ea9cf88477839a7e252a127658a0f995ae5d",
+  "activeGate": null,
+  "lastSuccessfulGate": "shared-postgis-phase-release",
+  "existingReleaseBuildReused": true,
+  "sourceMatchedAtEnd": true
+}

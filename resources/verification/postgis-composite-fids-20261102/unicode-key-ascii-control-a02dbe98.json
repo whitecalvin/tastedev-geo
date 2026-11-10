@@ -1,0 +1,126 @@
+{
+  "status": "OBSERVED",
+  "nativeSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+  "requests": [
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "status": 201,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes.json",
+      "status": 201,
+      "requestShapeOnly": false,
+      "body": "unicode-key-ascii-control-a02dbe98-2.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAMES=qa%3Aascii_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-ascii-control-a02dbe98-3.bin",
+      "sha256": "78652d713ca9db9668eac635c887b275f5660c8cdd21962c06ebbe833b56a5f7"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAMES=qa%3Aascii_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-ascii-control-a02dbe98-4.bin",
+      "sha256": "9c1674fd64a3b11e142b8faa39306493df3b2cc7e36528788db515f676dddc69"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aascii_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-ascii-control-a02dbe98-5.bin",
+      "sha256": "327e91c19f22896a6820369ec7096d8f63b1ceb988d77bb3c910ed8209acd2c0"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/layers/ascii_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-ascii-control-a02dbe98-6.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes/ascii_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-ascii-control-a02dbe98-7.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "cases": [
+    {
+      "version": "1.0.0",
+      "status": 200,
+      "features": 2,
+      "ids": [
+        "ascii_keys_9cd2525b8442.7.north",
+        "ascii_keys_9cd2525b8442.8.south"
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "status": 200,
+      "features": 2,
+      "ids": [
+        "ascii_keys_9cd2525b8442.7.north",
+        "ascii_keys_9cd2525b8442.8.south"
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "status": 200,
+      "features": 2,
+      "ids": [
+        "ascii_keys_9cd2525b8442.7.north",
+        "ascii_keys_9cd2525b8442.8.south"
+      ]
+    }
+  ],
+  "fixedReferenceOriginal": "unicode-key-baseline-9cd2525b8442.json",
+  "scope": "Observe Native TYPENAMES alias and actual new-source schema access; original reference used legacy TYPENAME, not identical wire",
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "originalRowsPreserved": true
+}

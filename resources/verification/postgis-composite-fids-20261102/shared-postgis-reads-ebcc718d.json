@@ -1,0 +1,753 @@
+{
+  "status": "EXISTING_NATIVE_READS_PRESERVED",
+  "nativeSha256": "ebcc718d7976c29d50834cfe6b42ea9cf88477839a7e252a127658a0f995ae5d",
+  "resources": [
+    "qa:assets",
+    "qa:literal_assets",
+    "qa:literal_default_assets",
+    "qa:numeric_assets",
+    "qa:single_baseline",
+    "qa:uuid_assets",
+    "qa:visibility_assets",
+    "qa:visibility_numeric",
+    "qa:visibility_uuid"
+  ],
+  "records": [
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-0.bin",
+      "sha256": "39bcfacf50722e589631daa3b5fea0f872adebb7679bb6c824d80a26aed8cb48"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:assets",
+        "outputFormat": "application/json",
+        "featureID": "assets.assets.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-1.bin",
+      "sha256": "d29e983a754ccf3c24f227d4449584ca4004eeec3cdf8a81ce75f39d643002a7"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:literal_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-2.bin",
+      "sha256": "740a4009b551531c4f720856f71239b9b133b34afb9cda77ece7d92c2b70852a"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:literal_assets",
+        "outputFormat": "application/json",
+        "featureID": "literal_assets. leading .7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-3.bin",
+      "sha256": "bd0dc21c511e49df6b9a098339e31dad0d72f7c4267097b9a4d949b4656044eb"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:literal_default_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-4.bin",
+      "sha256": "267b08f207f47abbd2b8ec47a62a108371324a0f4f86c0fd2d4df6dc9d1b6861"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:numeric_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-5.bin",
+      "sha256": "365112a5a70af0cc20a1887c034c0dae0849d2a8616a7354173719b5f96bb98b"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:numeric_assets",
+        "outputFormat": "application/json",
+        "featureID": "numeric_assets.north.9007199254740992"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-6.bin",
+      "sha256": "2ab858d5c9c36a040733ef81da3605217ca1dbace4397e6d2fabb7e09f77dc9d"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:single_baseline",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-7.bin",
+      "sha256": "2a4a93baf3dbbe58f5a8817a4b073aebf844abec8066dd316a62172fb0451413"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:single_baseline",
+        "outputFormat": "application/json",
+        "featureID": "single_baseline.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-8.bin",
+      "sha256": "7661a373e2d4f63771308dc76922523ecd46d1c0e0120eceb7f96af5e0a41ad2"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:uuid_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-9.bin",
+      "sha256": "983deace1bd990c1e36a6a43b5eb7f612ddfd510f15cd629ab772024ebb9741b"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:uuid_assets",
+        "outputFormat": "application/json",
+        "featureID": "uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-10.bin",
+      "sha256": "8fa49740ff61682d3177e9de461431f636b9f3c0d1c7f7278f01fa361aa121a1"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-11.bin",
+      "sha256": "e38bf763c854dd6402383c4650e58cabe7c52beb89c6105d780b21c81354fa55"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_assets",
+        "outputFormat": "application/json",
+        "featureID": "visibility_assets.assets.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-12.bin",
+      "sha256": "33874fa1c08df0d9642d4e5f3538e2083996763efbf0dab7025b7d1f6a274612"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_numeric",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-13.bin",
+      "sha256": "bd13097a9ef4025a1515b73f1766e71e1c328eaea8eee550f616851da359fda9"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_numeric",
+        "outputFormat": "application/json",
+        "featureID": "visibility_numeric.north.9007199254740992"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-14.bin",
+      "sha256": "1e754ca5c575e75d035ef968bebe1da6f8bb892a2e28819e2ee96529d9d4565c"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_uuid",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-15.bin",
+      "sha256": "90d74db72b8ba5caeb15c5d859f1c7c130374532842565247b5a6b3789013b2c"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_uuid",
+        "outputFormat": "application/json",
+        "featureID": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-16.bin",
+      "sha256": "a59731d932f503b4def6cecd03794861a895f4c9d08fe4ed3d70db03c9f09773"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.0.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_uuid",
+        "outputFormat": "application/json",
+        "featureID": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": true,
+      "status": 401,
+      "body": "shared-postgis-reads-ebcc718d-17.bin",
+      "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-18.bin",
+      "sha256": "1989f717b4e738f55d4de670ce13c802c0763b5f22dffc34c16430c649655156"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:assets",
+        "outputFormat": "application/json",
+        "featureID": "assets.assets.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-19.bin",
+      "sha256": "8093da8264307d21082496de2ce68a9f23fba38b1979e7e803bdb25db482505c"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:literal_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-20.bin",
+      "sha256": "6c112e8c1bbddfec1d0a18f4945ae1291eed6eabbadd639fff263a6feb5df891"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:literal_assets",
+        "outputFormat": "application/json",
+        "featureID": "literal_assets. leading .7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-21.bin",
+      "sha256": "43b1beeb56743695a0065df9e9cc8b7215d56af61b9121d355f17ca1ac336924"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:literal_default_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-22.bin",
+      "sha256": "a9006b44dd8197c29ed894b1a2ee080b1155aabde103eb7ac137053fc51b937a"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:numeric_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-23.bin",
+      "sha256": "30f57b52f448031999bb696d62e85022bc04c91ea73327d4fba29465e19c3300"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:numeric_assets",
+        "outputFormat": "application/json",
+        "featureID": "numeric_assets.north.9007199254740992"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-24.bin",
+      "sha256": "4f9afff3efcd80506128cd858ee1803b3f4905d507f9a402875baaba7b900196"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:single_baseline",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-25.bin",
+      "sha256": "5a230a63cf6594aa00d2b5ae581bb7c795625507022525db2a487cee99d2c3e1"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:single_baseline",
+        "outputFormat": "application/json",
+        "featureID": "single_baseline.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-26.bin",
+      "sha256": "4842f5b629fd96c1cd1876e71b9087d45b1b6715078538ecc4b7168481551c03"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:uuid_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-27.bin",
+      "sha256": "7c574de4ff8023f301be78a6480155ed0e9cb7bf097f006e4bcd58e832a72f3b"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:uuid_assets",
+        "outputFormat": "application/json",
+        "featureID": "uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-28.bin",
+      "sha256": "12cf684f992392e74737734ac249c8244aabcbbeaf4cc91ed6721495329e9dd9"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-29.bin",
+      "sha256": "b302e11dc1ce5c919bb43618e0d994f5f639f119a3a8296be315cf07a83aa0cb"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_assets",
+        "outputFormat": "application/json",
+        "featureID": "visibility_assets.assets.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-30.bin",
+      "sha256": "f96ceece31157dc8b749ae758bccfdf814cd595e282320b0426d9abfd05e6b43"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_numeric",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-31.bin",
+      "sha256": "37ac0831838f24bb095306e515879ffeb0128c93f42a544d38336abaa3f928ab"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_numeric",
+        "outputFormat": "application/json",
+        "featureID": "visibility_numeric.north.9007199254740992"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-32.bin",
+      "sha256": "ac8e73871870bcfa6aa61c3fe8c471828514923db365239cfeb14d479e0e25bf"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_uuid",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-33.bin",
+      "sha256": "49f2cddc9a674b5552c1fec5c8293b9c166157cebb4a44b1c79622aabb04ddaf"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_uuid",
+        "outputFormat": "application/json",
+        "featureID": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-34.bin",
+      "sha256": "96f465059d888e8d125628ff35c39475248e7ebf95607d7cbd7b388944532158"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typeName": "qa:visibility_uuid",
+        "outputFormat": "application/json",
+        "featureID": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": true,
+      "status": 401,
+      "body": "shared-postgis-reads-ebcc718d-35.bin",
+      "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-36.bin",
+      "sha256": "50a9da5bffb15915f2fcb1aa9b741450f930d265a9a65af02051ebc2deb0ca68"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:assets",
+        "outputFormat": "application/json",
+        "featureID": "assets.assets.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-37.bin",
+      "sha256": "fb8304815d61f63304dafe75da5b0a0a80f39f488899c438302ab9b6f033c166"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:literal_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-38.bin",
+      "sha256": "78d362ac3b39a186ca8e408cc1faf84444eda3659e5af282d50fe54b0b52c0a5"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:literal_assets",
+        "outputFormat": "application/json",
+        "featureID": "literal_assets. leading .7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-39.bin",
+      "sha256": "d2afb823a620dffbacf64e61d3fc6ecd47e928b1aafcbb26c4097bae84738cf2"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:literal_default_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-40.bin",
+      "sha256": "94e2e6d64933f09e41fb296c3a0766c5e5899ae87ac380bd6575b34bc70b4561"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:numeric_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-41.bin",
+      "sha256": "550866bfe07bfafecb9bb05496da82adcf1364c466abb4daffa90dea926d6aa8"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:numeric_assets",
+        "outputFormat": "application/json",
+        "featureID": "numeric_assets.north.9007199254740992"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-42.bin",
+      "sha256": "3461113fe9e6df8d958abf3ea75bee77a49bdf451c1cb5dff6ec80f4f934eff4"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:single_baseline",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-43.bin",
+      "sha256": "f6e02989d5a95a00af808afcab3a74b0753febdfaa623938ef476e294373bccc"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:single_baseline",
+        "outputFormat": "application/json",
+        "featureID": "single_baseline.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-44.bin",
+      "sha256": "2430eea1c0f87c3d26ea4539abc146671bc24422e0d8cedc46e25fe543986507"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:uuid_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-45.bin",
+      "sha256": "618f9259fbb8d4b7a8142e36738b9fa2989f7341806fcdc484606c1cfcfde6b9"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:uuid_assets",
+        "outputFormat": "application/json",
+        "featureID": "uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-46.bin",
+      "sha256": "6297f8051228a8f8540bc1ebc18f05e1c1ba49b581cff71e03aea5763e5c86ab"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:visibility_assets",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-47.bin",
+      "sha256": "78d45fe4a80fca3f923fc724abc14bfcd28a4e5fae6aee5e46728dc411b3e3b9"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:visibility_assets",
+        "outputFormat": "application/json",
+        "featureID": "visibility_assets.assets.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-48.bin",
+      "sha256": "4aa11781f047c4e5cb23a96486f3397b2f2a2300675fbcf27625ebc40d0598af"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:visibility_numeric",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-49.bin",
+      "sha256": "5855100ae89fdc2aa05ab42baf90491882f75677df5c706f247f0fb19ba538b2"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:visibility_numeric",
+        "outputFormat": "application/json",
+        "featureID": "visibility_numeric.north.9007199254740992"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-50.bin",
+      "sha256": "098b7899a6e1fd0a2086abca95739c1b87df973362ae8618cf73347c6a16686b"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:visibility_uuid",
+        "outputFormat": "application/json"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-51.bin",
+      "sha256": "dbed7b9b1622c1a941c3418be60a5e00c8b60238a5c213a38b2841e596f40cff"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:visibility_uuid",
+        "outputFormat": "application/json",
+        "featureID": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": false,
+      "status": 200,
+      "body": "shared-postgis-reads-ebcc718d-52.bin",
+      "sha256": "077ee47c376ff301cf99afefaea70568412d60403c90e511c69feed5e8f74fb2"
+    },
+    {
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:visibility_uuid",
+        "outputFormat": "application/json",
+        "featureID": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7"
+      },
+      "anonymous": true,
+      "status": 401,
+      "body": "shared-postgis-reads-ebcc718d-53.bin",
+      "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    }
+  ],
+  "comparison": "Exact parsed numeric values, IDs, properties and geometry; response timestamps excluded",
+  "referenceNewRequests": 0,
+  "newGeoServerQualificationClaimed": false,
+  "writesPerformed": 0,
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "baselineSha256": "d4327d761acaeb7712cecf5c4690869ffcd2846e7440abc76cfbb2e1b64a8db1"
+}

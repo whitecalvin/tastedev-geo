@@ -1,0 +1,26 @@
+- group
+  - DisclosureTriangle "내 저장 작업" [expanded=true]
+    - StaticText "내 저장 작업"
+  - paragraph
+    - StaticText "현재 계정과 연결의 작업만 조회합니다. 결과 조회는 쓰기를 실행하지 않습니다."
+  - button "새로 고침" [ref=e249]
+  - StaticText "qa:literal_assets"
+  - StaticText " · "
+  - StaticText "2026-11-05T11:14:11.894Z"
+  - StaticText " · "
+  - StaticText "0d1426db-e477-4f97-9163-9ac12828bd76"
+  - button "결과 조회" [ref=e250]
+  - StaticText "qa:literal_assets"
+  - StaticText " · "
+  - StaticText "2026-11-05T11:14:27.954Z"
+  - StaticText " · "
+  - StaticText "ba9597f7-4add-4ba7-870a-a2ec554f9411"
+  - button "결과 조회" [ref=e251]
+  - StaticText "qa:literal_assets"
+  - StaticText " · "
+  - StaticText "2026-11-05T11:13:54.505Z"
+  - StaticText " · "
+  - StaticText "f1e5a76c-74f7-4839-8ac4-3fc3a8fa4b14"
+  - button "결과 조회" [ref=e252]
+  - status
+    - StaticText "저장 완료 — {\"inserted\":0,\"updated\":1,\"deleted\":0,\"insertedIds\":[]}"

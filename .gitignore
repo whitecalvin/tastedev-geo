@@ -591,3 +591,7 @@ hs_err_pid*.log
 !/resources/verification/reference3-v034-current-20261102/
 !/resources/verification/reference3-v034-current-20261102/**
 /resources/verification/reference3-v034-current-20261102/*/
+
+!/resources/verification/postgis-composite-fids-20261102/
+!/resources/verification/postgis-composite-fids-20261102/**
+/resources/verification/postgis-composite-fids-20261102/*/

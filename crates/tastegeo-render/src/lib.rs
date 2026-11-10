@@ -260,6 +260,7 @@ fn property_text(feature: &Feature, property: &str) -> Option<String> {
         Value::Int32(value) => Some(value.to_string()),
         Value::Int64(value) => Some(value.to_string()),
         Value::Float64(value) if value.is_finite() => Some(value.to_string()),
+        Value::Decimal(value) => Some(value.to_string()),
         _ => None,
     }
 }

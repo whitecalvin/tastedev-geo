@@ -23,6 +23,7 @@ export type PostgisInput = {
   /** TASTEGEO: server.env 의 환경 변수 이름. */
   variable: string;
   schema: string;
+  exposePrimaryKeys?: boolean;
   /** GeoServer 연결일 때만. */
   host: string;
   port: string;
@@ -38,6 +39,9 @@ export type WizardInput = {
   storeName: string;
   /** 파일 저장소 · GeoTIFF: 데이터 폴더 기준 경로(Shapefile 은 폴더, 나머지는 파일). */
   path: string;
+  /** Shapefile only; empty/absent values inherit the source charset and server timezone. */
+  shapefileCharset?: string;
+  shapefileTimezone?: string;
   postgis: PostgisInput;
 };
 
@@ -106,6 +110,10 @@ export function storeProblems(input: WizardInput): string[] {
   } else if (!normalizeDataPath(input.path)) {
     problems.push(input.choice === 'shapefile' ? k('데이터 폴더 안의 폴더를 고르세요.') : k('데이터 폴더 안의 파일을 고르세요.'));
   }
+  if (input.choice === 'shapefile') {
+    const zone = input.shapefileTimezone ?? '';
+    if (zone.trim().length > 128 || /[\u0000-\u001f\u007f-\u009f]/.test(zone)) problems.push(k('시간대는 제어 문자 없이 128자 이내로 넣으세요.'));
+  }
   return problems;
 }
 
@@ -132,6 +140,9 @@ const entry = (key: string, value: string): Entry => ({ '@key': key, $: value })
 export function storeRequest(input: WizardInput): { resource: ResourceId; payload: Record<string, unknown> } {
   const name = input.storeName.trim();
   const workspace = { name: input.workspace };
+  const decoding = input.choice === 'shapefile' ? Object.fromEntries([
+    ['charset', input.shapefileCharset?.trim()], ['timezone', input.shapefileTimezone?.trim()],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]))) : {};
   if (input.choice === 'geotiff') {
     return { resource: 'coverage-stores', payload: { coverageStore: { name, workspace, type: 'GeoTIFF', enabled: true, url: fileUrl(input.path) } } };
   }
@@ -139,12 +150,12 @@ export function storeRequest(input: WizardInput): { resource: ResourceId; payloa
     if (input.choice === 'postgis') {
       return {
         resource: 'datastores',
-        payload: { dataStore: { name, workspace, type: 'PostGIS', connectionParameters: { secretReference: { string: input.postgis.variable.trim() }, schema: { string: input.postgis.schema.trim() } } } },
+        payload: { dataStore: { name, workspace, type: 'PostGIS', connectionParameters: { secretReference: { string: input.postgis.variable.trim() }, schema: { string: input.postgis.schema.trim() }, exposePrimaryKeys: input.postgis.exposePrimaryKeys === true } } },
       };
     }
     return {
       resource: 'datastores',
-      payload: { dataStore: { name, workspace, type: input.choice === 'shapefile' ? 'Shapefile' : 'GeoPackage', connectionParameters: { url: { string: fileUrl(input.path) } } } },
+      payload: { dataStore: { name, workspace, type: input.choice === 'shapefile' ? 'Shapefile' : 'GeoPackage', connectionParameters: { url: { string: fileUrl(input.path) }, ...Object.fromEntries(Object.entries(decoding).map(([key, string]) => [key, { string }])) } } },
     };
   }
   // GeoServer — connectionParameters.entry 꼴.
@@ -153,10 +164,12 @@ export function storeRequest(input: WizardInput): { resource: ResourceId; payloa
       entry('dbtype', 'postgis'), entry('host', input.postgis.host.trim()), entry('port', input.postgis.port.trim()),
       entry('database', input.postgis.database.trim()), entry('schema', input.postgis.schema.trim()),
       entry('user', input.postgis.user.trim()), entry('passwd', input.postgis.password),
+      entry('Expose primary keys', String(input.postgis.exposePrimaryKeys === true)),
     ]
     : input.choice === 'geopackage'
       ? [entry('dbtype', 'geopkg'), entry('database', fileUrl(input.path))]
       : [entry('url', fileUrl(input.path))];
+  for (const [key, value] of Object.entries(decoding)) entries.push(entry(key, value));
   const type = input.choice === 'postgis' ? 'PostGIS' : input.choice === 'geopackage' ? 'GeoPackage' : 'Shapefile';
   return { resource: 'datastores', payload: { dataStore: { name, workspace, type, enabled: true, connectionParameters: { entry: entries } } } };
 }

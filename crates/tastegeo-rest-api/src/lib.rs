@@ -82,11 +82,17 @@ pub struct DataStoreList {
     pub data_stores: DataStoreItems,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct RedactedConnectionParameters {
     pub redacted: bool,
     #[serde(skip_serializing_if = "Option::is_none", rename = "exposePrimaryKeys")]
     pub expose_primary_keys: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub charset: Option<StringParameter>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timezone: Option<StringParameter>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub writable: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -123,7 +129,7 @@ impl WorkspaceInput {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StringParameter {
     pub string: String,
 }
@@ -138,6 +144,12 @@ pub struct DataStoreConnectionInput {
     pub url: Option<StringParameter>,
     #[serde(default, rename = "exposePrimaryKeys", alias = "Expose primary keys")]
     pub expose_primary_keys: Option<bool>,
+    #[serde(default)]
+    pub charset: Option<StringParameter>,
+    #[serde(default)]
+    pub timezone: Option<StringParameter>,
+    #[serde(default)]
+    pub writable: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -1513,12 +1525,22 @@ pub fn parse_data_store_xml(
             return Err(ContractError::InvalidDocument);
         }
         for parameter in &connection.children {
-            let value = if parameter.children.is_empty() {
-                non_empty_text(parameter)?
-            } else if parameter.children.len() == 1 && parameter.children[0].name == "string" {
-                non_empty_text(&parameter.children[0])?
+            let leaf = if parameter.children.is_empty() {
+                parameter
+            } else if parameter.children.len() == 1
+                && parameter.children[0].name == "string"
+                && parameter.text.trim().is_empty()
+            {
+                &parameter.children[0]
             } else {
                 return Err(ContractError::InvalidDocument);
+            };
+            let value = if matches!(parameter.name.as_str(), "charset" | "timezone")
+                && leaf.children.is_empty()
+            {
+                leaf.text.clone()
+            } else {
+                non_empty_text(leaf)?
             };
             let value = StringParameter { string: value };
             match parameter.name.as_str() {
@@ -1530,6 +1552,19 @@ pub fn parse_data_store_xml(
                 }
                 "url" if connection_parameters.url.is_none() => {
                     connection_parameters.url = Some(value);
+                }
+                "charset" if connection_parameters.charset.is_none() => {
+                    connection_parameters.charset = Some(value);
+                }
+                "timezone" if connection_parameters.timezone.is_none() => {
+                    connection_parameters.timezone = Some(value);
+                }
+                "writable" if connection_parameters.writable.is_none() => {
+                    connection_parameters.writable = Some(match value.string.as_str() {
+                        "true" => true,
+                        "false" => false,
+                        _ => return Err(ContractError::InvalidDocument),
+                    });
                 }
                 "exposePrimaryKeys" if connection_parameters.expose_primary_keys.is_none() => {
                     connection_parameters.expose_primary_keys = Some(match value.string.as_str() {
@@ -1559,9 +1594,29 @@ pub fn parse_data_store_xml(
 /// # Errors
 /// Returns [`ContractError::OutputLimit`] when the encoded document exceeds the limit.
 pub fn data_store_xml(store: &DataStoreView, max_bytes: usize) -> Result<Vec<u8>, ContractError> {
+    let mut decoding = String::new();
+    if let Some(writable) = store.connection_parameters.writable {
+        use std::fmt::Write as _;
+        write!(decoding, "<writable>{writable}</writable>")
+            .map_err(|_| ContractError::InvalidDocument)?;
+    }
+    for (key, value) in [
+        ("charset", &store.connection_parameters.charset),
+        ("timezone", &store.connection_parameters.timezone),
+    ] {
+        if let Some(value) = value {
+            use std::fmt::Write as _;
+            write!(
+                decoding,
+                "<{key}><string>{}</string></{key}>",
+                xml_escape(&value.string)
+            )
+            .map_err(|_| ContractError::InvalidDocument)?;
+        }
+    }
     bounded_xml_document(
         format!(
-            "<dataStore><name>{}</name><workspace><name>{}</name></workspace><type>{}</type><enabled>{}</enabled><connectionParameters><redacted>true</redacted>{}</connectionParameters></dataStore>",
+            "<dataStore><name>{}</name><workspace><name>{}</name></workspace><type>{}</type><enabled>{}</enabled><connectionParameters><redacted>true</redacted>{}{decoding}</connectionParameters></dataStore>",
             xml_escape(&store.name),
             xml_escape(&store.workspace.name),
             xml_escape(&store.store_type),
@@ -3910,6 +3965,40 @@ mod tests {
     }
 
     #[test]
+    fn writable_file_settings_preserve_boolean_contract_and_reject_duplicates() {
+        let json = super::parse_data_store_json(
+            br#"{"dataStore":{"name":"file","connectionParameters":{"writable":true}}}"#,
+            2048,
+        )
+        .unwrap();
+        let xml = super::parse_data_store_xml(b"<dataStore><name>file</name><connectionParameters><writable>true</writable></connectionParameters></dataStore>", 2048).unwrap();
+        assert_eq!(json, xml);
+        assert_eq!(xml.connection_parameters.writable, Some(true));
+        assert!(
+            super::parse_data_store_json(
+                br#"{"dataStore":{"name":"file","connectionParameters":{"writable":"true"}}}"#,
+                2048
+            )
+            .is_err()
+        );
+        assert!(super::parse_data_store_xml(b"<dataStore><name>file</name><connectionParameters><writable>true</writable><writable>false</writable></connectionParameters></dataStore>", 2048).is_err());
+    }
+
+    #[test]
+    fn file_decoding_settings_parse_both_representations_and_allow_explicit_reset() {
+        let json=super::parse_data_store_json(br#"{"dataStore":{"name":"shape","connectionParameters":{"charset":{"string":"UTF-8"},"timezone":{"string":"UTC"}}}}"#,2048).unwrap();
+        let xml=super::parse_data_store_xml(b"<dataStore><name>shape</name><connectionParameters><charset>UTF-8</charset><timezone><string>UTC</string></timezone></connectionParameters></dataStore>",2048).unwrap();
+        assert_eq!(json, xml);
+        let reset=super::parse_data_store_xml(b"<dataStore><name>shape</name><connectionParameters><charset><string></string></charset></connectionParameters></dataStore>",2048).unwrap();
+        assert_eq!(
+            reset.connection_parameters.charset.unwrap().string,
+            String::new()
+        );
+        assert!(reset.connection_parameters.timezone.is_none());
+        assert!(super::parse_data_store_xml(b"<dataStore><name>shape</name><connectionParameters><charset>UTF-8</charset><charset>ISO-8859-1</charset></connectionParameters></dataStore>",2048).is_err());
+    }
+
+    #[test]
     fn parses_and_lists_namespace_documents() {
         let document = parse_namespace_json(
             br#"{"namespace":{"prefix":"roads","uri":"urn:roads"}}"#,
@@ -3990,6 +4079,7 @@ mod tests {
             connection_parameters: super::RedactedConnectionParameters {
                 redacted: true,
                 expose_primary_keys: None,
+                ..Default::default()
             },
         };
         let xml = String::from_utf8(data_store_xml(&view, 1024).unwrap()).unwrap();

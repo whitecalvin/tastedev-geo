@@ -1,0 +1,9 @@
+{
+  "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"urn:qa\" service=\"WFS\" version=\"2.0.0\"><wfs:Insert><f:assets/></wfs:Insert></wfs:Transaction>",
+  "status": 200,
+  "failed": false,
+  "body": "reference-insert-missing-label.bin",
+  "sha256": "5abce8369c01bc21b60e665cf34d8fa9cdeee72571f1745e48c182cf6ef002c6",
+  "operatingDataTouched": false,
+  "probeRowDeletedViaWfs": true
+}

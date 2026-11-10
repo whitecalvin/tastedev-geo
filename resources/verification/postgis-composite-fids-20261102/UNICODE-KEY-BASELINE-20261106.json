@@ -1,0 +1,52 @@
+{
+  "status": "CONFIRMED_BASELINE_GAP",
+  "finding": "B-POSTGIS-UNICODE-IDENTIFIERS",
+  "nativeSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+  "source": {
+    "crates/tastegeo-store-postgis/src/lib.rs": "482037521ad52c66acd1e5269064a1e2932e802b587702323e62972282b6cc4a"
+  },
+  "evidence": {
+    "unicode-key-baseline-9cd2525b8442.json": "9883a46cb0117a3913d5ad04ee580b0f8480546565782aa69fe3028a6a3a9c89",
+    "unicode-key-names-alias-a02dbe98.json": "5c501e68a5b0f1f42f8f7af8422dfca46e710e7c843aaa62b6b5170bbeb516f6",
+    "unicode-key-ascii-control-a02dbe98.json": "bd1afbca3d0b5763ce4b4d2f101c7c1bc0315888bc39feeb5fdae9756a086292"
+  },
+  "referenceWholeRead": [
+    {
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.0.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "ids": [
+        "unicode_keys_9cd2525b8442.7.서울",
+        "unicode_keys_9cd2525b8442.8.부산"
+      ],
+      "body": "unicode-key-baseline-9cd2525b8442-3.bin",
+      "sha256": "b9a00474229b5e29e6e90372e401a5363be643ac26dd4ca521e7d057a2f2881d"
+    },
+    {
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=1.1.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "ids": [
+        "unicode_keys_9cd2525b8442.7.서울",
+        "unicode_keys_9cd2525b8442.8.부산"
+      ],
+      "body": "unicode-key-baseline-9cd2525b8442-4.bin",
+      "sha256": "2494554dd30eda6e98ce104e8124b7d4fe74eca71aea0c45e467d1136a754a3f"
+    },
+    {
+      "path": "/ows?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa%3Aunicode_keys_9cd2525b8442&OUTPUTFORMAT=application%2Fjson",
+      "ids": [
+        "unicode_keys_9cd2525b8442.7.서울",
+        "unicode_keys_9cd2525b8442.8.부산"
+      ],
+      "body": "unicode-key-baseline-9cd2525b8442-5.bin",
+      "sha256": "76714ff4f71265a43cf018cb00fbb41a2847d63ebb6d3bcb9adc16d0fe03ae7f"
+    }
+  ],
+  "actualResults": "Both registrations return201. Reference returns2 Unicode-column rows in all three versions; Native returns InvalidParameterValue/typeName. ASCII control from same fresh schema/store/env succeeds in all3 Native versions.",
+  "diagnosis": "PostGIS validate_identifier permits ASCII only; with_primary_key validates the Unicode key columns before schema discovery. Metadata publication succeeds before runtime schema selection surfaces the unsupported descriptor.",
+  "wireScope": "WFS2.0 TYPENAMES identical baseline; original reference1.0/1.1 uses TYPENAME, resumed Native uses equivalent accepted TYPENAMES. Do not claim whole-wire legacy equality from those resumed cases. Error prose is generic InvalidParameter wording, not proof of missing request parameters.",
+  "fixtureSchema": "unicode_key_9cd2525b8442",
+  "fixtureRetained": true,
+  "catalogCleanupVerified": true,
+  "originalRowsPreserved": true,
+  "operatingDataTouched": false,
+  "implemented": false,
+  "wholeProductComplete": false
+}

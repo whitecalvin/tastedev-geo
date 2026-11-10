@@ -1,0 +1,30 @@
+{
+  "status": "PASS_SCOPED_DEBUG_AND_WFS_RELEASE",
+  "serverDebugPassed": 307,
+  "serverDebugIgnored": 9,
+  "wfsDebugPassed": 138,
+  "wfsReleasePassed": 138,
+  "strictClippy": "PASS",
+  "postgisReplyRollback": {
+    "debug": 1,
+    "release": 1,
+    "protocolsPerTest": 3
+  },
+  "records": {
+    "handles-server-debug-gate.json": "33a0c8b60a96588591d7075e0534340de77803824e5b9dbdea401afc1943d5a3",
+    "handles-server-debug-permission-retry.json": "3093ce09f676cbf7abcd77f2aa02cdbc631a02ad10a234bfc2b1fa47118d0055",
+    "core-profile-debug-other-targets-gate.json": "207ef641da2c8067edea16458dd9772f3a369ba9e2f21f12901e696ae665c1c1",
+    "handles-debug-main-resume.json": "ed0c74a587612c13919ed7645e1bf80302370fb1e5481264c2cedb962e2f3eb3",
+    "handles-debug-resource-id-gate.json": "aa480a7530f120ff79910056b1c7ffa0950d1aab1241f8274463dfb23ecd4912",
+    "core-profile-debug-docs-gate.json": "22c5ef90ff9116c8a65acced1191020c7bb692a1400603e2053426f2b06302c1",
+    "handles-wfs-debug-gate.json": "bc223fb11ae911d4d645a1a9970cafe9181df6f7832d829ce7b0100f63dc3bd9",
+    "handles-wfs-release-gate.json": "fe5d932818409724632bf09fbebf2856f30edc718618baa2bbd29c3c93124644",
+    "handles-clippy-gate.json": "1b79ffd94f3c9daa06a2193ecd40fb2f7b92fd5418a412ad2d476c4f06a286cd",
+    "identity-live-handles-debug-gate.json": "9cb6fcc37507b58b4eece60d88bbcfb17f4197123006c7bf8c08b89d915182e2",
+    "identity-live-handles-release-gate.json": "02a9610ad54eadc6d7a2b4b0488daaa7d4867de2d428ea473b4189badf9c283a"
+  },
+  "serverReleaseAndBuild": "PENDING",
+  "native23DoesNotContainNewHandles": true,
+  "wholePhaseComplete": false,
+  "wholeProductComplete": false
+}

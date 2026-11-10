@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "completed": [
+    "order-clippy",
+    "order-server-debug",
+    "wfs-release",
+    "order-server-release",
+    "release-build"
+  ]
+}

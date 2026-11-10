@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "completed": [
+    "identity-live-visibility-debug",
+    "visibility-release",
+    "identity-live-visibility-release",
+    "visibility-server-datastore-release",
+    "visibility-server-postgis-release",
+    "release-build"
+  ]
+}

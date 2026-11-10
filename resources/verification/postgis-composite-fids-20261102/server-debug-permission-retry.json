@@ -1,0 +1,13 @@
+{
+  "exit": 0,
+  "tests": [
+    "tests::disconnected_http_client_is_bounded_by_stream_deadline",
+    "tests::graceful_shutdown_completes_server_task",
+    "tests::jwt_bearer_tokens_sign_users_in"
+  ],
+  "binary": "target\\release-gate\\debug\\deps\\tastegeo_server-9ff23f0b9afa607b.exe",
+  "binarySha256": "7042417950ac8e90a8fd706a73888656b8e1b4e5840c2426a06c93b4d1d56599",
+  "logSha256": "2439c93841025860e6423e7ceea20fa889a611384d6b48c0d74d833ff1633d01",
+  "recompiled": false,
+  "initialScope": "server-debug.log"
+}

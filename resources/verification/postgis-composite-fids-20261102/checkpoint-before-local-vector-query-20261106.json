@@ -1,0 +1,962 @@
+{
+  "task": "B-POSTGIS-COMPOSITE-FIDS",
+  "status": "IN_PROGRESS",
+  "updatedDate": "2026-11-06",
+  "baselineCommit": "c23a9e20ae84ec15320b9203aee8e7e4d702b10e",
+  "scope": "Actual PostGIS composite identity, WFS and Admin editing implementation; complete workflow not yet qualified",
+  "reference": {
+    "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+    "binding": "reference-binding.json"
+  },
+  "details": "PROGRESS.ko.md",
+  "lastWorkflowFailure": {
+    "record": "publication-progress.json",
+    "operation": "POST /rest/workspaces/qa/datastores",
+    "status": 404,
+    "sourceFix": "Extensionless collection routes added, current Server qualification pending",
+    "preserveAttemptBeforeRetry": true
+  },
+  "activeGate": "B_COMPOSITE_CURRENT_PHASE_ACCEPTANCE",
+  "completedGates": {
+    "serverDebugBeforeFeatureIdFix": "284 passed, 3 loopback failures; same-binary retry of all 3 passed; 8 ignored; later targets not executed",
+    "serverRetryReceipt": "server-debug-network-retry.json",
+    "wfsDebug": "121 passed, 0 failed",
+    "wfsReceipt": "wfs-debug-gate.json",
+    "wfsRelease": "121 passed, 0 failed",
+    "wfsReleaseReceipt": "wfs-release-gate.json",
+    "clippyReceipt": "clippy-gate.json",
+    "strictClippyBeforeDecimalFourAffectedComponents": "PASS",
+    "currentNativeBuild": "release-build-gate.json",
+    "currentNativeJsonComparison": "decimal-http-27b68a63.json:32 equal/0 different",
+    "currentNativeGmlComparison": "decimal-gml-27b68a63.json:6 equal/0 different (identity and attribute text only)",
+    "currentAdmin": "admin-display-build.json:383 ordinary+4 server tests, lint, isolated build PASS"
+  },
+  "runtimeObservation": {
+    "ownedPostgisRunning": true,
+    "postgisPid": 144660,
+    "nativeReadyHttpStatus": 200,
+    "nativePid": 135892,
+    "referencePid": 157804,
+    "processesReused": "Owned Native restarted preserving state; fixed reference resumed after terminal watchdog; Admin and PostGIS retained",
+    "initialEmptyProcessQueryWasInconclusive": true,
+    "stalePointersAreNotReadinessEvidence": true,
+    "nativeCandidate": "23cae3f140bfda72e58e8cc1a8362b365734ba05cf10586e4b01091e66fc6650",
+    "nativeRunnerSessionId": 37247,
+    "nativeIncludesDecimal": true,
+    "nativeAliasHttpVerified": "published-failures-retry.json",
+    "nativeIncludesInsertIdentity": true,
+    "nativeIncludesNullableOmissionFix": true,
+    "nativeMatchesCurrentSource": true,
+    "nativeMatchesCurrentRustSource": true,
+    "adminCurrent": {
+      "pid": 185396,
+      "runnerSessionId": 73577,
+      "baseUrl": "http://127.0.0.1:60427",
+      "browserOrigin": "http://localhost:60427",
+      "buildId": "yslS7-cRqBMxzue0XCZrs",
+      "privateState": "private/admin-refresh",
+      "freshConfigPersistedBeforeLaunch": true
+    },
+    "adminHistorical": {
+      "runnerSessionId": 16538,
+      "baseUrl": "http://127.0.0.1:54218",
+      "buildId": "J9vxVzA1rr6MAzYEkBDhR",
+      "statePreserved": true,
+      "privateState": "private/admin",
+      "doNotReadProcessSecrets": true,
+      "denial": "admin-env-preservation-denied.json"
+    }
+  },
+  "remaining": [
+    "Complete targeted Admin prepare/save/result lookup and two-browser update/delete conflict on the new source-bound Native",
+    "Close composite-key requirement/producer audit for supported types, generated identity and character/URI payloads; distinguish remaining implementation from already-bound success",
+    "Run required same-candidate feature phase acceptance only after functional gaps are resolved; do not restart unrelated common A validation"
+  ],
+  "nextAction": "Keep verified live runner66360 on current full Release; workspace strict Clippy and full Debug1279/41 ignored already pass, do not repeat. Bind final phase outputs to B-REQUIREMENT-AUDIT-ebcc718d.json before first finding acceptance. Then prioritize actual dependency-ready gaps; Shapefile property sorting is a current-source rejection matching the pinned nine-case assessment, while GeoPackage sorting exists. Do not restart A or modify the frozen Rust source during this gate.",
+  "noPackageInstallDeploymentVersionTagCommitPush": true,
+  "decimalStage": {
+    "status": "IN_PROGRESS",
+    "debug": {
+      "api": 25,
+      "filterOriginal": 28,
+      "filterNew": 1,
+      "postgisInitialPass": 26,
+      "postgisSqlExpectationRetry": 1,
+      "postgisNewTypedFloat": 1,
+      "postgisIntegrationPass": 5,
+      "postgisIntegrationIgnored": 12,
+      "wfs": 122
+    },
+    "releaseCore": {
+      "passed": 209,
+      "ignored": 18,
+      "receipt": "decimal-release-core-gate.json"
+    },
+    "releaseTypedFloat": {
+      "passed": 1,
+      "receipt": "decimal-typed-float-release-gate.json"
+    },
+    "actualMinimumRoleDatabase": {
+      "debug": 1,
+      "release": 1,
+      "debugReceipt": "live-debug-gate.json",
+      "releaseReceipt": "live-release-gate.json"
+    },
+    "admin": {
+      "buildId": "N_T2TQeiMEW14meEC4SxI",
+      "receipt": "admin-display-build.json",
+      "newTests": 387,
+      "reusedFocusedTests": 0,
+      "totalScope": 387,
+      "lint": "PASS",
+      "isolatedBuild": "PASS",
+      "actualBrowser": "NOT_RUN"
+    },
+    "clippyResumeReason": "Equivalent same-body match arms merged; test float comparisons changed to exact bit comparisons, without relaxing expected behavior",
+    "workspaceClippy": {
+      "status": "PASS",
+      "receipt": "decimal-clippy-gate.json",
+      "scope": "workspace/all-targets/all-features, strict warnings"
+    },
+    "native": {
+      "candidate": "27b68a63e4645e7a354f818d4181c6b4799b03c60eb40bcd0ba8874900afb375",
+      "build": "PASS",
+      "jsonPairs": 32,
+      "gmlIdentityAttributePairs": 6,
+      "fullXmlGeometryComparison": false
+    }
+  },
+  "insertionIdentity": {
+    "status": "CONFIRMED_IMPLEMENTATION_GAP",
+    "proof": "reference-insert-identity.json",
+    "nativeThreeVersionCrudRollbackReaderDenial": "write-workflow-27b68a63.json:3 completed native profiles; overall comparison FAILED",
+    "referenceDefault": "Generates composite key components despite supplied key properties",
+    "nativeCurrent": "Uses supplied key properties",
+    "fixtureBaselineRestored": true
+  },
+  "identityStage": {
+    "status": "IMPLEMENTED_SCOPED_VERIFIED_FULL_FEATURE_OPEN",
+    "implementation": [
+      "Per-insert identity context preserves direct API defaults",
+      "Ordered backend keys connected to WFS parsing and Server bootstrap",
+      "Default GenerateNew; UseExisting only effective in WFS1.1 as observed",
+      "Transactional generation and DB lock protects numeric fallback allocation",
+      "UUID text casts and exact numeric provided identities",
+      "GeneratedOnInsert schema metadata connected to Admin, old explicit-key drafts rejected rather than silently rewritten",
+      "Nullable omitted OGC attributes use NULL; computed columns remain database-generated"
+    ],
+    "debug": "identity-debug-gate.json:182 pass/19 ignored before lint-only refactor",
+    "release": "identity-release-gate.json:182 pass/19 ignored before nullable fix",
+    "postgisDebugCurrent": "identity-postgis-debug-gate.json:34 pass/19 ignored",
+    "actualDatabaseDebugCurrent": "identity-live-debug-gate.json:1 pass including Int32/computed columns/NULL defaults, UUID, exact numeric, rollback and observed lock wait cancellation",
+    "clippyCurrent": "decimal-clippy-gate.json:workspace alltargets allfeatures strict PASS",
+    "admin": {
+      "receipt": "admin-refresh-build.json",
+      "buildId": "yslS7-cRqBMxzue0XCZrs",
+      "tests": 388,
+      "lint": "PASS",
+      "build": "PASS",
+      "actualCurrentBrowserCrud": "browser-identity-workflows.json:draw/generated-key insert/update/delete + sample table refresh without reload"
+    },
+    "fixedReference": "reference-insert-profiles.json:7 actual profiles, raw hashes and owned asset baseline reused",
+    "runtimeComparison": "insert-compare-ac6e08c1.json:identity disposition7/7 and properties7/7 match except generated nonces; geometry0/7 because omitted default geometry differed; all inserted probe rows removed",
+    "nullableFix": "Implemented, live DB Debug/Release, immutable Native and fixed reference7 verified",
+    "actualBrowsers": [
+      "browser-before-native-identity.json",
+      "browser-cross-account-record.json"
+    ],
+    "browserNativeBoundary": "One edit and stale concurrent conflict first verified on 27b68a63. ac6e08c1 restart retained committed operation; own completed result returned; viewer list0/write403/known-other-key404. Do not promote mixed stages to full current-candidate acceptance.",
+    "qualification": "identity-qualification.json",
+    "currentNative": "7042f226163da8ffebf80b7bc90b1c928ecd5dfca9d4d271533222b79a6cae6c",
+    "currentAdmin": "yslS7-cRqBMxzue0XCZrs",
+    "currentInsertComparison": "insert-compare-7042f226.json:7 semantic matches/0 different; generated nonce values excepted, actual full FID-to-row round trips checked",
+    "postgisDebug": "34 pass/19 ignored, current source",
+    "postgisRelease": "34 pass/19 ignored, current source",
+    "serverDebug": "304 pass/8 ignored, current source",
+    "actualDatabase": "Debug/Release each1 current-source live test: generated/provided identities, Int32, UUID, Decimal, computed columns, nullable defaults, rollback and observed cancellation",
+    "nativeBuild": "release-build-gate.json PASS; immutable capture7042f226",
+    "sourceDefectFixedDuringBrowser": "Attribute table stayed stale after saving; separate sample reload callback implemented, current browser insert/update/delete confirms refreshed values"
+  },
+  "ownedFixtureState": {
+    "assets": "Original four rows restored",
+    "uuid_assets": "Original two rows restored",
+    "numeric_assets": "Original two rows and labels restored after actual browser insert/update/delete",
+    "originalThreeTableHashes": "identity-final-data-state.json + boundary-http-86f202a8.json",
+    "derived_assets": "New unregistered regression fixture, zero rows",
+    "editorDraft": "Historical browserB editor draft browser-editor-20261103 retained; it was blocked before operator fixture restoration; do not auto-save it",
+    "receiptsAuditKeys": "Original and fresh Admin private records plus database receipts retained",
+    "operatingDataTouched": false,
+    "native": "Current86f202a8; all original owned data, receipts, generation and auth preserved"
+  },
+  "fidBoundaryStage": {
+    "status": "SCOPED_SAFETY_IMPLEMENTED_AND_VERIFIED",
+    "lastTurnClassification": "Previous goal turn produced only a prompt; no authoritative product change. Revalidated current state and resumed actual implementation.",
+    "sourceChanges": [
+      "PostGIS validates returned IDs before accepting insert and poisons transaction on unreadable IDs",
+      "WFS rejects public prefixed ID overflow before commit, including replace/history insertion paths"
+    ],
+    "fixedReferenceCodec": "reference-fid-boundaries.json:19 read-only cases; plus/percent aliases change decoded identity",
+    "fixedReferenceVisibility": "reference-key-visibility.json:6 read-only cases; hidden properties preserve ordered key metadata and full IDs",
+    "debug": "boundary-debug-gate.json:157 pass/20 ignored",
+    "release": "boundary-release-gate.json:157 pass/20 ignored",
+    "actualDatabase": "identity-live-boundary-release-gate.json + boundary-debug-reuse.json:failed-insert ignored commit blocked, earlier staged rows rolled back, native512 query succeeds and public prefix overflow rolls back in WFS3 versions",
+    "remaining": [
+      "Full Unicode/space/URI transport support with unambiguous identity",
+      "Exact generated string key format",
+      "PostGIS primary-key visibility REST/Admin integration",
+      "Remaining concurrent delete, response loss, in-progress termination and restore acceptance"
+    ],
+    "wholeFeatureComplete": false,
+    "native": "86f202a84bdcd50db2fb154bc53ed7d8c9992632e8fcda121deb29d7468bae86",
+    "qualification": "boundary-qualification.json",
+    "actualHttp": "boundary-http-86f202a8.json",
+    "actualInsertComparison": "insert-compare-86f202a8.json"
+  },
+  "nextImplementation": {
+    "scope": "B-POSTGIS-UNICODE-IDENTIFIERS within original composite-key/type-discovery scope",
+    "next": "Finish existing targeted-edit-pipeline47116; preserve pending browser drafts and fresh row. Capture current Server Native, replay only failed Admin prepare/save, then second-browser stale conflict, current deletion and stale-delete conflict. Preserve insertion9 and prior Unicode reads by unchanged WFS/Store producer scope.",
+    "avoid": "Do not repeat unchanged global REST, Admin browser, handle or common A contracts solely due to next candidate hash.",
+    "wholeProductComplete": false
+  },
+  "primaryKeyVisibilityStage": {
+    "status": "PRODUCT_SOURCE_AND_NATIVE_REFERENCE_VISIBILITY_VERIFIED_ADMIN_SAVE_PENDING",
+    "previousGoalTurnClassification": "PROGRESS:actual PostGIS/WFS identifier safety implemented and current Native86f202a8 verified",
+    "source": [
+      "Routed public schemas and projections hide key attributes while preserving identifier metadata and shared transaction backend",
+      "Hidden/public aliases retain one atomic PostGIS transaction; hidden property reads/filters/writes rejected",
+      "REST PostGIS create/update/read key visibility, atomic connection+visibility mutation",
+      "GeoServer importer reads key visibility with hidden default; old serialized Native None retains legacy exposure",
+      "Admin wizard and edit forms map Native bool and GeoServer entry representation, 25 languages"
+    ],
+    "actualDatabase": "identity-live-visibility-debug-gate.json:PASS1; observed projection-on-write failure fixed before pass",
+    "staticAnalysis": "decimal-clippy-gate.json:strict workspace PASS",
+    "admin": {
+      "receipt": "admin-visibility-build.json",
+      "buildId": "-4jRRdlHnMMGkHMEfYBdf",
+      "tests": 390,
+      "lint": "PASS",
+      "isolatedBuild": "PASS",
+      "runtimeGui": "browser-visibility-stage.json:scoped wizard/reload/dark/light; actual datastore save still pending"
+    },
+    "currentNativeRuntime": "86f202a8 before visibility source; do not claim new REST/runtime support yet",
+    "remaining": [
+      "Current Native build + real Server/GeoServer REST/WFS visibility comparison",
+      "Current Admin actual registration/edit/feature workflow and account boundaries",
+      "Relevant Release tests and whole Debug result",
+      "Original composite character/URI/exact generator and failure/recovery gaps remain"
+    ],
+    "wholeFeatureComplete": false,
+    "updatedUtc": "2026-11-02T21:23:11.033890+00:00",
+    "debug": "visibility-debug-gate.json:full workspace1226 pass/36 ignored",
+    "knownUiLimitation": "Existing server.env example displays literal HTML entities; preserved as separate UI issue, not part of new key flag",
+    "currentNative": "2fc502072b1381848998f1334f737f107b652af6b771d51890376949513bdf00",
+    "currentAdmin": "-4jRRdlHnMMGkHMEfYBdf",
+    "currentNativeComparison": "visibility-native-2fc50207.json",
+    "formatterDefect": "14d6cf92 actual XSD reordered geometry first; WFS serializer fixed to declared order",
+    "sourceReuseProof": "order-source-reuse.json:all native source files except WFS unchanged; exact preimage reconstructed",
+    "setupReuse": "visibility-setup-proof-14d6cf92.json:only successful catalog setup reused, no failed output comparison promoted",
+    "formatFixDebug": "wfs-debug-gate.json:124 pass; order-server-debug-gate.json:42 pass/2 ignored",
+    "formatFixRelease": "wfs-release-gate.json:124 pass; order-server-release-gate.json:42 pass/2 ignored",
+    "formatFixLint": "order-clippy-gate.json:PASS",
+    "nativeBuild": "release-build-gate.json:PASS; immutable2fc50207",
+    "originalWholeDebug": "visibility-debug-gate.json:1226 pass/36 ignored before formatter-only fix; not re-run for unchanged producers",
+    "referenceHttp": "reference-visibility-qualification.json:27 modes/types/versions",
+    "referenceGml": "reference-visibility-gml-qualification.json:27 order/ID/scalar cases",
+    "naturalSessionExpiry": "Not proven; only current same-account reauthentication and wizard persistence observed"
+  },
+  "literalSourceStage": {
+    "current": "CURRENT.ko.md",
+    "pipeline": "literal-pipeline.json",
+    "browser": "browser-visibility-current.json",
+    "relogin": "browser-visibility-relogin-recovery.json",
+    "nativeRuntime": "d3bca776: legacy52 successful, ordinary WFS2 ResourceId JSON defect captured",
+    "adminRuntime": "WBH2PO6bxIAN6db3NtsDs",
+    "nativePipelineRunner": null,
+    "coreDAndR": "215 each before corrected PostGIS lock adapter, producer boundaries recorded",
+    "lockDAndR": "3 each; ignored DB adapter test not counted",
+    "serverWfsDebug": "42 passed, 2 ignored",
+    "resourceIdRoutingPipelineRunner": 59303,
+    "resourceIdRouting": "resource-id-pipeline.json",
+    "nativeSourceMatchesLatest": false
+  },
+  "userPaused": false,
+  "pauseRecord": "user-pause.json",
+  "resume20261105": {
+    "at": "2026-11-05T11:08:46.852167+00:00",
+    "db": "db-resume-20261105.json",
+    "pipeline": "resource-id-pipeline.json",
+    "next": "capture immutable Native and literal HTTP replay; Admin functional artifact validation"
+  },
+  "literal20261105": {
+    "status": "DEV_VERIFIED_LITERAL_ID_WORKFLOW_SCOPE",
+    "result": "RESULT-20261105.ko.md",
+    "native": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
+    "admin": "WBH2PO6bxIAN6db3NtsDs",
+    "comparison": "literal-205c31cf-reference-comparison.json",
+    "dataState": "literal-final-data-20261105.json",
+    "sourceMatchesNative": true,
+    "next": "Reuse matching prior interruption evidence; implement missing composite character-ID in-flight crash/lock recovery; no whole revalidation restart",
+    "wholeFeatureComplete": false
+  },
+  "priorRemainingBeforeServerRestore": [
+    "Prevent inaccessible/ambiguous generated or provided FIDs: text/URI characters, public-prefix and wide-ID budgets; review exact fixed-source string-key generator contract",
+    "PostGIS primary-key visibility true/false and REST/Admin registration integration",
+    "Current legacy multi-operation errors, atomicity, locking and account/connection recovery fences beyond the scoped successes",
+    "Actual concurrent deletion, natural token expiry, induced response loss and in-flight interruption/restore-generation scenarios",
+    "Provide equivalent owned default style fixture before claiming background WMS parity; current isolated Native has no assigned default style",
+    "Broader composite key types/constraints, single-key compatibility and phase acceptance; full product roadmap remains active"
+  ],
+  "priorNextActionBeforeServerRestore": "Continue real B implementation, not global A revalidation. First inspect fixed-source text/wide/URI identity boundaries and block inaccessible FIDs, then implement PostGIS key visibility through REST and Admin. Native7042f226/AdminyslS7 are verified scoped inputs; no active build. Reuse unchanged gates. Original Admin16538 and new Admin73577 kept separate; never retry denied memory/env extraction. New fixture runtime-env.json was created from its own startup configuration and may be used for a normal owned resume. Check actual reference HTTP/process before use; preserve existing reference data if its watchdog exited.",
+  "serverBackedRestore20261105": {
+    "status": "DEV_VERIFIED_SERVER_BACKED_EDIT_RESTORE_SCOPE",
+    "sourceAndWorkflow": "SERVER-RESTORE-20261105.ko.md",
+    "nativeSha256": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
+    "adminBuild": "116gQLJfD4cUtxOR1GEHT",
+    "nativeRunner": 12685,
+    "adminRunner": 74127,
+    "referenceRunner": 29398,
+    "phaseRunner": 54270,
+    "testCountIsNotProductCompletion": true,
+    "wholeBComplete": false
+  },
+  "emptyTextKey20261105": {
+    "status": "DEV_VERIFIED_USE_EXISTING_EMPTY_TEXT_SCOPE",
+    "referenceBefore": "use-existing-empty-205c31cf.json",
+    "sourceDelta": "empty-key-source-delta.json",
+    "invalidatedPhase": "composite-phase-empty-key-invalidation.json",
+    "pipelineRunner": 28597,
+    "nativeSourceMatchesRuntime": true,
+    "nativeCurrent": "205c31cf",
+    "adminCurrent": "116gQLJfD4cUtxOR1GEHT",
+    "next": "Actual current candidate WFS1.1 empty component replay after scoped gates",
+    "passedBeforeBuild": [
+      "empty-key-postgis-debug",
+      "empty-key-postgis-release",
+      "identity-live-debug",
+      "identity-live-release",
+      "empty-key-clippy"
+    ],
+    "newNative": "06757efc8ba9ad9b83942262079b3e2bd992a02d5fbd2afb2ef13cb9d255f980",
+    "actualComparison": "use-existing-empty-06757efc.json"
+  },
+  "current": {
+    "nativeSha256": "b7e4b8495de9608cce14b183a4e3a34de7566af11aa25ff64ff12de6d3e7350f",
+    "nativePid": 62440,
+    "nativeRunner": 78128,
+    "nativeSourceMatchesRuntime": false,
+    "pendingProductionSource": "crates/tastegeo-server/src/edit_operations.rs",
+    "adminPid": 85964,
+    "adminRunner": 94630,
+    "adminBuildId": "116gQLJfD4cUtxOR1GEHT",
+    "adminInputsUnchanged": true,
+    "postgisRunner": 70305,
+    "postgisObservation": "postgis-resume-live.json",
+    "activeValidationRunner": 47116,
+    "activeValidationRecord": "targeted-edit-pipeline.json"
+  },
+  "coreProfile20261105": {
+    "status": "DEV_VERIFIED_CORE_IDENTITY_PROFILE",
+    "debug": "server-debug-qualified.json",
+    "productionDelta": "core-profile-production-delta.json",
+    "nonServerDebugReuse": "core-profile-nonserver-debug-reuse.json",
+    "releasePipelineRunner": 33049,
+    "remaining": [
+      "Separate GML axis defect",
+      "phase qualification and requirement audit"
+    ],
+    "wholeBComplete": false,
+    "actualHttpScope": "All three WFS versions single-key and literal composite writes/rollback/permissions: shared executor versions branch changed; reuse unaffected read-only profiles",
+    "actualSingleKey": "single-key-c7fe1b38.json",
+    "actualLiteral": "literal-common-write-c7fe1b38.json",
+    "actualEmpty": "use-existing-empty-c7fe1b38.json",
+    "data": "core-profile-final-data-20261105.json",
+    "browserOldResult": "core-profile-browser-existing-record.json"
+  },
+  "gmlAxis20261105": {
+    "status": "CONFIRMED_PRODUCT_DEFECT_BEFORE_SOURCE_EDIT",
+    "fullGml": "composite-gml-c7fe1b38.json",
+    "crsMatrix": "gml-axis-c7fe1b38.json",
+    "inputMutation": "wfs2-axis-input-c7fe1b38.json",
+    "invalidation": "composite-phase-gml-axis-invalidation.json",
+    "sourceBefore": "gml-axis-preimages.json",
+    "required": "Preserve requested CRS profile, fix GML2/3.1/3.2 output and strict URI input once; keep XY/CRS84 and source geometry unchanged"
+  },
+  "gmlAxis20261106": {
+    "status": "DEV_VERIFIED_GML_AXIS_SCOPE",
+    "firstFailedGate": "gml-axis-debug archived attempt",
+    "failedTargets": [
+      "tastegeo-server lib",
+      "tastegeo-wfs lib"
+    ],
+    "changesAfterFailure": [
+      "Six reference-bound old assertions corrected",
+      "Legacy EPSG/OGC URI recognition and separate query/literal axes",
+      "WFS1 legacy URL degree-domain validation and regression",
+      "Explicit nested geometry dimensionality"
+    ],
+    "runtimeIsPreFix": false,
+    "remaining": [
+      "B requirement-by-requirement producer/evidence audit",
+      "Phase full optimized gate if audit confirms scope ready; do not restart common A revalidation"
+    ],
+    "priorRuntimeDataRestored": true,
+    "debug": {
+      "record": "gml-axis-debug-qualified.json",
+      "passed": 1245,
+      "ignored": 37,
+      "onlyFailedTargetResumed": true
+    },
+    "qualification": "gml-axis-qualification-20261106.json",
+    "nativeSha256": "23cae3f140bfda72e58e8cc1a8362b365734ba05cf10586e4b01091e66fc6650",
+    "differentialConditions": 93,
+    "differences": 0,
+    "httpStatusDifferences": 0,
+    "referenceReexecutions": 0,
+    "finalChecks": {
+      "affectedRustFormatting": "PASS",
+      "gitDiffCheck": "PASS",
+      "gitCachedDiffCheck": "PASS",
+      "scriptAst": "PASS",
+      "roadmapRegeneration": "PASS",
+      "releaseNotesLanguageSections": 25
+    }
+  },
+  "currentStatusPolicy": "The current object and 20261106 audit describe present state. Earlier named stage objects retain historical scope; their old pending/current strings are not authoritative today.",
+  "bRequirementAudit20261106": {
+    "status": "CORE_COMPOSITE_WORKFLOW_DEV_VERIFIED_REMAINING_PAYLOAD_GAPS",
+    "evidence": "b-evidence-audit-20261106.json",
+    "sourceReuse": "b-producer-scope-audit-20261106.json",
+    "adminInputsMatched": 632,
+    "adminOutputsMatched": 59852,
+    "historicalEvidenceMissing": 0,
+    "releaseGateRunner": null,
+    "newIndependentGap": "C-REST-GLOBAL-LAYER-MUTATIONS",
+    "ownedAliasCleanup": "dotted-publication-cleanup-20261106.json",
+    "requirements": "B-REQUIREMENT-AUDIT-20261106.json",
+    "fullReleasePassed": 1245,
+    "fullReleaseIgnored": 37,
+    "canonicalWire": "literal-canonical-wire-23cae3f1.json",
+    "nextImplementation": "B-WFS-LEGACY-PAYLOAD-PARITY transaction handles"
+  },
+  "transactionHandles20261106": {
+    "status": "SCOPED_DEV_VERIFIED",
+    "preimages": "handles-preimages.json",
+    "wfsDebug": "handles-wfs-debug-gate.json",
+    "strictClippy": "handles-clippy-gate.json",
+    "ownedPostgisDebug": "identity-live-handles-debug-gate.json",
+    "ownedPostgisRelease": "identity-live-handles-release-gate.json",
+    "ownedPostgisResult": "PASS: all three protocols roll back actual inserts when reply exceeds budget",
+    "pending": [],
+    "sourceMatchesNative23": false,
+    "operatingDataTouched": false,
+    "wholeProductComplete": false,
+    "serverDebugLibrary": {
+      "initial": "handles-server-debug-gate.json",
+      "passed": 287,
+      "permissionFailures": 3,
+      "ignored": 8,
+      "sameBinaryRetry": "handles-server-debug-permission-retry.json",
+      "retryPassed": 3,
+      "recompiledForRetry": false
+    },
+    "serverDebugMain": {
+      "initial": "core-profile-debug-other-targets-gate.json",
+      "stalledOwnedProcess": "handles-debug-main-socket-observation.json",
+      "sameBinaryResume": "handles-debug-main-resume.json",
+      "retainedPassed": 11,
+      "resumedPassed": 4,
+      "noRecompile": true
+    },
+    "resourceIdTarget": "handles-debug-resource-id-gate.json",
+    "docTests": "core-profile-debug-docs-gate.json",
+    "debugQualification": "handles-debug-qualification.json",
+    "serverDebugPassed": 307,
+    "serverDebugIgnored": 9,
+    "wfsDebugPassed": 138,
+    "wfsReleasePassed": 138,
+    "qualification": "HANDLE-QUALIFICATION-20261106.json",
+    "nativeSha256": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653",
+    "nativeSourceMatchesRuntime": true,
+    "actualReferenceConditions": 10,
+    "nativeHttpRequests": 32,
+    "serverRelatedReleasePassed": 44,
+    "persistedResultRestart": "handle-restart-628931a0.json",
+    "auditToolCorrection": "handles-qualification-audit-correction.json"
+  },
+  "fixedStoredQuery20261106": {
+    "status": "ERROR_PROTOTYPE_COMPILED_BROADER_FID_DEFECT_FOUND",
+    "beforeNative": "628931a0",
+    "baseline": "get-feature-by-id-baseline-628931a0.json",
+    "referenceCases": 13,
+    "scope": "Unknown type/opaque input returns NotFound/GetFeature, known missing-row JSON/GML behavior unchanged",
+    "sourcePreimages": "stored-query-preimages.json",
+    "sourceFiles": [
+      "crates/tastegeo-wfs/src/lib.rs",
+      "crates/tastegeo-server/src/lib.rs"
+    ],
+    "next": "Clippy then component Debug and related Release, immutable candidate and actual read-only replay",
+    "wholeProductComplete": false,
+    "strictClippy": "stored-query-clippy-gate.json",
+    "wfsDebug": "stored-query-wfs-debug-gate.json",
+    "wfsDebugPassed": 141,
+    "validationRunner": 94602,
+    "prototypeSha256": "47ddc00064a93837d8d2736c7f76c238c46e971fae62019d85d7eaf3e329a012",
+    "prototypeRuntimeStarted": false,
+    "prototype": "stored-query-prototype-before-literal-match.json",
+    "prototypeGateBindings": "stored-query-prototype-gate-bindings.json"
+  },
+  "literalFidMatching20261106": {
+    "status": "SCOPED_DEV_VERIFIED",
+    "beforeRuntimeSha256": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653",
+    "newSource": "normalize_resource_ids accepts emitted local prefix only; fixed stored query resolves literal catalog prefix independent of namespace hints",
+    "referenceReadBaseline": "qualified-fid-baseline-628931a0.json",
+    "referenceWriteBaseline": "qualified-fid-write-baseline-628931a0.json",
+    "namespaceBaseline": "get-feature-by-id-namespace-resumed-628931a0.json",
+    "confirmedBefore": "Native matches qualified FIDs to existing row while frozen3.x returns no match; all three versions read and fresh-row update/delete measured",
+    "originalWriteProbeRowsPreserved": true,
+    "clippy": "stored-query-clippy-gate.json",
+    "wfsDebug": "stored-query-wfs-debug-gate.json",
+    "wfsDebugPassed": 143,
+    "runner": 53931,
+    "pending": [],
+    "wholeProductComplete": false,
+    "serverDebugPassed": 308,
+    "serverDebugIgnored": 9,
+    "wfsReleasePassed": 143,
+    "validatedGateHashes": {
+      "stored-query-clippy-gate.json": "d82dcff1ba229acf143b2cc5b0392ea2cb662b8bd7bc75641af0758d7776170d",
+      "stored-query-wfs-debug-gate.json": "06a54b241c003db8fad007e39be627310f1053390af3ea650efb18f30d1eda3a",
+      "stored-query-server-debug-gate.json": "b9da464497a0e7fe51a23dac403b5596b4d832bd37fb805248ba4f595cab10f5",
+      "stored-query-wfs-release-gate.json": "94c25d3c67bfbb9667dc2a39dbe5a529eabafb1b277c35f813a48b0f9a5a48f6"
+    },
+    "nativeSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+    "nativeSourceMatchesRuntime": true,
+    "qualification": "LITERAL-FID-QUALIFICATION-20261106.json",
+    "receipt": "b-wfs-fid-literal-matching-receipt.json",
+    "readConditions": 31,
+    "writeConditions": 12,
+    "nativeHttpRequests": 43,
+    "newReferenceRequests": 6,
+    "serverRelatedReleasePassed": 45,
+    "serverRelatedReleaseIgnored": 2
+  },
+  "globalLayerMutations20261106": {
+    "status": "SCOPED_IMPLEMENTED_DEV_VERIFIED",
+    "finding": "C-REST-GLOBAL-LAYER-MUTATIONS",
+    "dependency": "A-CATALOG-VISIBILITY-MODES",
+    "fixedReferenceSource": "src/restconfig/src/main/java/org/geoserver/rest/catalog/LayerController.java",
+    "changes": [
+      "Global PUT/DELETE reuse workspace durable mutation handlers",
+      "Reject ambiguous local names; preserve qualified target and permission checks",
+      "Pin name resolution to mutation snapshot; honor caller catalog token and ETag"
+    ],
+    "focusedRunner": null,
+    "currentRuntimeContainsChange": false,
+    "pending": [
+      "Broader fixed-reference ambiguous/default-namespace and referenced-group cascade profiles remain unqualified; no whole REST contract claim"
+    ],
+    "wholeProductComplete": false,
+    "focusedInitial": {
+      "passed": 4,
+      "record": "global-layers-focused-gate.json",
+      "scope": "Before target-workspace grant refinement; superseded by full Debug on final source"
+    },
+    "referenceEvidence": "global-layer-reference-global_d93835f10c824c95.json",
+    "currentRunner": null,
+    "currentGate": null,
+    "clippy": "global-layers-clippy-gate.json",
+    "clippyStatus": "PASS_FINAL_EXTENSIONLESS_SOURCE",
+    "pipeline": "global-layers-pipeline.json",
+    "focusedSupersededReason": "Added target-workspace-only permission case and boxed large async futures after first 4 tests passed; final full Debug includes all 5 tests",
+    "selectionReason": "A confirmed REST deletion gap in the composite-key registration/publication cleanup workflow; required dependency is implemented. This does not declare the full composite-key finding complete or skip its remaining type/payload contracts.",
+    "nativeReplay": "verify-global-layer-native.py: requires exact current source-bound artifact; not run against Nativea02",
+    "resume": "Poll existing pipeline60033; inspect global-layers-pipeline.json. Resume first failed/invalidated gate only. After all source gates pass capture immutable Native, stop only identity-verified owned previous runtime, start with retained state/auth, then replay fixed-reference HTTP and restart persistence.",
+    "sourceRefinement": {
+      "reason": "Frozen LayerControllerTest uses extensionless global PUT/DELETE; previous implementation only accepted .json/.xml. Add Content-Type based extensionless input dispatch before qualifying this unit.",
+      "sourceFiles": [
+        "crates/tastegeo-server/src/catalog_visibility.rs",
+        "crates/tastegeo-server/src/global_layer_mutations_tests.rs"
+      ],
+      "invalidates": [
+        "global-layers-debug in flight",
+        "global-layers-clippy"
+      ],
+      "preserves": [
+        "Fixed .json/.xml reference raw responses",
+        "operating data and all retained runtime state"
+      ],
+      "restartPolicy": "Existing pipeline detects changed source at gate end and exits before starting later gates; do not start another pipeline or recompile unchanged unrelated components."
+    },
+    "extensionlessReferenceEvidence": "global-layer-reference-extensionless-global_8539c587e163465a.json",
+    "resumeDriver": "global-layers-resume.py",
+    "resumeRecord": "global-layers-resume.json",
+    "previousPipeline": {
+      "runner": 60033,
+      "terminalExit": 1,
+      "firstInvalidatedGate": "global-layers-debug",
+      "testsPassedOnPreviousSource": 313,
+      "ignored": 9,
+      "currentCandidateQualified": false
+    },
+    "restartAcceptanceScript": "global-layer-persistence.py prepare -> owned restart -> verify -> owned restart -> verify-removed",
+    "ownedStopHelper": "stop-owned-native-global.py",
+    "sourceChangedAfterClippy": false,
+    "newRegressions": {
+      "observedPassed": 6,
+      "scope": "Current full Debug log includes suffixless JSON/XML, workspace grants, ambiguity, resource preservation, stale version/ETag and resolution-to-commit race",
+      "log": "global-layers-debug.log",
+      "wholeDebugGateFinished": true
+    },
+    "nativeReplayScope": [
+      "Replay exact fixed-reference suffixed/extensionless alias requests",
+      "Actual reader403 and anonymous401 before update/delete",
+      "Concurrent global JSON and workspace XML update with same version: one200/one412",
+      "Stale If-Match412 and current queryability preserved",
+      "Backing rows unchanged and fresh aliases cleaned"
+    ],
+    "serverDebug": {
+      "record": "global-layers-debug-gate.json",
+      "passed": 314,
+      "ignored": 9,
+      "inputHashMatch": true,
+      "logHashMatch": true
+    },
+    "recursiveReference": {
+      "evidence": "global-layer-reference-recursive-global_b788d96e0a684b01.json",
+      "sha256": "a07602a8ab5cf5a92252b044593f393356dea8a45dbeda35cd898aa0be12c0f6",
+      "scope": "Global recurse=true removes catalog layer/resource; physical rows preserved; fresh alias cleanup verified",
+      "requests": 12
+    },
+    "releaseTests": {
+      "global": {
+        "record": "global-layers-release-gate.json",
+        "passed": 6
+      },
+      "catalogDraftConcurrency": {
+        "record": "global-layers-preconditions-release-gate.json",
+        "passed": 4,
+        "correction": "Wrong include-file filter ran0; original record retained. Actual module4 cases executed from unchanged current optimized test binary; no recompile."
+      }
+    },
+    "nativeSha256": "470e5d32d013fe7c793c507421d50fa89edbfa03069bd2d67c23d3301819474d",
+    "nativeRunner": 45109,
+    "nativeSourceMatchesRuntime": true,
+    "oldNativeWatchdogTerminal": true,
+    "qualification": "GLOBAL-LAYER-QUALIFICATION-20261106.json",
+    "receipt": "c-rest-global-layer-mutations-receipt.json",
+    "nativeActualHttpRequests": 86,
+    "referenceActualHttpRequests": 36,
+    "twoActualRestartsVerified": true,
+    "oldKeysAndIntentsPreserved": true
+  },
+  "nativeSourceMatchesRuntime": false,
+  "nextConcreteCompositeGap": {
+    "id": "B-POSTGIS-UNICODE-IDENTIFIERS",
+    "evidence": "UNICODE-KEY-BASELINE-20261106.json",
+    "reason": "Both registrations return201. Reference returns2 Unicode-column rows in all three versions; Native returns InvalidParameterValue/typeName. ASCII control from same fresh schema/store/env succeeds in all3 Native versions.",
+    "sourceImplementationPending": false,
+    "avoidInvalidatingCurrentBuild": "Finish the current global REST Native qualification before editing the PostGIS source; its existing valid ASCII producer and data remain unchanged.",
+    "status": "UNICODE_SOURCE_IMPLEMENTED_READS_VERIFIED_LEGACY_WRITE_DEPENDENCY_PENDING"
+  },
+  "unicodeIdentifiers20261106": {
+    "status": "UNICODE_READ_FID_SCHEMA_PASS_LEGACY_INSERT_DEPENDENCY_SOURCE_FIX",
+    "delta": "unicode-identifier-source-delta.json",
+    "fixture": "private/unicode-key-fixture.json",
+    "baseline": "UNICODE-KEY-BASELINE-20261106.json",
+    "preserveGlobalRestQualification": "Global receipt was verified bound before this isolated PostGIS source change; preserve its actual86/36 requests and two restart evidence by source/ASCII producer scope. No global retest solely due to candidate hash.",
+    "wholeProductComplete": false,
+    "currentRunner": 92403,
+    "clippy": "unicode-identifiers-clippy-gate.json",
+    "clippyStatus": "PASS",
+    "pipeline": "unicode-identifiers-pipeline.json",
+    "preservedGlobalProducerScope": "global-rest-unicode-producer-scope.json",
+    "debug": {
+      "record": "unicode-identifiers-debug-gate.json",
+      "passed": 38,
+      "ignored": 23
+    },
+    "gateRecords": {
+      "unicode-identifiers-clippy": {
+        "record": "unicode-identifiers-clippy-gate.json",
+        "sha256": "9496aad76a15fb2b238156e24d3bfdb06d08ba31e9ac03377737882094877824",
+        "passed": 0,
+        "ignored": 0
+      },
+      "unicode-identifiers-debug": {
+        "record": "unicode-identifiers-debug-gate.json",
+        "sha256": "a81bd8a6648378fa1d2eb362db430b49d1cdcc05fb3590c9a18071f3f7d5779b",
+        "passed": 38,
+        "ignored": 23
+      },
+      "unicode-identifiers-release": {
+        "record": "unicode-identifiers-release-gate.json",
+        "sha256": "981ab5b6cb897ceff400a04c25c5f2d77a8c1ed8dcdbcd3b47fa440af919fb29",
+        "passed": 38,
+        "ignored": 23
+      },
+      "identity-live-unicode-debug": {
+        "record": "identity-live-unicode-debug-gate.json",
+        "sha256": "78e6c68b92024f67c48bb04c18810dfeea93d1fe08eb75014a941899154c24c7",
+        "passed": 1,
+        "ignored": 0
+      },
+      "identity-live-unicode-release": {
+        "record": "identity-live-unicode-release-gate.json",
+        "sha256": "2ca9b2f103c4ab00ac15feccd249aae11a8fc1fa8143a9e0c0bd9df8b05588a6",
+        "passed": 1,
+        "ignored": 0
+      }
+    },
+    "pending": [
+      "Targeted edit recovery lookup Server gates and new Native",
+      "Resume original browser drafts from prepare503; verify update/delete and stale conflict",
+      "Final producer-bound qualification and broader composite requirement audit"
+    ],
+    "currentGate": "release-build",
+    "nativeSha256": "0a5445d35de3694d345f09feb437f1f2e0125163b57126ea3a9071455ea19840",
+    "readEvidence": "unicode-key-http-0a5445d3.json",
+    "legacyWriteFailure": "unicode-key-writes-0a5445d3.json",
+    "dottedWriteFailure": "unicode-key-dotted-useexisting-0a5445d3.json",
+    "legacyDependencyBaseline": "LEGACY-INSERT-ID-BASELINE-20261106.json"
+  },
+  "currentGateRunner": {
+    "runner": 66360,
+    "pipeline": "shared-postgis-phase-pipeline.json",
+    "activeGate": "shared-postgis-phase-release"
+  },
+  "legacyInsertIdentity20261106": {
+    "status": "SCOPED_IMPLEMENTED_DEV_VERIFIED",
+    "source": "crates/tastegeo-wfs/src/lib.rs",
+    "tests": "crates/tastegeo-wfs/src/legacy_feature_id_attribute_tests.rs",
+    "gates": {
+      "legacy-feature-id-clippy": {
+        "record": "legacy-feature-id-clippy-gate.json",
+        "sha256": "4de14d77db2fe630af9136bc986e016dd7c5e3d00a8f9a7ca02b012d722a62ea",
+        "exit": 0,
+        "passed": 0
+      },
+      "legacy-feature-id-debug": {
+        "record": "legacy-feature-id-debug-gate.json",
+        "sha256": "706a4016116d5c8a6b2dac422a196cf22beb7d32ee4a43aefef1a67b66016bf2",
+        "exit": 0,
+        "passed": 146
+      },
+      "legacy-feature-id-release": {
+        "record": "legacy-feature-id-release-gate.json",
+        "sha256": "5185aff821074b5e233bcda8b3a94939ca8a8bdb1584474866e8d073b59914ba",
+        "exit": 0,
+        "passed": 146
+      }
+    },
+    "nativeReplayPending": false,
+    "wholeProductComplete": false,
+    "pipeline": "legacy-feature-id-pipeline.json",
+    "replayScript": "replay-legacy-insert-native.py",
+    "adminFixtureScript": "unicode-admin-fixture.py",
+    "adminRuntime": {
+      "runner": 24137,
+      "buildId": "116gQLJfD4cUtxOR1GEHT",
+      "unchangedInputsVerified": true,
+      "twoBrowserLoginObserved": true,
+      "unicodeEditVerified": false
+    },
+    "qualification": "LEGACY-INSERT-QUALIFICATION-20261106.json",
+    "nativeSha256": "b7e4b8495de9608cce14b183a4e3a34de7566af11aa25ff64ff12de6d3e7350f",
+    "nativeRunner": 78128,
+    "writeConditions": 9,
+    "referenceNewRequests": 0
+  },
+  "previousGoalTurnClassification": {
+    "classification": "PROGRESS",
+    "evidence": "next-gap-local-vector-sort-contract-review.json",
+    "nextActionChangedByEvidence": "Raw frozen sort responses distinguish6 valid sorts from3 invalid-property exception contracts; old error equal flags are not trusted. Preserve frozen current Release gate; next implementation bundle must include real bounded sorting and precise invalid-field errors, not just a comparator or test classifier."
+  },
+  "targetedEditLookup20261106": {
+    "status": "SCOPED_READ_ONLY_LOOKUP_DEV_VERIFIED_WRITE_WORKFLOW_OPEN",
+    "productionSource": "crates/tastegeo-server/src/edit_operations.rs",
+    "regressions": "crates/tastegeo-server/src/edit_operations/tests/targeted_lookup.rs",
+    "baseline": "browser-unicode-b7e4b849-a-saved.json",
+    "baselineSha256": "a365b2fa186412a03cf368f51b0931ba6fc2383d22309711ab474ae761e98b21",
+    "pipeline": "targeted-edit-pipeline.json",
+    "runner": 47116,
+    "cause": "lookup capability check used empty global targets while begin_for_types used explicit plan targets; independent published backends made a valid selected layer ambiguous",
+    "fix": "Use the same target set for capability and read transaction; retain router mixed/unknown rejection, read-only rollback, generation, owner and digest fences",
+    "runtimeIncludesFix": true,
+    "browserDraftsRetained": true,
+    "operatingDataTouched": false,
+    "wholeProductComplete": false,
+    "strictClippy": "PASS",
+    "clippyRecord": "targeted-edit-clippy-gate.json",
+    "sourceBoundary": "targeted-edit-source-boundary.json",
+    "debugTargetedObserved": {
+      "passed": 3,
+      "cases": [
+        "test edit_operations::tests::targeted_lookup::targeted_generation_ignores_unrelated_backend_but_rejects_mixed_or_unknown_targets ... ok",
+        "test edit_operations::tests::targeted_lookup::targeted_lookup_never_releases_generation_or_receipt_after_failed_fence_or_rollback ... ok",
+        "test edit_operations::tests::targeted_lookup::targeted_receipt_keeps_backend_owner_digest_and_missing_result_isolation ... ok"
+      ],
+      "wholeDebugGateFinished": true,
+      "log": "targeted-edit-debug.log"
+    },
+    "runtimeResumePreservation": {
+      "record": "targeted-edit-runtime-resume-preservation.json",
+      "sha256": "59a827b081552f8d982dc776b5ead6bf811e035101a07cb4ab2655410ede78a9"
+    },
+    "serverDebug": {
+      "record": "targeted-edit-debug-gate.json",
+      "sha256": "4be43893b2f5c9bfbd14a36c81906923bdf6af8a06fba40665cace0689830aad",
+      "passed": 317,
+      "ignored": 9,
+      "sourceAndLogHashesVerified": true
+    },
+    "serverRelease": {
+      "record": "targeted-edit-release-gate.json",
+      "sha256": "30367185c4fc4575c48de7a79e32835fc0ed08a6792a3c8374ee1116c47e5504",
+      "passed": 5,
+      "ignored": 0,
+      "sourceAndLogHashesVerified": true
+    },
+    "qualification": "TARGETED-EDIT-LOOKUP-QUALIFICATION-20261106.json",
+    "actualWriteCompleted": false
+  },
+  "runtimeAfterToolLoss20261106": {
+    "observed": "Old handles missing, exact recorded PIDs absent and ports free; PostgreSQL status stopped",
+    "newNativeRunner": 78128,
+    "newAdminRunner": 94630,
+    "postgisRunner": 70305,
+    "postgisObservation": "postgis-resume-live.json",
+    "dbReinitializationOrRestore": false,
+    "sourceRecompileForRuntimeLoss": false,
+    "launcherNote": "Ready PostGIS held by old launcher waiting for inherited pipe EOF; separate marker/data-dir observation verified readiness. Future launcher uses file output; no duplicate DB start."
+  },
+  "sharedPostgisSchemas20261106": {
+    "status": "SCOPED_IMPLEMENTED_DEV_VERIFIED",
+    "pipeline": "shared-postgis-pipeline.json",
+    "runner": 78811,
+    "previousFailedRunner": 46094,
+    "previousFailedGate": "Sandbox DB TransportError; same retained DB verified ready, failed DB gate resumed elevated without source changes",
+    "source": [
+      "crates/tastegeo-store-postgis/src/lib.rs",
+      "crates/tastegeo-server/src/lib.rs"
+    ],
+    "tests": [
+      "crates/tastegeo-store-postgis/src/scoped_catalog_tests.rs",
+      "crates/tastegeo-store-postgis/tests/isolated_scoped_catalog.rs",
+      "crates/tastegeo-server/src/shared_postgis_schemas_tests.rs",
+      "crates/tastegeo-server/tests/shared_postgis_assembly.rs"
+    ],
+    "invariants": [
+      "exact secret reference only",
+      "one real DB transaction across qualified schemas",
+      "independent secrets remain separate",
+      "EDIT_TARGET unchanged",
+      "same table names and per-alias key visibility retained",
+      "bad descriptor preserves valid individual reads; DB outage not retried per store"
+    ],
+    "controlFixture": "shared-postgis-schema-fixture.json",
+    "originalOperationKey": "c21372a0-dd40-48b6-b8ea-805af7cae7fb",
+    "browserDraftsRetained": true,
+    "operatingDataTouched": false,
+    "wholeProductComplete": false,
+    "verified": {
+      "shared-postgis-clippy": {
+        "record": "shared-postgis-clippy-gate.json",
+        "sha256": "95726fb6a028d6d5199b8affee43e06524d81d2305b4001223d169c316f69321",
+        "passed": 0,
+        "ignored": 0
+      },
+      "shared-postgis-store-debug": {
+        "record": "shared-postgis-store-debug-gate.json",
+        "sha256": "f5bc3159beceecf0af785c316ef20b7a9a7cce8d57f444d44b5e65db8046dccd",
+        "passed": 41,
+        "ignored": 24
+      },
+      "identity-live-shared-postgis-debug": {
+        "record": "identity-live-shared-postgis-debug-gate.json",
+        "sha256": "a6edf0e1fd2eca8d4f6986c51bd3a2a50cf862fcf66d6c7e0c5ec69096d99fc9",
+        "passed": 1,
+        "ignored": 0
+      },
+      "shared-postgis-store-release": {
+        "record": "shared-postgis-store-release-gate.json",
+        "sha256": "f9c1cab84d1b936d3aa5e94bd9c2a0a04729dabe479056c318d51d74978b5d70",
+        "passed": 41,
+        "ignored": 24
+      },
+      "identity-live-shared-postgis-release": {
+        "record": "identity-live-shared-postgis-release-gate.json",
+        "sha256": "e05c83cfc28cd447d09a886f9791534da537b7c1259bb89e7e4c9dd2c010355b",
+        "passed": 1,
+        "ignored": 0
+      },
+      "shared-postgis-server-debug": {
+        "record": "shared-postgis-server-debug-gate.json",
+        "sha256": "05104d01dd24dac6748c5c0fcda46b213eb81e22f922916d640ed8920a5f1eca",
+        "passed": 320,
+        "ignored": 10,
+        "fixtureOnlyReuse": "shared-postgis-fixture-correction.json"
+      },
+      "shared-postgis-fixture-clippy": {
+        "record": "shared-postgis-fixture-clippy-gate.json",
+        "sha256": "c7f5ae6b2cb928ed38bf1f30d8d33f976a96964840ce24d127b101a50684a48e",
+        "passed": 0,
+        "ignored": 0
+      },
+      "identity-live-shared-postgis-server-debug": {
+        "record": "identity-live-shared-postgis-server-debug-gate.json",
+        "sha256": "a86cdb75a27d1afedc8a79ff93cad26f413224bc744ea395f01de6a38c2dc286",
+        "passed": 1,
+        "ignored": 0
+      }
+    },
+    "browserObservedRestart": "A browser restarted while changing harness idle-timeout, B observed empty; historical evidence retained. Not a deliberate product fault injection claim.",
+    "originalKeyRestoredThroughActualAdmin": "browser-shared-schemas-original-key-restored.json",
+    "freshIndependentBrowserBaseline": "browser-shared-schemas-fresh-b-baseline.json",
+    "fixtureCorrection": "shared-postgis-fixture-correction.json",
+    "originalIntentEquality": "browser-shared-schemas-original-intent-equality.json",
+    "existingPublishedReadBaseline": "shared-postgis-read-baseline.json",
+    "originalDataAndReceiptBaseline": "shared-postgis-preservation-before.json",
+    "releaseNoteDraft": "shared-postgis-release-note-draft.json",
+    "qualification": "SHARED-POSTGIS-SCHEMAS-QUALIFICATION-20261106.json",
+    "nativeSha256": "ebcc718d7976c29d50834cfe6b42ea9cf88477839a7e252a127658a0f995ae5d",
+    "nativeRunner": 50291,
+    "actualWriteCompleted": true,
+    "actualTwoBrowserStaleUpdateAndDeletedDeleteRejected": true,
+    "originalKeyRetryAndDuplicateResultVerified": true,
+    "temporaryFixtureCleaned": true,
+    "producerReuse": "shared-postgis-producer-reuse.json",
+    "currentUnicodeReadFidSchema": "unicode-key-http-ebcc718d.json",
+    "releaseNotesApplied": "shared-postgis-release-note-applied.json"
+  },
+  "currentNativeObserved": {
+    "baseUrl": "http://127.0.0.1:62426",
+    "pid": 148276,
+    "nativeSha256": "ebcc718d7976c29d50834cfe6b42ea9cf88477839a7e252a127658a0f995ae5d",
+    "version": "0.2.35",
+    "ownedOnly": true,
+    "sourceMatchesNewestCoordinator": true
+  },
+  "currentPhaseAcceptance": {
+    "status": "WORKSPACE_STRICT_CLIPPY_AND_FULL_DEBUG_PASS_FULL_RELEASE_RUNNING",
+    "runner": 66360,
+    "pipeline": "shared-postgis-phase-pipeline.json",
+    "requirementAudit": "B-REQUIREMENT-AUDIT-ebcc718d.json",
+    "phaseClippy": {
+      "record": "shared-postgis-phase-clippy-gate.json",
+      "sha256": "cae8568e04a9600e219a6264ed048edc32bda768182ca4e9bdb0edacf1a56e32"
+    },
+    "newOriginalIntentPreservation": "shared-postgis-original-admin-intents-preserved.json",
+    "sourceCompilerInputsFrozen": true,
+    "wholeFindingComplete": false,
+    "wholeProductComplete": false,
+    "phaseDebug": {
+      "record": "shared-postgis-phase-debug-gate.json",
+      "sha256": "174838442ede77fa0555520e05b3065685a2f40fb0b1eca8a795158551162e0b",
+      "passed": 1279,
+      "ignored": 41
+    }
+  },
+  "nextGapCandidateObservation": "next-gap-local-vector-sort-source-observation.json",
+  "nextGapContractReview": "next-gap-local-vector-sort-contract-review.json"
+}

@@ -1,0 +1,13 @@
+{
+  "status": "OBSERVED_ORIGINAL_REPLACEMENT_CONTRACT",
+  "ownedStore": "composite_visibility_20261103",
+  "partialPutReplacedConnectionMap": true,
+  "remainingParameterNames": [
+    "Expose primary keys"
+  ],
+  "exposePrimaryKeys": "true",
+  "getResponseSha256": "c74579ae9b97606060c422ddd6a3f036f9d8949a6bd059153f958c8714f9bee5",
+  "rawGetNotSavedToAvoidConnectionData": true,
+  "next": "Resume incomplete explicit-shown profile with complete retained owned connection map; default-hidden9 results kept",
+  "originalStoresModified": false
+}

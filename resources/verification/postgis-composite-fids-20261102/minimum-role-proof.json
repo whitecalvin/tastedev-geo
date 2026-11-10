@@ -1,0 +1,13 @@
+{
+  "databaseOwner": "life_owner",
+  "appOwnsDatabase": false,
+  "appCanCreateSchema": false,
+  "appCanCreateFeatureObjects": false,
+  "appCanAlterRecoveryRegistry": false,
+  "assetsRows": 4,
+  "recoveryTargets": 4,
+  "operatingDataTouched": false,
+  "source": "resources/guides/recovery-actions-20261021/fixture.sql",
+  "sourceSha256": "c935e6c03e91c140c06fa9d05ae313c1069b4fddc34220a3c7300aea7d0711a9",
+  "initialState": "normal in fresh owned DB only; later maintenance/restore scenarios must use the actual recovery protocol"
+}

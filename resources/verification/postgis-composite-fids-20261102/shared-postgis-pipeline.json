@@ -1,0 +1,155 @@
+{
+  "status": "SOURCE_GATES_PASS_ORIGINAL_KEY_BROWSER_RETRY_PENDING",
+  "started": 1793929096.985635,
+  "gates": [
+    {
+      "mode": "shared-postgis-clippy",
+      "exit": 0
+    },
+    {
+      "mode": "shared-postgis-store-debug",
+      "exit": 0
+    },
+    {
+      "mode": "identity-live-shared-postgis-debug",
+      "exit": 0
+    },
+    {
+      "mode": "shared-postgis-store-release",
+      "exit": 0
+    },
+    {
+      "mode": "identity-live-shared-postgis-release",
+      "exit": 0
+    },
+    {
+      "mode": "shared-postgis-server-debug",
+      "exit": 0
+    },
+    {
+      "mode": "shared-postgis-fixture-clippy",
+      "exit": 0
+    },
+    {
+      "mode": "identity-live-shared-postgis-server-debug",
+      "exit": 0
+    },
+    {
+      "mode": "identity-live-shared-postgis-server-release",
+      "exit": 0
+    },
+    {
+      "mode": "release-build",
+      "exit": 0
+    }
+  ],
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "reason": "Actual Admin same-key save blocked by independent schema backends sharing one physical DB; scoped coordinator required, EDIT_TARGET guard retained",
+  "activeGate": null,
+  "failedGate": null,
+  "attempts": [
+    {
+      "status": "FAILED",
+      "gates": [
+        {
+          "mode": "shared-postgis-clippy",
+          "exit": 101
+        }
+      ],
+      "failedGate": "shared-postgis-clippy",
+      "observed": 1793930134.820715
+    },
+    {
+      "status": "FAILED",
+      "gates": [
+        {
+          "mode": "shared-postgis-clippy",
+          "exit": 0
+        },
+        {
+          "mode": "shared-postgis-store-debug",
+          "exit": 0
+        },
+        {
+          "mode": "identity-live-shared-postgis-debug",
+          "exit": 101
+        }
+      ],
+      "failedGate": "identity-live-shared-postgis-debug",
+      "observed": 1793930522.8406065
+    },
+    {
+      "status": "FAILED",
+      "gates": [
+        {
+          "mode": "shared-postgis-clippy",
+          "exit": 0
+        },
+        {
+          "mode": "shared-postgis-store-debug",
+          "exit": 0
+        },
+        {
+          "mode": "identity-live-shared-postgis-debug",
+          "exit": 0
+        },
+        {
+          "mode": "shared-postgis-store-release",
+          "exit": 0
+        },
+        {
+          "mode": "identity-live-shared-postgis-release",
+          "exit": 0
+        },
+        {
+          "mode": "shared-postgis-server-debug",
+          "exit": 0
+        },
+        {
+          "mode": "identity-live-shared-postgis-server-debug",
+          "exit": 101
+        }
+      ],
+      "failedGate": "identity-live-shared-postgis-server-debug",
+      "observed": 1793931950.6204267
+    },
+    {
+      "status": "FAILED",
+      "gates": [
+        {
+          "mode": "shared-postgis-clippy",
+          "exit": 0
+        },
+        {
+          "mode": "shared-postgis-store-debug",
+          "exit": 0
+        },
+        {
+          "mode": "identity-live-shared-postgis-debug",
+          "exit": 0
+        },
+        {
+          "mode": "shared-postgis-store-release",
+          "exit": 0
+        },
+        {
+          "mode": "identity-live-shared-postgis-release",
+          "exit": 0
+        },
+        {
+          "mode": "shared-postgis-server-debug",
+          "exit": 0
+        },
+        {
+          "mode": "identity-live-shared-postgis-server-debug",
+          "exit": 101
+        }
+      ],
+      "failedGate": "identity-live-shared-postgis-server-debug",
+      "observed": 1793932033.6015053
+    }
+  ],
+  "resumed": 1793932033.601511,
+  "lastSuccessfulGate": "release-build"
+}

@@ -1,0 +1,189 @@
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:132:5
+    |
+128 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+132 |     pub finalizer: FT_Generic_Finalizer,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+    = note: `#[warn(unpredictable_function_pointer_comparisons)]` on by default
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:804:5
+    |
+795 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+804 |     pub read: FT_Stream_IoFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:805:5
+    |
+795 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+805 |     pub close: FT_Stream_CloseFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:817:5
+    |
+813 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+817 |     pub alloc: FT_Alloc_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:818:5
+    |
+813 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+818 |     pub free: FT_Free_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:819:5
+    |
+813 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+819 |     pub realloc: FT_Realloc_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:881:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+880 | pub struct FT_Outline_Funcs {
+881 |     pub move_to: FT_Outline_MoveToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:882:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+...
+882 |     pub line_to: FT_Outline_LineToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:883:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+...
+883 |     pub conic_to: FT_Outline_ConicToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:884:5
+    |
+879 | #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+    |                                    --------- in this derive macro expansion
+...
+884 |     pub cubic_to: FT_Outline_CubicToFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:896:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+896 |     pub gray_spans: FT_SpanFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:897:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+897 |     pub black_spans: FT_SpanFunc,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:898:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+898 |     pub bit_test: FT_Raster_BitTest_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: function pointer comparisons do not produce meaningful results since their addresses are not guaranteed to be unique
+   --> resources\vendor\freetype-sys\src\lib.rs:899:5
+    |
+890 | #[derive(Debug, Hash, PartialEq, Eq)]
+    |                       --------- in this derive macro expansion
+...
+899 |     pub bit_set: FT_Raster_BitSet_Func,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: the address of the same function can vary between different codegen units
+    = note: furthermore, different functions could have the same address after being merged together
+    = note: for more information visit <https://doc.rust-lang.org/nightly/core/ptr/fn.fn_addr_eq.html>
+
+warning: `freetype-sys` (lib) generated 14 warnings
+   Compiling tastegeo-server v0.2.35 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-server)
+error: could not compile `tastegeo-server` (bin "catalog-diagnostics")
+
+Caused by:
+  process didn't exit successfully: `C:\Users\whitecalvin\.rustup\toolchains\1.99.1-x86_64-pc-windows-msvc\bin\rustc.exe --crate-name catalog_diagnostics --edition=2024 'crates\tastegeo-server\src\bin\catalog-diagnostics.rs' --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C opt-level=3 -C embed-bitcode=no --forbid=unsafe_code '--deny=clippy::pedantic' '--deny=clippy::all' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("persistence-faults"))' -C metadata=552113d3a5fbd683 --out-dir 'D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps' -C strip=debuginfo -L 'dependency=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps' --extern 'ab_glyph=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libab_glyph-6b864293dc16e89d.rlib' --extern 'async_trait=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\async_trait-1cc318e39d703c24.dll' --extern 'axum=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libaxum-c33932fabed43956.rlib' --extern 'base64=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libbase64-c63f249f46aeb639.rlib' --extern 'chrono=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libchrono-47f4200bf8a8a41a.rlib' --extern 'flate2=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libflate2-64f3a368f230bffe.rlib' --extern 'font8x8=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libfont8x8-de166ab0c4b7f75c.rlib' --extern 'form_urlencoded=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libform_urlencoded-08beb30e603b95e2.rlib' --extern 'futures_util=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libfutures_util-6076eadaa009eb0d.rlib' --extern 'http=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libhttp-562b43ca70c3eeb0.rlib' --extern 'hyper=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libhyper-53e23dcfbc1c13ec.rlib' --extern 'hyper_util=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libhyper_util-72fb4b1a5b31d25f.rlib' --extern 'ipnet=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libipnet-5bd362868fa7df62.rlib' --extern 'png=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libpng-d57e3ef1e4d99440.rlib' --extern 'quick_xml=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libquick_xml-19e40b8ec024db9e.rlib' --extern 'regex=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libregex-6e46f946a393e11b.rlib' --extern 'reqwest=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libreqwest-53b44721603c880b.rlib' --extern 'rusqlite=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\librusqlite-b0a9c1c6afd6f69b.rlib' --extern 'serde=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libserde-0cef39362e5c2daf.rlib' --extern 'serde_json=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libserde_json-12dc82d32b374114.rlib' --extern 'sha2=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libsha2-e8497a02a959ef8e.rlib' --extern 'tastegeo_catalog=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_catalog-b8fb30f5a28e2669.rlib' --extern 'tastegeo_config=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_config-b60256b89dfafc24.rlib' --extern 'tastegeo_crs=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_crs-aed87e3f6499fa7c.rlib' --extern 'tastegeo_datastore_api=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_datastore_api-791631a33d23003b.rlib' --extern 'tastegeo_external_services=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_external_services-01c24347ed860526.rlib' --extern 'tastegeo_geometry=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_geometry-649bc5a7cf36e06a.rlib' --extern 'tastegeo_lock_postgis=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_lock_postgis-99eff861d3d9addf.rlib' --extern 'tastegeo_observability=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_observability-fc7f0924becb1809.rlib' --extern 'tastegeo_ogc_common=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_ogc_common-9a2959056912d3db.rlib' --extern 'tastegeo_outbound_http=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_outbound_http-0d5bfe5116137e98.rlib' --extern 'tastegeo_render=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_render-43d7b6ddbe5e7f0a.rlib' --extern 'tastegeo_rest_api=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_rest_api-78f4124b63fc7a17.rlib' --extern 'tastegeo_security=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_security-9ff7fc12fe8424ad.rlib' --extern 'tastegeo_server=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_server-9b8ad54855f9fabb.rlib' --extern 'tastegeo_store_geopackage=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_store_geopackage-b7bc8e46aef6f2ea.rlib' --extern 'tastegeo_store_geotiff=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_store_geotiff-c485e8d8aec81559.rlib' --extern 'tastegeo_store_postgis=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_store_postgis-e033cbf294c4c00b.rlib' --extern 'tastegeo_store_shapefile=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_store_shapefile-671de4d88e3615e7.rlib' --extern 'tastegeo_style=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_style-65e196653345f7de.rlib' --extern 'tastegeo_tile_cache=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_tile_cache-8ea30e045382ad2c.rlib' --extern 'tastegeo_wcs=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_wcs-27e2f23092bcb407.rlib' --extern 'tastegeo_wfs=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_wfs-3096c1c6f9480bc5.rlib' --extern 'tastegeo_wms=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_wms-1e5ce0027ab84a71.rlib' --extern 'tastegeo_wmts=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_wmts-784a7eaa247b160a.rlib' --extern 'tastegeo_wps=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtastegeo_wps-f1fbad28e0274b35.rlib' --extern 'tempfile=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtempfile-8d88ab28a6fa8024.rlib' --extern 'thiserror=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libthiserror-b9a58b48d7060d69.rlib' --extern 'tiff=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtiff-7c0880e413d238ec.rlib' --extern 'tokio=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtokio-bd6827b09e7a90cb.rlib' --extern 'tokio_util=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtokio_util-3088a5a3d365b4cc.rlib' --extern 'tower=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtower-9873d7682ad22be5.rlib' --extern 'tower_http=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libtower_http-8af67108ece8d626.rlib' --extern 'url=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\liburl-67dda413f379e446.rlib' --extern 'uuid=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libuuid-2681e578c495192b.rlib' --extern 'zeroize=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\deps\libzeroize-75c96d952dffd6da.rlib' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\aws-lc-sys-a9a5230aa9895d3f\out' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\ring-afbe0baf725c206f\out' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\zstd-sys-41429d058b186510\out' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\libsqlite3-sys-973eff7888d883bd\out' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\freetype-sys-a20c917d3403858d\out' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\freetype-sys-a20c917d3403858d\out' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\libz-sys-d29235f7ca9db309\out\lib' -L 'native=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\libz-sys-d29235f7ca9db309\out\lib' -L 'native=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\atlmfc\lib\x64' -L 'native=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\atlmfc\lib\x64' -L 'native=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\atlmfc\lib\x64' -L 'native=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\atlmfc\lib\x64' -L 'native=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\atlmfc\lib\x64' -L 'native=C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\atlmfc\lib\x64' -C 'link-arg=D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target/release-gate\release\build\tastegeo-server-04fa5167d48775a2\out\resource.res'` (exit code: 0xffffffff)

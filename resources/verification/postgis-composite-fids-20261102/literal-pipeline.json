@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "gates": [
+    {
+      "gate": "literal-lock-debug",
+      "exit": 0
+    },
+    {
+      "gate": "literal-lock-release",
+      "exit": 0
+    },
+    {
+      "gate": "literal-lock-clippy",
+      "exit": 0
+    },
+    {
+      "gate": "order-server-debug",
+      "exit": 0
+    },
+    {
+      "gate": "order-server-release",
+      "exit": 0
+    },
+    {
+      "gate": "identity-live-debug",
+      "exit": 0
+    },
+    {
+      "gate": "identity-live-release",
+      "exit": 0
+    },
+    {
+      "gate": "release-build",
+      "exit": 0
+    }
+  ]
+}

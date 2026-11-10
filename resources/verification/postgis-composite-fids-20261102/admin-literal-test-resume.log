@@ -1,0 +1,44 @@
+▶ feature editing
+  ✔ allows generated nonnullable IDs to be omitted and rejects explicit generated edits (2.479ms)
+  ✔ reads the editable schema from DescribeFeatureType (0.5588ms)
+  ✔ merges pending changes per feature and undoes them (0.3652ms)
+  ✔ shows loaded features with the pending changes applied (0.3314ms)
+  ✔ checks values against the schema (0.446ms)
+  ✔ writes one WFS 2.0 Transaction with GML 3.2 geometries (0.793ms)
+  ✔ reads the transaction response and server errors (0.8879ms)
+  ✔ reads identity annotations without treating manual primary keys as generated (0.2583ms)
+  ✔ permits composite keys on insertion and rejects restored or forged key updates (0.5005ms)
+  ✔ keeps 64-bit integer keys exact in drafts and transaction XML (0.4179ms)
+  ✔ uses generated composite identities without rewriting old draft key values (0.2817ms)
+  ✔ preserves unsafe integer properties before browser or server JSON parsing (0.5856ms)
+  ✔ preserves decimal lexemes through schema, read, draft and transaction XML (0.665ms)
+  ✔ preserves exact attribute values in tables and feature info without a schema (0.2464ms)
+  ✔ keeps coordinate arrays numeric when attributes need exact strings (0.1095ms)
+  ✔ finds features changed on the server since they were read (0.3299ms)
+✔ feature editing (10.525ms)
+▶ protected feature save
+  ✔ rejects invalid IDs and geometry as input errors before acquiring a lease (1.4831ms)
+  ✔ locks before comparing and carries the lease to the single transaction (19.9994ms)
+  ✔ rejects a changed original without writing and releases its lease (2.2076ms)
+  ✔ explicit overwrite still acquires the lease (1.5802ms)
+  ✔ overwrite cannot turn a deleted target into a partial batch success (1.2556ms)
+  ✔ does not fall back to unlocked writes when locking is unsupported or malformed (0.6992ms)
+  ✔ releases after a failed transaction (0.7982ms)
+  ✔ reports locking refusal without attempting an unprotected write (0.2896ms)
+  ✔ releases after an upstream requery exception (0.7269ms)
+  ✔ inserts need no existing-feature lease and XML identifiers remain validated (0.5235ms)
+✔ protected feature save (30.8884ms)
+▶ recoverable save result lookup
+  ✔ returns committed results before taking a new lock or comparing changed source rows (0.3925ms)
+  ✔ only an explicit pending response permits a new mutation (0.3762ms)
+  ✔ does not write when receipt lookup is unavailable or unauthorized (0.1835ms)
+  ✔ rejects a truncated or wrong-count stored result without repeating the transaction (0.1489ms)
+✔ recoverable save result lookup (1.319ms)
+ℹ tests 30
+ℹ suites 3
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 260.2714

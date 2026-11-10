@@ -1,0 +1,11 @@
+{
+  "buildId": "ul6vBPX8CimW3-o9S50qV",
+  "observedInActualBrowser": true,
+  "viewer": {
+    "restoreOtherAccountStatus": 404,
+    "writeStatus": 403,
+    "writeCode": "FORBIDDEN_ROLE"
+  },
+  "dark": { "text": "rgb(230, 233, 238)", "background": "rgb(22, 26, 31)", "border": "rgb(38, 44, 52)", "restoreDisabled": false, "screenshot": "server-restore-dark.png" },
+  "light": { "text": "rgb(27, 31, 38)", "background": "rgb(246, 247, 249)", "border": "rgb(221, 225, 231)", "restoreDisabled": false, "screenshot": "server-restore-light.png" }
+}

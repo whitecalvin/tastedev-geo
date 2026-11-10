@@ -1,0 +1,14 @@
+{
+  "status": "SCOPED_FIXED_REFERENCE_HTTP_VERIFIED",
+  "cases": 27,
+  "requestsIncludingPreservedPartialPutDiagnostic": 91,
+  "record": "reference-visibility-http.json",
+  "recordSha256": "13a557304b0852f9cb93baf9aaabb2315c4361dcce2e391f2bb6983457ab4deb",
+  "sourceScriptSha256": "a0a650c544488f41e558ae3aeccece67dc5babf901c2b7d51069b46ec1cf2ff9",
+  "allThreeVersionsAllThreeTablesDefaultHiddenShownHidden": true,
+  "fullAliasFidsStableAcrossVisibilityChanges": true,
+  "originalThreeTableHashesPreserved": true,
+  "partialPutContract": "reference-visibility-partial-put.json:original replaces connection map, full original entries required",
+  "originalStoresModified": false,
+  "newOwnedFixtureStore": "composite_visibility_20261103"
+}

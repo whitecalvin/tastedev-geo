@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {randomUUID} from 'node:crypto';
-import {bindEditIntent,editIntentDirectory,EditIntentError,storeEditQuery,listEditQueries,readEditQuery} from '../lib/tastegeo/feature-save-intent';
+import {createHash,randomUUID} from 'node:crypto';
+import {bindEditIntent,editIntentDirectory,EditIntentError,storeEditQuery,listEditQueries,readEditQuery,restoreEditRequest} from '../lib/tastegeo/feature-save-intent';
 const binding={owner:'account',target:'connection',digest:'request',generation:'11111111-1111-4111-8111-111111111111'};
 describe('durable edit intent admission',()=>{
   it('preserves the first complete binding across concurrent retries and process-level reloads',async()=>{
@@ -19,6 +19,52 @@ describe('durable edit intent admission',()=>{
   });
   it('requires an explicit absolute storage contract',async()=>{
     assert.throws(()=>editIntentDirectory({}),EditIntentError);assert.throws(()=>editIntentDirectory({TASTEGEO_ADMIN_EDIT_OPERATIONS_DIR:'relative'}),EditIntentError);await assert.rejects(bindEditIntent('relative','bad',binding),EditIntentError);
+  });
+});
+
+describe('server-backed original edit restoration',()=>{
+  const originalRequest=()=>({layer:'qa:points',changes:[{kind:'update',id:'points.서울 ,/&.7',original:{id:'points.서울 ,/&.7',geometry:null,properties:{label:'before',large:'9007199254740993'}},properties:{label:'after'}}],overwrite:false});
+  function savedQuery() {
+    const request=originalRequest();
+    return {...binding,digest:createHash('sha256').update(JSON.stringify([request.layer,request.changes,request.overwrite])).digest('hex'),layer:request.layer,request:JSON.stringify(request),xml:'<Transaction/>',createdAt:new Date().toISOString()};
+  }
+  it('restores the exact original changes after a file reload without a browser pointer or new key',async()=>{
+    const dir=await mkdtemp(join(tmpdir(),'edit-restore-')),key=randomUUID(),query=savedQuery();
+    try {
+      await storeEditQuery(dir,key,query);
+      const durable=await readEditQuery(dir,key,binding.owner,binding.target);
+      assert.deepEqual(restoreEditRequest(durable,'unconfirmed'),{changes:originalRequest().changes,overwrite:false});
+      assert.equal(durable.request,query.request);
+      const list=await listEditQueries(dir,binding.owner,binding.target);
+      assert.equal(list.operations[0].key,key);
+      assert(!('request' in list.operations[0]));
+      await assert.rejects(readEditQuery(dir,key,'other',binding.target),e=>e instanceof EditIntentError&&e.status===404);
+      await assert.rejects(readEditQuery(dir,key,binding.owner,'other'),e=>e instanceof EditIntentError&&e.status===404);
+    } finally {await rm(dir,{recursive:true});}
+  });
+  it('never restores completed, unavailable, generation-blocked or legacy lookup-only records',()=>{
+    const query=savedQuery();
+    for(const state of ['completed','blocked','unavailable']) assert.throws(()=>restoreEditRequest(query,state),e=>e instanceof EditIntentError&&e.status===409);
+    const legacy={...query,request:undefined};
+    assert.throws(()=>restoreEditRequest(legacy,'unconfirmed'),e=>e instanceof EditIntentError&&e.status===409);
+  });
+  it('detects changed original baselines, overwrite flags, targets and malformed durable requests',()=>{
+    const query=savedQuery();
+    for(const request of ['null','{',JSON.stringify({...originalRequest(),overwrite:true}),JSON.stringify({...originalRequest(),layer:'qa:other'}),JSON.stringify({...originalRequest(),changes:[]})]) {
+      assert.throws(()=>restoreEditRequest({...query,request},'unconfirmed'),e=>e instanceof EditIntentError&&e.status===503);
+    }
+  });
+  it('does not overwrite legacy evidence or admit an oversized recovery request',async()=>{
+    const dir=await mkdtemp(join(tmpdir(),'edit-restore-')),key=randomUUID(),query=savedQuery();
+    try {
+      const legacy={...query,request:undefined};
+      await storeEditQuery(dir,key,legacy);
+      const before=await readFile(join(dir,key+'.query.json'),'utf8');
+      await storeEditQuery(dir,key,query);
+      assert.equal(await readFile(join(dir,key+'.query.json'),'utf8'),before);
+      assert.equal((await readEditQuery(dir,key,binding.owner,binding.target)).request,undefined);
+      await assert.rejects(storeEditQuery(dir,randomUUID(),{...query,request:'x'.repeat(2_097_153)}),e=>e instanceof EditIntentError&&e.status===400);
+    } finally {await rm(dir,{recursive:true});}
   });
 });
 

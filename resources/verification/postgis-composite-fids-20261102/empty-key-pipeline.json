@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "gates": [
+    {
+      "gate": "empty-key-postgis-debug",
+      "exit": 0
+    },
+    {
+      "gate": "empty-key-postgis-release",
+      "exit": 0
+    },
+    {
+      "gate": "identity-live-debug",
+      "exit": 0
+    },
+    {
+      "gate": "identity-live-release",
+      "exit": 0
+    },
+    {
+      "gate": "empty-key-clippy",
+      "exit": 0
+    },
+    {
+      "gate": "release-build",
+      "exit": 0
+    }
+  ]
+}

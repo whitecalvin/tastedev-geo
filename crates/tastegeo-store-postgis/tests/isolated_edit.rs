@@ -120,6 +120,8 @@ fn feature(name: &str) -> Feature {
 
 fn plan(operations: Vec<TransactionOperation>) -> TransactionPlan {
     TransactionPlan {
+        handles: tastegeo_wfs::TransactionHandles::default(),
+        response_limit: None,
         version: Version {
             major: 2,
             minor: 0,
@@ -136,6 +138,7 @@ async fn insert(fixture: &Fixture, name: &str) -> String {
         &fixture.store,
         &context(),
         &plan(vec![TransactionOperation::Insert {
+            identity: tastegeo_datastore_api::InsertIdentity::ProvidedAttributes,
             type_name: "features".into(),
             features: vec![feature(name)],
         }]),
@@ -202,6 +205,7 @@ async fn isolated_wfs_sql_failure_rolls_back_prior_update_and_insert() {
                 values: BTreeMap::from([("name".into(), Value::String("changed".into()))]),
             },
             TransactionOperation::Insert {
+                identity: tastegeo_datastore_api::InsertIdentity::ProvidedAttributes,
                 type_name: "features".into(),
                 features: vec![feature("duplicate"), feature("duplicate")],
             },

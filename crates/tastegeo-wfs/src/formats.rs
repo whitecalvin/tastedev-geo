@@ -401,6 +401,7 @@ fn fgb_property(out: &mut Vec<u8>, column: u16, value: &Value) {
             out.extend_from_slice(&number.to_le_bytes());
         }
         Value::String(value) | Value::Date(value) | Value::DateTime(value) => text(out, value),
+        Value::Decimal(value) => text(out, &value.to_string()),
     }
 }
 

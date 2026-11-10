@@ -2,13 +2,14 @@ import { executionConnection } from '@/lib/servers/connections';
 import {createHash,createHmac,randomUUID} from 'node:crypto';
 import {getAdminSession} from '@/lib/auth/session';
 import {draftOwner} from '@/lib/auth/draft-owner';
+import {forbiddenMessage,roleAtLeast} from '@/lib/auth/roles';
 import {activeConnection} from '@/lib/servers/active';
 import {requireApiUser,apiErrorResponse} from '@/lib/tastegeo/auth';
 import {tasteGeoRequest} from '@/lib/tastegeo/client';
 import {fetchFeatureSchema,LAYER_NAME} from '@/lib/tastegeo/feature-edit-server';
 import {transactionXml} from '@/lib/tastegeo/feature-edit';
 import {inspectFeatureOperation} from '@/lib/tastegeo/feature-transaction';
-import {editIntentDirectory,readEditQuery,listEditQueries,EditIntentError,validGeneration} from '@/lib/tastegeo/feature-save-intent';
+import {editIntentDirectory,readEditQuery,listEditQueries,restoreEditRequest,EditIntentError,validGeneration} from '@/lib/tastegeo/feature-save-intent';
 export const dynamic='force-dynamic';
 /** GET only inspects; a missing result never causes execution. */
 export async function GET(request: Request) {
@@ -37,6 +38,11 @@ export async function GET(request: Request) {
     const query=await readEditQuery(editIntentDirectory(),key,owner,target);
     if(layer && query.layer!==layer || params.has('generation') && query.generation!==params.get('generation')) return reply({message:'원래 저장 대상과 복구 세대를 확인하세요.'},409);
     const status=await inspectFeatureOperation(()=>tasteGeoRequest('/rest/feature-edit-operations/'+key,{method:'POST',headers:{'content-type':'application/xml','x-tastegeo-edit-owner':scope,'x-tastegeo-edit-digest':query.digest,'x-tastegeo-edit-generation':query.generation,'x-tastegeo-edit-mode':'lookup'},body:query.xml},undefined,connection));
-    return reply({key,...status},status.state==='unavailable'?503:200);
+    if(params.get('restore')==='true') {
+      if(!roleAtLeast(user.role,'editor')) return reply({message:forbiddenMessage(user.role,'editor')},403);
+      const request=restoreEditRequest(query,status.state);
+      return reply({key,layer:query.layer,generation:query.generation,...request});
+    }
+    return reply({key,...status,restorable:status.state==='unconfirmed' && typeof query.request==='string' && roleAtLeast(user.role,'editor')},status.state==='unavailable'?503:200);
   } catch(error) { if(error instanceof EditIntentError) return reply({message:error.message},error.status); return apiErrorResponse(error); }
 }

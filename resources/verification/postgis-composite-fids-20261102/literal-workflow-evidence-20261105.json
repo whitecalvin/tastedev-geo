@@ -1,0 +1,30 @@
+{
+  "scope": "Literal composite FID workflow; not whole feature qualification",
+  "evidence": {
+    "browser-literal-account-isolation.json": "e95190971ca9fedaefe69136890023e6c5070308c7c7871d405bb47074d7d74c",
+    "browser-literal-body-recovery.json": "bafe12174a6d2cb4d9b3da6034dbb60eeff3395ed1afce15fc9a4136bfe37aa3",
+    "browser-literal-delete.json": "0e610c461928f5b020fbdc3e32fbc3f2652db482d9047af6ab84aade4fdd0096",
+    "browser-literal-deleted-conflict.json": "665b55ed4de6ae584e9f1aec4a64a9b6ff7b20b93f489dc5b14a0084e0522b7e",
+    "browser-literal-exact-intent.json": "830fd0e237ec0cd8f0c978ac70d8a77a79671df555b34ed4ccfd4fa5022eed78",
+    "browser-literal-generated-cleanup.json": "6469003d4820605bd0e2352b381610f739ccc831b6c9a2a622ef0381eee88e85",
+    "browser-literal-generated.json": "043d0dd8bb2b9f76a0b8e1c6d7abdded7b08bc186f486f72820f57926cb9c11b",
+    "browser-literal-restart-exact.json": "3b78197178fbce6f9492790c747f164cdea5d6853752f2066c426e8576687569",
+    "browser-literal-pointerless-ui.txt": "4ace5b3ad1e662a14f1b14ef7b80640c77320ee9aa47eee9fd3f49f60ebb5606",
+    "literal-final-data-20261105.json": "cc09b5b60463af9b14adc9b3a1aa05d4780be82a0f154082331f5a066a1bb73f",
+    "literal-205c31cf-reference-comparison.json": "aacbbb2047e348927e644ceff97b549b6f34fd4209f26e6842741c5303356f16",
+    "literal-205c31cf.json": "08e00d5156481e54d3072218f24a84cff466895503f06b9dd81c9cd6c6564e89",
+    "RESULT-20261105.ko.md": "14afc55cc1b9fab6a4924fbd292a62e96e8cd664716153dcc08a9ca05ca30f22",
+    "resource-id-pipeline.json": "1f0b76c6264d44d31a3e1ca846fb5dc608905bfe5ace3d066d9097095e303914",
+    "identity-live-resource-id-debug-attempt-1793666650239461600-gate.json": "2707023a72127c265cb6e7cf80f4c54ef623b71b3d1322a34a80afe342db8a12",
+    "identity-live-resource-id-debug-gate.json": "2022c7a14c7d4476946b025bd015d0578671ed3e0839d9b9dd6ca8b486da8391",
+    "identity-live-resource-id-release-gate.json": "e70b18d9fbfcf46ff18734cbd575e1c92652620dacf983a3aa265c364019c2f0",
+    "resource-id-clippy-gate.json": "09506d22ac9b60d0aed27c7dd207eb03f0f8016addec7a6eaf470c37756b4a54"
+  },
+  "verifiedAt": "2026-11-05T11:23:21.493116+00:00",
+  "pending": [
+    "in-flight process interruption",
+    "lock interruption and expiry",
+    "natural session expiry",
+    "whole phase acceptance"
+  ]
+}

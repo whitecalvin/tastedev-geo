@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Eye, EyeOff, Layers3, Printer, RefreshCw } from 'lucide-react';
 import type { NamedResource } from '@/lib/tastegeo/types';
+import { parseFeatureJson } from '@/lib/tastegeo/feature-edit';
 import { extractResourceList } from '@/lib/tastegeo/resources';
 import { useEditSession } from '@/components/edit-session';
 import { PageHeader } from '@/components/ui/page-header';
@@ -137,7 +138,7 @@ export function MapPreview() {
         const request = infoRequests.begin();
         const valid = () => current() && request.isCurrent();
         setFeatureInfo(null); setRequestUrl('');
-        try { const response = await fetch(url, { cache: 'no-store', signal: request.signal, headers: { 'x-tastegeo-connection': connectionId, 'x-tastegeo-draft-owner': owner } }); const text = await response.text(); if (!valid()) return; setRequestUrl(url); if (!response.ok) throw new Error(text); try { setFeatureInfo(JSON.parse(text)); } catch { setFeatureInfo({ response: text }); } }
+        try { const response = await fetch(url, { cache: 'no-store', signal: request.signal, headers: { 'x-tastegeo-connection': connectionId, 'x-tastegeo-draft-owner': owner } }); const text = await response.text(); if (!valid()) return; setRequestUrl(url); if (!response.ok) throw new Error(text); try { setFeatureInfo(parseFeatureJson(text)); } catch { setFeatureInfo({ response: text }); } }
         catch (caught) { if (valid()) setFeatureInfo({ error: caught instanceof Error ? caught.message : t('GetFeatureInfo 요청 실패') }); }
       });
       mapRef.current = map; sourceRef.current = source; layerRef.current = imageLayer; paintQuery.current = null; setLoading(false); setMapReady((generation) => generation + 1); setMapObject(map);

@@ -1,0 +1,19 @@
+{
+  "lastSuccess": "b3tFdTMQRVh-TGaGfDiG5",
+  "invalidatedInputs": [
+    "apps/admin/components/resource-form.tsx",
+    "apps/admin/lib/tastegeo/resource-forms.ts",
+    "apps/admin/tests/resource-forms.test.ts"
+  ],
+  "cause": "Hide and omit primary key visibility control for unsupported datastore types instead of emitting unsupported writes",
+  "preserved": [
+    "admin-visibility-build-before-supported-types-1793654689710674200.json",
+    "admin-visibility-build-progress-before-supported-types-1793654689710674200.json",
+    "admin-visibility-build-before-supported-types-1793654689710674200.log",
+    "admin-visibility-lint-before-supported-types-1793654689710674200.log",
+    "admin-visibility-server-test-before-supported-types-1793654689710674200.log",
+    "admin-visibility-test-before-supported-types-1793654689710674200.log"
+  ],
+  "resumeAt": "Admin tests/lint/build affected by shared form source; Rust source unchanged",
+  "originalAdminInstancesUntouched": true
+}

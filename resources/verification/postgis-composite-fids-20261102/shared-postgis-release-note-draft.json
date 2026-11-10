@@ -1,0 +1,30 @@
+{
+  "status": "DRAFT_APPLY_ONLY_AFTER_ACTUAL_NATIVE_SAVE_ACCEPTANCE",
+  "notes": {
+    "ko": "같은 PostGIS 연결의 여러 스키마를 함께 사용할 때 피처 저장이 잘못 차단되던 문제를 수정했습니다. 동명 테이블과 기본키 표시 설정을 구분하고 재시도 시 원래 복구 키를 유지합니다.",
+    "en": "Fixed feature saves being incorrectly blocked when multiple schemas share one PostGIS connection. Tables with the same name and primary-key visibility remain separate, and retries retain their original recovery keys.",
+    "ja": "同じPostGIS接続で複数のスキーマを使用するとフィーチャーの保存が誤ってブロックされる問題を修正しました。同名テーブルと主キーの表示設定を区別し、再試行時も元の復旧キーを維持します。",
+    "zh": "修复了同一PostGIS连接使用多个模式时要素保存被错误阻止的问题。区分同名表和主键显示设置，并在重试时保留原恢复键。",
+    "zh-hant": "修正同一PostGIS連線使用多個綱要時，圖徵儲存遭錯誤阻擋的問題。區分同名資料表與主鍵顯示設定，並在重試時保留原復原金鑰。",
+    "de": "Die fälschliche Blockierung des Speicherns bei mehreren Schemas derselben PostGIS-Verbindung wurde behoben. Gleichnamige Tabellen und die Sichtbarkeit von Primärschlüsseln bleiben getrennt; Wiederholungen behalten den ursprünglichen Wiederherstellungsschlüssel.",
+    "fr": "Correction du blocage incorrect de l’enregistrement avec plusieurs schémas sur une même connexion PostGIS. Les tables homonymes et la visibilité des clés primaires restent distinctes, et les nouvelles tentatives conservent leur clé de récupération initiale.",
+    "es": "Se corrigió el bloqueo incorrecto del guardado al usar varios esquemas en una misma conexión PostGIS. Se distinguen las tablas del mismo nombre y la visibilidad de las claves primarias; los reintentos conservan la clave de recuperación original.",
+    "pt": "Corrigido o bloqueio indevido ao salvar feições de vários esquemas na mesma conexão PostGIS. Tabelas com nomes iguais e a visibilidade das chaves primárias permanecem distintas, e as novas tentativas mantêm a chave de recuperação original.",
+    "it": "Corretto il blocco errato del salvataggio con più schemi sulla stessa connessione PostGIS. Le tabelle omonime e la visibilità delle chiavi primarie restano distinte; i nuovi tentativi mantengono la chiave di recupero originale.",
+    "ru": "Исправлена ошибочная блокировка сохранения объектов при работе с несколькими схемами через одно подключение PostGIS. Одноимённые таблицы и настройки видимости первичных ключей различаются, а повторные попытки сохраняют исходный ключ восстановления.",
+    "uk": "Виправлено помилкове блокування збереження об’єктів із кількох схем через одне підключення PostGIS. Однойменні таблиці та видимість первинних ключів залишаються розділеними, а повторні спроби зберігають початковий ключ відновлення.",
+    "pl": "Poprawiono błędne blokowanie zapisu obiektów z wielu schematów w jednym połączeniu PostGIS. Tabele o tych samych nazwach i widoczność kluczy głównych pozostają rozdzielone, a ponowienia zachowują pierwotny klucz odzyskiwania.",
+    "cs": "Opraveno chybné blokování ukládání prvků z více schémat v jednom připojení PostGIS. Stejnojmenné tabulky a viditelnost primárních klíčů zůstávají oddělené a opakování zachovávají původní klíč obnovy.",
+    "hu": "Javítottuk a mentés téves blokkolását, ha több séma használ egy PostGIS-kapcsolatot. Az azonos nevű táblák és az elsődleges kulcsok láthatósága elkülönül, az újrapróbálkozások pedig megőrzik az eredeti helyreállítási kulcsot.",
+    "ro": "S-a corectat blocarea eronată a salvării obiectelor din mai multe scheme prin aceeași conexiune PostGIS. Tabelele cu același nume și vizibilitatea cheilor primare rămân distincte, iar reîncercările păstrează cheia de recuperare inițială.",
+    "nl": "Onjuiste blokkering van het opslaan bij meerdere schema’s via dezelfde PostGIS-verbinding is verholpen. Gelijknamige tabellen en de zichtbaarheid van primaire sleutels blijven gescheiden; nieuwe pogingen behouden de oorspronkelijke herstelsleutel.",
+    "sv": "Felaktig blockering av objektsparande med flera scheman i samma PostGIS-anslutning har rättats. Tabeller med samma namn och primärnycklarnas synlighet hålls åtskilda, och nya försök behåller den ursprungliga återställningsnyckeln.",
+    "da": "Rettet fejlagtig blokering af objektlagring med flere skemaer i samme PostGIS-forbindelse. Tabeller med samme navn og primærnøglers synlighed holdes adskilt, og nye forsøg bevarer den oprindelige gendannelsesnøgle.",
+    "nb": "Rettet feilaktig blokkering av objektlagring med flere skjemaer i samme PostGIS-tilkobling. Tabeller med samme navn og synlighet for primærnøkler holdes atskilt, og nye forsøk beholder den opprinnelige gjenopprettingsnøkkelen.",
+    "fi": "Korjattu kohteiden tallennuksen virheellinen esto, kun useat skeemat käyttävät samaa PostGIS-yhteyttä. Samannimiset taulut ja pääavainten näkyvyys pidetään erillään, ja uudelleenyritykset säilyttävät alkuperäisen palautusavaimen.",
+    "el": "Διορθώθηκε ο εσφαλμένος αποκλεισμός αποθήκευσης με πολλά σχήματα στην ίδια σύνδεση PostGIS. Οι ομώνυμοι πίνακες και η ορατότητα των πρωτευόντων κλειδιών παραμένουν χωριστά και οι επαναλήψεις διατηρούν το αρχικό κλειδί ανάκτησης.",
+    "tr": "Aynı PostGIS bağlantısında birden fazla şema kullanılırken öge kaydının yanlışlıkla engellenmesi düzeltildi. Aynı adlı tablolar ve birincil anahtar görünürlüğü ayrı tutulur; yeniden denemeler özgün kurtarma anahtarını korur.",
+    "id": "Memperbaiki pemblokiran penyimpanan fitur yang keliru saat beberapa skema memakai satu koneksi PostGIS. Tabel bernama sama dan visibilitas kunci utama tetap terpisah, dan percobaan ulang mempertahankan kunci pemulihan asli.",
+    "vi": "Đã sửa lỗi chặn nhầm việc lưu đối tượng khi nhiều lược đồ dùng chung một kết nối PostGIS. Các bảng trùng tên và thiết lập hiển thị khóa chính được phân biệt; lần thử lại giữ nguyên khóa khôi phục ban đầu."
+  }
+}

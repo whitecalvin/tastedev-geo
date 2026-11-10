@@ -767,16 +767,19 @@
         "A-WFS-LEGACY-WRITE-PROFILES",
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
-      "status": "needs-analysis",
-      "summary": "Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity.",
+      "status": "partial",
+      "summary": "Native628 handle/empty-insertion/reply-budget contracts remain producer-bound. Nativea02dbe98 additionally matches request-level fixed-query NotFound/GetFeature errors, namespace-hint isolation and qualified-FID no-match behavior. Known empty JSON and GML results are preserved. Current31 reads/12 writes are bound under B-WFS-FID-LITERAL-MATCHING; broader legacy schemas, geometries, additional formats and reference WFS1.0 malformed handle XML safety deviation remain. Nativeb7 additionally qualifies legacy unqualified fid and full dotted-type UseExisting insertion, bound by LEGACY-INSERT-QUALIFICATION-20261106.json; broader payload contracts remain partial.",
       "paths": [
         "crates/tastegeo-wfs/src/lib.rs",
-        "crates/tastegeo-wfs/src/legacy_write.rs"
+        "crates/tastegeo-wfs/src/legacy_write.rs",
+        "crates/tastegeo-wfs/src/transaction_handles.rs",
+        "crates/tastegeo-server/src/wfs_legacy.rs"
       ],
       "acceptance": [
         "Compare full legacy Transaction/locked-feature schemas and property typing with pinned3.x; test reserved GML property names, handles, supported identifier modes and output formats.",
         "Keep authorization, atomic rollback, token ownership, input/output limits and WFS2 recovery isolation; do not advertise unsupported formats."
-      ]
+      ],
+      "qualificationScope": "resources/verification/postgis-composite-fids-20261102/{HANDLE-QUALIFICATION-20261106.json,CURRENT.ko.md}. Handle contract scoped DEV_VERIFIED; whole legacy payload finding remains partial."
     },
     {
       "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
@@ -935,16 +938,46 @@
         "STORE-001"
       ],
       "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "B-WFS-FID-LITERAL-MATCHING",
+        "B-POSTGIS-UNICODE-IDENTIFIERS"
       ],
-      "status": "not_implemented",
-      "summary": "Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference.",
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Ordered typed composite keys, public FIDs, visibility, generated identities and atomic CRUD/rollback are implemented with producer-bound evidence. Current Nativeebcc718d additionally fixes same-secret multi-schema backend assembly without weakening EDIT_TARGET: actual server-record original-key restoration, save/completed lookup, duplicate POST with unchanged xmin/one receipt, independent stale update/deleted delete409 and original data/key/generation preservation pass. Existing54 read requests and frozen3.x Unicode full/FID/schema9 conditions hold. Current-source workspace strict lint and full Debug/Release1279 each (41 ignored each) pass. Final acceptance B-POSTGIS-COMPOSITE-FIDS-ACCEPTANCE-ebcc718d.json closes the declared supported contract; broader STORE-001/type/collation/payload contracts and whole product remain open.",
       "paths": [
-        "crates/tastegeo-store-postgis/src/lib.rs"
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/src/generated_identity.rs",
+        "crates/tastegeo-datastore-api/src/decimal.rs",
+        "crates/tastegeo-datastore-api/src/route_visibility.rs",
+        "crates/tastegeo-filter/src/lib.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-lock-postgis/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "apps/admin/lib/tastegeo/feature-edit.ts",
+        "apps/admin/lib/tastegeo/feature-save-intent.ts",
+        "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+        "apps/admin/app/api/tastegeo/features/operations/route.ts",
+        "apps/admin/components/resource-form.tsx",
+        "apps/admin/components/store-wizard.tsx",
+        "apps/admin/components/feature-editor.tsx",
+        "apps/admin/components/feature-operations.tsx",
+        "crates/tastegeo-crs/src/lib.rs",
+        "crates/tastegeo-filter/src/gml_axis.rs",
+        "crates/tastegeo-wfs/src/legacy_write.rs",
+        "crates/tastegeo-server/src/edit_operations.rs",
+        "crates/tastegeo-server/src/edit_operations/tests/targeted_lookup.rs",
+        "crates/tastegeo-store-postgis/src/scoped_catalog_tests.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_scoped_catalog.rs",
+        "crates/tastegeo-server/src/shared_postgis_schemas_tests.rs",
+        "crates/tastegeo-server/tests/shared_postgis_assembly.rs"
       ],
       "acceptance": [
-        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
-      ]
+        "Match the frozen GeoServer3.x ordered key/type/FID generation and XML/URI contracts; preserve exact numerics and reject ambiguous IDs before a different row can be read or mutated.",
+        "Complete REST/Admin registration/publication, all three WFS protocol reads and writes, atomic rollback and original-key account/connection/generation recovery through real owned backends.",
+        "Verify actual independent-browser workflows and interruption/lock recovery; preserve original data, drafts, keys and baseline evidence.",
+        "Finish current Debug/Release phase gates and requirement-by-requirement producer/evidence audit; do not promote aggregate STORE-001 or the whole product."
+      ],
+      "qualificationScope": "resources/verification/postgis-composite-fids-20261102/{SHARED-POSTGIS-SCHEMAS-QUALIFICATION-20261106.json,shared-postgis-producer-reuse.json,unicode-key-http-ebcc718d.json,shared-postgis-phase-pipeline.json,CURRENT.ko.md}. Scoped workflow DEV_VERIFIED; whole-finding phase acceptance pending."
     },
     {
       "id": "B-POSTGIS-COLLATION-PARITY",
@@ -974,7 +1007,8 @@
         "STORE-001"
       ],
       "dependsOn": [
-        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "B-POSTGIS-UNICODE-IDENTIFIERS"
       ],
       "status": "partial",
       "summary": "Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility.",
@@ -1237,16 +1271,27 @@
       "dependsOn": [
         "A-FILE-PRIMARY-KEY-VISIBILITY"
       ],
-      "status": "needs-analysis",
-      "summary": "Resolve observed unsupported sort9 and query/filter/paging/projection behavior against pinned3.x.",
+      "status": "partial",
+      "summary": "Native 9a2a01b2 preserves bounded large28, selector72, count84, query39 and original geometry-only6 after exact DBF integer decoding. Whole large spatial/sort/group, media and workflow profiles remain partial.",
       "paths": [
         "crates/tastegeo-store-shapefile/src/lib.rs",
-        "crates/tastegeo-store-geopackage/src/lib.rs"
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-shapefile/src/physical_dbf.rs",
+        "crates/tastegeo-store-shapefile/src/sorting.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-filter/src/lib.rs",
+        "crates/tastegeo-wfs/src/cql_bbox_axis_tests.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs",
+        "crates/tastegeo-wfs/src/reported_count_tests.rs",
+        "crates/tastegeo-server/src/selector_conflict_tests.rs",
+        "crates/tastegeo-wfs/src/selector_conflict_tests.rs",
+        "crates/tastegeo-store-shapefile/src/large_tests.rs"
       ],
       "acceptance": [
         "Compare actual FeatureCollection results for sorting/filtering/paging/FID and failures across all WFS versions.",
         "Qualify large-file behavior beyond the current local-source 2GiB/8-file bound and record disk/verification latency before claiming general local-vector parity."
-      ]
+      ],
+      "qualificationScope": "resources/verification/local-vector-query-20261106/TYPED-QUALIFICATION-9a2a01b2.json"
     },
     {
       "id": "B-LOCAL-VECTOR-TYPES-ENCODINGS",
@@ -1258,16 +1303,38 @@
       "dependsOn": [
         "A-FILE-PRIMARY-KEY-VISIBILITY"
       ],
-      "status": "needs-analysis",
-      "summary": "Qualify DBF/SQLite types, nulls, encodings, geometry/CRS and observed six road-coordinate precision differences.",
+      "status": "partial",
+      "summary": "Preserved scoped acceptances: b2b6c786 GeoPackage integer widths/signed64 FID and generated JSON null; 199be52d DBF charset/timezone REST and actual two-browser settings/conflict/reset/permission workflow. Current ab810601 implements generated GML3 string-name inheritance/QName/order with native Admin edit/key descriptors and supplementary-character reference behavior. Fixed3.x schema, ordered property QName/scalar, null-FID and GetPropertyValue50 match. Current compiled Admin Chrome/Edge production schema API reads10 pass. Data/config restored and owned processes stopped. GML-NAME-QUALIFICATION-ab810601.json binds runtime evidence and component gates. This is not full geometry/coordinate/all-type/media parity, nor writable Shapefile or inherited primary-key mutation browser acceptance. Remaining existing integration/Release gates and parent STORE-002 contracts keep this finding partial. No new feature IDs or A reset.",
       "paths": [
         "crates/tastegeo-store-shapefile/src/lib.rs",
         "crates/tastegeo-store-geopackage/src/lib.rs",
-        "crates/tastegeo-wfs/src/lib.rs"
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-store-shapefile/src/physical_dbf.rs",
+        "crates/tastegeo-store-shapefile/src/typed_tests.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/integer_tests.rs",
+        "crates/tastegeo-store-shapefile/src/temporal.rs",
+        "crates/tastegeo-store-shapefile/src/temporal_tests.rs",
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-rest-api/src/lib.rs",
+        "apps/admin/lib/tastegeo/store-wizard.ts",
+        "apps/admin/components/store-wizard.tsx",
+        "apps/admin/lib/tastegeo/resource-forms.ts",
+        "apps/admin/components/resource-form.tsx",
+        "apps/admin/lib/tastegeo/feature-edit.ts",
+        "apps/admin/tests/feature-edit.test.ts"
       ],
       "acceptance": [
         "Use immutable edge fixtures and compare schema/JSON/GML values and coordinate serialization without claiming diagnostic tolerance is parity.",
-        "Resolve observed public XSD column order, non-PK integer widths and concrete geometry types across WFS1.0/1.1/2.0; PK-only equality is not full schema parity. Evidence: resources/verification/file-primary-native29dc-20261102/final-schema-differences.json"
+        "Resolve observed public XSD column order, non-PK integer widths and concrete geometry types across WFS1.0/1.1/2.0; PK-only equality is not full schema parity. Evidence: resources/verification/file-primary-native29dc-20261102/final-schema-differences.json",
+        "Keep qualified settings/JSON scopes separate from unresolved inherited gml:name XSD/QName/order and complete GML geometry contracts; preserve key/edit metadata safety when implementing inheritance."
+      ],
+      "qualificationScope": "resources/verification/local-vector-query-20261106/GML-NAME-QUALIFICATION-ab810601.json",
+      "qualificationScopes": [
+        "resources/verification/local-vector-query-20261106/GPKG-INTEGER-QUALIFICATION-b2b6c786.json",
+        "resources/verification/local-vector-query-20261106/DBF-SETTINGS-QUALIFICATION-199be52d.json",
+        "resources/verification/local-vector-query-20261106/GML-NAME-QUALIFICATION-ab810601.json"
       ]
     },
     {
@@ -1280,14 +1347,76 @@
       "dependsOn": [
         "A-FILE-PRIMARY-KEY-VISIBILITY"
       ],
-      "status": "needs-analysis",
-      "summary": "Implement currently read-only local vector writes with transaction/lock/recovery safety.",
+      "status": "partial",
+      "summary": "Existing GeoPackage and Shapefile scopes remain preserved. Nativeae0c04f0 resolves all3 known dangling-FIX exception differences: exact fixed3.x HTTP/XML namespace/version/code/text plus9 adjacent controls match. Typed unavailable record errors prevent empty-success and wrong-row/partial output; ordinary missing IDs stay empty. Source-bound store Debug64, retained API27/Server320/WFS169/WMS70 with lint-equivalence proofs, strict lint, Release store64/WFS169/server exception test and Native build pass. Prior dimension72, encoding36 and actual Admin workflows remain separate supported evidence. This defect unit is closed; parent completion is judged only against original write/lock/rollback/concurrency/isolation/interruption criteria, with no invented new scope. Whole finding/product are not promoted by12 cases alone.",
       "paths": [
+        "Cargo.lock",
+        "apps/admin/app/api/tastegeo/catalog/file-preparation/route.ts",
+        "apps/admin/components/feature-editor.tsx",
+        "apps/admin/components/file-edit-preparation.tsx",
+        "apps/admin/components/resource-form.tsx",
+        "apps/admin/components/resource-manager.tsx",
+        "apps/admin/lib/auth/roles.ts",
+        "apps/admin/lib/tastegeo/resource-forms.ts",
+        "apps/admin/tests/resource-forms.test.ts",
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs",
+        "crates/tastegeo-rest-api/src/lib.rs",
+        "crates/tastegeo-server/src/edit_operations.rs",
+        "crates/tastegeo-server/src/file_decoding_options_tests.rs",
+        "crates/tastegeo-server/src/file_editing_tests.rs",
+        "crates/tastegeo-server/src/file_preparation.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-server/src/recovery_catalog.rs",
+        "crates/tastegeo-store-geopackage/Cargo.toml",
+        "crates/tastegeo-store-geopackage/src/editing.rs",
+        "crates/tastegeo-store-geopackage/src/editing/committed_snapshot.rs",
+        "crates/tastegeo-store-geopackage/src/editing/crash_recovery.rs",
+        "crates/tastegeo-store-geopackage/src/editing/recovery.rs",
+        "crates/tastegeo-store-geopackage/src/editing/recovery/snapshot.rs",
+        "crates/tastegeo-store-geopackage/src/editing/tests.rs",
+        "crates/tastegeo-store-geopackage/src/editing/tests/crash_tests.rs",
+        "crates/tastegeo-store-geopackage/src/editing/tests/dimension_tests.rs",
+        "crates/tastegeo-store-geopackage/src/editing/tests/recovery_tests.rs",
+        "crates/tastegeo-store-geopackage/src/editing/tests/wal_tests.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-shapefile/src/editing/attributes.rs",
+        "crates/tastegeo-store-shapefile/src/editing/codec.rs",
+        "crates/tastegeo-store-shapefile/src/editing/geometry.rs",
+        "crates/tastegeo-store-shapefile/src/editing/journal_recovery.rs",
+        "crates/tastegeo-store-shapefile/src/editing/ledger.rs",
+        "crates/tastegeo-store-shapefile/src/editing/mod.rs",
+        "crates/tastegeo-store-shapefile/src/editing/recovery.rs",
+        "crates/tastegeo-store-shapefile/src/editing/recovery_tests.rs",
+        "crates/tastegeo-store-shapefile/src/editing/store.rs",
+        "crates/tastegeo-store-shapefile/src/editing/tests.rs",
+        "crates/tastegeo-store-shapefile/src/fid_index.rs",
+        "crates/tastegeo-store-shapefile/src/fid_index_tests.rs",
         "crates/tastegeo-store-shapefile/src/lib.rs",
-        "crates/tastegeo-store-geopackage/src/lib.rs"
+        "crates/tastegeo-store-shapefile/src/temporal.rs",
+        "docs/operations/durable-state.md",
+        "crates/tastegeo-store-shapefile/src/dbf_source.rs",
+        "crates/tastegeo-store-shapefile/src/physical_dbf.rs",
+        "crates/tastegeo-store-shapefile/src/editing/encoding_write_tests.rs",
+        "crates/tastegeo-store-shapefile/src/editing/dimension_write_tests.rs",
+        "crates/tastegeo-server/src/unavailable_feature_record_tests.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-wms/src/lib.rs"
       ],
       "acceptance": [
         "Test write/lock/rollback/concurrency/account isolation and process interruption on owned writable copies."
+      ],
+      "progressEvidence": "resources/verification/local-vector-write-20261110/checkpoint.json",
+      "qualificationScopes": [
+        "resources/verification/local-vector-write-20261110/RECOVERY-QUALIFICATION-41296234.json",
+        "resources/verification/local-vector-write-20261110/xyz/XYZ-QUALIFICATION-48145441.json",
+        "resources/verification/local-vector-write-20261110/wal/WAL-QUALIFICATION-aa021e1a.json",
+        "resources/verification/local-vector-write-20261110/shapefile/FIX-READ-QUALIFICATION-2d9bb250.json",
+        "resources/verification/local-vector-write-20261110/shapefile/SHAPEFILE-WORKFLOW-QUALIFICATION-d041d0c3.json",
+        "resources/verification/local-vector-write-20261110/shapefile/ENCODED-NAMES-QUALIFICATION-52de837b.json",
+        "resources/verification/local-vector-write-20261110/shapefile/ADMIN-FEATURE-WORKFLOW-QUALIFICATION-52de837b.json",
+        "resources/verification/local-vector-write-20261110/shapefile/DIMENSIONS-QUALIFICATION-94daa8be.json",
+        "resources/verification/local-vector-write-20261110/shapefile/ORPHAN-FID-QUALIFICATION-ae0c04f0.json"
       ]
     },
     {
@@ -1330,9 +1459,119 @@
       "acceptance": [
         "Reject mixed database/sidecar/catalog restore; verify interrupted restore and old-key fences before explicit resume."
       ]
+    },
+    {
+      "id": "C-REST-GLOBAL-LAYER-MUTATIONS",
+      "stage": "C",
+      "risk": 2,
+      "features": [
+        "REST-001",
+        "CAT-001",
+        "SEC-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-VISIBILITY-MODES"
+      ],
+      "status": "partial",
+      "summary": "Scoped implemented/dev-verified Native470e5d32: global qualified/unique PUT/DELETE, explicit JSON/XML and extensionless Content-Type, normal/recursive resource semantics, actual reader/anonymous denials, cross-route200/412, stale ETag and two restart persistence. Native86/reference36 requests; original5 tables, receipt keys, pending Admin intents, auth and generation preserved. Broader pinned ambiguous/default-namespace and referenced-group cascade profiles remain unqualified.",
+      "paths": [
+        "crates/tastegeo-server/src/catalog_visibility.rs",
+        "crates/tastegeo-server/src/catalog_preconditions.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "acceptance": [
+        "Qualified and unique local global layer targets can be updated/deleted with the same catalog and data preservation contract as workspace routes.",
+        "Deny missing/write-ineligible principals before mutation or hidden-resource disclosure; preserve workspace restrictions, stale ETags and fail-closed ambiguous targets.",
+        "Compare real owned publication/update/delete, JSON/XML, missing/ambiguous targets and restart persistence to frozen GeoServer; preserve backing feature data."
+      ],
+      "qualificationScope": "resources/verification/postgis-composite-fids-20261102/GLOBAL-LAYER-QUALIFICATION-20261106.json; actual implemented route workflows qualify this scope, not every REST field/error/cascade profile or whole product.",
+      "verificationProfile": "server-only",
+      "verificationRationale": "Only Server route dispatch and catalog precondition scope changed. Existing workspace handlers perform parsing, authorization and durable publication. Current full Server Debug, strict Clippy, optimized route/precondition tests, real HTTP and two restarts qualify this scope; unchanged Admin retains its prior producer-bound evidence, not a new UI claim.",
+      "requiredGates": [
+        "server-debug",
+        "server-related-release",
+        "catalog-preconditions-release",
+        "strict-clippy",
+        "native-build",
+        "restart-persistence"
+      ],
+      "receipt": "resources/verification/postgis-composite-fids-20261102/c-rest-global-layer-mutations-receipt.json"
+    },
+    {
+      "id": "B-WFS-FID-LITERAL-MATCHING",
+      "stage": "B",
+      "risk": 1,
+      "features": [
+        "WFS-004",
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Nativea02dbe98 enforces emitted local FIDs without QName alias conversion and prevents namespace hints from redirecting fixed stored-query targets. Frozen3.x comparison31 reads and12 real minimum-role PostGIS writes pass; valid IDs still update/delete and different qualified IDs affect zero rows. Component Debug/Release/lint/build and original data/receipt/intent/generation preservation are bound. Broader filter/type/payload families remain separate.",
+      "paths": [
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-wfs/src/fixed_stored_query_tests.rs",
+        "crates/tastegeo-server/src/fixed_stored_query_tests.rs"
+      ],
+      "acceptance": [
+        "Match emitted local FIDs literally without converting a namespace-qualified different ID into a matching row; retain original composite key text and valid ordinary ID behavior.",
+        "Compare all three versions KVP/XML reads and qualified/local FID update/delete through real minimum-role PostGIS backends, preserving original rows, keys, locks and recovery state.",
+        "Keep type QName authorization separate from literal FIDs, prevent namespace hints from redirecting fixed stored-query targets and match request-level versus empty-result errors.",
+        "Finish current scoped Debug/Release/lint/build and same-candidate actual HTTP acceptance; preserve before prototypes and valid historical producer evidence."
+      ],
+      "qualificationScope": "resources/verification/postgis-composite-fids-20261102/LITERAL-FID-QUALIFICATION-20261106.json. Current-source scoped server-only acceptance; not aggregate STORE-001/WFS-004 or whole product.",
+      "verificationProfile": "server-only",
+      "verificationRationale": "The change is confined to Rust WFS literal identifier selection and Server error mapping. Qualify actual isolated Server/GeoServer/PostGIS read/write behavior and affected component gates; unchanged Admin browser/recovery evidence retains its existing producer scope without a rebuild.",
+      "requiredGates": [
+        "wfs-debug",
+        "server-debug",
+        "wfs-release",
+        "server-related-release",
+        "strict-clippy",
+        "native-build",
+        "live-qualified-fid-writes"
+      ],
+      "receipt": "resources/verification/postgis-composite-fids-20261102/b-wfs-fid-literal-matching-receipt.json"
+    },
+    {
+      "id": "B-POSTGIS-UNICODE-IDENTIFIERS",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "STORE-001",
+        "WFS-004",
+        "REST-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+        "A-POSTGIS-CONNECTION-LIFECYCLE"
+      ],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Unicode-letter SQL identifiers retain UTF-8 length/SQL delimiter limits. Current Nativeebcc718d matches fixed3.x full/FID/schema across three versions using verified frozen responses. Actual Admin immutable keys, server-record original-key restore/save/duplicate retry and two-browser update/delete conflicts pass after same-secret multi-schema coordination. Original rows/keys/auth/generation are preserved and temporary fixture cleaned. Unsupported quoted descriptors are safely rejected; current-source phase acceptance passes under B-POSTGIS-COMPOSITE-FIDS-ACCEPTANCE-ebcc718d.json; unsupported quoted/type profiles remain separate.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/src/unicode_identifier_tests.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_unicode_identifiers.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-server/src/edit_operations.rs",
+        "crates/tastegeo-store-postgis/src/scoped_catalog_tests.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_scoped_catalog.rs",
+        "crates/tastegeo-server/src/shared_postgis_schemas_tests.rs",
+        "crates/tastegeo-server/tests/shared_postgis_assembly.rs"
+      ],
+      "acceptance": [
+        "Register, publish and discover Unicode-letter key columns in correct PK index order without altering the existing ASCII and unsafe-input contracts.",
+        "Compare WFS1.0/1.1/2.0 full/FID/schema and actual CRUD/rollback with pinned3.x using the retained owned fixture; preserve account, lock and receipt guards.",
+        "Verify usable REST/Admin metadata and edit flow, reject unsupported descriptors safely and preserve all original fixture tables and keys."
+      ],
+      "qualificationScope": "resources/verification/postgis-composite-fids-20261102/{unicode-key-http-ebcc718d.json,SHARED-POSTGIS-SCHEMAS-QUALIFICATION-20261106.json,shared-postgis-phase-pipeline.json}. Actual supported read/write/UI flow verified; final phase gate pending."
     }
   ],
-  "candidateBaselineCommit": "83d67b755e53ff286a6eedc57659181e35b4bf44",
+  "candidateBaselineCommit": "52be56b79d115e0d72318a082c317ed7cf21f06f",
   "assessments": [
     {
       "id": "ASSESS-CAT-001",

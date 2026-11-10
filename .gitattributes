@@ -118,3 +118,5 @@ resources/verification/local-vector-source-20261102/** -text whitespace=blank-at
 /resources/verification/postgis-primary-current-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 resources/verification/reference3-v034-current-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+resources/verification/postgis-composite-fids-20261102/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

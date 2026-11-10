@@ -1,0 +1,20 @@
+{
+  "status": "SOURCE_DELTA_AND_UNAFFECTED_WFS_SCOPE_VERIFIED",
+  "beforeSourceSha256": "9b189ac3a9fec75cf1e15f69417b795e3b3ba6f7f7c337206872122d3c57b1c4",
+  "currentSourceSha256": "83a9afddea18086f7dc4595634aa53f96e1a63853949cdfb3d9bb1a535386c88",
+  "normalizedReversalEqualsBefore": true,
+  "productionDelta": "lookup passes the explicit target set to transaction_capabilities; no unrelated production function changed in this module",
+  "newTests": "crates/tastegeo-server/src/edit_operations/tests/targeted_lookup.rs",
+  "newTestsSha256": "269cfc3dc252b3c98081804e5bd15e3d961977213bfdb52df127724d8b182bb5",
+  "preservedWfsQualification": {
+    "record": "LEGACY-INSERT-QUALIFICATION-20261106.json",
+    "sha256": "e0e535a934d128aeea430f2aae715607e2d9cf5badd5efc06556766e05fe317b",
+    "allWfsProducerInputsUnchanged": true
+  },
+  "strictClippy": {
+    "record": "targeted-edit-clippy-gate.json",
+    "sha256": "ce01142bcda108f6b45e62621c1afcc1502d1651b3fec2ffcefb3841f24d7af1"
+  },
+  "wholeCandidateQualified": false,
+  "wholeProductComplete": false
+}

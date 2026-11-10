@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="UTF-8"?><wfs:WFS_TransactionResponse xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" version="1.0.0"><wfs:InsertResult><ogc:FeatureId fid="assets.fid--5a633cd_1a1ab80ae31_-7ff7.9"/></wfs:InsertResult><wfs:TransactionResult><wfs:Status><wfs:SUCCESS/></wfs:Status></wfs:TransactionResult></wfs:WFS_TransactionResponse>

@@ -1,0 +1,8 @@
+{
+  "incident": "Synthetic owned loopback test credentials were accidentally printed when list(account_file) was mistaken for dict keys",
+  "source": "private/admin-refresh/auth.json",
+  "productionCredentialsAccessed": false,
+  "secretValuesCopiedIntoEvidence": false,
+  "correction": "Handle account file as list, select matching role privately, do not print values; preserve existing authorized fixture configuration",
+  "unrequestedCredentialRotation": false
+}

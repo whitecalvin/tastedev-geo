@@ -1,0 +1,10 @@
+{
+  "body": {
+    "code": "FEATURE_LOCK_FAILED",
+    "details": [],
+    "message": "편집 잠금을 얻지 못했습니다. 다른 편집이 끝난 뒤 다시 시도하거나 서버의 WFS 잠금 설정을 확인하세요.",
+    "status": 409
+  },
+  "serializedIntent": "{\"layer\":\"qa:literal_default_assets\",\"operationKey\":\"2befb1bc-0a63-4657-8ff7-ac7100f06add\",\"generation\":\"8f2ddfed-2be0-4e06-b1cc-ba55e6896ba9\",\"changes\":[{\"kind\":\"update\",\"id\":\"literal_default_assets.중단 ,/&.2\",\"original\":{\"geometry\":{\"coordinates\":[14137575.330745745,4439106.787250583],\"type\":\"Point\"},\"geometry_name\":\"geom\",\"id\":\"literal_default_assets.중단 ,/&.2\",\"properties\":{\"label\":\"lock-recovered\"},\"type\":\"Feature\"},\"properties\":{\"label\":\"lock-expiry-recovered\"}}]}",
+  "status": 409
+}

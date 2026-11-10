@@ -1,0 +1,1463 @@
+{
+  "schemaVersion": 1,
+  "reference": {
+    "version": "3.1.0-SNAPSHOT",
+    "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+    "provenance": "resources/verification/ows-exception-profiles-qualified-20261031/core-equivalence.json"
+  },
+  "completion": "All core, extension and community behavior contracts and external acceptance gates; discovery is not implementation.",
+  "evidenceCandidates": [
+    {
+      "path": "resources/guides/publication-persistence-20261029/input-manifest.json",
+      "features": [
+        "CAT-001",
+        "REST-001",
+        "SEC-001",
+        "STORE-001"
+      ]
+    },
+    {
+      "path": "resources/guides/tab-connections-20261026/input-manifest.json",
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "WMS-002"
+      ]
+    },
+    {
+      "path": "resources/guides/style-scope-20261024/input-manifest.json",
+      "features": [
+        "STYLE-001",
+        "WMS-002",
+        "WMS-003",
+        "WMS-004"
+      ]
+    },
+    {
+      "path": "resources/guides/raster-colormap-20261024/input-manifest.json",
+      "features": [
+        "STORE-003",
+        "STYLE-001",
+        "WMS-002",
+        "WMS-003",
+        "WMS-004"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "A",
+      "name": "Common foundations",
+      "dependsOn": []
+    },
+    {
+      "id": "B",
+      "name": "Query and rendering",
+      "dependsOn": [
+        "A"
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Administration and editing",
+      "dependsOn": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Migration, recovery and operations",
+      "dependsOn": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "id": "E",
+      "name": "All extensions and community modules",
+      "dependsOn": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Integrated acceptance",
+      "dependsOn": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ]
+    }
+  ],
+  "foundationGroups": {
+    "catalog": [
+      "CAT-001"
+    ],
+    "config": [
+      "CAT-001"
+    ],
+    "security": [
+      "SEC-001"
+    ],
+    "auth": [
+      "SEC-001"
+    ],
+    "datastore": [
+      "STORE-001",
+      "STORE-002",
+      "STORE-003"
+    ],
+    "datastore-api": [
+      "STORE-001"
+    ],
+    "raster-store": [
+      "STORE-003"
+    ],
+    "filter": [
+      "OWS-001"
+    ],
+    "crs": [
+      "RENDER-001"
+    ],
+    "style": [
+      "STYLE-001"
+    ],
+    "render": [
+      "RENDER-001"
+    ],
+    "tile-cache": [
+      "CACHE-001"
+    ],
+    "audit": [
+      "SEC-001"
+    ],
+    "GeoServer platform": [
+      "CAT-001",
+      "SEC-001",
+      "OWS-001"
+    ]
+  },
+  "workflows": [
+    {
+      "id": "connection-and-identity",
+      "features": [
+        "SEC-001",
+        "CAT-001"
+      ],
+      "paths": [
+        "apps/admin/lib/servers",
+        "apps/admin/app/api/servers",
+        "apps/admin/components/servers/server-manager.tsx"
+      ],
+      "scenario": "Register, select, change target, switch account, expire session, reject former target and former credentials."
+    },
+    {
+      "id": "publish-and-edit",
+      "features": [
+        "REST-001",
+        "STORE-001",
+        "WFS-004"
+      ],
+      "paths": [
+        "apps/admin/components/publication-wizard.tsx",
+        "apps/admin/app/api/help/publication",
+        "apps/admin/lib/tastegeo"
+      ],
+      "scenario": "Register data, publish, verify WFS/WMS, edit, collide, delete, resume the original operation after a lost response."
+    },
+    {
+      "id": "query-and-style",
+      "features": [
+        "WMS-001",
+        "WMS-002",
+        "WMS-003",
+        "WMS-004",
+        "WFS-001",
+        "WFS-002",
+        "WFS-003",
+        "WMTS-001",
+        "WCS-001",
+        "STYLE-001",
+        "RENDER-001",
+        "CACHE-001"
+      ],
+      "paths": [
+        "apps/admin/app/admin/map-preview",
+        "apps/admin/components/map-preview.tsx",
+        "apps/admin/components/sld-editor.tsx"
+      ],
+      "scenario": "Identical layer, style, CRS, extent, size and click; compare map, legend and values, then reverse asynchronous responses."
+    },
+    {
+      "id": "recover-and-operate",
+      "features": [
+        "MIG-001",
+        "CAT-001",
+        "SEC-001",
+        "REST-001",
+        "WFS-004"
+      ],
+      "paths": [
+        "apps/admin/components/runtime-diagnostics.tsx",
+        "apps/admin/lib/system",
+        "apps/admin/lib/help/publication-store.ts"
+      ],
+      "scenario": "Read-only migration, restart, database outage, consistent and inconsistent restore, maintenance checks and explicit write resumption."
+    }
+  ],
+  "findings": [
+    {
+      "id": "A-CREDENTIAL-INTEGRITY",
+      "stage": "A",
+      "risk": 0,
+      "features": [
+        "SEC-001",
+        "CAT-001",
+        "REST-001",
+        "WFS-004"
+      ],
+      "dependsOn": [],
+      "status": "implemented-scoped-dev-verified",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-credential-integrity-receipt.json",
+      "summary": "Stored credential decode failure becomes an empty secret, permitting an anonymous upstream request.",
+      "paths": [
+        "apps/admin/lib/servers/connections.ts",
+        "apps/admin/lib/tastegeo/client.ts"
+      ],
+      "acceptance": [
+        "Corrupt or wrong-key credentials fail before any upstream read/write.",
+        "Explicit anonymous mode still works; valid Basic/Bearer and stored bytes remain intact.",
+        "No credential, path or upstream result leaks in the error."
+      ],
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-CATALOG-SECURITY-BOUNDARY",
+      "stage": "A",
+      "risk": 0,
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "REST-001"
+      ],
+      "dependsOn": [],
+      "status": "implemented-scoped-dev-verified",
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-catalog-security-boundary-receipt.json",
+      "summary": "Backup exposure, security management role bypass, ambiguous dryRun write bypass and corrupted builtin credential fallback.",
+      "paths": [
+        "apps/admin/lib/auth/roles.ts",
+        "apps/admin/lib/auth/credentials.ts",
+        "apps/admin/app/api/auth/login/route.ts",
+        "apps/admin/app/api/tastegeo/state/route.ts"
+      ],
+      "acceptance": [
+        "Lower roles never export backup or administer security.",
+        "One restore parser for policy and execution; ambiguous options never reach upstream.",
+        "Corrupt stored credentials do not reactivate the initial password; explicit repair preserves recovery.",
+        "Real Native catalog conflicts and restart versions fail closed."
+      ],
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "C-I18N-COVERAGE",
+      "stage": "C",
+      "risk": 4,
+      "features": [
+        "SEC-001",
+        "REST-001",
+        "CAT-001"
+      ],
+      "dependsOn": [
+        "STAGE-A"
+      ],
+      "status": "confirmed-baseline-gap",
+      "summary": "Strict current and HEAD baseline:188 missing for most non-Korean locales,185 for English. New visibility strings translated; remaining baseline is not qualified.",
+      "paths": [
+        "apps/admin/scripts/i18n-check.mjs",
+        "apps/admin/lib/i18n/messages"
+      ],
+      "acceptance": [
+        "Close all baseline missing translations without dropping source keys.",
+        "Strict 25-language check passes; placeholders and existing translations preserved."
+      ]
+    },
+    {
+      "id": "A-CATALOG-VISIBILITY-MODES",
+      "stage": "A",
+      "risk": 2,
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "REST-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Durable HIDE/CHALLENGE/MIXED and connection-bound management, pinned GeoServer126 differential conditions and11 browser scenarios.",
+      "paths": [
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-security/src/lib.rs",
+        "crates/tastegeo-server/src/catalog_visibility.rs",
+        "apps/admin/components/catalog-visibility.tsx",
+        "apps/admin/app/api/tastegeo/security/catalog-mode/route.ts"
+      ],
+      "acceptance": [
+        "Implement mode persistence and workspace/layer listing versus direct access behavior with GeoServer differential proof."
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-catalog-visibility-modes-receipt.json",
+      "requiredGates": [
+        "native-debug",
+        "native-lint",
+        "native-release-build",
+        "native-related-release-tests",
+        "geoserver-differential",
+        "browser"
+      ],
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-REQUEST-RESOURCE-BOUNDS",
+      "stage": "A",
+      "risk": 2,
+      "features": [
+        "CAT-001",
+        "SEC-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Bound streamed Admin ingress bytes/time after authorization; single-read bounded audit; production57 and two-target browser11 verified.",
+      "paths": [
+        "apps/admin/app/api/tastegeo/state/route.ts",
+        "apps/admin/app/api/auth/login/route.ts",
+        "apps/admin/lib/auth/audit.ts",
+        "apps/admin/lib/tastegeo/auth.ts",
+        "apps/admin/lib/http/bounded-body.ts",
+        "apps/admin/lib/tastegeo/client.ts",
+        "apps/admin/tests/bounded-body.test.ts",
+        "apps/admin/tests/server/client-body-errors.test.ts"
+      ],
+      "acceptance": [
+        "Bound declared and chunked request reads, reject excess before upstream or mutation, test auth order and valid maximum payloads."
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-request-resource-bounds-receipt.json",
+      "requiredGates": [
+        "request-boundary-http",
+        "stream-cancellation",
+        "upstream-error-tests"
+      ],
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-RESPONSE-RESOURCE-BOUNDS",
+      "stage": "A",
+      "risk": 2,
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "REST-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Bound decoded successful responses and approved disk-backed downloads; preserve EOF target conflicts, downstream interruption, quota and cancellation cleanup.",
+      "paths": [
+        "apps/admin/lib/servers/response-version.ts",
+        "apps/admin/lib/tastegeo/client.ts",
+        "apps/admin/lib/servers/response-spool.ts",
+        "apps/admin/lib/servers/server-response-version.ts",
+        "apps/admin/lib/servers/response-errors.ts",
+        "apps/admin/components/request-log.ts",
+        "apps/admin/tests/response-bounds.test.ts"
+      ],
+      "acceptance": [
+        "Define per-response limits and allowed streaming downloads without truncating successful data.",
+        "Reject oversized declared/chunked success before exposing body, preserve target revalidation, null/binary/status contracts and cleanup on cancellation."
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-response-resource-bounds-receipt.json",
+      "requiredGates": [
+        "response-boundary-http",
+        "spool-cleanup",
+        "browser"
+      ],
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-OWS-KVP-NORMALIZATION",
+      "risk": 2,
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Normalize common service/request/version spaces with Java trim semantics, preserve resource text, reject duplicates before normalization, retain WMTS operation whitespace semantics.",
+      "requiredGates": [
+        "ows-differential",
+        "native-related-release-tests",
+        "native-format-changed"
+      ],
+      "acceptance": [
+        "Match all measured whitespace decisions without trimming resource names or changing duplicate detection.",
+        "Preserve pre-existing successful protocol controls and reject normalized writes for read-only users."
+      ],
+      "stage": "A",
+      "features": [
+        "OWS-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "paths": [
+        "crates/tastegeo-ogc-common/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-kvp-normalization-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-OWS-SERVICE-VALIDATION",
+      "risk": 2,
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Reject empty/blank/lowercase WCS2 SERVICE after policy approval using the measured OWS2 namespace/version/locator contract.",
+      "requiredGates": [
+        "ows-differential",
+        "ows-auth-http",
+        "native-related-release-tests"
+      ],
+      "acceptance": [
+        "Match WCS2.0.1 empty/blank/lowercase SERVICE error HTTP/namespace/version/locator.",
+        "Maintain401/403 before service diagnostics and preserve the legacy WCS path."
+      ],
+      "stage": "A",
+      "features": [
+        "OWS-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "paths": [
+        "crates/tastegeo-ogc-common/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-service-validation-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-OWS-VERSION-NEGOTIATION",
+      "risk": 2,
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Stock3.x HTTP KVP capabilities version selection and WCS update sequence implemented; configured versions and XML negotiation remain separate.",
+      "acceptance": [
+        "Use the active3.x source commit and a matching isolated runtime to capture the public contract.",
+        "Preserve2.27.1 captures as historical controls; do not adopt their expected outputs without3.x comparison.",
+        "Verify current inputs/artifacts, authorization and recovery behavior on one candidate."
+      ],
+      "stage": "A",
+      "features": [
+        "OWS-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "paths": [
+        "crates/tastegeo-ogc-common/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "historicalSummary": "9 measured short-version/AcceptVersions/WMTS negotiation differences; preserve protocol-specific precedence and error outcomes.",
+      "historicalReference": {
+        "version": "2.27.1",
+        "commit": "c7e6e87c478a56427c5720a3493497759c0f53df",
+        "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
+        "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
+      },
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-version-negotiation-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-OWS-EXCEPTION-CONTRACT",
+      "risk": 3,
+      "status": "implemented-scoped-dev-verified",
+      "summary": "11 measured3.x common exception differences fixed;168 GET/form/profile decisions equal, authorization retained.",
+      "acceptance": [
+        "Fix the11 cases in final-r2-results.json against actual3.x responses; preserve valid/error authorization boundaries.",
+        "Revalidate the final Native candidate and preserve existing successful contracts."
+      ],
+      "stage": "A",
+      "features": [
+        "OWS-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "paths": [
+        "crates/tastegeo-ogc-common/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "historicalSummary": "11 measured missing/unknown/duplicate parameter error envelope, HTTP, Content-Type, locator and WMTS report-version differences.",
+      "historicalReference": {
+        "version": "2.27.1",
+        "commit": "c7e6e87c478a56427c5720a3493497759c0f53df",
+        "binding": "resources/verification/catalog-visibility-qualified-20261030/reference-binding.json",
+        "bindingSha256": "0b9b2a0328df2c33bf6f9fb024bb72aba1ccbb94af874ad920c3a1db158789fa"
+      },
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-exception-contract-receipt.json",
+      "requiredGates": [
+        "ows-differential",
+        "ows-auth-http",
+        "native-debug",
+        "native-lint",
+        "native-release-build",
+        "native-related-release-tests",
+        "native-format-changed"
+      ],
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-REFERENCE3-REVALIDATION",
+      "stage": "A",
+      "risk": 0,
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "OWS-001"
+      ],
+      "dependsOn": [],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Active3.x core inputs scoped-equivalent to unchanged WAR; fresh CAT/SEC/OWS HTTP and current Native/Admin gates bound. Extensions remain unqualified.",
+      "paths": [
+        "docs/compatibility/product-scope.json",
+        "tools/product_roadmap.py"
+      ],
+      "acceptance": [
+        "Bind active3.x POM, source commit, original TARGET_VERSION and runtime artifact provenance.",
+        "Reject same-version/different-commit and cross-major evidence promotion.",
+        "Run CAT/SEC/OWS contract comparisons against a matching isolated3.x runtime before resuming compatibility changes."
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-reference3-revalidation-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-OWS-CONFIGURED-VERSIONS",
+      "stage": "A",
+      "risk": 4,
+      "features": [
+        "OWS-001"
+      ],
+      "dependsOn": [
+        "A-OWS-VERSION-NEGOTIATION"
+      ],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Global WMS/WFS/WCS disabledVersions import, JSON/XML settings, durable negotiation and actual Admin version/error display;117 measured comparisons. Workspace overrides remain separate.",
+      "paths": [
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-rest-api/src/service_versions.rs",
+        "crates/tastegeo-server/src/capabilities_negotiation.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "apps/admin/components/service-panel.tsx",
+        "apps/admin/lib/tastegeo/capabilities.ts",
+        "apps/admin/lib/tastegeo/dashboard.ts"
+      ],
+      "acceptance": [
+        "Match measured3.x global disabled-version KVP/XML behavior and typed REST settings.",
+        "Preserve absent settings, empty-list reset, partial updates, authentication, restart and legacy schema reads.",
+        "Show actual negotiated versions/error documents through actual Native and GeoServer Admin connections."
+      ],
+      "requiredGates": [
+        "native-debug",
+        "native-lint",
+        "native-release-build",
+        "native-related-release-tests",
+        "native-format-changed",
+        "ows-differential",
+        "ows-auth-http",
+        "browser"
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-configured-versions-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-OWS-EXCEPTION-PROFILES",
+      "stage": "A",
+      "risk": 4,
+      "features": [
+        "OWS-001"
+      ],
+      "dependsOn": [
+        "A-OWS-EXCEPTION-CONTRACT"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Measured default/legacy/XML dispatcher and reader exception metadata on frozen3.x; authorization and resource isolation preserved. Normal payload/schema and explicit Native safety/extension differences remain separate.",
+      "paths": [
+        "crates/tastegeo-server/src/dispatch_exceptions.rs",
+        "crates/tastegeo-server/src/capabilities_negotiation.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-server/src/xml_dispatch.rs",
+        "crates/tastegeo-server/src/workspace_services.rs",
+        "crates/tastegeo-wfs/src/lib.rs"
+      ],
+      "acceptance": [
+        "Measure missing, conflicting and unknown requests across omitted/default/legacy versions and XML service readers against qualified3.x runtime.",
+        "Preserve authentication/authorization, output limits, exact resource names and valid data operations; bind any new implementation to one final candidate.",
+        "Include virtual workspace endpoints, unknown/out-of-scope resources, unqualified/grouped/namespace aliases and XML/query precedence without treating current237 settings/capabilities decisions as full virtual-service data parity.",
+        "Account for measured global WFS2 permission envelopes24 and tokenless-lock locator4 differences while preserving Native authentication-first401/403/session contracts. Stock3.x KVP lockAction/GetFeatureWithLock binding errors are diagnostic, not successful parity."
+      ],
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate.",
+      "requiredGates": [
+        "native-debug",
+        "native-clippy",
+        "native-release-build",
+        "native-release-tests"
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-exception-profiles-receipt.json"
+    },
+    {
+      "id": "A-OWS-WORKSPACE-SERVICES",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "OWS-001",
+        "CAT-001"
+      ],
+      "dependsOn": [
+        "A-OWS-CONFIGURED-VERSIONS"
+      ],
+      "status": "implemented-scoped-dev-verified",
+      "summary": "Scoped workspace WMS/WFS/WCS import/REST/durable settings, independent create defaults, global delegation and advertised endpoint binding;282 measured conditions/source defaults3 and same-pair actual Admin flows. Full data/WMTS remain unqualified.",
+      "paths": [
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-server/src/capabilities_negotiation.rs",
+        "crates/tastegeo-catalog/src/service_settings.rs",
+        "crates/tastegeo-server/src/workspace_services.rs",
+        "crates/tastegeo-ogc-common/src/lib.rs",
+        "apps/admin/lib/help/rest-api.ts",
+        "crates/tastegeo-rest-api/src/lib.rs",
+        "crates/tastegeo-rest-api/src/service_settings_tests.rs",
+        "crates/tastegeo-wcs/src/lib.rs"
+      ],
+      "acceptance": [
+        "Measure workspace enabled/disabledVersions overrides and missing-override global fallback against pinned3.x runtime.",
+        "Implement workspace REST/import/persistence, virtual service routing and permission-preserving negotiation as one contract.",
+        "Verify separate workspace settings, current connection binding, restart and error behavior; preserve global117 and baseline168."
+      ],
+      "requiredGates": [
+        "native-debug",
+        "native-lint",
+        "native-release-build",
+        "native-related-release-tests",
+        "native-format-changed",
+        "ows-differential",
+        "ows-auth-http",
+        "browser"
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-workspace-services-receipt.json",
+      "qualificationScope": "Nativec43f/0.2.34 common decisions627/168/117/126/282+legacy6; fresh412 per mode and Admin380/new build/HTTP63/browser-injection3. PostGIS/runtime/full UI separate."
+    },
+    {
+      "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "OWS-001",
+        "SEC-001",
+        "WFS-004"
+      ],
+      "dependsOn": [
+        "A-OWS-WORKSPACE-SERVICES"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Supported WFS2 global BASIC/TRANSACTIONAL/COMPLETE now persists, imports and gates actual DML; minimum-role PostGIS workflows96 and restart/concurrency pass. Global explicit locking follows measured3.x behavior independently of advertised level. Legacy profiles, routed atomic backend limits and error-envelope differences remain separate open contracts.",
+      "paths": [
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-server/src/workspace_services.rs"
+      ],
+      "acceptance": [
+        "Measure global and inherited virtual WFS BASIC/TRANSACTIONAL/COMPLETE, reported settings and advertised/executed operations against pinned3.x with an isolated writable backend.",
+        "Implement one explicit service-level policy without breaking editing, role checks, feature-save idempotency or recovery; validate minimum-role and configuration/restart changes.",
+        "Keep workspace setting282 measured decisions and existing general contracts; do not treat source analysis as a reproduced backend bypass."
+      ],
+      "qualificationScope": "Current0.2.32 single writable backend: minimum-role96 per product, rollback6, canonical XML6, restart/concurrent60.68 selected pairs equal/28 permission/locator differences; mixed REST formats/enum error profiles remain pending.",
+      "requiredGates": [
+        "native-debug",
+        "native-clippy",
+        "native-release-build",
+        "native-release-tests"
+      ],
+      "receipt": "resources/verification/wfs-global-native0098-20261101/a-wfs-global-service-levels-receipt.json"
+    },
+    {
+      "id": "A-WFS-LEGACY-WRITE-PROFILES",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "WFS-004",
+        "OWS-001"
+      ],
+      "dependsOn": [
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Bounded legacy1.0/1.1 CRUD, XML/KVP locks and default GML profiles measured on minimum-role writable PostGIS;108+24+10 cases per product, capabilities12 equal. Permission envelopes/account-bound ownership intentionally retained; full payload and error profiles remain separate.",
+      "paths": [
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-wfs/src/legacy_write.rs",
+        "crates/tastegeo-server/src/wfs_legacy.rs",
+        "crates/tastegeo-server/src/edit_operations.rs"
+      ],
+      "acceptance": [
+        "Implement and measure legacy transaction/lock XML, responses and advertised profiles as one contract; do not merely advertise unsupported writes.",
+        "Preserve WFS2 service-level/role/lock ownership, atomicity and recovery contracts; test actual writable backend."
+      ],
+      "qualificationScope": "Current0.2.32 single minimum-role PostGIS: WFS1.0/1.1 matrix108 each,capabilities12 equal,geometry/FID10 each,ownership/atomicity24 each,owner commit16 each,SQL rollback12.60 selected equal/48 permission envelope differences; account-bound lock safety retained.",
+      "requiredGates": [
+        "native-debug",
+        "native-clippy",
+        "native-release-build",
+        "native-release-tests"
+      ],
+      "receipt": "resources/verification/wfs-legacy-native0098-20261101/a-wfs-legacy-write-profiles-receipt.json"
+    },
+    {
+      "id": "A-WFS-ROUTED-WRITE-PROFILES",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "WFS-004",
+        "CAT-001"
+      ],
+      "dependsOn": [
+        "A-WFS-GLOBAL-SERVICE-LEVELS"
+      ],
+      "status": "implemented-scoped",
+      "summary": "One actual atomic backend per targeted direct WFS request in mixed catalogs; same-backend multi-store commit/rollback, least-privilege routing and owner-bound release measured at1.0/1.1/2.0. Independent-backend requests rejected before mutation; recoverable APIs require a unique writable backend to preserve original keys.",
+      "paths": [
+        "crates/tastegeo-datastore-api/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-server/src/edit_operations.rs"
+      ],
+      "acceptance": [
+        "Design target-specific same-backend atomic routing with read-only and multiple write stores; reject non-atomic multi-backend operations before mutation.",
+        "Measure safe transaction/release behavior, rollback, least privilege and recovery against pinned3.x without bypassing atomicity checks."
+      ],
+      "qualificationScope": "Current0.2.32 minimum-role two DBs with shared and SELECT-only stores:198 cases per product, FID/HTTP18 each, owner-bound locks33, recoverable17. Independent writes fail closed before mutation; multi-backend recovery rejects ambiguous targets. No distributed commit/restore or full protocol/UI parity.",
+      "requiredGates": [
+        "native-debug",
+        "native-clippy",
+        "native-release-build",
+        "native-release-tests"
+      ],
+      "receipt": "resources/verification/wfs-routed-native0098-20261101/a-wfs-routed-write-profiles-receipt.json"
+    },
+    {
+      "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "WFS-004"
+      ],
+      "dependsOn": [
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "status": "needs-analysis",
+      "summary": "Default legacy geometry/FID is measured; full GML schema and reserved property QName (reference gml:name vs Native qa:name), additional output formats, handles and Insert identifier-generation modes remain unqualified. Do not treat bounded CRUD as full legacy parity.",
+      "paths": [
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-wfs/src/legacy_write.rs"
+      ],
+      "acceptance": [
+        "Compare full legacy Transaction/locked-feature schemas and property typing with pinned3.x; test reserved GML property names, handles, supported identifier modes and output formats.",
+        "Keep authorization, atomic rollback, token ownership, input/output limits and WFS2 recovery isolation; do not advertise unsupported formats."
+      ]
+    },
+    {
+      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "stage": "D",
+      "risk": 3,
+      "features": [
+        "WFS-004",
+        "CAT-001",
+        "REST-001"
+      ],
+      "dependsOn": [
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "status": "needs-analysis",
+      "summary": "Multiple independent write-profile backends fail closed for recoverable execute/lookup/generation. Design versioned key-to-target binding with old-key compatibility, per-DB maintenance/generation/restore consistency and explicit Admin blocked-state actions before lifting this limit.",
+      "paths": [
+        "crates/tastegeo-server/src/edit_operations.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "apps/admin"
+      ],
+      "acceptance": [
+        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
+        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
+        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
+      ]
+    },
+    {
+      "id": "B-OWS-DATA-MEDIA-PROFILES",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "OWS-001",
+        "OWS-002",
+        "WFS-003"
+      ],
+      "dependsOn": [
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "status": "needs-analysis",
+      "summary": "Complete normal response media, payload/schema and virtual-service data profiles; current selected exception metadata is not whole-document equality. Preserve Native aliases and URI safety boundaries; Java binding failures remain diagnostic.",
+      "paths": [
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-wfs/src/lib.rs",
+        "crates/tastegeo-wcs/src/lib.rs"
+      ],
+      "acceptance": [
+        "Measure exact normal Content-Type/charset, XML namespaces/schema, resource names and returned values across default/legacy/current versions and virtual endpoints against frozen3.x.",
+        "Separate normal successes, Java reader binding failures, Native strict namespace rejection and preserved WMTS alias extension; never remove a working profile to imitate missing reference adapters.",
+        "Retain current exception metadata and auth/ownership/DB rollback contracts; no full data/legend/rendering/UI claim from selected OWS fields.",
+        "Include global service settings mixed suffix/input media and invalid XML enum error profiles measured in resources/verification/wfs-global-current-20261101/followup-profiles.json; do not silently promote them from canonical-path success.",
+        "Retain current0.2.33 transport-paired differences: WMTS aliases16, strict namespace binding8 and WCS AcceptFormats6; assess against original source contracts without weakening Native safety or removing supported aliases. Evidence: resources/verification/reference3-primary-schema-current-20261102/known-differences.json"
+      ]
+    },
+    {
+      "id": "C-ADMIN-CONNECTION-DELETE",
+      "stage": "C",
+      "risk": 3,
+      "features": [
+        "CAT-001",
+        "SEC-001",
+        "REST-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Native Admin connection removal from tree/summary with fresh revision confirmation, builtin/admin restrictions, stale CAS denial, draft preservation and bodyless HTTP response correction. No upstream data removal.",
+      "paths": [
+        "apps/admin/components/servers/server-manager.tsx",
+        "apps/admin/components/servers/server-explorer.tsx",
+        "apps/admin/components/servers/server-summary.tsx",
+        "apps/admin/lib/servers/response-version.ts"
+      ],
+      "qualificationScope": "Current standalone Admin build;10 real-browser deletion cases plus63 HTTP/3 injected browser; Native reused with exact unchanged inputs.",
+      "requiredGates": [
+        "admin-tests",
+        "admin-lint",
+        "admin-production-build"
+      ],
+      "acceptance": [
+        "Fresh target shown before explicit deletion; builtin and viewer cannot delete; concurrent edit returns409 without deletion.",
+        "Cancellation/reopening, duplicate submits, null-body204/205/304, deleted-target no fallback and original draft preservation."
+      ],
+      "receipt": "resources/verification/connection-delete-qualified-20261031/c-admin-connection-delete-receipt.json"
+    },
+    {
+      "id": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+      "verificationProfile": "server-only",
+      "verificationRationale": "Qualify the isolated Server/GeoServer/PostGIS primary-key read and anonymous-denial contract with component tests and a matching Native build. No Admin UI or unrelated prior-candidate gate is promoted.",
+      "stage": "A",
+      "risk": 0,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-CATALOG-SECURITY-BOUNDARY"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Exclude INCLUDE payload columns from PK identity; automatic discovery must not select composite-key prefixes. Ordinary-role table/catalog reads, stable ID after payload update, one-row rollback, missing/composite rejection and frozen reference WFS comparison.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "receipt": "resources/verification/reference3-v034-current-20261102/a-postgis-primary-key-discovery-policy-receipt.json",
+      "requiredGates": [
+        "postgis-debug",
+        "postgis-release",
+        "postgis-clippy",
+        "native-release-build",
+        "roadmap-tests"
+      ],
+      "qualificationScope": "Native0.2.34 fresh WFS1.0/1.1/2.0 full/FID6 and anonymous3; ordinary-role INCLUDE/composite rejection/one-row rollback direct discovery1 each mode; component28 each mode, remaining opt-in16 each; strict lint and matching development build. Backend-only profile; no Admin or prior033 whole-candidate promotion."
+    },
+    {
+      "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
+      "stage": "A",
+      "risk": 1,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Whole transport/init bounds, acquisition/BEGIN cancellation and immutable metadata hints. Process-local verified CA bundle; real owned DB outage/restart/disconnect and TLS trust/hostname/rotation compared to frozen GeoServer3.x. Pool/timeout/error-envelope differences remain explicit.",
+      "paths": [
+        "crates/tastegeo-postgis-transport/src/lib.rs",
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_lifecycle.rs",
+        "crates/tastegeo-store-postgis/tests/isolated_tls.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ],
+      "receipt": "resources/verification/postgis-lifecycle-native0098-20261101/a-postgis-connection-lifecycle-receipt.json",
+      "requiredGates": [
+        "postgis-debug",
+        "postgis-release",
+        "postgis-clippy",
+        "native-release-build",
+        "postgis-tls",
+        "reference3-lifecycle"
+      ],
+      "qualificationScope": "Current Native0098 lifecycle2 Debug/2 Release plus hash-reused component34/34, TLS8 pairs, JDBC silent2 and actual HTTP25. Common/Admin/lint/Release artifact unchanged and hash-reused; pool/error policy differences explicit."
+    },
+    {
+      "id": "B-POSTGIS-COMPOSITE-FIDS",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "not_implemented",
+      "summary": "Implement complete unambiguous composite FID discovery/serialization/filter/write/rollback/recovery contracts; keep current single-key profile fail-closed until qualified against reference.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ]
+    },
+    {
+      "id": "B-POSTGIS-COLLATION-PARITY",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "verification_pending",
+      "summary": "Specify and differentially verify locale-dependent lower/upper/sort/filter semantics for C and ICU databases and shared in-memory evaluation. The initial C Unicode assertion failure remains evidence, not a product-wide pass.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-datastore-api/src/lib.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ]
+    },
+    {
+      "id": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-001"
+      ],
+      "dependsOn": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "status": "partial",
+      "summary": "Compare PostgreSQL types/default/identity/generated, geography/multiple SRIDs, quoted or Unicode names, SQL views and native joins against frozen GeoServer; reject unsupported descriptors safely and record compatibility.",
+      "paths": [
+        "crates/tastegeo-store-postgis/src/lib.rs",
+        "crates/tastegeo-store-postgis/src/view.rs"
+      ],
+      "acceptance": [
+        "Bind real reference behavior, implementation and owned environment evidence for the declared scope; do not promote aggregate STORE-001 or whole product."
+      ]
+    },
+    {
+      "id": "A-GEOTIFF-PIXEL-ANCHOR",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [],
+      "status": "implemented-scoped",
+      "summary": "Translate PixelIsPoint sample-centre tiepoints to cell-edge coverage bounds; preserve Area/default anchoring, nonzero raster tiepoints and map/query/export consistency.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/tests/read_grid.rs"
+      ],
+      "acceptance": [
+        "Use the same immutable TIFF bytes, styles, bounds, dimensions and clicks against pinned3.x.",
+        "Verify equivalent Area/Point encodings with nonzero raster tiepoints, Debug/Release sampling, map RGB/alpha, GFI values and effective WCS2 bounds."
+      ],
+      "requiredGates": [
+        "geotiff-debug",
+        "geotiff-release-tests",
+        "geotiff-clippy",
+        "server-release-build",
+        "raster-http-differential"
+      ],
+      "receipt": "resources/verification/geotiff-anchor-native0098-20261101/a-geotiff-pixel-anchor-receipt.json",
+      "qualificationScope": "Current Native0098 fresh exact RGBA8/GFI24/WCS2 numeric8/effective bounds8/source anchor4, scale/tiepoint Point/Area only; unchanged component28/28/common/Admin gates hash-reused."
+    },
+    {
+      "id": "A-COG-SOURCE-IDENTITY",
+      "stage": "A",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Strong-ETag immutable COG identity across metadata/data/clones/reopen, conditional strict ranges and failed-reader/cache invalidation, bounded/cancellable DNS/network with existing production outbound controls.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/http_range.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+        "crates/tastegeo-store-geotiff/src/cog_store_tests.rs"
+      ],
+      "acceptance": [
+        "Reproduce same-length object replacement, ETag/Last-Modified changes, failed/short/encoded responses, retry accounting, DNS/connect deadline and cancellation.",
+        "Prevent mixed-version bytes and stale schema/data; preserve HTTPS/public-DNS pinning/no redirects/no proxy and request/cache/size limits.",
+        "Do not weaken production outbound policy to use loopback test fixtures."
+      ],
+      "receipt": "resources/verification/cog-source-identity-20261101/a-cog-source-identity-receipt.json",
+      "requiredGates": [
+        "cog-debug",
+        "cog-release",
+        "cog-clippy",
+        "cog-format",
+        "native-release-build",
+        "cog-source-identity-faults",
+        "cog-outbound-security"
+      ],
+      "qualificationScope": "Real cfg(test)-only loopback fault server using production reader/decoder path; public production policy rejects loopback HTTPS. Strong ETag required; no LM-only fallback, actual GeoServer remote COG parity, whole-server common or true window IO claim."
+    },
+    {
+      "id": "B-RASTER-METADATA-RESAMPLING-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "status": "needs-analysis",
+      "summary": "Complete TIFF georeferencing, types/bands, NoData/mask/palette, compression and resampling boundary profiles against pinned3.x; point anchoring does not qualify the whole format.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/world.rs",
+        "crates/tastegeo-wms/src/lib.rs"
+      ],
+      "acceptance": [
+        "Cover affine/rotated ModelTransformation, user-defined CRS, unknown/malformed GeoKeys, BigTIFF, integer/float, masks/palettes and compression.",
+        "Measure nearest/bilinear/cubic and NoData/NaN boundaries, GeoTIFF metadata, effective bounds and actual values without conflating image byte/pixel equality."
+      ]
+    },
+    {
+      "id": "B-RASTER-WINDOW-IO-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "status": "needs-analysis",
+      "summary": "Read only required source tiles/strips and overviews within bounded memory/HTTP work; current decoder materializes the selected full image before output window chunks.",
+      "paths": [
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs"
+      ],
+      "acceptance": [
+        "Prove actual source block/range reads for small windows in large rasters, not just chunk-shaped output.",
+        "Verify overview selection, cancellation, overlapping mosaic/output budgets, concurrency and baseline performance before SLO claims."
+      ]
+    },
+    {
+      "id": "E-COG-SETTINGS-AUTH-PROFILES",
+      "stage": "E",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-COG-SOURCE-IDENTITY",
+        "A-CREDENTIAL-INTEGRITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Implement COG community settings, URL conversion and required authenticated/cloud source contracts with explicit security boundaries and a qualified community oracle.",
+      "paths": [
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/http_range.rs"
+      ],
+      "acceptance": [
+        "Bind pinned CogSettings/CogSettingsStore/converter behavior; frozen core runtime lacks those classes despite ImageIO COG jars.",
+        "Implement or explicitly reject credentials/signed URL/provider settings without secret exposure or SSRF policy relaxation; include Admin configuration/state flows."
+      ]
+    },
+    {
+      "id": "C-ADMIN-RASTER-WORKFLOW",
+      "stage": "C",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR",
+        "B-RASTER-METADATA-RESAMPLING-PROFILES"
+      ],
+      "status": "needs-analysis",
+      "summary": "Qualify raster registration/publication/style/map/query/delete as an Admin and REST workflow including account/connection/draft boundaries.",
+      "paths": [
+        "apps/admin/app/admin/catalog/coverage-stores/page.tsx",
+        "apps/admin/app/admin/catalog/coverages/page.tsx",
+        "apps/admin/app/admin/map-preview/page.tsx"
+      ],
+      "acceptance": [
+        "Use real browsers for required role/session/relogin, connection revision, draft/conflict and error-recovery cases.",
+        "Do not promote copied catalogs or direct server probes to completed UI acceptance."
+      ]
+    },
+    {
+      "id": "D-RASTER-SOURCE-LIFECYCLE",
+      "stage": "D",
+      "risk": 3,
+      "features": [
+        "STORE-003"
+      ],
+      "dependsOn": [
+        "A-COG-SOURCE-IDENTITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Bind raster source identity/revisions to reload, cache invalidation, source interruption/replacement and restore-safe recovery.",
+      "paths": [
+        "crates/tastegeo-server/src/lib.rs",
+        "crates/tastegeo-store-geotiff/src/lib.rs",
+        "crates/tastegeo-tile-cache/src/lib.rs"
+      ],
+      "acceptance": [
+        "Test source replacement/removal, restart/interrupted reads and cache/source revision consistency.",
+        "Preserve original sources and keys; distinguish ordinary reload from operator restore-set acceptance."
+      ]
+    },
+    {
+      "id": "A-FILE-PRIMARY-KEY-VISIBILITY",
+      "stage": "A",
+      "risk": 1,
+      "features": [
+        "STORE-002",
+        "CAT-001",
+        "REST-001"
+      ],
+      "dependsOn": [],
+      "status": "implemented-scoped",
+      "summary": "Match GeoPackage PK visibility, AUTOINCREMENT and declared NOT NULL semantics in public WFS schemas while preserving internal PK/FID constraints.",
+      "paths": [
+        "crates/tastegeo-catalog/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-rest-api/src/lib.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "acceptance": [
+        "Default and explicit false omit ordinary primary-key attributes; explicit true exposes them, preserving ResourceId/FID.",
+        "Persist explicit changes through restart; reject invalid booleans and reader updates without changing state; preserve source file bytes.",
+        "Match GeoServer XSD PK minOccurs/nillable using AUTOINCREMENT and declared NOT NULL, independently of implicit physical rowid non-nullability; preserve FID values and physical constraints."
+      ],
+      "requiredGates": [
+        "native-debug",
+        "native-release-tests",
+        "native-clippy",
+        "native-release-build",
+        "local-primary-key-live"
+      ],
+      "receipt": "resources/verification/file-primary-native29dc-20261102/a-file-primary-key-visibility-receipt.json",
+      "qualificationScope": "Current Native public PK contract:412 Debug/412 Release,42 actual feature pairs and54 schema responses across WFS1.0/1.1/2.0, absent/false/true/restart, explicit NOT NULL and AUTOINCREMENT including empty tables, denied/invalid5; no complete schema/GML/write/UI parity."
+    },
+    {
+      "id": "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+      "stage": "A",
+      "risk": 1,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "implemented-scoped",
+      "summary": "Pin one immutable local vector file bundle for schema/index/query including WFS DescribeFeatureType and reject changed source generations until reopen; cancel source checks/readers without mixing file versions.",
+      "paths": [
+        "crates/tastegeo-datastore-api/src/local_source.rs",
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-store-geopackage/tests/source_generation.rs",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "acceptance": [
+        "Match pinned3.x normal/reopened WFS1.0/1.1/2.0 values/FIDs. Reject old schema/query after original or sidecar change, including same-byte atomic replacement; preserve original inputs.",
+        "Prove SHA identity for restored-timestamp edits, optional sidecar presence/deletion, native file identity, committed WAL/checkpoint and explicit authorized reopen.",
+        "Keep one reader snapshot during in-flight edits; verify cancellation, closed consumer, snapshot lifetime and bounded2GiB/8files. Do not claim semantic backup-set or crash cleanup equivalence."
+      ],
+      "requiredGates": [
+        "local-source-debug",
+        "local-source-release-tests",
+        "local-source-clippy",
+        "server-release-build",
+        "local-source-http-differential"
+      ],
+      "receipt": "resources/verification/local-vector-source-20261102/a-local-vector-source-lifecycle-receipt.json",
+      "qualificationScope": "Current Windows Native:442 Debug/442 Release, private source snapshots, WFS30 equal pairs/54 blocked schema+query requests, explicit reload/reader403, WAL/checkpoint and identity/cancellation/lifetime tests. No whole-product or hot-replacement status parity."
+    },
+    {
+      "id": "B-LOCAL-VECTOR-QUERY-PROFILES",
+      "stage": "B",
+      "risk": 2,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Resolve observed unsupported sort9 and query/filter/paging/projection behavior against pinned3.x.",
+      "paths": [
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs"
+      ],
+      "acceptance": [
+        "Compare actual FeatureCollection results for sorting/filtering/paging/FID and failures across all WFS versions.",
+        "Qualify large-file behavior beyond the current local-source 2GiB/8-file bound and record disk/verification latency before claiming general local-vector parity."
+      ]
+    },
+    {
+      "id": "B-LOCAL-VECTOR-TYPES-ENCODINGS",
+      "stage": "B",
+      "risk": 3,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Qualify DBF/SQLite types, nulls, encodings, geometry/CRS and observed six road-coordinate precision differences.",
+      "paths": [
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs",
+        "crates/tastegeo-wfs/src/lib.rs"
+      ],
+      "acceptance": [
+        "Use immutable edge fixtures and compare schema/JSON/GML values and coordinate serialization without claiming diagnostic tolerance is parity.",
+        "Resolve observed public XSD column order, non-PK integer widths and concrete geometry types across WFS1.0/1.1/2.0; PK-only equality is not full schema parity. Evidence: resources/verification/file-primary-native29dc-20261102/final-schema-differences.json"
+      ]
+    },
+    {
+      "id": "C-LOCAL-VECTOR-WRITE-PROFILES",
+      "stage": "C",
+      "risk": 1,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Implement currently read-only local vector writes with transaction/lock/recovery safety.",
+      "paths": [
+        "crates/tastegeo-store-shapefile/src/lib.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs"
+      ],
+      "acceptance": [
+        "Test write/lock/rollback/concurrency/account isolation and process interruption on owned writable copies."
+      ]
+    },
+    {
+      "id": "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
+      "stage": "C",
+      "risk": 2,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Complete register/publish/preview/edit/delete local vector workflow and primary-key setting administration.",
+      "paths": [
+        "apps/admin",
+        "crates/tastegeo-server/src/lib.rs"
+      ],
+      "acceptance": [
+        "Exercise two browsers, accounts, connections, expiration, conflicts and recoverable drafts against real servers.",
+        "Qualify empty-table publication/import including GeoServer inverted empty bounds; current PK descriptor comparison uses explicitly identical finite bounds. Evidence: resources/verification/file-primary-native29dc-20261102/fixture-corrections.json"
+      ]
+    },
+    {
+      "id": "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
+      "stage": "D",
+      "risk": 1,
+      "features": [
+        "STORE-002"
+      ],
+      "dependsOn": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "status": "needs-analysis",
+      "summary": "Bind local file bundles and catalog generations for consistent restore and safe restart.",
+      "paths": [
+        "crates/tastegeo-server/src/recovery_catalog.rs",
+        "crates/tastegeo-store-geopackage/src/lib.rs"
+      ],
+      "acceptance": [
+        "Reject mixed database/sidecar/catalog restore; verify interrupted restore and old-key fences before explicit resume."
+      ]
+    }
+  ],
+  "candidateBaselineCommit": "83d67b755e53ff286a6eedc57659181e35b4bf44",
+  "assessments": [
+    {
+      "id": "ASSESS-CAT-001",
+      "path": "resources/verification/connection-delete-qualified-20261031/assess-cat-001-review.json",
+      "sha256": "0674f507d97ea2ffca1f047013d2f50bafc19fc06a304391912ec040f356cb75",
+      "findingIds": [
+        "A-CREDENTIAL-INTEGRITY",
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "remainingFindings": [
+        "B-WFS-LEGACY-PAYLOAD-PARITY",
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
+        "B-OWS-DATA-MEDIA-PROFILES"
+      ]
+    },
+    {
+      "id": "ASSESS-SEC-001",
+      "path": "resources/verification/connection-delete-qualified-20261031/assess-sec-001-review.json",
+      "sha256": "0469106eafa01d6d08f56339cdb93f5bee509b83be43ab23e8047ec88ee2cb02",
+      "findingIds": [
+        "A-CREDENTIAL-INTEGRITY",
+        "A-CATALOG-SECURITY-BOUNDARY",
+        "A-CATALOG-VISIBILITY-MODES",
+        "A-REQUEST-RESOURCE-BOUNDS",
+        "A-RESPONSE-RESOURCE-BOUNDS",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "remainingFindings": [
+        "B-WFS-LEGACY-PAYLOAD-PARITY",
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
+        "B-OWS-DATA-MEDIA-PROFILES"
+      ]
+    },
+    {
+      "id": "ASSESS-OWS-001",
+      "path": "resources/verification/connection-delete-qualified-20261031/assess-ows-001-review.json",
+      "sha256": "a2a367100567cb5899ae090901e011d9c9e66e27c05ffa06ee6d3447ea25cb52",
+      "findingIds": [
+        "A-OWS-KVP-NORMALIZATION",
+        "A-OWS-SERVICE-VALIDATION",
+        "A-REFERENCE3-REVALIDATION",
+        "A-OWS-VERSION-NEGOTIATION",
+        "A-OWS-EXCEPTION-CONTRACT",
+        "A-OWS-CONFIGURED-VERSIONS",
+        "A-OWS-WORKSPACE-SERVICES",
+        "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "A-WFS-LEGACY-WRITE-PROFILES",
+        "A-WFS-ROUTED-WRITE-PROFILES",
+        "A-OWS-EXCEPTION-PROFILES"
+      ],
+      "remainingFindings": [
+        "B-WFS-LEGACY-PAYLOAD-PARITY",
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
+        "B-OWS-DATA-MEDIA-PROFILES"
+      ]
+    },
+    {
+      "id": "ASSESS-STORE-001",
+      "path": "resources/verification/store-contract-20261031/assess-store-001-review.json",
+      "sha256": "90d653cabe12046ed5b50ed90d0bf598323279897a024068306271c346003fd8",
+      "findingIds": [
+        "A-POSTGIS-PRIMARY-KEY-DISCOVERY"
+      ],
+      "remainingFindings": [
+        "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "B-OWS-DATA-MEDIA-PROFILES",
+        "B-POSTGIS-COLLATION-PARITY",
+        "B-POSTGIS-COMPOSITE-FIDS",
+        "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+        "D-MULTI-BACKEND-EDIT-RECOVERY"
+      ]
+    },
+    {
+      "id": "ASSESS-STORE-003",
+      "path": "resources\\verification\\store003-20261101\\assess-store-003-review.json",
+      "sha256": "df915a05b09e5727da0f9668211a4dd08e97a9174eeb59578a06335965dbec6b",
+      "findingIds": [
+        "A-GEOTIFF-PIXEL-ANCHOR"
+      ],
+      "remainingFindings": [
+        "A-COG-SOURCE-IDENTITY",
+        "B-RASTER-METADATA-RESAMPLING-PROFILES",
+        "B-RASTER-WINDOW-IO-PROFILES",
+        "E-COG-SETTINGS-AUTH-PROFILES",
+        "C-ADMIN-RASTER-WORKFLOW",
+        "D-RASTER-SOURCE-LIFECYCLE",
+        "B-OWS-DATA-MEDIA-PROFILES"
+      ]
+    },
+    {
+      "id": "ASSESS-STORE-002",
+      "path": "resources/verification/store002-20261101/assess-store-002-review.json",
+      "sha256": "a047fd2e1c9986a5c7e7bcaf5aad95a73da38fc65b9c3bda751f3072995a7f7d",
+      "findingIds": [
+        "A-FILE-PRIMARY-KEY-VISIBILITY"
+      ],
+      "remainingFindings": [
+        "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+        "B-LOCAL-VECTOR-QUERY-PROFILES",
+        "B-LOCAL-VECTOR-TYPES-ENCODINGS",
+        "C-LOCAL-VECTOR-WRITE-PROFILES",
+        "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
+        "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
+        "B-OWS-DATA-MEDIA-PROFILES"
+      ]
+    }
+  ],
+  "legacyReferences": [
+    {
+      "version": "2.27.1",
+      "commit": "c7e6e87c478a56427c5720a3493497759c0f53df",
+      "status": "historical-comparison-only",
+      "provenance": "resources/verification/ows-common-qualified-20261030/contract-review.json"
+    }
+  ],
+  "referencePrerequisite": "A-REFERENCE3-REVALIDATION"
+}

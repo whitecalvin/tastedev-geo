@@ -1,0 +1,1 @@
+{"crs":{"properties":{"name":"urn:ogc:def:crs:EPSG::4326"},"type":"name"},"numberMatched":1,"timeStamp":"2026-11-05T11:36:29.696677+00:00","totalFeatures":1,"type":"FeatureCollection","features":[{"geometry":null,"geometry_name":"geom","id":"literal_default_assets.서울 a,b/&.6","properties":{"label":"legacy-updated"},"type":"Feature"}],"numberReturned":1}

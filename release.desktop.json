@@ -73,7 +73,7 @@
     "rpmLicense": "GPL-2.0-or-later"
   },
   "macos": {
-    "host": "192.168.0.182",
+    "host": "192.168.0.107",
     "user": "whitecalvin",
     "packageFormats": [
       "dmg"

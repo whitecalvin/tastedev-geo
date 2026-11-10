@@ -1,7 +1,10 @@
 #![doc = "Capability-negotiated streaming vector and raster data-store interfaces."]
 #![forbid(unsafe_code)]
 
+mod decimal;
 pub mod local_source;
+mod route_visibility;
+pub use decimal::Decimal;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::pin::Pin;
@@ -25,6 +28,7 @@ pub enum DataType {
     Int32,
     Int64,
     Float64,
+    Decimal,
     String,
     Date,
     DateTime,
@@ -113,6 +117,7 @@ pub enum Value {
     Int32(i32),
     Int64(i64),
     Float64(f64),
+    Decimal(Decimal),
     String(String),
     Date(String),
     DateTime(String),
@@ -252,6 +257,7 @@ const fn value_matches(value: &Value, data_type: DataType) -> bool {
             | (Value::Int32(_), DataType::Int32)
             | (Value::Int64(_), DataType::Int64)
             | (Value::Float64(_), DataType::Float64)
+            | (Value::Decimal(_), DataType::Decimal)
             | (Value::String(_), DataType::String)
             | (Value::Date(_), DataType::Date)
             | (Value::DateTime(_), DataType::DateTime)
@@ -265,6 +271,7 @@ pub enum Literal {
     Boolean(bool),
     Int64(i64),
     Float64(f64),
+    Decimal(Decimal),
     String(String),
 }
 
@@ -550,6 +557,7 @@ fn evaluate_predicate_inner(
 fn literal_is_zero(literal: &Literal) -> bool {
     matches!(literal, Literal::Int64(0))
         || matches!(literal, Literal::Float64(value) if *value == 0.0)
+        || matches!(literal, Literal::Decimal(value) if value.number() == &bigdecimal::BigDecimal::from(0))
 }
 
 fn evaluate_arithmetic(
@@ -561,6 +569,37 @@ fn evaluate_arithmetic(
 ) -> Result<bool, StoreError> {
     if matches!(value, Value::Null) {
         return Ok(false);
+    }
+    if let Value::Decimal(left) = value {
+        let operand = decimal_literal(operand)?;
+        let target = decimal_literal(target)?;
+        let number = match arithmetic {
+            Arithmetic::Add => left.number() + operand.number(),
+            Arithmetic::Subtract => left.number() - operand.number(),
+            Arithmetic::Multiply => left.number() * operand.number(),
+            Arithmetic::Divide if operand.number() == &bigdecimal::BigDecimal::from(0) => {
+                return Err(StoreError::InvalidQuery);
+            }
+            Arithmetic::Divide => {
+                let quotient = left.number() / operand.number();
+                // Native PostGIS performs database-defined division. A generic
+                // fallback must not substitute a rounded match for an exact one.
+                if &quotient * operand.number() != *left.number() {
+                    return Err(StoreError::UnsupportedCapability(Capability::Filter));
+                }
+                quotient
+            }
+        };
+        let result = Decimal::checked(number).map_err(|_| StoreError::InvalidQuery)?;
+        let ordering = result.cmp(&target);
+        return Ok(match comparison {
+            Comparison::Equal => ordering.is_eq(),
+            Comparison::NotEqual => !ordering.is_eq(),
+            Comparison::Less => ordering.is_lt(),
+            Comparison::LessOrEqual => !ordering.is_gt(),
+            Comparison::Greater => ordering.is_gt(),
+            Comparison::GreaterOrEqual => !ordering.is_lt(),
+        });
     }
     let left = numeric_value(value)?;
     let operand = numeric_literal(operand)?;
@@ -633,6 +672,16 @@ fn numeric_literal(value: &Literal) -> Result<f64, StoreError> {
     match value {
         Literal::Int64(value) => Ok(*value as f64),
         Literal::Float64(value) if value.is_finite() => Ok(*value),
+        Literal::Decimal(value) => value.to_f64().ok_or(StoreError::InvalidQuery),
+        _ => Err(StoreError::InvalidQuery),
+    }
+}
+
+fn decimal_literal(value: &Literal) -> Result<Decimal, StoreError> {
+    match value {
+        Literal::Decimal(value) => Ok(value.clone()),
+        Literal::Int64(value) => value.to_string().parse(),
+        Literal::Float64(value) if value.is_finite() => value.to_string().parse(),
         _ => Err(StoreError::InvalidQuery),
     }
 }
@@ -656,7 +705,11 @@ fn compare_literal(
         (Value::Boolean(left), Literal::Boolean(right)) => Some(left.cmp(right)),
         (Value::Int32(left), Literal::Int64(right)) => Some(i64::from(*left).cmp(right)),
         (Value::Int64(left), Literal::Int64(right)) => Some(left.cmp(right)),
+        (Value::Decimal(left), right) => Some(left.cmp(&decimal_literal(right)?)),
         (Value::Float64(left), Literal::Float64(right)) => left.partial_cmp(right),
+        (Value::Float64(left), Literal::Decimal(right)) => {
+            right.to_f64().and_then(|right| left.partial_cmp(&right))
+        }
         (Value::Float64(left), Literal::Int64(right)) => {
             exact_f64_from_i64(*right).and_then(|right| left.partial_cmp(&right))
         }
@@ -665,7 +718,7 @@ fn compare_literal(
             Some(parse_date(left)?.cmp(&parse_date(right)?))
         }
         (Value::DateTime(left), Literal::String(right)) => {
-            Some(parse_datetime(left)?.cmp(&parse_datetime(right)?))
+            Some(parse_datetime(left)?.cmp(&parse_read_datetime(right)?))
         }
         _ => return Err(StoreError::InvalidFeature),
     }
@@ -1433,10 +1486,14 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
                 .ok_or(StoreError::InvalidQuery)?;
             if matches!(
                 data_type,
-                DataType::Int32 | DataType::Int64 | DataType::Float64
-            ) && matches!(operand, Literal::Int64(_) | Literal::Float64(_))
-                && matches!(target, Literal::Int64(_) | Literal::Float64(_))
-                && !(*arithmetic == Arithmetic::Divide && literal_is_zero(operand))
+                DataType::Int32 | DataType::Int64 | DataType::Float64 | DataType::Decimal
+            ) && matches!(
+                operand,
+                Literal::Int64(_) | Literal::Float64(_) | Literal::Decimal(_)
+            ) && matches!(
+                target,
+                Literal::Int64(_) | Literal::Float64(_) | Literal::Decimal(_)
+            ) && !(*arithmetic == Arithmetic::Divide && literal_is_zero(operand))
             {
                 Ok(())
             } else {
@@ -1590,11 +1647,19 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
     }
 }
 
-fn valid_resource_id(value: &str) -> bool {
+/// Literal FID envelope. Never URL-decode an identifier a second time.
+/// Percent/plus aliases are rejected because `GeoTools`' codec can resolve them
+/// to a different row. XML/URI escaping belongs to each transport, not this ID.
+#[must_use]
+pub fn valid_resource_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 512
+        && !value.contains("./")
+        && !value.starts_with('/')
+        && !value.split('/').any(|part| matches!(part, "." | ".."))
         && value.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+            !character.is_control()
+                && !matches!(character, '+' | '%' | '\\' | '\u{fffe}' | '\u{ffff}')
         })
 }
 
@@ -1602,12 +1667,14 @@ fn literal_matches(literal: &Literal, data_type: DataType) -> bool {
     match (literal, data_type) {
         (Literal::Boolean(_), DataType::Boolean)
         | (Literal::Int64(_), DataType::Int64)
+        | (Literal::Decimal(_) | Literal::Int64(_), DataType::Decimal)
         | (Literal::String(_), DataType::String) => true,
         (Literal::String(value), DataType::Date) => is_valid_date_literal(value),
-        (Literal::String(value), DataType::DateTime) => is_valid_datetime_literal(value),
+        (Literal::String(value), DataType::DateTime) => parse_read_datetime(value).is_ok(),
         (Literal::Int64(value), DataType::Int32) => i32::try_from(*value).is_ok(),
         (Literal::Int64(value), DataType::Float64) => exact_f64_from_i64(*value).is_some(),
-        (Literal::Float64(value), DataType::Float64) => value.is_finite(),
+        (Literal::Float64(value), DataType::Float64 | DataType::Decimal) => value.is_finite(),
+        (Literal::Decimal(value), DataType::Float64) => value.to_f64().is_some(),
         _ => false,
     }
 }
@@ -1655,6 +1722,21 @@ fn parse_date(value: &str) -> Result<NaiveDate, StoreError> {
         _ => return Err(StoreError::InvalidQuery),
     };
     NaiveDate::parse_from_str(date, "%Y-%m-%d").map_err(|_| StoreError::InvalidQuery)
+}
+
+// GeoServer comparison literals may contain a date without a time. Keep
+// feature/write datetime validation strict and coerce only predicate literals.
+fn parse_read_datetime(value: &str) -> Result<i64, StoreError> {
+    parse_datetime(value).or_else(|error| {
+        if value.len() != 10 {
+            return Err(error);
+        }
+        NaiveDate::parse_from_str(value, "%Y-%m-%d")
+            .ok()
+            .and_then(|date| date.and_hms_opt(0, 0, 0))
+            .map(|date| date.and_utc().timestamp_micros())
+            .ok_or(error)
+    })
 }
 
 fn parse_datetime(value: &str) -> Result<i64, StoreError> {
@@ -1730,8 +1812,19 @@ impl Capabilities {
     }
 }
 
+/// Per-insert identity policy. Direct store callers retain the historic attribute
+/// contract; OGC requests explicitly select generation or a supplied native FID.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum InsertIdentity {
+    #[default]
+    ProvidedAttributes,
+    GenerateNew,
+    UseExisting,
+}
+
 #[derive(Debug, Clone)]
 pub struct QueryContext {
+    pub insert_identity: InsertIdentity,
     /// Native-configured recovery fence also covers direct WFS writes.
     pub recovery_generation: Option<String>,
     /// Optional, authenticated edit intent bound to one database transaction.
@@ -1751,6 +1844,7 @@ impl QueryContext {
     #[must_use]
     pub fn new(request_id: impl Into<String>, max_features: u64) -> Self {
         Self {
+            insert_identity: InsertIdentity::ProvidedAttributes,
             request_id: request_id.into(),
             edit_intent: None,
             recovery_generation: None,
@@ -2174,6 +2268,8 @@ pub enum TransactionMode {
 /// [`DataType`] intentionally has a broader representation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SchemaTypeHint {
+    Integer8,
+    Integer16,
     Integer64,
     Point,
     MultiPoint,
@@ -2220,9 +2316,33 @@ pub trait VectorStore: Send + Sync {
         self.begin(context, mode).await
     }
 
+    /// Opens the operator recovery control channel. This must only be called after
+    /// operator authorization; it is not a user-selectable feature-write mode.
+    ///
+    /// # Errors
+    /// Rejects unavailable or ambiguous recovery backends.
+    async fn begin_recovery(
+        &self,
+        context: &QueryContext,
+        mode: TransactionMode,
+    ) -> Result<Box<dyn Transaction>, StoreError> {
+        self.begin_for_types(context, mode, &[]).await
+    }
+
     /// Backend identity column, distinct from public feature attributes.
     fn identifier_attribute(&self, _type_name: &str) -> Option<String> {
         None
+    }
+
+    /// True for opaque backend keys, even when they resemble a public `type.id`.
+    /// Protocol adapters must prefix these without guessing from their contents.
+    fn feature_ids_are_native(&self, _type_name: &str) -> bool {
+        false
+    }
+
+    /// Identifier columns that clients may provide on insert but must not modify on update.
+    fn identifier_attributes(&self, _type_name: &str) -> Vec<String> {
+        Vec::new()
     }
 
     async fn feature_types(&self, context: &QueryContext) -> Result<Vec<FeatureType>, StoreError>;
@@ -2247,6 +2367,46 @@ pub trait VectorStore: Send + Sync {
         query: Query,
     ) -> Result<FeatureStream, StoreError>;
 
+    /// Optional service-visible total before paging for this exact query and source snapshot.
+    /// A backend may include physical tombstones in its compatibility count. This must not
+    /// authorize rows or replace feature validation, scan ceilings, or actual returned counts.
+    /// `None` requests the normal bounded enumeration count. Unsupported filters must use `None`.
+    ///
+    /// # Errors
+    /// Implementations returning a count must reject invalid targets, projections, or changed
+    /// sources as `query` does. Cancellation is honored even when this hook is unsupported.
+    async fn reported_feature_count(
+        &self,
+        context: &QueryContext,
+        _query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        if context.cancellation.is_cancelled() {
+            return Err(StoreError::Cancelled);
+        }
+        Ok(None)
+    }
+
+    /// Returns a snapshot-backed total without enumerating feature rows.
+    /// Only explicitly supported query profiles may return a count. Targets,
+    /// projections, filters, source identity and cancellation must be validated
+    /// just as for `query`. A physical compatibility total need not equal the
+    /// live row count and cannot validate an individual identifier or feature.
+    /// The metadata number consumes no row-scan/output allowance; actual reads
+    /// must still enforce those allowances and validate every returned feature.
+    ///
+    /// # Errors
+    /// Returns the same validation/source/cancellation errors as `query`.
+    async fn metadata_feature_count(
+        &self,
+        context: &QueryContext,
+        _query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        if context.cancellation.is_cancelled() {
+            return Err(StoreError::Cancelled);
+        }
+        Ok(None)
+    }
+
     async fn join(
         &self,
         _context: &QueryContext,
@@ -2266,6 +2426,7 @@ pub trait VectorStore: Send + Sync {
 struct VectorRoute {
     native_type: String,
     store: Arc<dyn VectorStore>,
+    hide_identifiers: bool,
 }
 
 /// Routes public catalog type names to independently constructed backend stores.
@@ -2304,8 +2465,14 @@ impl RoutedVectorStore {
         {
             return Err(StoreError::InvalidQuery);
         }
-        self.routes
-            .insert(public_type, VectorRoute { native_type, store });
+        self.routes.insert(
+            public_type,
+            VectorRoute {
+                native_type,
+                store,
+                hide_identifiers: false,
+            },
+        );
         self.transaction_backend = None;
         Ok(())
     }
@@ -2404,6 +2571,17 @@ fn safe_type_name(name: &str) -> bool {
 
 #[async_trait]
 impl VectorStore for RoutedVectorStore {
+    async fn begin_recovery(
+        &self,
+        context: &QueryContext,
+        mode: TransactionMode,
+    ) -> Result<Box<dyn Transaction>, StoreError> {
+        self.transaction_backend
+            .as_ref()
+            .ok_or(StoreError::TransactionFailed)?
+            .begin_recovery(context, mode)
+            .await
+    }
     fn transaction_capabilities(&self, types: &[String]) -> Result<Capabilities, StoreError> {
         let routes = self.transaction_routes(types)?;
         let native = routes
@@ -2437,6 +2615,7 @@ impl VectorStore for RoutedVectorStore {
         if !complete_transactions(&backend.transaction_capabilities(&native)?) {
             return Err(StoreError::TransactionFailed);
         }
+        let public_schemas = Self::visibility_schemas(context, &routes).await?;
         let inner = backend.begin_for_types(context, mode, &native).await?;
         Ok(Box::new(RoutedTransaction {
             routes: routes
@@ -2444,12 +2623,23 @@ impl VectorStore for RoutedVectorStore {
                 .map(|(public, route)| ((*public).clone(), route.native_type.clone()))
                 .collect(),
             inner,
+            public_schemas,
         }))
     }
 
     fn identifier_attribute(&self, type_name: &str) -> Option<String> {
         let route = self.routes.get(type_name)?;
         route.store.identifier_attribute(&route.native_type)
+    }
+    fn feature_ids_are_native(&self, type_name: &str) -> bool {
+        self.routes
+            .get(type_name)
+            .is_some_and(|route| route.store.feature_ids_are_native(&route.native_type))
+    }
+    fn identifier_attributes(&self, type_name: &str) -> Vec<String> {
+        self.routes.get(type_name).map_or_else(Vec::new, |route| {
+            route.store.identifier_attributes(&route.native_type)
+        })
     }
     fn capabilities(&self) -> Capabilities {
         let Some(first) = self.routes.values().next() else {
@@ -2489,6 +2679,7 @@ impl VectorStore for RoutedVectorStore {
         let mut schemas = Vec::with_capacity(self.routes.len());
         for (public_type, route) in &self.routes {
             let mut schema = route.store.schema(context, &route.native_type).await?;
+            schema = route.public_schema(schema);
             schema.name.clone_from(public_type);
             schemas.push(schema);
         }
@@ -2502,6 +2693,7 @@ impl VectorStore for RoutedVectorStore {
     ) -> Result<FeatureType, StoreError> {
         let route = self.routes.get(type_name).ok_or(StoreError::TypeNotFound)?;
         let mut schema = route.store.schema(context, &route.native_type).await?;
+        schema = route.public_schema(schema);
         type_name.clone_into(&mut schema.name);
         Ok(schema)
     }
@@ -2518,6 +2710,40 @@ impl VectorStore for RoutedVectorStore {
             .await
     }
 
+    async fn reported_feature_count(
+        &self,
+        context: &QueryContext,
+        mut query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        if context.cancellation.is_cancelled() {
+            return Err(StoreError::Cancelled);
+        }
+        let route = self
+            .routes
+            .get(&query.type_name)
+            .ok_or(StoreError::TypeNotFound)?;
+        route.prepare_query(context, &mut query).await?;
+        query.type_name.clone_from(&route.native_type);
+        route.store.reported_feature_count(context, query).await
+    }
+
+    async fn metadata_feature_count(
+        &self,
+        context: &QueryContext,
+        mut query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        if context.cancellation.is_cancelled() {
+            return Err(StoreError::Cancelled);
+        }
+        let route = self
+            .routes
+            .get(&query.type_name)
+            .ok_or(StoreError::TypeNotFound)?;
+        route.prepare_query(context, &mut query).await?;
+        query.type_name.clone_from(&route.native_type);
+        route.store.metadata_feature_count(context, query).await
+    }
+
     async fn query(
         &self,
         context: &QueryContext,
@@ -2527,8 +2753,13 @@ impl VectorStore for RoutedVectorStore {
             .routes
             .get(&query.type_name)
             .ok_or(StoreError::TypeNotFound)?;
+        route.prepare_query(context, &mut query).await?;
+        let properties = route
+            .hide_identifiers
+            .then(|| query.properties.clone().unwrap_or_default());
         query.type_name.clone_from(&route.native_type);
-        route.store.query(context, query).await
+        let stream = route.store.query(context, query).await?;
+        Ok(route_visibility::project_stream(stream, properties))
     }
 
     async fn join(
@@ -2536,6 +2767,7 @@ impl VectorStore for RoutedVectorStore {
         context: &QueryContext,
         mut query: JoinQuery,
     ) -> Result<JoinStream, StoreError> {
+        let public_projections = self.prepare_visible_join(context, &mut query).await?;
         let mut backend: Option<&Arc<dyn VectorStore>> = None;
         let mut public_types = BTreeMap::<String, String>::new();
         for source in &mut query.sources {
@@ -2555,6 +2787,12 @@ impl VectorStore for RoutedVectorStore {
         Ok(Box::pin(stream.map(move |result| {
             let mut tuple = result?;
             for member in &mut tuple.members {
+                if let Some(properties) = public_projections.get(&member.source) {
+                    member
+                        .feature
+                        .values
+                        .retain(|name, _| properties.contains(name));
+                }
                 member.type_name = public_types
                     .get(&member.source)
                     .cloned()
@@ -2573,6 +2811,8 @@ impl VectorStore for RoutedVectorStore {
             .transaction_backend
             .as_ref()
             .ok_or(StoreError::TransactionFailed)?;
+        let public_schemas =
+            Self::visibility_schemas(context, &self.routes.iter().collect::<Vec<_>>()).await?;
         let inner = backend.begin(context, mode).await?;
         Ok(Box::new(RoutedTransaction {
             routes: self
@@ -2581,6 +2821,7 @@ impl VectorStore for RoutedVectorStore {
                 .map(|(public, route)| (public.clone(), route.native_type.clone()))
                 .collect(),
             inner,
+            public_schemas,
         }))
     }
 }
@@ -2588,10 +2829,14 @@ impl VectorStore for RoutedVectorStore {
 struct RoutedTransaction {
     routes: BTreeMap<String, String>,
     inner: Box<dyn Transaction>,
+    public_schemas: BTreeMap<String, FeatureType>,
 }
 
 impl RoutedTransaction {
     fn native_query(&self, mut query: Query) -> Result<Query, StoreError> {
+        if let Some(schema) = self.public_schemas.get(&query.type_name) {
+            query.validate(schema)?;
+        }
         let native_type = self
             .routes
             .get(&query.type_name)
@@ -2626,10 +2871,16 @@ impl Transaction for RoutedTransaction {
     async fn query(
         &mut self,
         context: &QueryContext,
-        query: Query,
+        mut query: Query,
     ) -> Result<FeatureStream, StoreError> {
+        let hidden = self.public_schemas.contains_key(&query.type_name);
+        if let Some(schema) = self.public_schemas.get(&query.type_name) {
+            route_visibility::prepare_query(schema, &mut query)?;
+        }
         let query = self.native_query(query)?;
-        self.inner.query(context, query).await
+        let properties = hidden.then(|| query.properties.clone().unwrap_or_default());
+        let stream = self.inner.query(context, query).await?;
+        Ok(route_visibility::project_stream(stream, properties))
     }
 
     async fn insert(
@@ -2638,6 +2889,11 @@ impl Transaction for RoutedTransaction {
         type_name: &str,
         features: Vec<Feature>,
     ) -> Result<Vec<String>, StoreError> {
+        if let Some(schema) = self.public_schemas.get(type_name) {
+            for feature in &features {
+                feature.validate_insert(schema, tastegeo_geometry::GeometryLimits::default())?;
+            }
+        }
         let native_type = self.routes.get(type_name).ok_or(StoreError::TypeNotFound)?;
         self.inner.insert(context, native_type, features).await
     }
@@ -2648,6 +2904,16 @@ impl Transaction for RoutedTransaction {
         query: Query,
         values: BTreeMap<String, Value>,
     ) -> Result<u64, StoreError> {
+        if let Some(schema) = self.public_schemas.get(&query.type_name)
+            && values.keys().any(|name| {
+                !schema
+                    .attributes
+                    .iter()
+                    .any(|attribute| attribute.name == *name)
+            })
+        {
+            return Err(StoreError::InvalidFeature);
+        }
         let query = self.native_query(query)?;
         self.inner.update(context, query, values).await
     }
@@ -3067,10 +3333,15 @@ pub enum StoreError {
     TransactionConflict,
     #[error("data-store backend failed")]
     Backend,
+    #[error("data-store index references an unavailable feature record")]
+    UnavailableFeatureRecord,
 }
 
 #[cfg(test)]
 mod tests {
+    mod reported_count_profiles {
+        include!("reported_count_tests.rs");
+    }
     use std::sync::{Arc, Mutex};
 
     use futures_util::{StreamExt, TryStreamExt, stream};

@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"single_baseline.7","geometry":{"type":"Point","coordinates":[127,37]},"geometry_name":"geom","properties":{"label":"single-updated"}}],"totalFeatures":1,"numberMatched":1,"numberReturned":1,"timeStamp":"2026-11-05T12:56:37.777Z","crs":{"type":"name","properties":{"name":"urn:ogc:def:crs:EPSG::4326"}}}

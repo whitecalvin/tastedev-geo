@@ -1,0 +1,29 @@
+{
+  "nativeBefore": "23cae3f140bfda72e58e8cc1a8362b365734ba05cf10586e4b01091e66fc6650",
+  "files": {
+    "crates/tastegeo-wfs/src/lib.rs": {
+      "sha256": "87125d49812436093a19555148dd3f56198d431865b7d1800c146b0b7bffbcd6",
+      "preimage": "resources/verification/postgis-composite-fids-20261102/handles-before/crates/tastegeo-wfs/src/lib.rs"
+    },
+    "crates/tastegeo-wfs/src/legacy_write.rs": {
+      "sha256": "4ef71726d4d41dfe2f919585eb0a1a7f3a50d2f759b66b210f77774742cec29f",
+      "preimage": "resources/verification/postgis-composite-fids-20261102/handles-before/crates/tastegeo-wfs/src/legacy_write.rs"
+    },
+    "crates/tastegeo-server/src/lib.rs": {
+      "sha256": "9c0f3be156de410338421047d7c29e9aa8f5b968ac1b03387e3c181bb592f40c",
+      "preimage": "resources/verification/postgis-composite-fids-20261102/handles-before/crates/tastegeo-server/src/lib.rs"
+    },
+    "crates/tastegeo-server/src/wfs_legacy.rs": {
+      "sha256": "667a426f2e42e8cbc29763b56700b7df7604bd38fc09b50cefc5b6c283ca55e3",
+      "preimage": "resources/verification/postgis-composite-fids-20261102/handles-before/crates/tastegeo-server/src/wfs_legacy.rs"
+    },
+    "crates/tastegeo-store-postgis/tests/isolated_composite.rs": {
+      "sha256": "578ccf8040850e831a1b36a73bfc00278ccb968db4049a0cf021d0769de1128a",
+      "preimage": "resources/verification/postgis-composite-fids-20261102/handles-before/crates/tastegeo-store-postgis/tests/isolated_composite.rs"
+    },
+    "crates/tastegeo-store-postgis/tests/isolated_edit.rs": {
+      "sha256": "865be461b164ca51a213114e5a1906fbe13913645b9f8e81f74f92c68048142f",
+      "preimage": "resources/verification/postgis-composite-fids-20261102/handles-before/crates/tastegeo-store-postgis/tests/isolated_edit.rs"
+    }
+  }
+}

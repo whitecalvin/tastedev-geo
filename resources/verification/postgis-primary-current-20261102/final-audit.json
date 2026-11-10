@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "receiptFilesChecked": 1446,
+  "historicalFilesPreserved": 4490,
+  "sourceSnapshotFiles": 1120,
+  "rawArchiveEntries": 73,
+  "sourceClusterFilesPreserved": 4771,
+  "postgisTestsEach": 28,
+  "actualPrimaryKeyCasesEach": 1,
+  "remainingOptInEach": 16,
+  "wfsEqualPairs": 6,
+  "anonymousDeniedPairs": 3,
+  "roadmapTests": 26,
+  "profile": "server-only",
+  "adminQualified": false,
+  "ownedProcessesStopped": true,
+  "next": "A-REFERENCE3-REVALIDATION",
+  "wholeProductComplete": false
+}

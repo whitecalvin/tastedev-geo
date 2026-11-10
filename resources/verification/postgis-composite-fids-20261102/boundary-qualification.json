@@ -1,0 +1,69 @@
+{
+  "status": "SCOPED_FID_STORAGE_SAFETY_VERIFIED",
+  "baselineCommit": "c23a9e20ae84ec15320b9203aee8e7e4d702b10e",
+  "native": "86f202a84bdcd50db2fb154bc53ed7d8c9992632e8fcda121deb29d7468bae86",
+  "version": "0.2.35",
+  "sourceInputs": 1372,
+  "artifactSha256": "7da7bc4298097f9b66b138510629bfefa445ce4818d6bf0c422772e895fd37ff",
+  "gates": {
+    "boundary-debug-gate.json": {
+      "sha256": "d66d051d4117b3c7e82a3b7e5b9e773d8fe85dd68b208ccb0d5ffacd889271be",
+      "passed": 157,
+      "ignored": 20,
+      "logSha256": "1ddaeb3be1688a5c3e56857b6175106606aaca9c9ad32bf013ad4adb0df9b457"
+    },
+    "boundary-release-gate.json": {
+      "sha256": "e771ab85e40fd6a0b07e5c6c595c3fe410ebf9edf0a89e1673929909d03d9181",
+      "passed": 157,
+      "ignored": 20,
+      "logSha256": "b0401065c08ea1fb6a652f0515b0845ff321d4f22bedbe2f62387cf976272ea9"
+    },
+    "decimal-clippy-gate.json": {
+      "sha256": "3e4d06bf5d3622bc7d9b7cdc5746fb715ad7fdf9a05d207c58bdc3fd702905cc",
+      "passed": 0,
+      "ignored": 0,
+      "logSha256": "9f1a32c4c55b35fded90004f63bf14ca9ac9a383d5c5b6dd66b9e8271b18be5d"
+    },
+    "identity-live-boundary-release-gate.json": {
+      "sha256": "7584a4b84269b3e0c26de9a1379db7cbd72e09ed256ae42df5ab63967e75ed08",
+      "passed": 1,
+      "ignored": 0,
+      "logSha256": "bb3b880ff33fd59364a774c7fac9b3942c37f83f1cc5f5a296023a185221fcc6"
+    },
+    "release-build-gate.json": {
+      "sha256": "22dbed3a6a336ee9510242b39a62e45d82bc38ab253850647f60eba2a6ad863d",
+      "passed": 0,
+      "ignored": 0,
+      "logSha256": "0bf9ae5e1f5dcc16cabd7f3e280d4e58c4f634c791380eddcb53697a99b4d720"
+    }
+  },
+  "actualDatabaseDebugReuse": "boundary-debug-reuse.json:exact original test bytes verified except added lint attribute",
+  "actualHttp": {
+    "record": "boundary-http-86f202a8.json",
+    "sha256": "b4f4a59ab13edd69d2eab1b7c451267d354c6f1da4c38f5cb4fd2e95229f421e",
+    "cases": 8,
+    "requests": 10,
+    "allOriginalThreeTableHashesPreserved": true
+  },
+  "fixedReferenceInsertComparison": {
+    "record": "insert-compare-86f202a8.json",
+    "sha256": "17fb1e22173b3013052e7ddbf5edac7f014b92bd8808fda0efddca9ac1d857be",
+    "same": 7,
+    "different": 0,
+    "scope": "Identity disposition, properties except random generated tenant nonce, geometry and full returned FID roundtrip; not exact generated string format"
+  },
+  "referenceReadOnlyContracts": "reference-boundary-binding.json",
+  "adminReuse": "boundary-admin-reuse.json:631 source inputs and selected immutable manifests matched; no new browser run/full output recheck",
+  "scopeLimit": "Current ASCII and512-byte identifier profile enforced on insert; does not implement complete GeoServer character/URI support",
+  "remaining": [
+    "Unicode/space/URI identity transport and unambiguous parsing",
+    "Exact generated string key format",
+    "PostGIS key visibility REST/Admin registration/publishing/editing",
+    "Concurrent delete, response loss, in-progress process interruption and restore acceptance"
+  ],
+  "wholeFeatureComplete": false,
+  "wholeProductComplete": false,
+  "operatingDataTouched": false,
+  "packagesInstallDeployVersionTagsChanged": false,
+  "updatedUtc": "2026-11-02T21:05:34.618557+00:00"
+}

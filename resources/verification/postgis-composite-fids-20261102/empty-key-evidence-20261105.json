@@ -1,0 +1,19 @@
+{
+  "status": "SCOPED_NATIVE_FIXED_PHASE_GATE_RUNNING",
+  "files": {
+    "EMPTY-TEXT-KEY-20261105.ko.md": "bce35b1b832a0d643c815cc6dcd64aebe9db8654765964e0694fbcd5b8d7cace",
+    "empty-key-clippy-gate.json": "3e7262ae2ffd8d999ad32c60bdcc8ee205b5c3681bc12dd31866f12ed1ccb5bc",
+    "empty-key-format-scope.json": "021ed9a6f2cfcc96a004ee0371023ab8013b872f6336faed19a38db6949550df",
+    "empty-key-pipeline.json": "e3e7a2cb626534f7dfc096b0ddcb59bf26e3b034f4f46f6bd0d2c5225009ad0d",
+    "empty-key-postgis-debug-gate.json": "2b6287c73419f2a073d79d043151b2afcd1fd3d3f273895080fda2bf9e4a65cf",
+    "empty-key-postgis-release-gate.json": "87324cb1bc17b530a2679c7133a3f9c0f1d83c1c587efe76ed75ec34987cb10d",
+    "empty-key-source-delta.json": "fbb0ed6b1940fd356f97a0f1ec00cb94ecd0b6c4a667a8eb72d802ca8964f905",
+    "use-existing-empty-06757efc.json": "43f1a8a96f9d2d8014aa926eaf2e0515727ef3370a51e08102c3291a14f5dffa",
+    "use-existing-empty-205c31cf.json": "78f924d6fc9df1563de7da96f3bd75838f7d98d389c6b82ceaa44e8dc63ea7fa",
+    "postgis-before-empty-key.rs": "ee3c5466618a2119bc0144973ea29824826e07f1b84f966799e99904e9880b4c",
+    "identity-live-debug-gate.json": "377c35f9d572ae186ed968087888275e762e69bd583e8f51a671008d8aeb0d9d",
+    "identity-live-release-gate.json": "c972362b7ceb5a5c503c3883cd2324987122a1457add3ccb7cf4490e4940a736",
+    "release-build-gate.json": "4019569f1a88d5d7a9711114973e124d2183c33ef512bddb7d0163954f30737d",
+    "CURRENT.ko.md": "b75774fac5e3b4ad469ab8ae6d5688e83ef7d933751d1056cf44a7f74589d0a7"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "gates": [
+    {
+      "gate": "identity-live-resource-id-debug",
+      "exit": 0
+    },
+    {
+      "gate": "identity-live-resource-id-release",
+      "exit": 0
+    },
+    {
+      "gate": "resource-id-clippy",
+      "exit": 0
+    },
+    {
+      "gate": "release-build",
+      "exit": 0
+    }
+  ]
+}

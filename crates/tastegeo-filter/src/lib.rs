@@ -2,7 +2,6 @@
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
-use std::str::FromStr;
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime};
 use quick_xml::events::Event;
@@ -91,6 +90,7 @@ pub enum LiteralValue {
     Boolean(bool),
     Int64(i64),
     Float64(f64),
+    Decimal(tastegeo_datastore_api::Decimal),
     String(String),
     /// A validated GML temporal position whose target scalar type is resolved during lowering.
     Temporal(String),
@@ -399,15 +399,13 @@ pub fn parse_gml_geometry(
     ) {
         return Err(FilterError::Syntax);
     }
-    let crs = root
-        .attributes
-        .get("srsName")
-        .map(|value| CrsId::from_str(value).map_err(|_| FilterError::Type))
-        .transpose()?;
+    let (root, crs) = gml_axis::normalized(&root)?;
     Ok((xml_geometry(&root)?, crs))
 }
 
-#[derive(Debug)]
+mod gml_axis;
+
+#[derive(Clone, Debug)]
 struct XmlNode {
     name: String,
     namespace: Option<String>,
@@ -958,12 +956,7 @@ fn xml_distance(node: &XmlNode) -> Result<Expression, FilterError> {
         return Err(FilterError::Syntax);
     }
     let property = xml_property(&node.children[0])?;
-    let geometry_node = &node.children[1];
-    let crs = geometry_node
-        .attributes
-        .get("srsName")
-        .map(|value| CrsId::from_str(value).map_err(|_| FilterError::Type))
-        .transpose()?;
+    let (geometry_node, crs) = gml_axis::normalized(&node.children[1])?;
     let measure = &node.children[2];
     if measure.name != "Distance" || !measure.children.is_empty() {
         return Err(FilterError::Syntax);
@@ -988,7 +981,7 @@ fn xml_distance(node: &XmlNode) -> Result<Expression, FilterError> {
         } else {
             DistanceOperator::Beyond
         },
-        geometry: xml_geometry(geometry_node)?,
+        geometry: xml_geometry(&geometry_node)?,
         crs,
         distance,
         unit,
@@ -1027,11 +1020,42 @@ fn xml_resource_id(node: &XmlNode) -> Result<Expression, FilterError> {
     if node.name != "ResourceId" && node.attributes.len() != 1 {
         return Err(FilterError::Syntax);
     }
-    let resource_id = node.attributes.get(attribute).ok_or(FilterError::Syntax)?;
-    if !safe_resource_identifier(resource_id) {
+    let wire = node.attributes.get(attribute).ok_or(FilterError::Syntax)?;
+    let resource_id = if node.name == "FeatureId" {
+        decode_legacy_feature_uri(wire)?
+    } else {
+        wire.clone()
+    };
+    if !safe_resource_identifier(&resource_id) {
         return Err(FilterError::Syntax);
     }
-    Ok(Expression::ResourceId(resource_id.clone()))
+    Ok(Expression::ResourceId(resource_id))
+}
+
+// Legacy ogc:FeatureId is an anyURI. Decode its URI representation once,
+// never reinterpret '+' and never allow another percent-decoding alias.
+fn decode_legacy_feature_uri(value: &str) -> Result<String, FilterError> {
+    if value.len() > 1536 {
+        return Err(FilterError::Syntax);
+    }
+    let mut result = Vec::with_capacity(value.len());
+    let mut bytes = value.bytes();
+    while let Some(byte) = bytes.next() {
+        if byte == b'%' {
+            let high = bytes
+                .next()
+                .and_then(|b| char::from(b).to_digit(16))
+                .ok_or(FilterError::Syntax)?;
+            let low = bytes
+                .next()
+                .and_then(|b| char::from(b).to_digit(16))
+                .ok_or(FilterError::Syntax)?;
+            result.push(u8::try_from(high * 16 + low).map_err(|_| FilterError::Syntax)?);
+        } else {
+            result.push(byte);
+        }
+    }
+    String::from_utf8(result).map_err(|_| FilterError::Syntax)
 }
 
 fn validate_resource_id_version_attributes(node: &XmlNode) -> Result<(), FilterError> {
@@ -1088,11 +1112,7 @@ fn valid_resource_version(value: &str) -> bool {
 }
 
 fn safe_resource_identifier(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 512
-        && value.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
-        })
+    tastegeo_datastore_api::valid_resource_id(value)
 }
 
 fn is_xml_identity(node: &XmlNode) -> bool {
@@ -1124,11 +1144,7 @@ fn xml_spatial(node: &XmlNode) -> Result<Expression, FilterError> {
             right: xml_property(geometry_node)?,
         });
     }
-    let crs = geometry_node
-        .attributes
-        .get("srsName")
-        .map(|value| CrsId::from_str(value).map_err(|_| FilterError::Type))
-        .transpose()?;
+    let (geometry_node, crs) = gml_axis::normalized(geometry_node)?;
     Ok(Expression::Spatial {
         property,
         operator: match node.name.as_str() {
@@ -1138,7 +1154,7 @@ fn xml_spatial(node: &XmlNode) -> Result<Expression, FilterError> {
             "Contains" => SpatialOperator::Contains,
             _ => return Err(FilterError::Unsupported),
         },
-        geometry: xml_geometry(geometry_node)?,
+        geometry: xml_geometry(&geometry_node)?,
         crs,
     })
 }
@@ -1146,7 +1162,10 @@ fn xml_spatial(node: &XmlNode) -> Result<Expression, FilterError> {
 fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
     let geometry = match node.name.as_str() {
         "Point" if node.children.len() == 1 && node.children[0].name == "pos" => {
-            let coordinates = xml_coordinate_list(&node.children[0].text)?;
+            let coordinates = xml_coordinate_list(
+                &node.children[0].text,
+                gml_axis::dimension(&node.children[0])?,
+            )?;
             if coordinates.len() == 1 {
                 Ok(Geometry::Point(coordinates.into_iter().next()))
             } else {
@@ -1161,34 +1180,16 @@ fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
                 Err(FilterError::Syntax)
             }
         }
-        "LineString" if node.children.len() == 1 && node.children[0].name == "posList" => Ok(
-            Geometry::LineString(xml_coordinate_list(&node.children[0].text)?),
-        ),
+        "LineString" if node.children.len() == 1 && node.children[0].name == "posList" => {
+            Ok(Geometry::LineString(xml_coordinate_list(
+                &node.children[0].text,
+                gml_axis::dimension(&node.children[0])?,
+            )?))
+        }
         "LineString" if node.children.len() == 1 && node.children[0].name == "coordinates" => Ok(
             Geometry::LineString(xml_gml2_coordinates(&node.children[0])?),
         ),
-        "Polygon" => {
-            let mut rings = Vec::new();
-            for boundary in &node.children {
-                if !matches!(
-                    boundary.name.as_str(),
-                    "exterior" | "interior" | "outerBoundaryIs" | "innerBoundaryIs"
-                ) {
-                    return Err(FilterError::Unsupported);
-                }
-                let ring = only_child(boundary)?;
-                if ring.name != "LinearRing" {
-                    return Err(FilterError::Syntax);
-                }
-                let positions = only_child(ring)?;
-                rings.push(match positions.name.as_str() {
-                    "posList" => xml_coordinate_list(&positions.text)?,
-                    "coordinates" => xml_gml2_coordinates(positions)?,
-                    _ => return Err(FilterError::Unsupported),
-                });
-            }
-            Ok(Geometry::Polygon(rings))
-        }
+        "Polygon" => xml_polygon(node),
         "MultiPoint" => Ok(Geometry::MultiPoint(
             xml_geometry_members(node, "pointMember", "Point")?
                 .into_iter()
@@ -1234,12 +1235,46 @@ fn xml_geometry(node: &XmlNode) -> Result<Geometry, FilterError> {
                 })
                 .collect::<Result<Vec<_>, _>>()?,
         )),
+        "MultiGeometry" => Ok(Geometry::GeometryCollection(
+            node.children
+                .iter()
+                .map(|member| {
+                    if member.name != "geometryMember" {
+                        return Err(FilterError::Syntax);
+                    }
+                    xml_geometry(only_child(member)?)
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        )),
         _ => Err(FilterError::Unsupported),
     }?;
     geometry
         .validate_structure(GeometryLimits::default())
         .map_err(|_| FilterError::Syntax)?;
     Ok(geometry)
+}
+
+fn xml_polygon(node: &XmlNode) -> Result<Geometry, FilterError> {
+    let mut rings = Vec::new();
+    for boundary in &node.children {
+        if !matches!(
+            boundary.name.as_str(),
+            "exterior" | "interior" | "outerBoundaryIs" | "innerBoundaryIs"
+        ) {
+            return Err(FilterError::Unsupported);
+        }
+        let ring = only_child(boundary)?;
+        if ring.name != "LinearRing" {
+            return Err(FilterError::Syntax);
+        }
+        let positions = only_child(ring)?;
+        rings.push(match positions.name.as_str() {
+            "posList" => xml_coordinate_list(&positions.text, gml_axis::dimension(positions)?)?,
+            "coordinates" => xml_gml2_coordinates(positions)?,
+            _ => return Err(FilterError::Unsupported),
+        });
+    }
+    Ok(Geometry::Polygon(rings))
 }
 
 fn xml_geometry_members(
@@ -1304,30 +1339,41 @@ fn xml_gml2_coordinates(node: &XmlNode) -> Result<Vec<tastegeo_geometry::Coordin
                 .split(coordinate_separator)
                 .map(|value| value.parse::<f64>().map_err(|_| FilterError::Syntax))
                 .collect::<Result<Vec<_>, _>>()?;
-            if ordinates.len() != 2 || ordinates.iter().any(|value| !value.is_finite()) {
+            if !matches!(ordinates.len(), 2 | 3) || ordinates.iter().any(|value| !value.is_finite())
+            {
                 return Err(FilterError::Syntax);
             }
-            Ok(tastegeo_geometry::Coordinate::xy(
-                ordinates[0],
-                ordinates[1],
-            ))
+            Ok(tastegeo_geometry::Coordinate {
+                x: ordinates[0],
+                y: ordinates[1],
+                z: ordinates.get(2).copied(),
+            })
         })
         .collect()
 }
 
-fn xml_coordinate_list(input: &str) -> Result<Vec<tastegeo_geometry::Coordinate>, FilterError> {
+fn xml_coordinate_list(
+    input: &str,
+    dimension: usize,
+) -> Result<Vec<tastegeo_geometry::Coordinate>, FilterError> {
     let values = input
         .split_whitespace()
         .map(|value| value.parse::<f64>().map_err(|_| FilterError::Syntax))
         .collect::<Result<Vec<_>, _>>()?;
-    if values.is_empty() || values.len() % 2 != 0 || values.iter().any(|value| !value.is_finite()) {
+    if !matches!(dimension, 2 | 3)
+        || values.is_empty()
+        || !values.len().is_multiple_of(dimension)
+        || values.iter().any(|value| !value.is_finite())
+    {
         return Err(FilterError::Syntax);
     }
     Ok(values
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|value| tastegeo_geometry::Coordinate::xy(value[0], value[1]))
+        .chunks_exact(dimension)
+        .map(|value| tastegeo_geometry::Coordinate {
+            x: value[0],
+            y: value[1],
+            z: value.get(2).copied(),
+        })
         .collect())
 }
 
@@ -1444,7 +1490,9 @@ fn function_node_child(node: &XmlNode) -> Result<&XmlNode, FilterError> {
 
 fn xml_numeric_literal(node: &XmlNode) -> Result<LiteralValue, FilterError> {
     match xml_literal(node)? {
-        value @ (LiteralValue::Int64(_) | LiteralValue::Float64(_)) => Ok(value),
+        value @ (LiteralValue::Int64(_) | LiteralValue::Float64(_) | LiteralValue::Decimal(_)) => {
+            Ok(value)
+        }
         _ => Err(FilterError::Type),
     }
 }
@@ -1545,6 +1593,7 @@ fn xml_bbox(node: &XmlNode) -> Result<Expression, FilterError> {
     } else {
         (xml_property(&node.children[0])?, &node.children[1])
     };
+    let (envelope, crs) = gml_axis::normalized(envelope)?;
     let (lower, upper) = match envelope.name.as_str() {
         "Envelope" if envelope.children.len() == 2 => (
             xml_corner(&envelope.children[0], "lowerCorner")?,
@@ -1562,11 +1611,6 @@ fn xml_bbox(node: &XmlNode) -> Result<Expression, FilterError> {
         }
         _ => return Err(FilterError::Syntax),
     };
-    let crs = envelope
-        .attributes
-        .get("srsName")
-        .map(|value| CrsId::from_str(value).map_err(|_| FilterError::Type))
-        .transpose()?;
     Ok(Expression::Bbox {
         property,
         envelope: Envelope::new(lower.0, lower.1, upper.0, upper.1),
@@ -1617,14 +1661,32 @@ fn xml_literal(node: &XmlNode) -> Result<LiteralValue, FilterError> {
         Ok(LiteralValue::Boolean(false))
     } else if let Ok(value) = text.parse::<i64>() {
         Ok(LiteralValue::Int64(value))
-    } else if let Ok(value) = text.parse::<f64>() {
-        if value.is_finite() {
-            Ok(LiteralValue::Float64(value))
-        } else {
-            Err(FilterError::Syntax)
-        }
+    } else if text.parse::<f64>().is_ok() {
+        numeric_literal_text(&text)
     } else {
         Ok(LiteralValue::String(text))
+    }
+}
+
+fn numeric_literal_text(text: &str) -> Result<LiteralValue, FilterError> {
+    if let Ok(integer) = text.parse::<i64>() {
+        return Ok(LiteralValue::Int64(integer));
+    }
+    let exact = text
+        .parse::<tastegeo_datastore_api::Decimal>()
+        .map_err(|_| FilterError::Syntax)?;
+    if let Ok(number) = text.parse::<f64>()
+        && number.is_finite()
+        && number
+            .to_string()
+            .parse::<tastegeo_datastore_api::Decimal>()
+            .ok()
+            .as_ref()
+            == Some(&exact)
+    {
+        Ok(LiteralValue::Float64(number))
+    } else {
+        Ok(LiteralValue::Decimal(exact))
     }
 }
 
@@ -1869,6 +1931,7 @@ fn lower_literal(literal: &LiteralValue) -> Literal {
         LiteralValue::Boolean(value) => Literal::Boolean(*value),
         LiteralValue::Int64(value) => Literal::Int64(*value),
         LiteralValue::Float64(value) => Literal::Float64(*value),
+        LiteralValue::Decimal(value) => Literal::Decimal(value.clone()),
         LiteralValue::String(value) | LiteralValue::Temporal(value) => {
             Literal::String(value.clone())
         }
@@ -2165,19 +2228,24 @@ impl Parser<'_> {
         let max_x = self.number()?;
         self.expect(&Token::Comma)?;
         let max_y = self.number()?;
-        let crs = if self.consume(&Token::Comma) {
+        let (crs, axis) = if self.consume(&Token::Comma) {
             let value = match self.next().ok_or(FilterError::Syntax)? {
                 Token::String(value) | Token::Word(value) => value.clone(),
                 _ => return Err(FilterError::Syntax),
             };
-            Some(CrsId::from_str(&value).map_err(|_| FilterError::Type)?)
+            let (crs, axis) = tastegeo_crs::parse_ogc_crs(&value).map_err(|_| FilterError::Type)?;
+            (Some(crs), axis)
         } else {
-            None
+            (None, tastegeo_crs::AxisOrder::EastNorth)
         };
         self.expect(&Token::Right)?;
         self.node(Expression::Bbox {
             property,
-            envelope: Envelope::new(min_x, min_y, max_x, max_y),
+            envelope: if axis == tastegeo_crs::AxisOrder::NorthEast {
+                Envelope::new(min_y, min_x, max_y, max_x)
+            } else {
+                Envelope::new(min_x, min_y, max_x, max_y)
+            },
             crs,
         })
     }
@@ -2270,6 +2338,9 @@ impl Parser<'_> {
         match token {
             Token::String(value) if sign.is_none() => Ok(LiteralValue::String(value)),
             Token::Number(value) => {
+                // ECQL in the fixed GeoServer runtime uses Double for decimal
+                // lexemes and Long for integer lexemes. Preserve that parser
+                // contract independently of exact database attribute values.
                 if value.contains(['.', 'e', 'E']) {
                     let mut value = value.parse::<f64>().map_err(|_| FilterError::Syntax)?;
                     if negative {
@@ -2352,7 +2423,9 @@ impl Parser<'_> {
 
     fn numeric_literal(&mut self) -> Result<LiteralValue, FilterError> {
         match self.literal()? {
-            value @ (LiteralValue::Int64(_) | LiteralValue::Float64(_)) => Ok(value),
+            value @ (LiteralValue::Int64(_)
+            | LiteralValue::Float64(_)
+            | LiteralValue::Decimal(_)) => Ok(value),
             _ => Err(FilterError::Type),
         }
     }
@@ -2708,6 +2781,26 @@ mod tests {
                 property: "identifier".to_owned(),
             }
         );
+    }
+
+    #[test]
+    fn decimal_xml_precision_and_cql_numeric_types_follow_frozen_reference() {
+        let cql = parse_cql("amount = 9007199254740993.0", FilterLimits::default()).unwrap();
+        assert!(
+            matches!(cql,Expression::Compare { literal:LiteralValue::Float64(value),.. } if value.to_bits() == 9_007_199_254_740_992.0_f64.to_bits())
+        );
+        assert!(parse_cql("amount = 18446744073709551617", FilterLimits::default()).is_err());
+        assert!(parse_cql("amount = -9223372036854775808", FilterLimits::default()).is_err());
+        let xml=br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>amount</fes:ValueReference><fes:Literal>9007199254740993.0000000000000001</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>"#;
+        let expression = parse_filter_xml(xml, FilterLimits::default()).unwrap();
+        let Expression::Compare {
+            literal: LiteralValue::Decimal(value),
+            ..
+        } = expression
+        else {
+            panic!("expected exact FES decimal literal")
+        };
+        assert_eq!(value.to_string(), "9007199254740993.0000000000000001");
     }
 
     #[test]
@@ -3411,6 +3504,34 @@ mod tests {
             }
             let _ = parse_cql(&cql, FilterLimits::default());
             let _ = parse_filter_xml(&xml, FilterLimits::default());
+        }
+    }
+}
+
+#[cfg(test)]
+mod literal_feature_uri_tests {
+    use super::*;
+
+    #[test]
+    fn legacy_uri_is_decoded_once_before_literal_identity_validation() {
+        let xml = br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:FeatureId fid="assets.%EC%84%9C%EC%9A%B8%20a%2Cb%2Fc%3Ad.7"/></ogc:Filter>"#;
+        assert_eq!(
+            parse_filter_xml(xml, FilterLimits::default()).unwrap(),
+            Expression::ResourceId("assets.서울 a,b/c:d.7".into())
+        );
+        for id in [
+            "assets.a%2520b.7",
+            "assets.a%2Bb.7",
+            "assets.a+b.7",
+            "assets.%00.7",
+            "assets.%FF.7",
+            "../secret",
+        ] {
+            let xml = format!("<Filter><FeatureId fid=\"{id}\"/></Filter>");
+            assert!(
+                parse_filter_xml(xml.as_bytes(), FilterLimits::default()).is_err(),
+                "{id}"
+            );
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "exit": 0,
+  "seconds": 0.25,
+  "command": [
+    "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\target\\release-gate\\debug\\deps\\tastegeo_server-ee63e53721bd0ce4.exe",
+    "--exact",
+    "tests::disconnected_http_client_is_bounded_by_stream_deadline",
+    "tests::graceful_shutdown_completes_server_task",
+    "tests::jwt_bearer_tokens_sign_users_in",
+    "--test-threads=1"
+  ],
+  "binarySha256": "219ea3d32b1ddaa9a3dfbf355ec57b12624c2f30096a9b0a4124df0bb38fef0f",
+  "parentGateSha256": "1e73e70b064237ea6ffba3189260f1ddc9c562f0b4d4b8eaea52b306116e1ee3",
+  "logSha256": "e0bcb070a0f78277e12fe132be93735742ca18cc5e4cddfbceeb5ab872eca5f2",
+  "previousPassedNotRepeated": 284,
+  "scope": "Only the three failed loopback network tests; no compilation or packaging"
+}

@@ -1,0 +1,8 @@
+{
+  "failedGate": "boundary-http preflight before any request or write",
+  "cause": "assets row hash used key order but preserved baseline used canonical full JSON text order",
+  "correctedInput": "boundary-http.py baseline SELECT now exactly matches write-workflow.py and identity-final-data-state.json",
+  "lastSuccess": "Native release build and owned restart",
+  "resumeAt": "HTTP boundary preflight; do not rebuild or repeat Rust tests",
+  "databaseWritesBeforeFailure": false
+}

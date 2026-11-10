@@ -1,0 +1,42 @@
+{
+  "status": "SCOPED_READ_ONLY_LOOKUP_DEV_VERIFIED_WRITE_WORKFLOW_OPEN",
+  "nativeSha256": "d24f713ffeb33273ce2fe2235eaa8d9921db0ae5b0d38e7726b0f744f656abe3",
+  "sourceMatchedAtQualification": true,
+  "gates": {
+    "targeted-edit-clippy": {
+      "record": "targeted-edit-clippy-gate.json",
+      "sha256": "ce01142bcda108f6b45e62621c1afcc1502d1651b3fec2ffcefb3841f24d7af1",
+      "passed": 0,
+      "ignored": 0
+    },
+    "targeted-edit-debug": {
+      "record": "targeted-edit-debug-gate.json",
+      "sha256": "4be43893b2f5c9bfbd14a36c81906923bdf6af8a06fba40665cace0689830aad",
+      "passed": 317,
+      "ignored": 9
+    },
+    "targeted-edit-release": {
+      "record": "targeted-edit-release-gate.json",
+      "sha256": "30367185c4fc4575c48de7a79e32835fc0ed08a6792a3c8374ee1116c47e5504",
+      "passed": 5,
+      "ignored": 0
+    },
+    "release-build": {
+      "record": "release-build-gate.json",
+      "sha256": "fc7e5e43e66ee9b1a3820bff1c6f0366969453322e3aee47954b7c36316ad85a",
+      "passed": 0,
+      "ignored": 0
+    }
+  },
+  "actualRecords": {
+    "browser-unicode-d24f713f-generation.json": "c4c87e1eef8491caa55c25903b848b145a3ec118a95cd1f8ecd0cbfdbc836a09",
+    "browser-unicode-d24f713f-own-result.json": "0bb54875489c9e5d9ab0862cbeb5cdf6bc2ab2a865c0c0a9b6f5a498387579e4",
+    "browser-unicode-d24f713f-a-save.json": "54909913f1ecbc6d33586802606e4a77368aff784924b4b31fb278e274095906"
+  },
+  "scope": "Explicit-target generation and own result lookup in a routed multi-store environment",
+  "actualWriteCompleted": false,
+  "nextGap": "Same-secret PostGIS stores in different schemas are assembled as distinct atomic backends; keep EDIT_TARGET safety guard and construct one scoped physical backend instead",
+  "preserveOperationKey": "c21372a0-dd40-48b6-b8ea-805af7cae7fb",
+  "wholeProductComplete": false,
+  "operatingDataTouched": false
+}

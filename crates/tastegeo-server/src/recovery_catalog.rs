@@ -57,14 +57,6 @@ fn bind_using(
         if resource.kind != tastegeo_catalog::ResourceKind::Feature {
             continue;
         }
-        let Some(store) = catalog.stores.get(&resource.store) else {
-            command.catalog_error = Some("CATALOG_UNAVAILABLE".into());
-            continue;
-        };
-        let tastegeo_catalog::StoreEndpoint::Database { connection } = &store.endpoint else {
-            command.catalog_error = Some("CATALOG_CONNECTION_SCOPE_UNSUPPORTED".into());
-            continue;
-        };
         // SQL views are read-only in the PostGIS adapter.
         if catalog
             .resource_metadata
@@ -73,13 +65,13 @@ fn bind_using(
         {
             continue;
         }
-        let (Some(schema), Some(table), Some(fingerprint)) = (
-            &store.native_schema,
-            &resource.native_name,
-            fingerprint(connection),
-        ) else {
-            command.catalog_error = Some("CATALOG_UNAVAILABLE".into());
-            continue;
+        let (schema, table, fingerprint) = match recovery_target(catalog, resource, &fingerprint) {
+            Ok(Some(target)) => target,
+            Ok(None) => continue,
+            Err(error) => {
+                command.catalog_error = Some(error.into());
+                continue;
+            }
         };
         connections.insert(fingerprint.clone());
         command
@@ -95,6 +87,67 @@ fn bind_using(
     command.required_targets.sort();
     command.required_targets.dedup();
     command.catalog = serde_json::json!({"fingerprint":format!("{:x}",Sha256::digest(serde_json::to_vec(catalog).unwrap_or_default())),"layers":layers}).to_string();
+}
+
+fn recovery_target(
+    catalog: &tastegeo_catalog::Catalog,
+    resource: &tastegeo_catalog::Resource,
+    fingerprint: &impl Fn(&tastegeo_catalog::SecretReference) -> Option<String>,
+) -> Result<Option<(String, String, String)>, &'static str> {
+    use tastegeo_catalog::StoreEndpoint;
+    let store = catalog
+        .stores
+        .get(&resource.store)
+        .ok_or("CATALOG_UNAVAILABLE")?;
+    match &store.endpoint {
+        StoreEndpoint::Database { connection } => Ok(Some((
+            store.native_schema.clone().ok_or("CATALOG_UNAVAILABLE")?,
+            resource.native_name.clone().ok_or("CATALOG_UNAVAILABLE")?,
+            fingerprint(connection).ok_or("CATALOG_UNAVAILABLE")?,
+        ))),
+        StoreEndpoint::File { root } => {
+            if !catalog
+                .file_store_options
+                .get(&resource.store)
+                .is_some_and(|v| v.writable)
+            {
+                return Ok(None);
+            }
+            let path = std::path::Path::new(root)
+                .canonicalize()
+                .map_err(|_| "CATALOG_UNAVAILABLE")?;
+            if !path.is_file()
+                || !path.extension().is_some_and(|v| {
+                    v.eq_ignore_ascii_case("gpkg") || v.eq_ignore_ascii_case("shp")
+                })
+            {
+                return Err("CATALOG_CONNECTION_SCOPE_UNSUPPORTED");
+            }
+            Ok(Some((
+                "main".into(),
+                resource.native_name.clone().ok_or("CATALOG_UNAVAILABLE")?,
+                format!(
+                    "{:x}",
+                    Sha256::digest(
+                        if path
+                            .extension()
+                            .is_some_and(|v| v.eq_ignore_ascii_case("shp"))
+                        {
+                            format!(
+                                "shapefile:{}:{:?}",
+                                path.to_string_lossy(),
+                                catalog.file_store_options.get(&resource.store)
+                            )
+                        } else {
+                            format!("geopackage:{}", path.to_string_lossy())
+                        }
+                        .as_bytes()
+                    )
+                ),
+            )))
+        }
+        _ => Err("CATALOG_CONNECTION_SCOPE_UNSUPPORTED"),
+    }
 }
 
 #[cfg(test)]
@@ -156,6 +209,34 @@ mod tests {
             );
         }
         c
+    }
+    #[test]
+    fn opted_in_file_targets_are_bound_and_readonly_files_do_not_expand_the_write_scope() {
+        use tastegeo_catalog::{FileStoreOptions, StoreEndpoint};
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("recovery.gpkg");
+        std::fs::write(&path, b"owned fixture").unwrap();
+        let mut c = catalog();
+        let store = c.stores.get_mut("ws:db").unwrap();
+        store.endpoint = StoreEndpoint::File {
+            root: path.to_string_lossy().into_owned(),
+        };
+        store.native_schema = None;
+        c.file_store_options.insert(
+            "ws:db".into(),
+            FileStoreOptions {
+                writable: true,
+                ..Default::default()
+            },
+        );
+        let mut a = command();
+        bind_using(&c, &mut a, |_| None);
+        assert!(a.catalog_error.is_none());
+        assert_eq!(a.required_targets, vec![("main".into(), "points".into())]);
+        c.file_store_options.clear();
+        bind_using(&c, &mut a, |_| None);
+        assert!(a.catalog_error.is_some());
+        assert_eq!(a.required_targets, [] as [(String, String); 0]);
     }
     #[test]
     fn catalog_binding_deduplicates_targets_but_binds_aliases_connection_and_catalog() {

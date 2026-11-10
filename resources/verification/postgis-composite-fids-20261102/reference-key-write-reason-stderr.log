@@ -1,0 +1,10 @@
+Exception in thread "main" java.io.IOException
+	at org.geotools.jdbc.JDBCUpdateFeatureWriter.write(JDBCUpdateFeatureWriter.java:128)
+	at org.geotools.jdbc.JDBCUpdateInsertFeatureWriter.write(JDBCUpdateInsertFeatureWriter.java:85)
+	at org.geotools.data.InProcessLockingManager$LockingFeatureWriter.write(InProcessLockingManager.java:693)
+	at KeyWriteContract.main(KeyWriteContract.java:20)
+Caused by: java.lang.IllegalArgumentException: Illegal update, must include at least one non primary key column, all primary key columns are ignored.
+	at org.geotools.jdbc.JDBCDataStore.update(JDBCDataStore.java:2067)
+	at org.geotools.jdbc.JDBCDataStore.update(JDBCDataStore.java:2028)
+	at org.geotools.jdbc.JDBCUpdateFeatureWriter.write(JDBCUpdateFeatureWriter.java:119)
+	... 3 more

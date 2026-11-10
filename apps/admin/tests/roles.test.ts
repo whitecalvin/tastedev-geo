@@ -13,6 +13,8 @@ describe('operator roles', () => {
   it('needs viewer to read, editor to change the catalog and admin for connections, control and accounts', () => {
     assert.equal(requiredRole('GET', '/api/tastegeo/catalog/layers'), 'viewer');
     assert.equal(requiredRole('PUT', '/api/tastegeo/catalog/layers/roads'), 'editor');
+    assert.equal(requiredRole('POST', '/api/tastegeo/catalog/file-preparation'), 'admin');
+    assert.equal(requiredRole('POST', '/api/tastegeo/catalog/file%2Dpreparation'), 'admin');
     assert.equal(requiredRole('POST', '/api/tastegeo/gwc/seed/demo:roads.json'), 'editor');
     assert.equal(requiredRole('GET', '/api/alerts'), 'viewer');
     assert.equal(requiredRole('PUT', '/api/alerts'), 'admin');

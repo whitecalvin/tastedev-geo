@@ -15,7 +15,7 @@ describe('protected feature save', () => {
   it('rejects invalid IDs and geometry as input errors before acquiring a lease', async () => {
     let calls = 0;
     const request = async () => { calls++; return response(success); };
-    const badId = await saveFeatureChanges(schema, 'edit:features', [{ ...changes[0], id: 'bad"/>' }], request);
+    const badId = await saveFeatureChanges(schema, 'edit:features', [{ ...changes[0], id: 'bad%20id' }], request);
     assert.equal('status' in badId && badId.status, 400);
     const spatial: FeatureSchema = { ...schema, geometry: { name: 'geom', kind: 'Point' } };
     const badGeometry = await saveFeatureChanges(spatial, 'edit:features', [{ kind: 'insert', id: 'new-1', properties: { name: 'new' }, geometry: { type: 'Point', coordinates: null } }], request);
@@ -30,7 +30,7 @@ describe('protected feature save', () => {
     assert.equal('updated' in result && result.updated, 1);
     assert.equal(calls.length, 3);
     assert.match(String(calls[0]), /LockFeature/);
-    assert.equal((calls[1] as URLSearchParams).get('SRSNAME'), 'EPSG:3857');
+    assert.match(String(calls[1]), /srsName="EPSG:3857"/);
     assert.match(String(calls[2]), /lockId="owned-lease" releaseAction="ALL"/);
   });
   it('rejects a changed original without writing and releases its lease', async () => {
@@ -90,7 +90,7 @@ describe('protected feature save', () => {
       calls++; return response(success.replace('totalUpdated', 'totalInserted').replace('totalUpdated', 'totalInserted'));
     });
     assert.equal('inserted' in result && result.inserted, 1); assert.equal(calls, 1);
-    assert.throws(() => featureLockXml(schema, ['bad"/>']));
+    assert.throws(() => featureLockXml(schema, ['bad\u0000']));
     assert.match(transactionXml(schema, [], 'lease"&'), /lockId="lease&quot;&amp;"/);
   });
 });

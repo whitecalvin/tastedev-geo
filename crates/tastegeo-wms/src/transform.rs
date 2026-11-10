@@ -84,6 +84,7 @@ fn value_number(value: Option<&Value>) -> Option<f64> {
         )]
         Value::Int64(value) => Some(*value as f64),
         Value::Float64(value) => Some(*value),
+        Value::Decimal(value) => value.to_f64(),
         Value::String(value) => value.trim().parse().ok(),
         Value::Boolean(value) => Some(if *value { 1.0 } else { 0.0 }),
         _ => None,

@@ -1,0 +1,186 @@
+{
+  "pass": true,
+  "restPayloadParity": false,
+  "nativeProfile": "environment-secret-reference/legacy-exposed-keys",
+  "referenceProfile": "PostGIS-parameters/explicit-exposed-keys",
+  "extensionlessFixRuntimeVerified": false,
+  "records": [
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa.json",
+      "status": 200,
+      "body": "publication-supported-00-native.bin",
+      "sha256": "bd96ef6e95295fffdcbfe70b86cf139142a865463a134d3b424dc7fd8a13f473"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "publication-supported-01-native.bin",
+      "sha256": "0db21ff8f1836bb9a9d56539e0f7347fd24633975dbaaead46d0bb2ce07a079b"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg.json",
+      "status": 404,
+      "body": "publication-supported-02-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "status": 201,
+      "body": "publication-supported-03-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes/assets.json",
+      "status": 404,
+      "body": "publication-supported-04-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes.json",
+      "status": 201,
+      "body": "publication-supported-05-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes/uuid_assets.json",
+      "status": 404,
+      "body": "publication-supported-06-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes.json",
+      "status": 201,
+      "body": "publication-supported-07-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes/numeric_assets.json",
+      "status": 404,
+      "body": "publication-supported-08-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes.json",
+      "status": 201,
+      "body": "publication-supported-09-native.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa.json",
+      "status": 404,
+      "body": "publication-supported-10-reference.bin",
+      "sha256": "e736b00ce08087e3afe4a5e128052a13261f4af6f9dd6db92be3a68f615f5f48"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/rest/workspaces",
+      "status": 201,
+      "body": "publication-supported-11-reference.bin",
+      "sha256": "3f3ef786b34d6dd716e1812c8b74a7a0e1f05aa5f3230588f6f5bcd00c6c8392"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "publication-supported-12-reference.bin",
+      "sha256": "fa9eb202263f33a60d09a421be6066b93b49fb0c480785887d5a9669dc9fe4cc"
+    },
+    {
+      "product": "reference",
+      "method": "PUT",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "publication-supported-13-reference.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg.json",
+      "status": 404,
+      "body": "publication-supported-14-reference.bin",
+      "sha256": "cdc13a51232464dcf08398129ecada7ab0b958a728b11c5d948a3fa33ec85716"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores",
+      "status": 201,
+      "body": "publication-supported-15-reference.bin",
+      "sha256": "f91017a2af31ae84ab10e3722902c8a52e8c2b32dd12366a4d53e649dd4ea13b"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes/assets.json",
+      "status": 404,
+      "body": "publication-supported-16-reference.bin",
+      "sha256": "881c78dd01f41b3e5d3693e30243357c02a98099d17f8152795018a492a880aa"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes",
+      "status": 201,
+      "body": "publication-supported-17-reference.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes/uuid_assets.json",
+      "status": 404,
+      "body": "publication-supported-18-reference.bin",
+      "sha256": "400ce133f5b285a4fb1afbf4a1221be53c8b99d0fa52d12235f30501f6a4b7be"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes",
+      "status": 201,
+      "body": "publication-supported-19-reference.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "reference",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes/numeric_assets.json",
+      "status": 404,
+      "body": "publication-supported-20-reference.bin",
+      "sha256": "854f89ca34a5f493799cf3ef6bdbc7d87dab2b3ca07e2d447d9999d9a472474c"
+    },
+    {
+      "product": "reference",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_pg/featuretypes",
+      "status": 201,
+      "body": "publication-supported-21-reference.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "operatingDataTouched": false
+}

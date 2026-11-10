@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "originalTables": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  },
+  "literal13Sha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702",
+  "literalDefaultRows": 0,
+  "originalRowsUnchanged": true,
+  "testOperationRecordsRetained": true
+}

@@ -1,0 +1,155 @@
+{
+  "status": "SCOPED_IMPLEMENTED_DEV_VERIFIED",
+  "feature": "B-POSTGIS-COMPOSITE-FIDS shared physical PostGIS backend across schemas",
+  "nativeSha256": "ebcc718d7976c29d50834cfe6b42ea9cf88477839a7e252a127658a0f995ae5d",
+  "nativeManifestSha256": "0e66741c63d17287669419117a5532df27841900e343c32075d4401e22ffd28c",
+  "sourceMatchedAtQualification": true,
+  "version": "0.2.35",
+  "baselineCommit": "52be56b79d115e0d72318a082c317ed7cf21f06f",
+  "productionSource": [
+    "crates/tastegeo-store-postgis/src/lib.rs",
+    "crates/tastegeo-server/src/lib.rs"
+  ],
+  "sourceBoundary": "shared-postgis-source-boundary.json",
+  "invariants": [
+    "Same exact secret reference only; different references never coalesced by equal URL",
+    "Explicit physical schema/table and PK index order retained, same-name relations separated",
+    "One actual connection/commit/rollback and one DB-wide durable result namespace",
+    "Existing EDIT_TARGET guard unchanged",
+    "Per-public-alias key visibility and SQL views retained",
+    "Bad descriptor permits valid individual reads; DB/transport outage not multiplied per store"
+  ],
+  "gates": {
+    "shared-postgis-clippy": {
+      "record": "shared-postgis-clippy-gate.json",
+      "sha256": "95726fb6a028d6d5199b8affee43e06524d81d2305b4001223d169c316f69321",
+      "passed": 0,
+      "ignored": 0,
+      "fixtureOnlyReuse": true
+    },
+    "shared-postgis-store-debug": {
+      "record": "shared-postgis-store-debug-gate.json",
+      "sha256": "f5bc3159beceecf0af785c316ef20b7a9a7cce8d57f444d44b5e65db8046dccd",
+      "passed": 41,
+      "ignored": 24,
+      "fixtureOnlyReuse": true
+    },
+    "identity-live-shared-postgis-debug": {
+      "record": "identity-live-shared-postgis-debug-gate.json",
+      "sha256": "a6edf0e1fd2eca8d4f6986c51bd3a2a50cf862fcf66d6c7e0c5ec69096d99fc9",
+      "passed": 1,
+      "ignored": 0,
+      "fixtureOnlyReuse": true
+    },
+    "shared-postgis-store-release": {
+      "record": "shared-postgis-store-release-gate.json",
+      "sha256": "f9c1cab84d1b936d3aa5e94bd9c2a0a04729dabe479056c318d51d74978b5d70",
+      "passed": 41,
+      "ignored": 24,
+      "fixtureOnlyReuse": true
+    },
+    "identity-live-shared-postgis-release": {
+      "record": "identity-live-shared-postgis-release-gate.json",
+      "sha256": "e05c83cfc28cd447d09a886f9791534da537b7c1259bb89e7e4c9dd2c010355b",
+      "passed": 1,
+      "ignored": 0,
+      "fixtureOnlyReuse": true
+    },
+    "shared-postgis-server-debug": {
+      "record": "shared-postgis-server-debug-gate.json",
+      "sha256": "05104d01dd24dac6748c5c0fcda46b213eb81e22f922916d640ed8920a5f1eca",
+      "passed": 320,
+      "ignored": 10,
+      "fixtureOnlyReuse": true
+    },
+    "shared-postgis-fixture-clippy": {
+      "record": "shared-postgis-fixture-clippy-gate.json",
+      "sha256": "c7f5ae6b2cb928ed38bf1f30d8d33f976a96964840ce24d127b101a50684a48e",
+      "passed": 0,
+      "ignored": 0,
+      "fixtureOnlyReuse": false
+    },
+    "identity-live-shared-postgis-server-debug": {
+      "record": "identity-live-shared-postgis-server-debug-gate.json",
+      "sha256": "a86cdb75a27d1afedc8a79ff93cad26f413224bc744ea395f01de6a38c2dc286",
+      "passed": 1,
+      "ignored": 0,
+      "fixtureOnlyReuse": false
+    },
+    "identity-live-shared-postgis-server-release": {
+      "record": "identity-live-shared-postgis-server-release-gate.json",
+      "sha256": "456a00d69a88fcc98f8943f48ca1374ea0a4c180e4513e3a348d33495c442722",
+      "passed": 1,
+      "ignored": 0,
+      "fixtureOnlyReuse": false
+    },
+    "release-build": {
+      "record": "release-build-gate.json",
+      "sha256": "663b4c32645c36edff148be1389d79245692792ec6ecd141ef7d5bea25212708",
+      "passed": 0,
+      "ignored": 0,
+      "fixtureOnlyReuse": false
+    }
+  },
+  "actualEvidence": {
+    "shared-postgis-source-boundary.json": "d22fe36478c09497fd1de2429fe3365c06efd3246c58e7a44e4c620aca9888cd",
+    "shared-postgis-fixture-correction.json": "d0230af7ea740901a3fb8449b8534978c3d2aab43e04de56d86a821c2c789511",
+    "browser-shared-schemas-original-key-restored.json": "01dd4617c60ff20a39ebd7d400f17cde6eed0e58e14250c97203902893065d35",
+    "browser-shared-schemas-original-intent-equality.json": "ea0081fa746906c53b9189c4f4b8117e38786f4f199cf9dce084c173df0d85b7",
+    "browser-shared-schemas-original-key-save.json": "4f00f4cd71b3acfc93eccb034e755d0c81642f7f9aac9e3841580a2b0ff3ee44",
+    "browser-shared-schemas-own-completed-result.json": "905966c4633a9c902216c25531c1b3a882a785635b56f92efcfc94c2e608f422",
+    "browser-shared-schemas-duplicate-original-key.json": "bb41626002d50ad5f2abdab2a9a35417aaa1fe8c854c6561fb419ad84e0b7684",
+    "shared-postgis-db-after-duplicate.json": "40a874a4c182ab28547211df138d12f80e46009055345c3213d96a7b6c5369a6",
+    "browser-shared-schemas-stale-update-conflict.json": "b6a1615c5e042482bb3ef3c10e360b6349d5951a20d6316b4eebbd0e3ade4beb",
+    "browser-shared-schemas-current-delete.json": "7c4655b87359c8b869ba5512693bdc15bdbfb6ed36849fb7a373e3374cbf6451",
+    "browser-shared-schemas-deleted-row-conflict.json": "8248180c9f74b2608e78a53c72c389b223ffcae29813d44050b065006fdb1332",
+    "browser-shared-schemas-deleted-row-conflict.png": "ab21c874b729d82ecde28a75bf350b7059df3eebcd72a0003d9f321f48342626",
+    "shared-postgis-preservation-after.json": "c83a8c12b36f8b3ac179c8d75b4681dc60d34afaed51464bdeb500a47030684b",
+    "shared-postgis-reads-ebcc718d.json": "6ac750bae75472735c35859f3851a0d5e59994e347a1cbfabb899f21edc2c9a1",
+    "unicode-admin-fixture.json": "c7509cdef4d15ff10dce13864f530269af61ee9582f58a37a85173b1e32ec923",
+    "shared-postgis-release-note-applied.json": "377f43dafc626123d2b810f93f2ef86be4f33275723323cddf749d91a093c01d"
+  },
+  "usableWorkflow": [
+    "Fresh login and explicit connection confirmation",
+    "Original key/generation/change/old-feature restored from own server record without local pointer",
+    "Actual UI same-key save200 updated1",
+    "Own completed result200",
+    "Actual browser HTTP replay of original POST200 returns prior result; DB row xmin and single receipt unchanged",
+    "Independent browser stale update409 FEATURE_CONFLICT",
+    "Actual UI fresh-baseline delete200 deleted1",
+    "Independent browser deleted-row delete409 FEATURE_CONFLICT",
+    "Only new test draft/row/catalog alias/store/style cleaned; all prior rows, receipts, auth and generation retained"
+  ],
+  "admin": {
+    "buildId": "116gQLJfD4cUtxOR1GEHT",
+    "manifestSha256": "692f097c342ddc7ccec1432f8c5654645f20b0d00580bb7011dbda345cae2673",
+    "currentInputsVerified": 632,
+    "selectedOutputsVerified": {
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/BUILD_ID": "27da8295ec9df696a2cd08c1e6a4c5f264513ac8ef37c11fd04b28c526893ec0",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/standalone/server.js": "d8b27652cbcc16470f2339eef60daaf3e7a1cf7516d5b50e1becd8d4e9b0c98c",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/standalone/.runtime/postgis-composite-server-restore-final-20261105/BUILD_ID": "27da8295ec9df696a2cd08c1e6a4c5f264513ac8ef37c11fd04b28c526893ec0",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/standalone/.runtime/postgis-composite-server-restore-final-20261105/server/app/api/tastegeo/features/operations/route.js": "1496059622d78f6e036cfd34a32f6b8db371cb1aacf598cdea8fdcc0e18c54d9",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/standalone/.runtime/postgis-composite-server-restore-final-20261105/server/app/api/tastegeo/features/transaction/route.js": "fb559dce03e754a802bc02f2fb63ddf1cfbb6f998c94e4c9c2d119961f2f2b6b",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/standalone/.runtime/postgis-composite-server-restore-final-20261105/server/app/admin/catalog/layers/view/page.js": "f1e0b1cb0e9a4d8b2ceb40ec028dfa08333c59ba3bf7497c53cb8f3e980a3a82",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/server/app/api/tastegeo/features/operations/route.js": "1496059622d78f6e036cfd34a32f6b8db371cb1aacf598cdea8fdcc0e18c54d9",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/server/app/api/tastegeo/features/transaction/route.js": "fb559dce03e754a802bc02f2fb63ddf1cfbb6f998c94e4c9c2d119961f2f2b6b",
+      "artifacts/build/postgis-composite-admin-server-restore-final-20261105/app/.runtime/postgis-composite-server-restore-final-20261105/server/app/admin/catalog/layers/view/page.js": "f1e0b1cb0e9a4d8b2ceb40ec028dfa08333c59ba3bf7497c53cb8f3e980a3a82"
+    },
+    "fullOutputHashSetFreshlyRechecked": false,
+    "currentActualBrowserEvidenceIncluded": true
+  },
+  "priorWfsQualificationProducerInputsUnchanged": true,
+  "legacyWrite9WholeCandidateRequalified": false,
+  "nativeReadRegressionRequests": 54,
+  "referenceNewRequests": 0,
+  "newGeoServerQualificationClaimed": false,
+  "releaseNotesLanguages": 25,
+  "remaining": [
+    "Whole composite requirement/producer audit and phase gates remain open",
+    "Broader payload/type/profile gaps remain at their explicit roadmap scope; no blanket GeoServer3.x parity claim"
+  ],
+  "wholeFindingComplete": false,
+  "wholeProductComplete": false,
+  "operatingDataTouched": false,
+  "packageInstallDeploymentVersionTagCommitPush": false
+}

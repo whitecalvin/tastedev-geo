@@ -1,0 +1,1 @@
+{"failedGate":"old-key audit assertion", "cause":"Incorrectly expected an unconfirmed Admin intent to have a completed Native DB result", "correction":"Require one completed receipt and zero receipt for the unconfirmed key, and verify both saved Admin payloads against original evidence", "productSourceChanged":false, "dataChanged":false}

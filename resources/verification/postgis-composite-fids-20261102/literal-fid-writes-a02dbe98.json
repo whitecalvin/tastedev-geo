@@ -1,0 +1,394 @@
+{
+  "status": "PASS",
+  "nativeSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+  "baseline": "qualified-fid-write-baseline-628931a0.json",
+  "baselineSha256": "5d0ccf659c4708c140ce007e68635a73dcf4e5a4006b90a5565c5f0292cd5fca",
+  "freshTenant": "qualified_e9c5f6583ba0463eb377db418134373d",
+  "beforeSha256": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+  "requests": [
+    {
+      "version": "1.0.0",
+      "operation": "Update",
+      "qualified": true,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:FeatureId fid=\"qa:assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-0.xml",
+      "sha256": "13796bd50f3efb681831a7115503af7336d8ed54bafea936ed63d64a5fdaefa3",
+      "status": 200,
+      "accepted": true,
+      "counters": {},
+      "labelsAfter": [
+        "qualified-before"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Update",
+      "qualified": false,
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-1.xml",
+      "sha256": "869798810b73977817ae096aee6e6c25552938a90d0698c22c12a3568119d401",
+      "status": 200,
+      "accepted": true,
+      "counters": {},
+      "labelsAfter": [
+        "qualified-after"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Update",
+      "qualified": false,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-2.xml",
+      "sha256": "13796bd50f3efb681831a7115503af7336d8ed54bafea936ed63d64a5fdaefa3",
+      "status": 200,
+      "accepted": true,
+      "counters": {},
+      "labelsAfter": [
+        "qualified-after"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Delete",
+      "qualified": true,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.0.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:FeatureId fid=\"qa:assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-3.xml",
+      "sha256": "13796bd50f3efb681831a7115503af7336d8ed54bafea936ed63d64a5fdaefa3",
+      "status": 200,
+      "accepted": true,
+      "counters": {},
+      "labelsAfter": [
+        "qualified-before"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Delete",
+      "qualified": false,
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.0.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-4.xml",
+      "sha256": "869798810b73977817ae096aee6e6c25552938a90d0698c22c12a3568119d401",
+      "status": 200,
+      "accepted": true,
+      "counters": {},
+      "labelsAfter": []
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Delete",
+      "qualified": false,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.0.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-5.xml",
+      "sha256": "13796bd50f3efb681831a7115503af7336d8ed54bafea936ed63d64a5fdaefa3",
+      "status": 200,
+      "accepted": true,
+      "counters": {},
+      "labelsAfter": []
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Update",
+      "qualified": true,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:FeatureId fid=\"qa:assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-6.xml",
+      "sha256": "2a60175650a122ce0d965f1598b794a90d0949387d8f98ee5f06c59e9bc3ca3a",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-before"
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Update",
+      "qualified": false,
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-7.xml",
+      "sha256": "01744fd7f1937e491d99a5d9a73d42c67fcf3a5e0ebcec2d3e599cedb3098783",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "1",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-after"
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Update",
+      "qualified": false,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:Name>label</wfs:Name><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-8.xml",
+      "sha256": "8b3bb973f61d4067d22d8e099a3cf37419f403b22ed262a42343976cff0063e7",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "1",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-after"
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Delete",
+      "qualified": true,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:FeatureId fid=\"qa:assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-9.xml",
+      "sha256": "2a60175650a122ce0d965f1598b794a90d0949387d8f98ee5f06c59e9bc3ca3a",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-before"
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Delete",
+      "qualified": false,
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-10.xml",
+      "sha256": "f350d6ecbce95a681450711a83d0e55ac3ad6653625d51bdd5c3372e143cc483",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "1"
+      },
+      "labelsAfter": []
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Delete",
+      "qualified": false,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:f=\"http://www.opengis.net/ogc\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:FeatureId fid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-11.xml",
+      "sha256": "4877e14f14023ba1f951f4e5a748d41b0991f382836e47274ec98f0fd52c3d17",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "1"
+      },
+      "labelsAfter": []
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Update",
+      "qualified": true,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"http://www.opengis.net/fes/2.0\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:ValueReference>label</wfs:ValueReference><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:ResourceId rid=\"qa:assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-12.xml",
+      "sha256": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-before"
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Update",
+      "qualified": false,
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"http://www.opengis.net/fes/2.0\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:ValueReference>label</wfs:ValueReference><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:ResourceId rid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-13.xml",
+      "sha256": "c3dec205c670007f0ee1a66b558175a82b2175ecc3536b2e06ef396c12bf16cf",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "1",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-after"
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Update",
+      "qualified": false,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"http://www.opengis.net/fes/2.0\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:assets\"><wfs:Property><wfs:ValueReference>label</wfs:ValueReference><wfs:Value>qualified-after</wfs:Value></wfs:Property><f:Filter><f:ResourceId rid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Update></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-14.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "1",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-after"
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Delete",
+      "qualified": true,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"http://www.opengis.net/fes/2.0\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"2.0.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:ResourceId rid=\"qa:assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-15.xml",
+      "sha256": "6408f28da6aaa415bfeaf1601cc6d3fd5eac7a66fc40c1157222423537d4b1d0",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "0"
+      },
+      "labelsAfter": [
+        "qualified-before"
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Delete",
+      "qualified": false,
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"http://www.opengis.net/fes/2.0\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"2.0.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:ResourceId rid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-16.xml",
+      "sha256": "76acba848ad9a78078d040bfe997f868f7e66d8895f9ca1a46b31dfa7ee67741",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "1"
+      },
+      "labelsAfter": []
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Delete",
+      "qualified": false,
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:f=\"http://www.opengis.net/fes/2.0\" xmlns:q=\"urn:qa\" service=\"WFS\" version=\"2.0.0\"><wfs:Delete typeName=\"q:assets\"><f:Filter><f:ResourceId rid=\"assets.qualified_e9c5f6583ba0463eb377db418134373d.7107\"/></f:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "literal-fid-writes-a02dbe98-17.xml",
+      "sha256": "42c2cccf2af47ed5f78aa3ed7e1da5caff1ad5a6b53567c715eb2b834798e531",
+      "status": 200,
+      "accepted": true,
+      "counters": {
+        "totalInserted": "0",
+        "totalUpdated": "0",
+        "totalDeleted": "1"
+      },
+      "labelsAfter": []
+    }
+  ],
+  "cases": [
+    {
+      "version": "1.0.0",
+      "operation": "Update",
+      "qualified": true,
+      "matches": true
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Update",
+      "qualified": false,
+      "matches": true
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Delete",
+      "qualified": true,
+      "matches": true
+    },
+    {
+      "version": "1.0.0",
+      "operation": "Delete",
+      "qualified": false,
+      "matches": true
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Update",
+      "qualified": true,
+      "matches": true
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Update",
+      "qualified": false,
+      "matches": true
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Delete",
+      "qualified": true,
+      "matches": true
+    },
+    {
+      "version": "1.1.0",
+      "operation": "Delete",
+      "qualified": false,
+      "matches": true
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Update",
+      "qualified": true,
+      "matches": true
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Update",
+      "qualified": false,
+      "matches": true
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Delete",
+      "qualified": true,
+      "matches": true
+    },
+    {
+      "version": "2.0.0",
+      "operation": "Delete",
+      "qualified": false,
+      "matches": true
+    }
+  ],
+  "qualifiedReferenceRequestsReused": 6,
+  "newReferenceRequests": 6,
+  "finalSha256": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+  "originalDataPreserved": true
+}

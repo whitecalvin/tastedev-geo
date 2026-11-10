@@ -1,0 +1,315 @@
+{
+  "status": "SCOPED_READ_FID_SCHEMA_MATCH",
+  "nativeSha256": "ebcc718d7976c29d50834cfe6b42ea9cf88477839a7e252a127658a0f995ae5d",
+  "requests": [
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores.json",
+      "status": 201,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes.json",
+      "status": 201,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-2.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=GetFeature&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-3.bin",
+      "sha256": "3331fd7c6901aca8c5f8abc4b500a0239f3fd917392ca984ea1044cea696727e"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=GetFeature&OUTPUTFORMAT=application%2Fjson&FEATUREID=unicode_keys_9cd2525b8442.7.%EC%84%9C%EC%9A%B8",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-4.bin",
+      "sha256": "ca2e0e36e9e74d2e70b8a445fc466370634c0ca3b1d63ad39caff9a2e55e45df"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=DescribeFeatureType",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-5.bin",
+      "sha256": "a429f343c46f7e1c8f719b04a3cc144b08e9b4e88a2b4ce6cee2b83c1093687b"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=GetFeature&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-6.bin",
+      "sha256": "08fba5b7d0e742704cc197aaed91d6515d7773b1534034ac4f5e5e83f3292981"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=GetFeature&OUTPUTFORMAT=application%2Fjson&FEATUREID=unicode_keys_9cd2525b8442.7.%EC%84%9C%EC%9A%B8",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-7.bin",
+      "sha256": "c57fe8ad9ee9d419c08e1a291498065b665233e3721cf0a4772281008c4d033f"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=DescribeFeatureType",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-8.bin",
+      "sha256": "6d4bae22415ea30fec6c9732b9d6ffa19ce6b19de3f359acc2ee8717696c5b64"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&TYPENAMES=qa%3Aunicode_keys_9cd2525b8442&REQUEST=GetFeature&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-9.bin",
+      "sha256": "5f9f2465323ee8dc7f1a0e51cec787729c60f539bdb769a60aba98c2a5afdac8"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&TYPENAMES=qa%3Aunicode_keys_9cd2525b8442&REQUEST=GetFeature&OUTPUTFORMAT=application%2Fjson&RESOURCEID=unicode_keys_9cd2525b8442.7.%EC%84%9C%EC%9A%B8",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-10.bin",
+      "sha256": "a369220613a0bce130e69268110aea643c2b184fb9bb5a7e42ef76ecf30c549c"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&TYPENAMES=qa%3Aunicode_keys_9cd2525b8442&REQUEST=DescribeFeatureType",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-11.bin",
+      "sha256": "52331cb86dc30a2c32369cbce92d1392955e8f605d3aa4637ccbdad986498471"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/layers/unicode_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-12.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442/featuretypes/unicode_keys_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": false,
+      "body": "unicode-key-http-ebcc718d-13.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "DELETE",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 200,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "product": "native",
+      "method": "GET",
+      "path": "/rest/workspaces/qa/datastores/unicode_store_9cd2525b8442.json",
+      "status": 404,
+      "requestShapeOnly": true,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "cases": [
+    {
+      "version": "1.0.0",
+      "operation": "full",
+      "match": true
+    },
+    {
+      "version": "1.0.0",
+      "operation": "FID",
+      "product": "native",
+      "match": true
+    },
+    {
+      "version": "1.1.0",
+      "operation": "full",
+      "match": true
+    },
+    {
+      "version": "1.1.0",
+      "operation": "FID",
+      "product": "native",
+      "match": true
+    },
+    {
+      "version": "2.0.0",
+      "operation": "full",
+      "match": true
+    },
+    {
+      "version": "2.0.0",
+      "operation": "FID",
+      "product": "native",
+      "match": true
+    }
+  ],
+  "reusedReference": [
+    {
+      "version": "1.0.0",
+      "record": "unicode-key-baseline-9cd2525b8442.json",
+      "recordSha256": "9883a46cb0117a3913d5ad04ee580b0f8480546565782aa69fe3028a6a3a9c89",
+      "body": "unicode-key-baseline-9cd2525b8442-3.bin",
+      "sha256": "b9a00474229b5e29e6e90372e401a5363be643ac26dd4ca521e7d057a2f2881d",
+      "fixtureRowsSha256": "3f0ed07666af588e7f1bb3fc29ba3d69e5f38bdb19d9d8cffccb807e27d9d595"
+    },
+    {
+      "version": "1.1.0",
+      "record": "unicode-key-baseline-9cd2525b8442.json",
+      "recordSha256": "9883a46cb0117a3913d5ad04ee580b0f8480546565782aa69fe3028a6a3a9c89",
+      "body": "unicode-key-baseline-9cd2525b8442-4.bin",
+      "sha256": "2494554dd30eda6e98ce104e8124b7d4fe74eca71aea0c45e467d1136a754a3f",
+      "fixtureRowsSha256": "3f0ed07666af588e7f1bb3fc29ba3d69e5f38bdb19d9d8cffccb807e27d9d595"
+    },
+    {
+      "version": "2.0.0",
+      "record": "unicode-key-baseline-9cd2525b8442.json",
+      "recordSha256": "9883a46cb0117a3913d5ad04ee580b0f8480546565782aa69fe3028a6a3a9c89",
+      "body": "unicode-key-baseline-9cd2525b8442-5.bin",
+      "sha256": "76714ff4f71265a43cf018cb00fbb41a2847d63ebb6d3bcb9adc16d0fe03ae7f",
+      "fixtureRowsSha256": "3f0ed07666af588e7f1bb3fc29ba3d69e5f38bdb19d9d8cffccb807e27d9d595"
+    }
+  ],
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "referenceSchema": {
+    "1.0.0": [
+      [
+        "label",
+        "string",
+        "0"
+      ],
+      [
+        "geom",
+        "PointPropertyType",
+        "0"
+      ]
+    ],
+    "1.1.0": [
+      [
+        "label",
+        "string",
+        "0"
+      ],
+      [
+        "geom",
+        "PointPropertyType",
+        "0"
+      ]
+    ],
+    "2.0.0": [
+      [
+        "label",
+        "string",
+        "0"
+      ],
+      [
+        "geom",
+        "PointPropertyType",
+        "0"
+      ]
+    ]
+  },
+  "referenceSchemaSources": [
+    {
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=DescribeFeatureType",
+      "status": 200,
+      "body": "unicode-key-http-0a5445d3-4.bin",
+      "sha256": "83a0f0a10bbbb8943ecbb92b88a526e3d4779f00bfe631f873c102a49e40316b"
+    },
+    {
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&TYPENAME=qa%3Aunicode_keys_9cd2525b8442&REQUEST=DescribeFeatureType",
+      "status": 200,
+      "body": "unicode-key-http-0a5445d3-6.bin",
+      "sha256": "e6e286f995c0293097e4b58f1af9fa93bd8071236dfbfe53e3ff8c44df0d3c36"
+    },
+    {
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&TYPENAMES=qa%3Aunicode_keys_9cd2525b8442&REQUEST=DescribeFeatureType",
+      "status": 200,
+      "body": "unicode-key-http-0a5445d3-8.bin",
+      "sha256": "14f2b7fde48ba0d90db63494aae4121b2a8b6942f4be4a1b6c9c88a0ef0612be"
+    }
+  ],
+  "referenceNewRequests": 0,
+  "nativeOnlyReplayProducer": {
+    "producer": "verify-unicode-key-http.py",
+    "producerSha256": "afe368ce7f187af811c5e67a1fa359b9ec5e9c6f691c2ff5a80437c07aedce45",
+    "frozenRecord": "unicode-key-http-0a5445d3.json",
+    "frozenRecordSha256": "0400a7a817ea85327702680d872b419c032f8315be47cc60e1014c7567b0b3a1",
+    "runnerSha256": "fbd01ecb31ec9ae71e0f66566081f09cb8d1dca6f09622fd2bdbfe05f0b2239d",
+    "effectiveSourceSha256": "06d0702adea967207d9a61e71bbbba0e33b4da2673bddaa7e0733bfd19fab3a3"
+  },
+  "nativeSchema": {
+    "1.0.0": [
+      [
+        "label",
+        "string",
+        "0"
+      ],
+      [
+        "geom",
+        "PointPropertyType",
+        "0"
+      ]
+    ],
+    "1.1.0": [
+      [
+        "label",
+        "string",
+        "0"
+      ],
+      [
+        "geom",
+        "PointPropertyType",
+        "0"
+      ]
+    ],
+    "2.0.0": [
+      [
+        "label",
+        "string",
+        "0"
+      ],
+      [
+        "geom",
+        "PointPropertyType",
+        "0"
+      ]
+    ]
+  },
+  "originalRowsPreserved": true
+}

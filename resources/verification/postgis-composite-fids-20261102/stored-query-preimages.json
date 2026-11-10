@@ -1,0 +1,13 @@
+{
+  "nativeBefore": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653",
+  "files": {
+    "crates/tastegeo-wfs/src/lib.rs": {
+      "sha256": "fdbb9eab6de20ceb51d9f86dd3ca4b4e48ea7be6f1aa42a1f3673294ddeb9f5b",
+      "preimage": "stored-query-before/crates/tastegeo-wfs/src/lib.rs"
+    },
+    "crates/tastegeo-server/src/lib.rs": {
+      "sha256": "ee43721b4139387f5c511affaae2781476537def18249451e521a735cc8d8707",
+      "preimage": "stored-query-before/crates/tastegeo-server/src/lib.rs"
+    }
+  }
+}

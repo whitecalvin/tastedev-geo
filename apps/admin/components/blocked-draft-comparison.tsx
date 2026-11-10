@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {buttonClass} from '@/lib/ui';
 import {Notice} from '@/components/ui/notice';
 import {useT} from '@/lib/i18n/client';
-import {EDIT_SRS,parseEditFeatures,type Change,type EditFeature} from '@/lib/tastegeo/feature-edit';
+import {EDIT_SRS,parseEditFeatures,type Change,type EditFeature,type FeatureSchema} from '@/lib/tastegeo/feature-edit';
 import {compareRecoveryChanges,rebaseRecoveryChanges} from '@/lib/tastegeo/feature-recovery';
 type Comparison={current:EditFeature[];generation:string};
 export function BlockedDraftComparison({owner,layer,generation,operationKey,changes,onAdopt,disabled}:{owner:string;layer:string;generation:string;operationKey:string;changes:Change[];disabled:boolean;onAdopt:(changes:Change[],generation:string)=>void}) {
@@ -19,9 +19,12 @@ export function BlockedDraftComparison({owner,layer,generation,operationKey,chan
       if(ids.length>200)throw new Error(t('비교할 피처가 너무 많습니다.'));
       let current:EditFeature[]=[];
       if(ids.length) {
-        const response=await fetch('/api/tastegeo/features?'+new URLSearchParams({layer,ids:ids.join(','),count:String(ids.length),srsName:EDIT_SRS}),{headers,cache:'no-store'});
+        const schemaResponse=await fetch('/api/tastegeo/features/schema?'+new URLSearchParams({layer}),{headers,cache:'no-store'});
+        if(!schemaResponse.ok)throw new Error(t('스키마를 읽지 못했습니다.'));
+        const schema=await schemaResponse.json() as FeatureSchema;
+        const response=await fetch('/api/tastegeo/features?'+new URLSearchParams({layer,idsJson:JSON.stringify(ids),count:String(ids.length),srsName:EDIT_SRS}),{headers,cache:'no-store'});
         if(!response.ok)throw new Error(t('현재 피처를 읽지 못했습니다.'));
-        current=parseEditFeatures(await response.json());
+        current=parseEditFeatures(await response.text(),schema);
       }
       setComparison({current,generation:body.generation});
     } catch(error) {setMessage(error instanceof Error?error.message:t('비교하지 못했습니다.'));}

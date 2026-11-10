@@ -1,0 +1,22 @@
+{
+  "status": "SOURCE_GATES_PASS_FAILED_WRITE_REPLAY_PENDING",
+  "started": 1793921911.50774,
+  "gates": [
+    {
+      "mode": "legacy-feature-id-debug",
+      "exit": 0
+    },
+    {
+      "mode": "legacy-feature-id-release",
+      "exit": 0
+    },
+    {
+      "mode": "release-build",
+      "exit": 0
+    }
+  ],
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "activeGate": null,
+  "lastSuccessfulGate": "release-build"
+}

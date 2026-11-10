@@ -15,6 +15,34 @@ fn version(state: &AppState) -> Option<String> {
     Some(format!("{}:{generation}", state.catalog_incarnation))
 }
 
+/// Keep name resolution and the eventual commit on the same catalogue snapshot.
+/// An explicit caller precondition must remain authoritative.
+pub(super) async fn pin_current(
+    state: &AppState,
+    operation: impl std::future::Future<Output = Response>,
+) -> Response {
+    if EXPECTED.try_with(|_| ()).is_ok() {
+        return operation.await;
+    }
+    let Some(expected) = version(state) else {
+        // The handler must still authenticate before reporting availability.
+        // Without a catalogue it cannot reach a mutation/commit anyway.
+        return operation.await;
+    };
+    let failed = Arc::new(AtomicBool::new(false));
+    let response = EXPECTED
+        .scope((expected, Arc::clone(&failed)), operation)
+        .await;
+    if failed.load(Ordering::Acquire) {
+        return (
+            StatusCode::PRECONDITION_FAILED,
+            "catalog changed; resolve the layer again before saving",
+        )
+            .into_response();
+    }
+    response
+}
+
 /// Must be called while holding the same gate as the mutation/commit.
 pub(super) fn matches(state: &AppState) -> bool {
     EXPECTED

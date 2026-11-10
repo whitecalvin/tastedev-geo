@@ -1,0 +1,35 @@
+{
+  "nativeSha256": "d24f713ffeb33273ce2fe2235eaa8d9921db0ae5b0d38e7726b0f744f656abe3",
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 11677035664275012000
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "http://localhost:60427/admin/catalog/layers/view?workspace=qa&name=unicode_ui_77039f486d56&__connection=default&__connectionVersion=56a9631faad6d4b92c6f516f84392ca51ac8031b0c9babd72d40af86011e0b4d",
+    "result": {
+      "inspections": [
+        {
+          "responseBody": "{\"key\":\"c21372a0-dd40-48b6-b8ea-805af7cae7fb\",\"state\":\"unconfirmed\",\"message\":\"완료 결과가 없습니다. 이 조회는 쓰기를 실행하지 않습니다.\",\"restorable\":true}",
+          "status": 200,
+          "url": "/api/tastegeo/features/operations?key=c21372a0-dd40-48b6-b8ea-805af7cae7fb&layer=qa%3Aunicode_ui_77039f486d56&generation=8f2ddfed-2be0-4e06-b1cc-ba55e6896ba9"
+        }
+      ],
+      "prepare": [
+        {
+          "status": 503,
+          "url": "http://localhost:60427/api/tastegeo/features/operations?prepare=true&layer=qa%3Aunicode_ui_77039f486d56"
+        }
+      ],
+      "text": "카탈로그 › 레이어 · qa\n\nqa:unicode_ui_77039f486d56\n\nqa:unicode_ui_77039f486d56\n\n수정\n레이어 목록\n지도 미리보기\n지도\n편집 끝내기\n+\n–\n내 저장 작업\n운영자 복구 점검\n차단된 초안과 현재 데이터 비교\n저장 결과가 확정되지 않았습니다. 같은 계정과 연결에서 저장 결과 확인을 눌러 완료 여부를 확인하세요. 결과 확인 전에는 편집·되돌리기·버리기를 잠시 보류합니다.\n완료 결과가 없습니다. 쓰기를 실행하지 않았습니다. 필요하면 같은 요청으로 명시적으로 재시도하세요.\n고르기 · 옮기기\n새 피처 그리기\n되돌리기\n지도 범위의 피처 2개\n\n피처를 눌러 고르고, 꼭짓점을 끌어 도형을 고칩니다. 속성은 아래에서 고칩니다.\n\n피처 unicode_ui_77039f486d56.7110.브라우저_77039f486d56\n구역\nstring\n순번\ninteger\nlabel\nstring\n속성 적용\n입력 버리기\n피처 삭제\n저장 대기 1건\n수정\nunicode_ui_77039f486d56.7110.브라우저_77039f486d56\n같은 요청으로 재시도\n저장 결과 확인\n모두 버리기\n속성\n전체 3개 중 3개\n\n도형: Point\n\nid\tlabel\t구역\t순번\nunicode_ui_77039f486d56.7.서울\tseoul\t서울\t7\nunicode_ui_77039f486d56.8.부산\tbusan\t부산\t8\nunicode_ui_77039f486d56.7110.브라우저_77039f486d56\tbrowser-seed\t브라우저_77039f486d56\t7110\n정보\n이름\nqa:unicode_ui_77039f486d56\n종류\n벡터 · Point\n원본\nqa:unicode_ui_77039f486d56\n기본 스타일\nqa:unicode_ui_point_77039f486d56\n조회\nGetFeatureInfo 가능\n경위도 범위\n—\n좌표계\nEPSG:4326, CRS:84\n피처 내려받기\n\n레이어의 피처를 파일로 받습니다. 서버의 피처 개수 · 응답 크기 한도가 걸립니다.\n\nGeoJSON\nCSV\nGML 3.2\nKML\nShapefile (ZIP)\nGeoPackage\nExcel (xlsx)\nDXF\nFlatGeobuf\n내려받기\n범례\nCapabilities\n\nWMS GetCapabilities 의 이 레이어 항목\n\n이름\nqa:unicode_ui_77039f486d56\n제목\nqa:unicode_ui_77039f486d56\n요약\n—\n키워드\n—\nWMS 서비스 화면"
+    }
+  }
+}

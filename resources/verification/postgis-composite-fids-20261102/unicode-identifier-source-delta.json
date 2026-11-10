@@ -1,0 +1,23 @@
+{
+  "status": "SOURCE_IMPLEMENTED_VERIFICATION_PENDING",
+  "finding": "B-POSTGIS-UNICODE-IDENTIFIERS",
+  "productionSource": "crates/tastegeo-store-postgis/src/lib.rs",
+  "beforeSha256": "482037521ad52c66acd1e5269064a1e2932e802b587702323e62972282b6cc4a",
+  "afterSha256": "7b92973ce73bb66a1c86a8616f533228e02d8150be7ebd98083d1825651f9088",
+  "productionChanges": [
+    "Allow Unicode alphabetic first characters in already-quoted SQL identifiers",
+    "Allow Unicode alphanumeric subsequent characters; underscore remains supported"
+  ],
+  "preserved": [
+    "63 UTF-8 byte bound",
+    "Empty/digit-first/space/quote/control/NUL/SQL-delimiter rejection",
+    "Exact case/name bytes; no Unicode normalization",
+    "Existing ASCII predicate and SQL quote/value binding behavior"
+  ],
+  "testOnlyIncludes": [
+    "crates/tastegeo-store-postgis/src/unicode_identifier_tests.rs"
+  ],
+  "inverseProductionDeltaMatchesBefore": true,
+  "beforeNative": "470e5d32d013fe7c793c507421d50fa89edbfa03069bd2d67c23d3301819474d",
+  "wholeProductComplete": false
+}

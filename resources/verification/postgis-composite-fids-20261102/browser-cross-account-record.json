@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "actor": "viewer in second real browser",
+  "operationOwner": "first browser administrator",
+  "requestedExistingKeySha256": "407d647ff9282ca408d6b6d493ae76ee3ac648b785784f9384d207eab8cb5c17",
+  "result": {
+    "resultLeaked": false,
+    "stateLeaked": false,
+    "status": 404
+  },
+  "rawKeyPrinted": false,
+  "nativeCandidate": "ac6e08c1",
+  "operatingDataTouched": false
+}

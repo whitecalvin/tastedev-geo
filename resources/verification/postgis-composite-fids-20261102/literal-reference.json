@@ -1,0 +1,1774 @@
+{
+  "kind": "reference",
+  "live": {
+    "baseUrl": "http://127.0.0.1:64852/geoserver",
+    "pid": 54128,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "originalBefore": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  },
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103/featuretypes.json",
+      "status": 201,
+      "body": "literal-reference-000.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "body": "literal-reference-001.bin",
+      "sha256": "d4896cf10c515addfbf15f19eac669ace5458c9376a1a2817da54c7fea0abaa5"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.north+east.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-002.bin",
+      "sha256": "8e8825b45f5810f789dd88f69a5b36a442ded70558ca058a53ac9c7c666c79db"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-003.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-004.bin",
+      "sha256": "4f253bfbfdd3a6e33fb8ca4771a2e5b58f51425c75814e3e8edec959d3de0608"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "body": "literal-reference-005.bin",
+      "sha256": "8c61c99750f8362276874c4fb82d4087061b14e059dda7200240bfe76d49d83c"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-006.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-007.bin",
+      "sha256": "42a42f99d6022d9e3eafb5751b969da326367f2d57fed030b7b92758fa06743c"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.%25EC%2584%259C%25EC%259A%25B8.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-008.bin",
+      "sha256": "f112bbc71509e29d32f210594406340341374f87733adb7db32fe266a5a3e896"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-009.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-010.bin",
+      "sha256": "ba7968cac5cbde5f95b4140e31b6683b0ae98fbc837d9f53919ff21e74627406"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.%25C3%25A9.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-011.bin",
+      "sha256": "e6351c85573cbe1a4f448110658f2034da3f8f44b2a9855e2d8050ac9a17b7d5"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-012.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-013.bin",
+      "sha256": "5c28d1a1b8ca747c98934cdea61c69befbdb7a442528171cdc36342c7bc55bfa"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.%2520leading%2520.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-014.bin",
+      "sha256": "c7e43e239f12b5130320b9ef8bf0452edafb23e54240270be22b850b8126ccee"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-015.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-016.bin",
+      "sha256": "18095b166ffe2ff98a1322a2c23e3740e613a17f2abe4236d7ba0da97badb28e"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%252Cb.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-017.bin",
+      "sha256": "e578ecd9df1821b2e7e69caf6e1aef698150e75728e3b4eca074d9240def4180"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-018.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-019.bin",
+      "sha256": "57a0d20dd11640b679c501806752f2e77822fc7da92bf3977873abf6c5354b9a"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%252Fb.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-020.bin",
+      "sha256": "72dfeb0fbbccb08c780d8187bdb69f9836f7a76d57b8fe239b3bed57da570f2d"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-021.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-022.bin",
+      "sha256": "5ca4824dc6f1382c4b8b0d6d2ef31633b8890156a688754fa7eeb5f356b07f81"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%253Fb.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-023.bin",
+      "sha256": "7fec0f246dfd9d0083a23bed3510180dea2b648249645c9dbbfc09ce1221670f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-024.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-025.bin",
+      "sha256": "dd2325fcb08037567d9fdad561980095b768ce6403686bf918672a99f593ad33"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2523b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-026.bin",
+      "sha256": "0aa109fe5e2516f6be189d152fe8536dc62daa6132c183d92cd735807a86ea04"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-027.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-028.bin",
+      "sha256": "703ea4f5d3a3a0bde34dc6cb4d7ac5ce38316607e919b21f85ac881e7486be60"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2526b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-029.bin",
+      "sha256": "fcd8b53feec66e4127ee3cfb6bade3555c201424d6a9ae8b42b2613825cfceb5"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-030.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-031.bin",
+      "sha256": "fc28ca5975948dc89f8ef46d73de25c62b513575906cd7c1c91cdab3cf8360c9"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2527b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-032.bin",
+      "sha256": "ba7721ef3ca08fac256e529e1141434936f04a3b0f9ab7a42f4a7540636a9b63"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-033.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-034.bin",
+      "sha256": "cf1de62156e1f1785843eea05c192cf1808b51fcfdfb52d7509a1b78472c39ea"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2522b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-035.bin",
+      "sha256": "5dee6a8b6b2cf83024932a6f06049e05449cbebbbf491b6f0ae84a99a239160e"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-036.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-037.bin",
+      "sha256": "5356c672f8c9bb9c07b6bde19925b3ca01dc707bffacb3813ff1c8205835539a"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%3Ab.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-038.bin",
+      "sha256": "381b6c5f39c1179740d7c02a843b0a3a357c708e39c950c0cbf0fca323c2711c"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-039.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-040.bin",
+      "sha256": "6ac2200e2bda46c7f0af038e34edee7b2a15ecad891f2299477ef366dd1f2c5a"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "body": "literal-reference-041.bin",
+      "sha256": "4d58a8c6bcfe80cff08f82f8c6e564796e9d4ec069845f1ccdbb5e055c4584d0"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-042.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-043.bin",
+      "sha256": "eb418ae72f5c8339d8463973c8a4213f7f3f8a03276b03627614542214b7eecb"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets..7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-044.bin",
+      "sha256": "91a29dbd9fc04ae2c86c49b87a8100b2380d865c9fb716a25ad57859a959bf69"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-045.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-046.bin",
+      "sha256": "cb296e8cb41354c5150dcfec23a41f383ba38d2b2ee1f029274790777fb801b6"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "body": "literal-reference-047.bin",
+      "sha256": "db19b0c0d5f14591c4238335d372a23cf1e7c3be251714bc63e1e79c631b227e"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.north%2520east.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-048.bin",
+      "sha256": "1711368522e83a0283640aab8ab5c82a982005c30a7bc534fe50a9b21681dd36"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-049.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-050.bin",
+      "sha256": "9cccb31c23aa0e0c43a468f7e3732b8ef8c90aad87ff5919daa78b2d569abaa4"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.%25EC%2584%259C%25EC%259A%25B8.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-051.bin",
+      "sha256": "35e02985d3f6ce5317b6649e293bd5da0a52a4f8f39afc72c1e2e63ff4c98b27"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-052.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-053.bin",
+      "sha256": "c1b281d2327c4c5248fc81234310f44be6699604ea6b43ff688c3ebe43d83737"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.%25C3%25A9.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-054.bin",
+      "sha256": "a5e6a76f604e1faee75b1196c6444dc1a34f32fe2177c1f83b0c7f5cfa666b78"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-055.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-056.bin",
+      "sha256": "bef19c906f1fc48022340d1f8d0c968732a916aba548a9fa6fbe7e343b5ec3b8"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.%2520leading%2520.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-057.bin",
+      "sha256": "a9c15ed61ca894b0c48208c780b7e462fb6a4a158ccc00a8ee03a5cadcba0507"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-058.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-059.bin",
+      "sha256": "216f0ee2d4f4fc2b5a62c6afeaaeec18941656465891c6cc3d1a88c9c99f3571"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%252Cb.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-060.bin",
+      "sha256": "b3d9841f418dc156a94ba595f6af95132e1043a8b1ecf4c020d16c5a6ba057b3"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-061.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-062.bin",
+      "sha256": "f2270574e6306cc13a2f2e759bf84940a214c566bfacaba034da92ee31a3d7a5"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%252Fb.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-063.bin",
+      "sha256": "ef8e5a896363184a164f2c83c47050d2deb0562e99af1b4f1fdf57ade311a33e"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-064.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-065.bin",
+      "sha256": "77cb1f11953e08c031c8f1699cc1f1fedffb4ab4864fd05c4531ea29eee66db4"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%253Fb.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-066.bin",
+      "sha256": "9f22a084e1ea7a5016e49ab8cb72d0182127a516b65562b43ef27fee5590edd5"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-067.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-068.bin",
+      "sha256": "feba27d129298de0aa0ac44d018fcae63aa9e92965505d0048bf4543cea0bb92"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2523b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-069.bin",
+      "sha256": "1f315de0cad69f6841536ab296f7e0f418fdc4d6cd1a81befbd218a0af42e840"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-070.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-071.bin",
+      "sha256": "5f6be66c561d1df9e10124abea4ca06fb7f44eef65356bdc6e896907aa18d29c"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2526b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-072.bin",
+      "sha256": "eeb8a4719383e7b961c8353cc93678392c4cbcc3b05c6b5fece01f922d288b13"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-073.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-074.bin",
+      "sha256": "ce69becea3c28b2755e3d5c4d8c7b6d60e457fa729bf594dcbb9019a94e79130"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2527b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-075.bin",
+      "sha256": "054e5ad317b0cf59c4ff1e248306bcf250ba3446e1871b56d5f1a693dbca0ca4"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-076.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-077.bin",
+      "sha256": "bc79be1f6050803479815c9065b6e67081026fd5e29ea58a53023a3751c5583d"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%2522b.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-078.bin",
+      "sha256": "7eeca4f0f2c8a780367a6d40024d0e57fbde231e7a8ea0c18f98d0f8f7bcb6e1"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-079.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-080.bin",
+      "sha256": "414ef8e533c6a7dac2da8ed0e3f62863044e7b38fbbabc871361571f104cfef8"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets.a%253Ab.7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-081.bin",
+      "sha256": "e08cf201e99f12e89555ec0e9676cc48e2bb73fa8fef8d46433783fc5469ac4e"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-082.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-083.bin",
+      "sha256": "373adf3b1c3f5a561fb5013dd17db141388ecf17fc62a4eb3bebc51ff0c9bc86"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cogc%3AFilter+xmlns%3Aogc%3D%22http%3A%2F%2Fwww.opengis.net%2Fogc%22%3E%3Cogc%3AFeatureId+fid%3D%22literal_assets..7%22%2F%3E%3C%2Fogc%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-084.bin",
+      "sha256": "1eef899ed57663ce9fdf29a116178624091d8a21d2f108fd0b5fb76689d680f8"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-085.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-086.bin",
+      "sha256": "7008531aa9105b09568af849de56d167865fba81d79fbb53bbfe8d41af654991"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson",
+      "status": 200,
+      "body": "literal-reference-087.bin",
+      "sha256": "aa2cf37fa3be439d4c07634a7dddae03366bce9494f08d4cf691579c2adce092"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.north+east.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-088.bin",
+      "sha256": "5e18b45e5653b6d1b94ee2cad041732eb343c00df2bd5d19d728baac8e70357d"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-089.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-090.bin",
+      "sha256": "d2a388ec9761ed9d475dfeb7016c53122dcda544fcad6fbf29b8f00c7ef946f4"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.%EC%84%9C%EC%9A%B8.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-091.bin",
+      "sha256": "e4674664e534fb4537e7eb15e8dd6771dffab2c0df75b29021b86614f99dbd9f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-092.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-093.bin",
+      "sha256": "fdf52b5018be2b0200277c137b3bab3d39961ba466b9d671f4ca6e296695b4d3"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.%C3%A9.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-094.bin",
+      "sha256": "32a65979188054dcf4fc6889abd055c291df84107965a68c5fd575a2848e015e"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-095.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-096.bin",
+      "sha256": "c45853200ae20e71de290da5fb554ef7eb29dd8dd704555fc90d55bbcda0f880"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.+leading+.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-097.bin",
+      "sha256": "a535fb796aa6d53fd753c8d7ae216afc561a171a16cea2f108f6ca769c1c80af"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-098.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-099.bin",
+      "sha256": "69ed15ca87f32e064bfaaf0146a455d744ac721784b4342e65c89fcb5d3c48d4"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.a%2Cb.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-100.bin",
+      "sha256": "c2951960de823bc6555eaf422675ac63e6858f34685ed9b7fb2d51dd4427f5de"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-101.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-102.bin",
+      "sha256": "be456b28136d8cc2d151409883efbe38d086675d54b855663769710631f4691f"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.a%2Fb.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-103.bin",
+      "sha256": "3e514dfd7f63ead70dd2bb9679f5d99e2922360b55df66c4218a537f9cdbd216"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-104.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-105.bin",
+      "sha256": "ced30da30d37478e2d41a4601f9e5240850bc81bb2c01c063395250c11c1a55c"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.a%3Fb.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-106.bin",
+      "sha256": "0939c51bcb1dc390178ced443385c2d1ccf6a61d0cb0abf77f7af039bce83c2e"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-107.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-108.bin",
+      "sha256": "d0793c80262fc27f184fb5742663f8802f2cc7236fe58aae6b70899fc3b44e27"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.a%23b.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-109.bin",
+      "sha256": "9ff6a1008d208d16f00a52bc3b337dd8c31f89e0e03fe362125cf70e20c6f912"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-110.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-111.bin",
+      "sha256": "a3d52898601771c1356d2990c17c260a1da8c04dc8139123063845c8877f2564"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.a%26amp%3Bb.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-112.bin",
+      "sha256": "14a964f9e7e2749fccba96cb7a939bad3bc053b8e0b2a9913b99c83f1d683045"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-113.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-114.bin",
+      "sha256": "4b1b4dbdc8d4ad25bb6fcff37724e5e8924d80640f52ab27154bdb820aef6b11"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.a%27b.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-115.bin",
+      "sha256": "77174989bce0436beda1b1bfa03a86259bfa70cae05a8db1d978b87ea041a80d"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-116.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-117.bin",
+      "sha256": "e1eb3978af5e06da887c330e036e7f146ead87fc924de3368e2373e41ae2a3c2"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%27literal_assets.a%22b.7%27%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-118.bin",
+      "sha256": "256977692538b27e0b4632b0bff4d6fab78c71dcfbde925d8631639ca6a20e7d"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-119.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-120.bin",
+      "sha256": "a3ae290b91926d30668d891e758c6934656a467425fc2640f12c895c0ca2dd5e"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets.a%3Ab.7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-121.bin",
+      "sha256": "18d3bc519774caaba47cff717a06de04304d0cbee84d50fe7d48462cce9faf53"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-122.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-123.bin",
+      "sha256": "527afbb1a7ffefeb74ac4daee2b60b1a8556cb8347a924ae24d3a9d3cc2bacbc"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=qa%3Aliteral_assets&OUTPUTFORMAT=application%2Fjson&FILTER=%3Cfes%3AFilter+xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%3E%3Cfes%3AResourceId+rid%3D%22literal_assets..7%22%2F%3E%3C%2Ffes%3AFilter%3E",
+      "status": 200,
+      "body": "literal-reference-124.bin",
+      "sha256": "9a7a37d6b56b84c148d7c427bd9a60512dc138e30bde7f487c51abe2076c9046"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/namespaces/qa.json",
+      "status": 200,
+      "body": "literal-reference-125.bin",
+      "sha256": "b22bd4aa46a368f7541a2f5c59169c00bbcd4db0086d7baf56ae41dab270a20b"
+    },
+    {
+      "method": "POST",
+      "path": "/ows",
+      "status": 200,
+      "body": "literal-reference-126.bin",
+      "sha256": "296029890f60d51e5bcfa733a007d144dbfb5561e265fc1a1de73d08c16105d9"
+    }
+  ],
+  "cases": [
+    {
+      "key": [
+        "1.0.0",
+        "north east",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.north east.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "north east",
+        "xml"
+      ],
+      "id": "literal_assets.north east.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "서울",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.서울.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "서울",
+        "xml"
+      ],
+      "id": "literal_assets.서울.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "é",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.é.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "é",
+        "xml"
+      ],
+      "id": "literal_assets.é.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        " leading ",
+        "kvp-filter"
+      ],
+      "id": "literal_assets. leading .7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        " leading ",
+        "xml"
+      ],
+      "id": "literal_assets. leading .7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a,b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a,b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a,b",
+        "xml"
+      ],
+      "id": "literal_assets.a,b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a/b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a/b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a/b",
+        "xml"
+      ],
+      "id": "literal_assets.a/b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a?b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a?b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a?b",
+        "xml"
+      ],
+      "id": "literal_assets.a?b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a#b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a#b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a#b",
+        "xml"
+      ],
+      "id": "literal_assets.a#b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a&b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a&b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a&b",
+        "xml"
+      ],
+      "id": "literal_assets.a&b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a'b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a'b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a'b",
+        "xml"
+      ],
+      "id": "literal_assets.a'b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a\"b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a\"b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a\"b",
+        "xml"
+      ],
+      "id": "literal_assets.a\"b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a:b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a:b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "a:b",
+        "xml"
+      ],
+      "id": "literal_assets.a:b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "",
+        "kvp-filter"
+      ],
+      "id": "literal_assets..7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.0.0",
+        "",
+        "xml"
+      ],
+      "id": "literal_assets..7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "north east",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.north east.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "north east",
+        "xml"
+      ],
+      "id": "literal_assets.north east.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "서울",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.서울.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "서울",
+        "xml"
+      ],
+      "id": "literal_assets.서울.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "é",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.é.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "é",
+        "xml"
+      ],
+      "id": "literal_assets.é.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        " leading ",
+        "kvp-filter"
+      ],
+      "id": "literal_assets. leading .7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        " leading ",
+        "xml"
+      ],
+      "id": "literal_assets. leading .7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a,b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a,b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a,b",
+        "xml"
+      ],
+      "id": "literal_assets.a,b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a/b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a/b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a/b",
+        "xml"
+      ],
+      "id": "literal_assets.a/b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a?b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a?b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a?b",
+        "xml"
+      ],
+      "id": "literal_assets.a?b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a#b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a#b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a#b",
+        "xml"
+      ],
+      "id": "literal_assets.a#b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a&b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a&b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a&b",
+        "xml"
+      ],
+      "id": "literal_assets.a&b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a'b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a'b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a'b",
+        "xml"
+      ],
+      "id": "literal_assets.a'b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a\"b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a\"b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a\"b",
+        "xml"
+      ],
+      "id": "literal_assets.a\"b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a:b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a:b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "a:b",
+        "xml"
+      ],
+      "id": "literal_assets.a:b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "",
+        "kvp-filter"
+      ],
+      "id": "literal_assets..7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "1.1.0",
+        "",
+        "xml"
+      ],
+      "id": "literal_assets..7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "north east",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.north east.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "north east",
+        "xml"
+      ],
+      "id": "literal_assets.north east.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "서울",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.서울.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "서울",
+        "xml"
+      ],
+      "id": "literal_assets.서울.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "é",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.é.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "é",
+        "xml"
+      ],
+      "id": "literal_assets.é.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        " leading ",
+        "kvp-filter"
+      ],
+      "id": "literal_assets. leading .7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        " leading ",
+        "xml"
+      ],
+      "id": "literal_assets. leading .7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a,b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a,b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a,b",
+        "xml"
+      ],
+      "id": "literal_assets.a,b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a/b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a/b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a/b",
+        "xml"
+      ],
+      "id": "literal_assets.a/b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a?b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a?b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a?b",
+        "xml"
+      ],
+      "id": "literal_assets.a?b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a#b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a#b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a#b",
+        "xml"
+      ],
+      "id": "literal_assets.a#b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a&b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a&b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a&b",
+        "xml"
+      ],
+      "id": "literal_assets.a&b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a'b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a'b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a'b",
+        "xml"
+      ],
+      "id": "literal_assets.a'b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a\"b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a\"b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a\"b",
+        "xml"
+      ],
+      "id": "literal_assets.a\"b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a:b",
+        "kvp-filter"
+      ],
+      "id": "literal_assets.a:b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "a:b",
+        "xml"
+      ],
+      "id": "literal_assets.a:b.7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "",
+        "kvp-filter"
+      ],
+      "id": "literal_assets..7",
+      "properties": {
+        "label": "original"
+      }
+    },
+    {
+      "key": [
+        "2.0.0",
+        "",
+        "xml"
+      ],
+      "id": "literal_assets..7",
+      "properties": {
+        "label": "original"
+      }
+    }
+  ],
+  "published": true,
+  "originalAfter": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  },
+  "status": "PASS"
+}

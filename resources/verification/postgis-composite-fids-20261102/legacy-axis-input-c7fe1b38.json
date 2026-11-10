@@ -1,0 +1,921 @@
+{
+  "nativeSha256": "c7fe1b3820a6e42fbba4a1dbdf846e33b69a3f30e1bb5c1370fa3984204d7a24",
+  "reference": {
+    "baseUrl": "http://127.0.0.1:57230/geoserver",
+    "pid": 83016,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "baselineSha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702",
+  "cases": [
+    {
+      "version": "1.0.0",
+      "srsName": "EPSG:4326",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "srsName": "urn:ogc:def:crs:EPSG::4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(37 127)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "srsName": "http://www.opengis.net/def/crs/EPSG/0/4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(37 127)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.0.0",
+      "srsName": "CRS:84",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "srsName": "EPSG:4326",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "srsName": "urn:ogc:def:crs:EPSG::4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "srsName": "http://www.opengis.net/def/crs/EPSG/0/4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "1.1.0",
+      "srsName": "CRS:84",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "srsName": "EPSG:4326",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "srsName": "urn:ogc:def:crs:EPSG::4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(37 127)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "srsName": "urn:x-ogc:def:crs:EPSG:4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 400,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "srsName": "http://www.opengis.net/def/crs/EPSG/0/4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(37 127)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "wirePosition": "37 127",
+      "native": {
+        "status": 400,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(37 127)"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "srsName": "http://www.opengis.net/gml/srs/epsg.xml#4326",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 400,
+        "accepted": false,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    },
+    {
+      "version": "2.0.0",
+      "srsName": "CRS:84",
+      "wirePosition": "127 37",
+      "native": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      },
+      "reference": {
+        "status": 200,
+        "accepted": true,
+        "storedPoint": "POINT(127 37)"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:coordinates>127,37</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-0.xml",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-1.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:coordinates>127,37</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-2.xml",
+      "sha256": "786e055f07d19f7b01962b73b9fba147adebc5f0d6de3916138cf9cf2c5f877c"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-3.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:ogc:def:crs:EPSG::4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-4.xml",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-5.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:ogc:def:crs:EPSG::4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-6.xml",
+      "sha256": "786e055f07d19f7b01962b73b9fba147adebc5f0d6de3916138cf9cf2c5f877c"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-7.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:x-ogc:def:crs:EPSG:4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-8.xml",
+      "sha256": "c8775d700c8391074b4fe22c8a177c0b59e4fc2f893287022d9464cf6ac7feea"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-9.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:x-ogc:def:crs:EPSG:4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-10.xml",
+      "sha256": "786e055f07d19f7b01962b73b9fba147adebc5f0d6de3916138cf9cf2c5f877c"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-11.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/def/crs/EPSG/0/4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-12.xml",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-13.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/def/crs/EPSG/0/4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-14.xml",
+      "sha256": "786e055f07d19f7b01962b73b9fba147adebc5f0d6de3916138cf9cf2c5f877c"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-15.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-16.xml",
+      "sha256": "c8775d700c8391074b4fe22c8a177c0b59e4fc2f893287022d9464cf6ac7feea"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-17.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:coordinates>37,127</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-18.xml",
+      "sha256": "c5da0bc3d01889aa772c0f7ed1ca41f049151eb25e7fe01c1cfe96d20dcab67d"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-19.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:coordinates>127,37</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-20.xml",
+      "sha256": "c8775d700c8391074b4fe22c8a177c0b59e4fc2f893287022d9464cf6ac7feea"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-21.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:coordinates>127,37</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-22.xml",
+      "sha256": "786e055f07d19f7b01962b73b9fba147adebc5f0d6de3916138cf9cf2c5f877c"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-23.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"CRS:84\"><gml:coordinates>127,37</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-24.xml",
+      "sha256": "f8749ab03f2aa24f9d93a0deca9a7ae39053eb0dcdfe79b5194a7555c0c08ac3"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-25.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"CRS:84\"><gml:coordinates>127,37</gml:coordinates></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-26.xml",
+      "sha256": "786e055f07d19f7b01962b73b9fba147adebc5f0d6de3916138cf9cf2c5f877c"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-27.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-28.xml",
+      "sha256": "6e7968e981456114c7a07259ef915669422610a4e50e83a9317b9434fad87766"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-29.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-30.xml",
+      "sha256": "3a9d47f3683aa183caf79f23484a583060e6103f5d4d9b751613bfa7a0613c3a"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-31.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:ogc:def:crs:EPSG::4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-32.xml",
+      "sha256": "6e7968e981456114c7a07259ef915669422610a4e50e83a9317b9434fad87766"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-33.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:ogc:def:crs:EPSG::4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-34.xml",
+      "sha256": "3a9d47f3683aa183caf79f23484a583060e6103f5d4d9b751613bfa7a0613c3a"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-35.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:x-ogc:def:crs:EPSG:4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-36.xml",
+      "sha256": "6e7968e981456114c7a07259ef915669422610a4e50e83a9317b9434fad87766"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-37.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"urn:x-ogc:def:crs:EPSG:4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-38.xml",
+      "sha256": "3a9d47f3683aa183caf79f23484a583060e6103f5d4d9b751613bfa7a0613c3a"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-39.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/def/crs/EPSG/0/4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-40.xml",
+      "sha256": "6e7968e981456114c7a07259ef915669422610a4e50e83a9317b9434fad87766"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-41.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/def/crs/EPSG/0/4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-42.xml",
+      "sha256": "3a9d47f3683aa183caf79f23484a583060e6103f5d4d9b751613bfa7a0613c3a"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-43.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-44.xml",
+      "sha256": "bb4079196d95ded8ea09f46a9593f1d92625b22632d4736482e5cc42e8a2b0bb"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-45.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-46.xml",
+      "sha256": "efbcc5f8d31c484d372e9efda7dff34aa159ea127fb8d357c812d00d87d8070c"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-47.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-48.xml",
+      "sha256": "bb4079196d95ded8ea09f46a9593f1d92625b22632d4736482e5cc42e8a2b0bb"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-49.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-50.xml",
+      "sha256": "3a9d47f3683aa183caf79f23484a583060e6103f5d4d9b751613bfa7a0613c3a"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-51.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"CRS:84\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-52.xml",
+      "sha256": "6e7968e981456114c7a07259ef915669422610a4e50e83a9317b9434fad87766"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-53.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"1.1.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:Name>geom</wfs:Name><wfs:Value><gml:Point srsName=\"CRS:84\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><ogc:Filter><ogc:FeatureId fid=\"literal_assets.a%2Cb.7\"/></ogc:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-54.xml",
+      "sha256": "3a9d47f3683aa183caf79f23484a583060e6103f5d4d9b751613bfa7a0613c3a"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-55.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-56.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-57.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-58.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-59.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"urn:ogc:def:crs:EPSG::4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-60.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-61.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"urn:ogc:def:crs:EPSG::4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-62.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-63.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"urn:x-ogc:def:crs:EPSG:4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 400,
+      "body": "legacy-axis-input-c7fe1b38-64.xml",
+      "sha256": "8b06629e903276201c25f2af705cf6297e4e0e8c5e19386afa475ab92c3fc6fa"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-65.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"urn:x-ogc:def:crs:EPSG:4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-66.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-67.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"http://www.opengis.net/def/crs/EPSG/0/4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-68.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-69.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"http://www.opengis.net/def/crs/EPSG/0/4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-70.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-71.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 400,
+      "body": "legacy-axis-input-c7fe1b38-72.xml",
+      "sha256": "8b06629e903276201c25f2af705cf6297e4e0e8c5e19386afa475ab92c3fc6fa"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-73.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>37 127</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-74.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-75.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 400,
+      "body": "legacy-axis-input-c7fe1b38-76.xml",
+      "sha256": "8b06629e903276201c25f2af705cf6297e4e0e8c5e19386afa475ab92c3fc6fa"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-77.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-78.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-79.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"CRS:84\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-80.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "native",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-81.xml",
+      "sha256": "6de3dc374bdecd79703671d2a2f39729ba4ba41bad458be46e56bdde69696820"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"CRS:84\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-82.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    },
+    {
+      "product": "reference",
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:q=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" service=\"WFS\" version=\"2.0.0\"><wfs:Update typeName=\"q:literal_assets\"><wfs:Property><wfs:ValueReference>geom</wfs:ValueReference><wfs:Value><gml:Point srsName=\"EPSG:4326\"><gml:pos>127 37</gml:pos></gml:Point></wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid=\"literal_assets.a,b.7\"/></fes:Filter></wfs:Update></wfs:Transaction>",
+      "status": 200,
+      "body": "legacy-axis-input-c7fe1b38-83.xml",
+      "sha256": "55acaa91b83df35c9e50548764fe95f51f87356a2e5701be8d5c9df9120bd388"
+    }
+  ],
+  "status": "OBSERVED",
+  "finalSha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702"
+}

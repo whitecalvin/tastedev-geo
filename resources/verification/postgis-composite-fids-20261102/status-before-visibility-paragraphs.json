@@ -1,0 +1,14 @@
+{
+  "IMPLEMENTATION_STATUS.md": {
+    "paragraph": "> 2026-11-03 최신 B-POSTGIS-COMPOSITE-FIDS 범위: Native86f202a8/0.2.35. Rust PostGIS 반환 ID 검사와 실패 시 실제 트랜잭션 중단, WFS 공개 접두사 포함512바이트 검사(추가·Replace·이력 복원)를 구현했다. PostGIS/WFS Debug157·Release157(각20 ignored), 실제 DB 경계 D/R각1·workspace 엄격Clippy·Native개발빌드 PASS. 실제 HTTP8조건(512바이트 CRUD·초과/모호한ID·권한 거부), 고정 기준 삽입7조건 의미동등과 원래3테이블 해시 보존을 확인했다. Admin631소스·선택manifest 동일로 기존 한정 근거 재사용; 새 전체 브라우저 인수 아님. 현재 ASCII/길이 프로필의 안전성 수정이며 Unicode/URI 전체·생성 문자열 형식·PostGIS 키 노출 REST/Admin·남은 장애 인수는 미완료다. 전체 기능/제품 완료가 아니다. 정본: resources/verification/postgis-composite-fids-20261102/{boundary-qualification.json,PROGRESS.ko.md,checkpoint.json}. 아래 이전 후보의 현재/진행 표현은 당시 기록이다.",
+    "sha256": "f2cc307363e314b1808ab2528a693c76b60f6baa35963e0d6a3f52b615a0f108"
+  },
+  "IMPLEMENTATION_PLAN.md": {
+    "paragraph": "> 2026-11-03 최신 B-POSTGIS-COMPOSITE-FIDS 범위: Native86f202a8/0.2.35. Rust PostGIS 반환 ID 검사와 실패 시 실제 트랜잭션 중단, WFS 공개 접두사 포함512바이트 검사(추가·Replace·이력 복원)를 구현했다. PostGIS/WFS Debug157·Release157(각20 ignored), 실제 DB 경계 D/R각1·workspace 엄격Clippy·Native개발빌드 PASS. 실제 HTTP8조건(512바이트 CRUD·초과/모호한ID·권한 거부), 고정 기준 삽입7조건 의미동등과 원래3테이블 해시 보존을 확인했다. Admin631소스·선택manifest 동일로 기존 한정 근거 재사용; 새 전체 브라우저 인수 아님. 현재 ASCII/길이 프로필의 안전성 수정이며 Unicode/URI 전체·생성 문자열 형식·PostGIS 키 노출 REST/Admin·남은 장애 인수는 미완료다. 전체 기능/제품 완료가 아니다. 정본: resources/verification/postgis-composite-fids-20261102/{boundary-qualification.json,PROGRESS.ko.md,checkpoint.json}. 아래 이전 후보의 현재/진행 표현은 당시 기록이다.",
+    "sha256": "f2cc307363e314b1808ab2528a693c76b60f6baa35963e0d6a3f52b615a0f108"
+  },
+  "RELEASE_READINESS.md": {
+    "paragraph": "> 2026-11-03 최신 B-POSTGIS-COMPOSITE-FIDS 범위: Native86f202a8/0.2.35. Rust PostGIS 반환 ID 검사와 실패 시 실제 트랜잭션 중단, WFS 공개 접두사 포함512바이트 검사(추가·Replace·이력 복원)를 구현했다. PostGIS/WFS Debug157·Release157(각20 ignored), 실제 DB 경계 D/R각1·workspace 엄격Clippy·Native개발빌드 PASS. 실제 HTTP8조건(512바이트 CRUD·초과/모호한ID·권한 거부), 고정 기준 삽입7조건 의미동등과 원래3테이블 해시 보존을 확인했다. Admin631소스·선택manifest 동일로 기존 한정 근거 재사용; 새 전체 브라우저 인수 아님. 현재 ASCII/길이 프로필의 안전성 수정이며 Unicode/URI 전체·생성 문자열 형식·PostGIS 키 노출 REST/Admin·남은 장애 인수는 미완료다. 전체 기능/제품 완료가 아니다. 정본: resources/verification/postgis-composite-fids-20261102/{boundary-qualification.json,PROGRESS.ko.md,checkpoint.json}. 아래 이전 후보의 현재/진행 표현은 당시 기록이다.",
+    "sha256": "f2cc307363e314b1808ab2528a693c76b60f6baa35963e0d6a3f52b615a0f108"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "status": "FAILED",
+  "started": 1793914104.9427464,
+  "gates": [
+    {
+      "mode": "global-layers-debug",
+      "exit": 1
+    }
+  ],
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "activeGate": "global-layers-debug",
+  "failedGate": "global-layers-debug"
+}

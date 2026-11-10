@@ -1,0 +1,76 @@
+{
+  "status": "PASS",
+  "nativeSha256": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653",
+  "key": "eb8f8c77-0753-482c-be00-0db03d8a4829",
+  "baselineSha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702",
+  "oldReceiptsSha256": "88961a415c07a394b4d90e1c1de197a60741cb05905cb853d39533e761cc7ab5",
+  "requests": [
+    {
+      "path": "/rest/feature-edit-operations/eb8f8c77-0753-482c-be00-0db03d8a4829",
+      "mode": "execute",
+      "differentOwner": false,
+      "readerAccount": false,
+      "status": 200,
+      "body": "handle-receipt-628931a0-0.xml",
+      "sha256": "21d4f3bf1c850d7b938adb7f0f89cbcea80752bf3a27edc60a0724caf78d1259"
+    },
+    {
+      "path": "/rest/feature-edit-operations/eb8f8c77-0753-482c-be00-0db03d8a4829",
+      "mode": "execute",
+      "differentOwner": false,
+      "readerAccount": false,
+      "status": 200,
+      "body": "handle-receipt-628931a0-1.xml",
+      "sha256": "21d4f3bf1c850d7b938adb7f0f89cbcea80752bf3a27edc60a0724caf78d1259"
+    },
+    {
+      "path": "/rest/feature-edit-operations/eb8f8c77-0753-482c-be00-0db03d8a4829",
+      "mode": "lookup",
+      "differentOwner": false,
+      "readerAccount": false,
+      "status": 200,
+      "body": "handle-receipt-628931a0-2.xml",
+      "sha256": "21d4f3bf1c850d7b938adb7f0f89cbcea80752bf3a27edc60a0724caf78d1259"
+    },
+    {
+      "path": "/rest/feature-edit-operations/eb8f8c77-0753-482c-be00-0db03d8a4829",
+      "mode": "lookup",
+      "differentOwner": true,
+      "readerAccount": false,
+      "status": 404,
+      "body": "handle-receipt-628931a0-3.xml",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/rest/feature-edit-operations/eb8f8c77-0753-482c-be00-0db03d8a4829",
+      "mode": "lookup",
+      "differentOwner": false,
+      "readerAccount": true,
+      "status": 403,
+      "body": "handle-receipt-628931a0-4.xml",
+      "sha256": "7adbc7ca083cafd33e9f7c3763bbdb4e05a501ef0bc1840835ba1803362fd5a9"
+    },
+    {
+      "path": "/ows",
+      "mode": null,
+      "differentOwner": false,
+      "readerAccount": false,
+      "status": 200,
+      "body": "handle-receipt-628931a0-5.xml",
+      "sha256": "42c2cccf2af47ed5f78aa3ed7e1da5caff1ad5a6b53567c715eb2b834798e531"
+    },
+    {
+      "path": "/rest/feature-edit-operations/eb8f8c77-0753-482c-be00-0db03d8a4829",
+      "mode": "execute",
+      "differentOwner": false,
+      "readerAccount": false,
+      "status": 200,
+      "body": "handle-receipt-628931a0-6.xml",
+      "sha256": "21d4f3bf1c850d7b938adb7f0f89cbcea80752bf3a27edc60a0724caf78d1259"
+    }
+  ],
+  "resultSha256": "f383f47be7671c6ad4b2a96e5e628838d64a8d69d33aab85fd63e3d3ac62748d",
+  "finalSha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702",
+  "oldReceiptsPreserved": true,
+  "generatedReceiptPreserved": true
+}

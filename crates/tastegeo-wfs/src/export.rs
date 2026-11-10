@@ -794,6 +794,7 @@ fn sql_value(value: &Value) -> Result<Option<rusqlite::types::Value>, WfsError> 
         Value::Int32(value) => Sql::Integer(i64::from(*value)),
         Value::Int64(value) => Sql::Integer(*value),
         Value::Float64(value) => Sql::Real(*value),
+        Value::Decimal(value) => Sql::Text(value.to_string()),
         Value::String(value) | Value::Date(value) | Value::DateTime(value) => {
             Sql::Text(value.clone())
         }

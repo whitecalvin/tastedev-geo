@@ -1,0 +1,261 @@
+{
+  "status": "ACTUAL_PRIOR_SORT_CONTRACTS_CLASSIFIED",
+  "historicalInput": "resources\\verification\\store002-20261101\\results.json",
+  "historicalInputSha256": "7fecb2d0242e77ec32f07d2645e66a6dc19bb5c1916af4b2aaaab8fd46282819",
+  "validReferenceSortCases": 6,
+  "invalidPropertyErrorCases": 3,
+  "historicalEqualFlagNotAcceptedForExceptionParity": true,
+  "reason": "Missing features on both error responses must not imply equal error codes/media/status/locator. Original results remain unchanged.",
+  "cases": [
+    {
+      "layer": "sf:archsites",
+      "version": "1.0.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=str1+A",
+      "sortBy": [
+        "str1 A"
+      ],
+      "classification": "valid-reference-sort-native-rejected",
+      "referenceStatus": 200,
+      "referenceIds": [
+        "archsites.22",
+        "archsites.16",
+        "archsites.3"
+      ],
+      "referenceExceptionCodes": [],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "1bfeb8796f18742129c78e1290a67c6fca1a0eeaededa8b375e57565c9afd50d",
+      "nativeRawSha256": "2f7d826003a1e30f2c6aa3feffb9cc49162ca41a7c05ea9f7f0d52c04a0eab1d",
+      "historicalEqualFlag": false
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "1.1.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=str1+A",
+      "sortBy": [
+        "str1 A"
+      ],
+      "classification": "valid-reference-sort-native-rejected",
+      "referenceStatus": 200,
+      "referenceIds": [
+        "archsites.22",
+        "archsites.16",
+        "archsites.3"
+      ],
+      "referenceExceptionCodes": [],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "88fe6e9423bd1565e7952f2b204f044c6d7161781cedea2ab5a7ed7e4db17b9f",
+      "nativeRawSha256": "237e191635a61b3cf917b99089d5c6d48e6fca14ad69d05cda9d0a057ca94460",
+      "historicalEqualFlag": false
+    },
+    {
+      "layer": "sf:archsites",
+      "version": "2.0.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=str1+A",
+      "sortBy": [
+        "str1 A"
+      ],
+      "classification": "valid-reference-sort-native-rejected",
+      "referenceStatus": 200,
+      "referenceIds": [
+        "archsites.22",
+        "archsites.16",
+        "archsites.3"
+      ],
+      "referenceExceptionCodes": [],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "0312c22e35e5a8691c0cfcf5cbc84cee98f3168ad9ee1bf629f5304910dce64f",
+      "nativeRawSha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40",
+      "historicalEqualFlag": false
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.0.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=TYPE+A",
+      "sortBy": [
+        "TYPE A"
+      ],
+      "classification": "valid-reference-sort-native-rejected",
+      "referenceStatus": 200,
+      "referenceIds": [
+        "tasmania_roads.1",
+        "tasmania_roads.5",
+        "tasmania_roads.2"
+      ],
+      "referenceExceptionCodes": [],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "8b55c3d5279cf20cb1d48b6bac51d994052c7f6eaa11888beb2bc03da5098256",
+      "nativeRawSha256": "2f7d826003a1e30f2c6aa3feffb9cc49162ca41a7c05ea9f7f0d52c04a0eab1d",
+      "historicalEqualFlag": false
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "1.1.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=TYPE+A",
+      "sortBy": [
+        "TYPE A"
+      ],
+      "classification": "valid-reference-sort-native-rejected",
+      "referenceStatus": 200,
+      "referenceIds": [
+        "tasmania_roads.1",
+        "tasmania_roads.5",
+        "tasmania_roads.2"
+      ],
+      "referenceExceptionCodes": [],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "e33839dbe5d97a7d24e47bb55085acf8225159cac7992427959194f14dab0d42",
+      "nativeRawSha256": "237e191635a61b3cf917b99089d5c6d48e6fca14ad69d05cda9d0a057ca94460",
+      "historicalEqualFlag": false
+    },
+    {
+      "layer": "topp:tasmania_roads",
+      "version": "2.0.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=TYPE+A",
+      "sortBy": [
+        "TYPE A"
+      ],
+      "classification": "valid-reference-sort-native-rejected",
+      "referenceStatus": 200,
+      "referenceIds": [
+        "tasmania_roads.1",
+        "tasmania_roads.5",
+        "tasmania_roads.2"
+      ],
+      "referenceExceptionCodes": [],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "4a50a2fbef9a177666fb86bc2b1eee58a305bbbb155673b59dc122b1e3c956f1",
+      "nativeRawSha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40",
+      "historicalEqualFlag": false
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.0.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=NAME+A",
+      "sortBy": [
+        "NAME A"
+      ],
+      "classification": "invalid-property-exception-contract",
+      "referenceStatus": 200,
+      "referenceIds": [],
+      "referenceExceptionCodes": [
+        "InvalidParameterValue"
+      ],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "26d368d822b76458dc020c49f9e26d64d63bac9a4be5387f67212735ab91ad1e",
+      "nativeRawSha256": "2f7d826003a1e30f2c6aa3feffb9cc49162ca41a7c05ea9f7f0d52c04a0eab1d",
+      "historicalEqualFlag": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "1.1.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=NAME+A",
+      "sortBy": [
+        "NAME A"
+      ],
+      "classification": "invalid-property-exception-contract",
+      "referenceStatus": 200,
+      "referenceIds": [],
+      "referenceExceptionCodes": [
+        "InvalidParameterValue"
+      ],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "f5f2084819ed7dfef7e639ddf2580186844fc01851593ddb6f01215329cd1b85",
+      "nativeRawSha256": "237e191635a61b3cf917b99089d5c6d48e6fca14ad69d05cda9d0a057ca94460",
+      "historicalEqualFlag": true
+    },
+    {
+      "layer": "ne:populated_places",
+      "version": "2.0.0",
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=NAME+A",
+      "sortBy": [
+        "NAME A"
+      ],
+      "classification": "invalid-property-exception-contract",
+      "referenceStatus": 400,
+      "referenceIds": [],
+      "referenceExceptionCodes": [
+        "InvalidParameterValue"
+      ],
+      "nativeExceptionCodes": [
+        "OperationProcessingFailed"
+      ],
+      "referenceRawSha256": "9546f7cad799d637608cfd2aae706fc2084b7274e65f538d3e95b1e298e35f09",
+      "nativeRawSha256": "7a5ad7e35f804b25aa8b34b82e47aebb09ce6a38be1ff4d465ae8e1e47c72a40",
+      "historicalEqualFlag": false
+    }
+  ],
+  "newRuntimeComparisonPending": true,
+  "implementationNotYetStarted": true,
+  "wholeProductComplete": false,
+  "rawManifestSha256": "830176e85082599e0b480a11d2b94e8b981c8cc68bc948bf8a8a8ee34c0887e2",
+  "resultsMatchesOriginalManifest": true,
+  "referenceBodiesVerified": [
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=str1+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-sf_archsites-1.0.0-sort.bin",
+      "sha256": "1bfeb8796f18742129c78e1290a67c6fca1a0eeaededa8b375e57565c9afd50d"
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=str1+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-sf_archsites-1.1.0-sort.bin",
+      "sha256": "88fe6e9423bd1565e7952f2b204f044c6d7161781cedea2ab5a7ed7e4db17b9f"
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=sf%3Aarchsites&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=str1+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-sf_archsites-2.0.0-sort.bin",
+      "sha256": "0312c22e35e5a8691c0cfcf5cbc84cee98f3168ad9ee1bf629f5304910dce64f"
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=TYPE+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-topp_tasmania_roads-1.0.0-sort.bin",
+      "sha256": "8b55c3d5279cf20cb1d48b6bac51d994052c7f6eaa11888beb2bc03da5098256"
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=TYPE+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-topp_tasmania_roads-1.1.0-sort.bin",
+      "sha256": "e33839dbe5d97a7d24e47bb55085acf8225159cac7992427959194f14dab0d42"
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=topp%3Atasmania_roads&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=TYPE+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-topp_tasmania_roads-2.0.0-sort.bin",
+      "sha256": "4a50a2fbef9a177666fb86bc2b1eee58a305bbbb155673b59dc122b1e3c956f1"
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=NAME+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-ne_populated_places-1.0.0-sort.bin",
+      "sha256": "26d368d822b76458dc020c49f9e26d64d63bac9a4be5387f67212735ab91ad1e",
+      "code": "InvalidParameterValue",
+      "locator": null
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&MAXFEATURES=3&SORTBY=NAME+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-ne_populated_places-1.1.0-sort.bin",
+      "sha256": "f5f2084819ed7dfef7e639ddf2580186844fc01851593ddb6f01215329cd1b85",
+      "code": "InvalidParameterValue",
+      "locator": null
+    },
+    {
+      "request": "/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ne%3Apopulated_places&OUTPUTFORMAT=application%2Fjson&COUNT=3&SORTBY=NAME+A",
+      "path": "resources\\verification\\store002-20261101\\bodies\\reference-ne_populated_places-2.0.0-sort.bin",
+      "sha256": "9546f7cad799d637608cfd2aae706fc2084b7274e65f538d3e95b1e298e35f09",
+      "code": "InvalidParameterValue",
+      "locator": "GetFeature"
+    }
+  ]
+}

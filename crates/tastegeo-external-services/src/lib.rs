@@ -624,7 +624,8 @@ fn schema_data_type(namespace: &str, local: &str) -> Result<DataType, ExternalSe
             "boolean" => Ok(DataType::Boolean),
             "byte" | "short" | "int" | "unsignedByte" | "unsignedShort" => Ok(DataType::Int32),
             "integer" | "long" | "unsignedInt" => Ok(DataType::Int64),
-            "decimal" | "float" | "double" => Ok(DataType::Float64),
+            "float" | "double" => Ok(DataType::Float64),
+            "decimal" => Ok(DataType::Decimal),
             "string" | "normalizedString" | "token" | "anyURI" => Ok(DataType::String),
             "date" => Ok(DataType::Date),
             "dateTime" => Ok(DataType::DateTime),
@@ -2125,6 +2126,7 @@ fn write_fes_literal(output: &mut String, literal: &Literal) {
         Literal::Boolean(value) => output.push_str(if *value { "true" } else { "false" }),
         Literal::Int64(value) => output.push_str(&value.to_string()),
         Literal::Float64(value) => output.push_str(&value.to_string()),
+        Literal::Decimal(value) => output.push_str(&value.to_string()),
         Literal::String(value) => push_xml_escaped(output, value),
     }
     output.push_str("</fes:Literal>");
@@ -2375,6 +2377,10 @@ fn decode_property(value: &JsonValue, data_type: DataType) -> Result<Value, Stor
             .and_then(|number| i32::try_from(number).ok())
             .map(Value::Int32),
         DataType::Int64 => value.as_i64().map(Value::Int64),
+        DataType::Decimal => value
+            .as_number()
+            .and_then(|number| number.to_string().parse().ok())
+            .map(Value::Decimal),
         DataType::Float64 => value
             .as_f64()
             .filter(|number| number.is_finite())

@@ -1,0 +1,6 @@
+{
+  "scope": "Owned private/tmp only; necessary copied DBs, preserved fixture DBs, TLS/source evidence and Cargo caches retained.",
+  "temporaryFiles": 0,
+  "deletedFiles": 0,
+  "reason": "No disposable vector/build duplicates created in this runtime. Unique retained fixtures remain necessary for reproduction."
+}

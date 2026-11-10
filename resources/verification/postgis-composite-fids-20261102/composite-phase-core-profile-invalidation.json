@@ -1,0 +1,12 @@
+{
+  "reason": "Default WFS profile returned history RID after key reuse; server source fix invalidates running qualification",
+  "sourceChangedBeforeStop": false,
+  "processIds": [
+    119884,
+    60008,
+    137552,
+    111540,
+    89276
+  ],
+  "recorded": "2026-11-05T22:13:23.7391857+09:00"
+}

@@ -1,0 +1,16 @@
+{
+  "status": "EXACT_PREIMAGE_AND_BOUNDED_CHANGE_VERIFIED",
+  "beforeNative": "14d6cf92151b01db8714906dc60fb6845dcf56b7095d14c53d35020034ec91f9",
+  "beforeSource": "crates/tastegeo-wfs/src/lib.rs",
+  "beforeSha256": "1868603394a9f21363f2f7382fd2cebc304df11c3847fc3f6896e5d755a03d1a",
+  "beforeSnapshot": "wfs-before-declared-order-14d6cf92.rs",
+  "afterSha256": "bcc7be8ad6bd247f5ab1a52f70826c3030e5111522e74f193049ec7d7d193f8f",
+  "allOtherNativeSourceInputsUnchanged": 1372,
+  "changedProductionFunctions": [
+    "encode_gml_feature",
+    "describe_feature_type_with_identifiers"
+  ],
+  "removedPrivateHelper": "ordered_gml_attributes",
+  "addedTest": "schema_and_gml_keep_declared_property_order_when_geometry_is_last",
+  "reuseBoundary": "Catalog mutation, routing, PostGIS identity/SQL, recovery and permissions unchanged. Old whole Debug1226 stays pre-format-fix; current WFS/Server protocol gates qualify the changed paths."
+}

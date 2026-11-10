@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"unicode_keys_9cd2525b8442.7.서울","geometry":{"type":"Point","coordinates":[127,37]},"geometry_name":"geom","properties":{"label":"seoul"}}],"totalFeatures":1,"numberMatched":1,"numberReturned":1,"timeStamp":"2026-11-05T23:02:26.805Z","crs":{"type":"name","properties":{"name":"urn:ogc:def:crs:EPSG::4326"}}}

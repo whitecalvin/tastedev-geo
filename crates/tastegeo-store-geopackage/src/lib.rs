@@ -21,13 +21,16 @@ use serde::{Deserialize, de::IgnoredAny};
 use tastegeo_crs::CrsId;
 use tastegeo_datastore_api::{
     AttributeDescriptor, Capabilities, Capability, Comparison, DataType, Feature, FeatureStream,
-    FeatureType, Literal, Predicate, Query, QueryContext, SortDirection, StoreError, Transaction,
-    TransactionMode, Value, VectorStore, is_valid_date_literal, is_valid_datetime_literal,
+    FeatureType, Literal, Predicate, Query, QueryContext, SchemaTypeHint, SchemaTypeHints,
+    SortDirection, StoreError, Transaction, TransactionMode, Value, VectorStore,
+    is_valid_date_literal, is_valid_datetime_literal,
 };
 use tastegeo_geometry::{Geometry, GeometryLimits, OutputDimension, from_wkb};
 use tokio_stream::wrappers::ReceiverStream;
 
 pub const COMPONENT: &str = "store_geopackage";
+mod editing;
+pub use editing::EditableGeoPackageStore;
 const MAX_SCALAR_BYTES: usize = 8 * 1024 * 1024;
 const MAX_ROW_BYTES: usize = 12 * 1024 * 1024;
 const MAX_ATTRIBUTES: usize = 1_024;
@@ -9607,21 +9610,21 @@ fn sqlite_type(declared: &str) -> Result<(DataType, GeoPackageValueConstraint), 
     let result = match declared.as_str() {
         "BOOLEAN" => (DataType::Boolean, GeoPackageValueConstraint::Boolean),
         "TINYINT" => (
-            DataType::Int64,
+            DataType::Int32,
             GeoPackageValueConstraint::IntegerRange {
                 minimum: i64::from(i8::MIN),
                 maximum: i64::from(i8::MAX),
             },
         ),
         "SMALLINT" => (
-            DataType::Int64,
+            DataType::Int32,
             GeoPackageValueConstraint::IntegerRange {
                 minimum: i64::from(i16::MIN),
                 maximum: i64::from(i16::MAX),
             },
         ),
         "MEDIUMINT" => (
-            DataType::Int64,
+            DataType::Int32,
             GeoPackageValueConstraint::IntegerRange {
                 minimum: i64::from(i32::MIN),
                 maximum: i64::from(i32::MAX),
@@ -9715,6 +9718,58 @@ impl VectorStore for GeoPackageStore {
             .get(type_name)
             .map(|schema| self.public_schema(schema))
             .ok_or(StoreError::TypeNotFound)
+    }
+
+    async fn schema_type_hints(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<SchemaTypeHints, StoreError> {
+        cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
+        let schema = self
+            .schemas
+            .get(type_name)
+            .ok_or(StoreError::TypeNotFound)?;
+        let mut hints = SchemaTypeHints::new();
+        if let Some(constraints) = self.value_constraints.get(type_name) {
+            for attribute in &self.public_schema(schema).attributes {
+                let hint = match constraints.get(&attribute.name) {
+                    Some(GeoPackageValueConstraint::IntegerRange {
+                        minimum: -128,
+                        maximum: 127,
+                    }) => Some(SchemaTypeHint::Integer8),
+                    Some(GeoPackageValueConstraint::IntegerRange {
+                        minimum: -32768,
+                        maximum: 32767,
+                    }) => Some(SchemaTypeHint::Integer16),
+                    _ => None,
+                };
+                if let Some(hint) = hint {
+                    hints.insert(attribute.name.clone(), hint);
+                }
+            }
+        }
+        if let (Some(column), Some(metadata)) = (
+            schema.geometry_attribute.as_ref(),
+            self.geometry_metadata.get(type_name),
+        ) {
+            let hint = match metadata.geometry_type {
+                GeoPackageGeometryType::Point => Some(SchemaTypeHint::Point),
+                GeoPackageGeometryType::LineString => Some(SchemaTypeHint::Curve),
+                GeoPackageGeometryType::Polygon => Some(SchemaTypeHint::Surface),
+                GeoPackageGeometryType::MultiPoint => Some(SchemaTypeHint::MultiPoint),
+                GeoPackageGeometryType::MultiLineString => Some(SchemaTypeHint::MultiCurve),
+                GeoPackageGeometryType::MultiPolygon => Some(SchemaTypeHint::MultiSurface),
+                GeoPackageGeometryType::Geometry | GeoPackageGeometryType::GeometryCollection => {
+                    None
+                }
+            };
+            if let Some(hint) = hint {
+                hints.insert(column.clone(), hint);
+            }
+        }
+        Ok(hints)
     }
 
     async fn query(
@@ -10161,6 +10216,7 @@ fn literal_value(literal: &Literal) -> SqlValue {
         Literal::Boolean(value) => SqlValue::Integer(i64::from(*value)),
         Literal::Int64(value) => SqlValue::Integer(*value),
         Literal::Float64(value) => SqlValue::Real(*value),
+        Literal::Decimal(value) => SqlValue::Text(value.to_string()),
         Literal::String(value) => SqlValue::Text(value.clone()),
     }
 }
@@ -10501,6 +10557,13 @@ fn decode(
             })
             .map(Value::Int32),
         DataType::Int64 => value.as_i64().map(Value::Int64),
+        DataType::Decimal => {
+            return value
+                .as_str()
+                .map_err(|_| StoreError::Backend)?
+                .parse()
+                .map(Value::Decimal);
+        }
         DataType::Float64 => value.as_f64().map(Value::Float64),
         DataType::String => value.as_str().map(|v| Value::String(v.to_owned())),
         DataType::Date => value.as_str().map(|v| Value::Date(v.to_owned())),
@@ -10714,6 +10777,12 @@ fn cancelled(context: &QueryContext) -> Result<(), StoreError> {
 }
 
 #[cfg(test)]
+mod schema_hints_tests;
+
+#[cfg(test)]
+mod integer_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use rusqlite::params;
@@ -10877,7 +10946,7 @@ mod tests {
                 REFERENCES gpkg_contents(table_name)
         );";
 
-    fn set_container_header(connection: &Connection) {
+    pub(super) fn set_container_header(connection: &Connection) {
         connection
             .pragma_update(None, "application_id", 0x4750_4B47_u32)
             .unwrap();
@@ -10886,7 +10955,7 @@ mod tests {
             .unwrap();
     }
 
-    fn create_core_metadata(connection: &Connection) {
+    pub(super) fn create_core_metadata(connection: &Connection) {
         connection.execute_batch(CORE_METADATA_SCHEMA).unwrap();
         connection
             .execute_batch(
@@ -11118,7 +11187,7 @@ mod tests {
         }
     }
 
-    fn insert_feature_metadata(
+    pub(super) fn insert_feature_metadata(
         connection: &Connection,
         table: &str,
         geometry_column: &str,
@@ -11193,7 +11262,7 @@ mod tests {
         );
     }
 
-    fn fixture() -> (tempfile::TempDir, PathBuf) {
+    pub(super) fn fixture() -> (tempfile::TempDir, PathBuf) {
         fixture_with_geometry_type("POINT")
     }
 
@@ -16535,7 +16604,7 @@ mod tests {
         );
     }
 
-    fn complete_rtree_fixture(remove_last: bool) -> (tempfile::TempDir, PathBuf) {
+    pub(super) fn complete_rtree_fixture(remove_last: bool) -> (tempfile::TempDir, PathBuf) {
         let (directory, path) = fixture();
         let connection = Connection::open(&path).unwrap();
         for index in 0_u32..32 {

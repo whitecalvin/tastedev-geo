@@ -1,0 +1,26 @@
+[
+  {
+    "name": "test",
+    "exit": 0,
+    "seconds": 9.63,
+    "logSha256": "5551be599aa731bfbee0e42da36a8392df9e364f4847623cb16f05d0a90c0387"
+  },
+  {
+    "name": "server-test",
+    "exit": 0,
+    "seconds": 0.85,
+    "logSha256": "bc51d9122e18a9c436ba5557e043faa0ebb0f4a2910cc2fcea3bbbb3e2bedbee"
+  },
+  {
+    "name": "lint",
+    "exit": 0,
+    "seconds": 23.26,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "build",
+    "exit": 0,
+    "seconds": 53.62,
+    "logSha256": "0e117c040915a922663f11c0fb11d8b40b74c9decf5de58a0072fac89c256a67"
+  }
+]

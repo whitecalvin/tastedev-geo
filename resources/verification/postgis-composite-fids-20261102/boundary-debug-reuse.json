@@ -1,0 +1,9 @@
+{
+  "receipt": "identity-live-boundary-debug-gate.json",
+  "receiptSha256": "eae0253d19383de199e39eb5ce6617c42c72e480def1395f828aea1b015b33e1",
+  "changedInput": "crates/tastegeo-store-postgis/tests/isolated_composite.rs",
+  "oldSha256": "c23cf6371e1ae22a69bc43c9f033b4fcda0623fba22c2df51a35270ae44f83b7",
+  "currentSha256": "0d299737bb7e07031fd151aaff61fcc7f26d4d5382d9112dcbeca631fd846c39",
+  "onlyChange": "Added clippy too_many_lines attribute to the same test; exact original source bytes reconstructed and verified",
+  "runtimeTestBodyUnchanged": true
+}

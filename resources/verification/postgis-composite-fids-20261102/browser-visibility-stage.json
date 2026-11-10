@@ -1,0 +1,21 @@
+{
+  "status": "CURRENT_ADMIN_UI_SCOPED_VERIFIED_NATIVE_VISIBILITY_PENDING",
+  "buildId": "-4jRRdlHnMMGkHMEfYBdf",
+  "session": "geo-composite-refresh-20261103",
+  "origin": "http://localhost:60427",
+  "native": "86f202a8 before visibility implementation",
+  "observations": [
+    "Owned persisted startup configuration reused; login page was observed and the same synthetic administrator reauthenticated. Prior cookie expiry versus browser-context retention was not diagnosed",
+    "Explicit default connection target confirmed before entering wizard",
+    "PostGIS visibility checkbox initially false",
+    "Checkbox true and schema composite persisted after actual browser reload",
+    "Dark and light theme rendered with checked state retained",
+    "No catalog registration/save executed against old Native"
+  ],
+  "screenshots": {
+    "browser-visibility-wizard-dark.png": "889d7af86c036c2ae6830e0bea470ffd4912db5f15f3a4626472c4f8628d5d5a",
+    "browser-visibility-wizard-light.png": "3269fc84691d0680bfd51b60a72b8333f91d842ae873007679268fc561e44e0f"
+  },
+  "doesNotProve": "Current Native REST registration/publishing/edit integration, whole two-browser acceptance or account-switch recovery; natural session expiry",
+  "clarificationPreservedInputSha256": "f1af780d63527cf91aea317103aaef913583da28676cfd8a1a1dbf5887a3a401"
+}

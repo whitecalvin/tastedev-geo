@@ -1,0 +1,11 @@
+{
+  "status": "OWNED_POSTGIS_STILL_READY",
+  "pid": 52720,
+  "sameRecordedProcess": true,
+  "dataDirectoryMatched": true,
+  "markerMatched": true,
+  "priorLiveRecordSha256": "b1280dec974868618c1a2122851baf848459b35ecfbde40bb12996fcbf8f7fad",
+  "duplicateStartPerformed": false,
+  "sandboxObservationWasIncomplete": true,
+  "operatingDataTouched": false
+}

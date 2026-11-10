@@ -1,0 +1,41 @@
+{
+  "nativeSha256": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
+  "cases": [
+    {
+      "product": "reference",
+      "rejected": false,
+      "returnedIds": [
+        "literal_assets..173"
+      ]
+    },
+    {
+      "product": "native",
+      "rejected": true,
+      "returnedIds": []
+    }
+  ],
+  "requests": [
+    {
+      "product": "reference",
+      "status": 200,
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert idgen=\"UseExisting\"><f:literal_assets gml:id=\"literal_assets..173\"><f:label>empty-existing-probe</f:label></f:literal_assets></wfs:Insert></wfs:Transaction>",
+      "body": "use-existing-empty-205c31cf-0.xml",
+      "sha256": "0609b76a1ca9661651648c44bcc5a71dfb34ca5d847921e706abd3fb46a8516f"
+    },
+    {
+      "product": "reference",
+      "status": 200,
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Delete typeName=\"f:literal_assets\"><ogc:Filter><ogc:FeatureId fid=\"literal_assets..173\"/></ogc:Filter></wfs:Delete></wfs:Transaction>",
+      "body": "use-existing-empty-205c31cf-1.xml",
+      "sha256": "b5ffcaccb270de4ba2a7648be7abafc5deb31126fcfb3fc76361ca7313cb3765"
+    },
+    {
+      "product": "native",
+      "status": 200,
+      "requestXml": "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:f=\"urn:qa\" xmlns:ogc=\"http://www.opengis.net/ogc\" service=\"WFS\" version=\"1.1.0\"><wfs:Insert idgen=\"UseExisting\"><f:literal_assets gml:id=\"literal_assets..173\"><f:label>empty-existing-probe</f:label></f:literal_assets></wfs:Insert></wfs:Transaction>",
+      "body": "use-existing-empty-205c31cf-2.xml",
+      "sha256": "ba09b02e0fa86d611961fa14e3d86557c2bdc439185c834b8bb5d52c6642feeb"
+    }
+  ],
+  "baselineUnchanged": true
+}

@@ -1,0 +1,11 @@
+{
+  "status": "NOT_EXECUTED_AUTO_REVIEW_DENIED",
+  "action": "Read the synthetic owned Admin process environment to preserve its ephemeral session secret",
+  "reason": "Process-memory credential probing requires explicit user approval",
+  "processMemoryRead": false,
+  "privateEnvironmentFileCreated": false,
+  "unexecutedHelperSha256": "5a039f452d26c1be9bb7ba0e2c8ee0724c3388c128e8f6ac257e400c9186d424",
+  "unexecutedHelperRemoved": true,
+  "safeContinuation": "Keep original Admin runner/session/private records unchanged; validate callback fix in a separate fresh Admin instance that persists its own synthetic configuration from startup",
+  "approvalStillRequiredForTask": false
+}

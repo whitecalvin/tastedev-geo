@@ -213,7 +213,8 @@ fn store_error(error: &StoreError) -> WmsError {
         | StoreError::Cancelled
         | StoreError::TransactionFailed
         | StoreError::TransactionConflict
-        | StoreError::Backend => WmsError::StoreFailure,
+        | StoreError::Backend
+        | StoreError::UnavailableFeatureRecord => WmsError::StoreFailure,
     }
 }
 
@@ -3603,6 +3604,7 @@ fn value_text(value: &Value) -> String {
         Value::Int32(value) => value.to_string(),
         Value::Int64(value) => value.to_string(),
         Value::Float64(value) => value.to_string(),
+        Value::Decimal(value) => value.to_string(),
         Value::String(value) | Value::Date(value) | Value::DateTime(value) => value.clone(),
         Value::Binary(value) => hex(value),
     }
@@ -4006,6 +4008,12 @@ fn value_json(value: &Value) -> serde_json::Value {
         Value::Int64(value) => (*value).into(),
         Value::Float64(value) => serde_json::Number::from_f64(*value)
             .map_or(serde_json::Value::Null, serde_json::Value::Number),
+        Value::Decimal(value) => serde_json::Value::Number(
+            value
+                .to_string()
+                .parse()
+                .expect("finite bounded decimal is a JSON number"),
+        ),
         Value::String(value) | Value::Date(value) | Value::DateTime(value) => value.clone().into(),
         Value::Binary(value) => hex(value).into(),
     }

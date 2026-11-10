@@ -1,0 +1,19 @@
+{
+  "status": "UNCHANGED_ADMIN_REUSE",
+  "receipt": "admin-refresh-build.json",
+  "receiptSha256": "35c994c0f1d03aed74925893ed688464be104dac05f8293479c21400952d1c39",
+  "buildId": "yslS7-cRqBMxzue0XCZrs",
+  "allSourceInputsVerified": 631,
+  "selectedManifestOutputsVerified": {
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/BUILD_ID": "ebdb1c295dc563f54d70f1362abeffcfd81ce7c847b98e7832176d5d6b889fe3",
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/required-server-files.json": "1ed3076326e24d5a0aeea8e209d08f67f766ab6467b136638a79922d7973e605",
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/routes-manifest.json": "dfa1e91c086c769cfe9405e5d125094399d6e159d7d00689453254c61b628295",
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/server/app-paths-manifest.json": "2e2943b18070c41f306fcf58872297995d4963e362a5246f80b979027d8415c0",
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/standalone/.runtime/postgis-composite-refresh-20261103/BUILD_ID": "ebdb1c295dc563f54d70f1362abeffcfd81ce7c847b98e7832176d5d6b889fe3",
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/standalone/.runtime/postgis-composite-refresh-20261103/required-server-files.json": "1ed3076326e24d5a0aeea8e209d08f67f766ab6467b136638a79922d7973e605",
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/standalone/.runtime/postgis-composite-refresh-20261103/routes-manifest.json": "dfa1e91c086c769cfe9405e5d125094399d6e159d7d00689453254c61b628295",
+    "artifacts/build/postgis-composite-admin-refresh-20261103/app/.runtime/postgis-composite-refresh-20261103/standalone/.runtime/postgis-composite-refresh-20261103/server/app-paths-manifest.json": "2e2943b18070c41f306fcf58872297995d4963e362a5246f80b979027d8415c0"
+  },
+  "fullOutputSetRecheckedThisTurn": false,
+  "scope": "No Admin source changed in FID boundary unit; prior scoped388 tests/lint/build kept, no new GUI acceptance claim"
+}

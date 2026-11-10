@@ -1,0 +1,137 @@
+   Compiling num-traits v0.2.19
+   Compiling rstar v0.12.2
+   Compiling approx v0.5.1
+   Compiling serde_json v1.0.151
+   Compiling spade v2.15.1
+   Compiling geo-types v0.7.20
+   Compiling earcutr v0.4.3
+   Compiling geo v0.31.0
+   Compiling num-integer v0.1.47
+   Compiling num-bigint v0.4.8
+   Compiling tastegeo-geometry v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-geometry)
+   Compiling tastegeo-crs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-crs)
+   Compiling bigdecimal v0.4.11
+   Compiling chrono v0.4.45
+   Compiling tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
+   Compiling tastegeo-filter v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-filter)
+   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
+   Compiling tastegeo-wfs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-wfs)
+   Compiling tastegeo-lock-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-lock-postgis)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 36s
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_datastore_api-cb785cce435915fe.exe)
+
+running 25 tests
+test decimal::tests::comparisons_and_arithmetic_do_not_merge_adjacent_large_keys ... ok
+test decimal::tests::persistence_preserves_exact_values_and_rejects_expansion ... ok
+test decimal::tests::preserves_values_beyond_double_and_integer_limits ... ok
+test decimal::tests::rejects_nonfinite_invalid_and_unbounded_expansion ... ok
+test local_source::tests::identical_replacement_is_a_new_generation_and_oversized_source_is_rejected ... ok
+test local_source::tests::immutable_bytes_and_content_fence_survive_same_size_restored_timestamp_edit ... ok
+test local_source::tests::optional_presence_deletion_and_cancellation_fail_closed ... ok
+test tests::bounded_stream_propagates_cancellation_once ... ok
+test tests::bounded_stream_stops_at_limit_and_then_terminates ... ok
+test tests::date_comparison_accepts_xsd_timezone_lexical_forms ... ok
+test tests::dropping_unfinished_feature_and_raster_streams_cancels_backends ... ok
+test tests::float_comparison_accepts_only_exact_integer_literals ... ok
+test tests::join_contract_negotiates_validates_and_rejects_disconnected_products ... ok
+test tests::like_reused_rows_preserve_empty_wildcard_and_escape_boundaries ... ok
+test tests::million_feature_lazy_stream_terminates_at_bound_without_materializing_input ... ok
+test tests::query_and_feature_validation_reject_unknown_or_mistyped_values ... ok
+test tests::query_negotiation_reports_missing_capability ... ok
+test tests::raster_contract_validates_schema_chunks_limits_and_cancellation ... ok
+test tests::read_only_transaction_rejects_writes_and_cancellation_reaches_store ... ok
+test tests::routed_join_requires_one_backend_and_restores_public_member_types ... ok
+test tests::routed_raster_store_aliases_public_coverages ... ok
+test tests::routed_store_aliases_types_and_gates_shared_backend_transactions ... ok
+test tests::targeted_transactions_isolate_routes_and_reject_distributed_or_ambiguous_control ... ok
+test tests::transaction_rollback_discards_and_commit_atomically_publishes ... ok
+test tests::validates_geometry_schema_reference_and_duplicate_names ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_filter-fa95fe53f84f32fe.exe)
+
+running 28 tests
+test tests::arithmetic_cql_and_filter_xml_share_typed_semantics ... ok
+test tests::bounded_string_functions_are_typed_evaluated_and_allowlisted ... ok
+test tests::combines_spatial_predicates_with_other_conditions ... ok
+test tests::deterministic_parser_fuzz_corpus_never_panics ... ok
+test tests::distance_xml_rejects_ambiguous_or_unsafe_unit_semantics ... ok
+test tests::enforces_token_depth_node_literal_and_in_limits ... ok
+test tests::evaluator_matches_boolean_string_null_numeric_and_bbox_semantics ... ok
+test tests::evaluator_rejects_missing_values_and_treats_null_as_unknown_false ... ok
+test tests::fes_temporal_datetime_literals_use_utc_calendar_semantics_for_date_properties ... ok
+test tests::filter_xml_rejects_doctype_entity_and_resource_limits ... ok
+test tests::filter_xml_rejects_unknown_mixed_and_version_mismatched_namespaces ... ok
+test tests::injection_text_remains_a_literal_and_trailing_syntax_is_rejected ... ok
+test tests::parses_bbox_ilike_in_and_include_exclude ... ok
+test tests::parses_distance_xml_and_applies_explicit_projected_units ... ok
+test tests::parses_fes20_scalar_time_instant_and_period_predicates ... ok
+test tests::parses_fes_property_is_nil_as_nullable_property_predicate ... ok
+test tests::parses_namespaced_ogc_filter_xml_and_lowers_shared_ast ... ok
+test tests::parses_precedence_between_null_and_escaped_literal ... ok
+test tests::parses_property_to_property_join_operands_without_single_feature_lowering ... ok
+test tests::parses_versioned_xml_feature_identities_and_evaluates_feature_identity ... ok
+test tests::parses_wfs10_gml2_box_and_geometry_literals ... ok
+test tests::preserves_locally_declared_value_reference_namespace ... ok
+test tests::reads_predefined_entities_in_literals_and_refuses_others ... ok
+test tests::rejects_unknown_property_type_mismatch_and_reversed_bbox ... ok
+test tests::reverses_literal_first_fes_comparison_operands_without_changing_meaning ... ok
+test tests::spatial_predicates_use_topology_not_only_envelopes ... ok
+test tests::temporal_literals_validate_calendar_and_compare_on_timeline ... ok
+test tests::unsupported_filter_operations_are_never_silently_ignored ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_store_postgis-37778426d101fea1.exe)
+
+running 33 tests
+test edit_receipts::recovery_tests::never_accepts_missing_untrusted_or_changed_snapshot ... ok
+test edit_receipts::recovery_tests::requires_rotation_verification_and_external_generation ... ok
+test recovery_manifest::tests::identifiers_are_quoted_without_changing_target ... ok
+test tests::classifies_retryable_transaction_conflicts_without_backend_text ... ok
+test tests::geometry_ewkb_decode_contract_is_compatible ... ok
+test tests::insert_plan_materializes_required_string_primary_key_from_public_feature_id ... ok
+test tests::insert_plan_omits_generated_and_defaulted_columns_and_returns_native_id ... ok
+test tests::integration_discovers_and_streams_postgis_without_writes ... ignored, requires POSTGIS_URL and a readable compatible spatial relation
+test tests::integration_postgis_classifies_deadlock_and_cancels_mid_statement ... ignored, requires POSTGIS_URL; uses transaction-scoped advisory locks and a cancellable sleep
+test tests::integration_postgis_generated_insert_returns_id_and_rolls_back ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_streams_through_wfs_formats_without_persisting ... ignored, requires POSTGIS_URL; creates only a connection-local temporary table and rolls back
+test tests::integration_postgis_transaction_updates_then_rolls_back ... ignored, requires POSTGIS_URL and a writable compatible spatial relation; every mutation is rolled back
+test tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile ... ignored, requires POSTGIS_URL; performs a read-only Unicode function parity query
+test tests::join_planner_qualifies_every_identifier_and_binds_paging ... ok
+test tests::maps_postgis_geometry_types_to_precise_gml_schema_hints ... ok
+test tests::mutation_plans_bind_temporal_text_before_database_casts ... ok
+test tests::mutation_plans_bind_values_and_require_filtered_unpaged_queries ... ok
+test tests::planner_allowlists_string_functions_and_binds_comparison_values ... ok
+test tests::planner_binds_arithmetic_operands_and_targets ... FAILED
+test tests::planner_binds_spatial_geometry_and_srid_separately ... ok
+test tests::planner_handles_geography_projection_bbox_and_spatial_bindings ... ok
+test tests::planner_lowers_bounded_patterns_ranges_nulls_and_constants ... ok
+test tests::planner_parameterizes_distance_and_converts_geography_units ... ok
+test tests::planner_quotes_identifiers_and_binds_every_runtime_value ... ok
+test tests::planner_uses_typed_temporal_comparison_and_bound_values ... ok
+test tests::rejects_unsafe_relation_identifiers ... ok
+test tests::resource_id_uses_the_primary_key_and_a_bind_parameter ... ok
+test tests::spatial_self_join_uses_distinct_safe_aliases_for_one_relation ... ok
+test view::tests::fills_placeholders_from_the_request_or_defaults ... ok
+test view::tests::parses_view_parameters ... ok
+test view::tests::plans_queries_over_the_view_sql_and_refuses_writes ... ok
+test view::tests::refuses_unsafe_definitions ... ok
+test view::tests::refuses_values_outside_the_validator ... ok
+
+failures:
+
+---- tests::planner_binds_arithmetic_operands_and_targets stdout ----
+
+thread 'tests::planner_binds_arithmetic_operands_and_targets' (60536) panicked at crates\tastegeo-store-postgis\src\lib.rs:3780:9:
+assertion failed: plan.sql().contains("(\"id\"::float8 * $1::float8) < $2::float8")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::planner_binds_arithmetic_operands_and_targets
+
+test result: FAILED. 26 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p tastegeo-store-postgis --lib`

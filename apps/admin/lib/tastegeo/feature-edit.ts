@@ -9,8 +9,8 @@ export const EDIT_SRS = 'EPSG:3857';
 export const EDIT_FEATURE_LIMIT = 500;
 const UNDO_LIMIT = 50;
 
-export type FieldType = 'string' | 'integer' | 'number' | 'boolean' | 'date' | 'dateTime' | 'binary';
-export type FeatureField = { name: string; type: FieldType; nillable: boolean; required: boolean; generated?: boolean };
+export type FieldType = 'string' | 'integer' | 'number' | 'decimal' | 'boolean' | 'date' | 'dateTime' | 'binary';
+export type FeatureField = { name: string; type: FieldType; nillable: boolean; required: boolean; generated?: boolean; immutable?: boolean };
 export type GeometryKind = 'Point' | 'LineString' | 'Polygon' | 'MultiPoint' | 'MultiLineString' | 'MultiPolygon' | 'Geometry';
 export type FeatureSchema = { namespace: string; typeName: string; geometry: { name: string; kind: GeometryKind } | null; fields: FeatureField[] };
 
@@ -45,7 +45,8 @@ function geometryKind(type: string): GeometryKind {
 function fieldType(type: string): FieldType | null {
   const local = (type.split(':').pop() ?? type).toLowerCase();
   if (['int', 'integer', 'long', 'short', 'byte', 'unsignedint', 'unsignedlong', 'unsignedshort', 'nonnegativeinteger', 'positiveinteger'].includes(local)) return 'integer';
-  if (['double', 'float', 'decimal'].includes(local)) return 'number';
+  if (['double', 'float'].includes(local)) return 'number';
+  if (local === 'decimal') return 'decimal';
   if (local === 'boolean') return 'boolean';
   if (local === 'date') return 'date';
   if (local === 'datetime') return 'dateTime';
@@ -79,8 +80,34 @@ export function parseFeatureSchema(xsd: string, typeName: string): FeatureSchema
     const kind = fieldType(type) ?? 'string';
     const nillable = attributes.nillable === 'true';
     const tail = block.slice((match.index ?? 0) + match[0].length);
-    const generated = !match[0].endsWith('/>') && /^\s*<(?:\w+:)?annotation>\s*<(?:\w+:)?appinfo\b[^>]*source="urn:tastegeo:attribute-write-mode"[^>]*>\s*GeneratedAlways\s*<\//.test(tail);
-    fields.push({ name, type: kind, nillable, required: attributes.minOccurs !== '0' && !nillable, ...(generated ? { generated: true } : {}) });
+    const annotation = !match[0].endsWith('/>') ? /^\s*<(?:\w+:)?annotation>([\s\S]*?)<\/(?:\w+:)?annotation>/.exec(tail)?.[1] ?? '' : '';
+    const appInfo = [...annotation.matchAll(/<(?:\w+:)?appinfo\b[^>]*>([^<]*)<\/(?:\w+:)?appinfo>/g)];
+    const generated = appInfo.some((one) => attributesOf(one[0]).source === 'urn:tastegeo:attribute-write-mode' && ['GeneratedAlways', 'GeneratedOnInsert'].includes(one[1].trim()));
+    const immutable = appInfo.some((one) => attributesOf(one[0]).source === 'urn:tastegeo:attribute-identity' && one[1].trim() === 'PrimaryKey');
+    fields.push({ name, type: kind, nillable, required: attributes.minOccurs !== '0' && !nillable, ...(generated ? { generated: true } : {}), ...(immutable ? { immutable: true } : {}) });
+  }
+  // Native describes real inherited datastore columns in XSD appinfo. Do not
+  // invent optional GML base fields for every layer, or drop identity protection
+  // merely because a column no longer has a local xsd:element declaration.
+  for (const info of block.matchAll(/<(?:\w+:)?appinfo\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?appinfo>/g)) {
+    if (attributesOf(info[1]).source !== 'urn:tastegeo:inherited-attributes') continue;
+    const entry = /^\s*<(\w+):attribute\b([^>]*?)\/>\s*$/.exec(info[2]);
+    if (!entry) return null;
+    const descriptor = attributesOf(entry[2]);
+    if (descriptor[`xmlns:${entry[1]}`] !== 'urn:tastegeo:attribute-schema'
+      || descriptor.name !== 'name' || descriptor.type !== 'xsd:string'
+      || !['true', 'false'].includes(descriptor.nillable)
+      || !['0', '1'].includes(descriptor.minOccurs)
+      || !['Required', 'Defaulted', 'GeneratedAlways', 'GeneratedOnInsert'].includes(descriptor.writeMode)
+      || !['None', 'PrimaryKey'].includes(descriptor.identity)
+      || fields.some((field) => field.name === descriptor.name)) return null;
+    const generated = ['GeneratedAlways', 'GeneratedOnInsert'].includes(descriptor.writeMode);
+    const immutable = descriptor.identity === 'PrimaryKey';
+    if (immutable && !generated) return null;
+    const nillable = descriptor.nillable === 'true';
+    fields.unshift({ name: descriptor.name, type: 'string', nillable,
+      required: descriptor.minOccurs !== '0' && !nillable,
+      ...(generated ? { generated: true } : {}), ...(immutable ? { immutable: true } : {}) });
   }
   return { namespace, typeName: local, geometry, fields };
 }
@@ -153,15 +180,52 @@ export function applyChanges(features: EditFeature[], changes: Change[]): EditFe
   return shown;
 }
 
+/** Read feature JSON without rounding numeric attributes. Geometry coordinates
+ * remain numbers for map libraries; exact attributes use their original text. */
+export function parseFeatureJson(source: string, schema?: FeatureSchema): unknown {
+  const decimalFields = new Set(schema?.fields.filter((field) => field.type === 'decimal').map((field) => field.name));
+  const signature = (token: string): string => {
+    const match = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(token)!;
+    let digits = (match[2] + (match[3] ?? '')).replace(/^0+/, '');
+    if (!digits) return '0';
+    const trailing = /0*$/.exec(digits)![0].length;
+    digits = digits.slice(0, digits.length - trailing);
+    const exponent = BigInt(match[4] ?? '0') - BigInt(match[3]?.length ?? 0) + BigInt(trailing);
+    return `${match[1]}${digits}e${exponent}`;
+  };
+  let previous: { token: string; end: number } | undefined;
+  return JSON.parse(source.replace(/"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (token, offset: number) => {
+    const property = !token.startsWith('"') && previous?.token.startsWith('"')
+      && /^\s*:\s*$/.test(source.slice(previous.end, offset));
+    const decimalProperty = property && decimalFields.has(JSON.parse(previous!.token) as string);
+    previous = { token, end: offset + token.length };
+    if (!property) return token;
+    const numeric = Number(token);
+    if (decimalProperty || !Number.isFinite(numeric)
+      || (/^-?\d+$/.test(token) && !Number.isSafeInteger(numeric))
+      || signature(token) !== signature(String(numeric))) return JSON.stringify(token);
+    return token;
+  })) as unknown;
+}
+
 /** GeoJSON FeatureCollection → 편집 피처(ID 없는 피처는 고칠 수 없으므로 뺀다). */
-export function parseEditFeatures(value: unknown): EditFeature[] {
+export function parseEditFeatures(value: unknown, schema?: FeatureSchema): EditFeature[] {
+  const decimalFields = new Set(schema?.fields.filter((field) => field.type === 'decimal').map((field) => field.name));
+  const raw = typeof value === 'string';
+  if (typeof value === 'string') {
+    value = parseFeatureJson(value, schema);
+  }
   const features = (value as { features?: unknown })?.features;
   if (!Array.isArray(features)) return [];
   return features.flatMap((one) => {
     const feature = one as { id?: unknown; geometry?: unknown; properties?: unknown };
     if (typeof feature.id !== 'string' && typeof feature.id !== 'number') return [];
+    if (typeof feature.id === 'number' && !Number.isSafeInteger(feature.id)) return [];
     const geometry = feature.geometry && typeof feature.geometry === 'object' && typeof (feature.geometry as Geometry).type === 'string' ? feature.geometry as Geometry : null;
     const properties = feature.properties && typeof feature.properties === 'object' ? { ...(feature.properties as Record<string, unknown>) } : {};
+    // A pre-parsed decimal may already have lost precision. All product callers
+    // supply raw response text and the current schema; do not reconstruct it.
+    if (!raw && [...decimalFields].some((name) => typeof properties[name] === 'number')) throw new Error('Decimal properties require raw JSON');
     return [{ id: String(feature.id), geometry, properties }];
   });
 }
@@ -172,6 +236,8 @@ export function parseEditFeatures(value: unknown): EditFeature[] {
 export function fieldValue(field: FeatureField, text: string): unknown {
   const value = text.trim();
   if (!value) return null;
+  if (field.type === 'decimal') return value;
+  if (field.type === 'integer' && /^[+-]?\d+$/.test(value) && !Number.isSafeInteger(Number(value))) return value.length <= 20 ? BigInt(value).toString() : value;
   if (field.type === 'integer' || field.type === 'number') return Number(value);
   if (field.type === 'boolean') return value === 'true' || value === '1';
   return text;
@@ -181,12 +247,21 @@ export function fieldValue(field: FeatureField, text: string): unknown {
 export function fieldProblem(field: FeatureField, value: unknown): string | null {
   if (value === null || value === undefined || value === '') return field.required ? kf('{0} 값이 필요합니다.', field.name) : null;
   const text = String(value);
-  if (field.type === 'integer' && !/^-?\d{1,19}$/.test(text)) return kf('{0} 은(는) 정수입니다.', field.name);
+  if (field.type === 'integer' && (!/^-?\d{1,19}$/.test(text)
+    || (typeof value === 'number' && !Number.isSafeInteger(value))
+    || BigInt(text) < BigInt('-9223372036854775808') || BigInt(text) > BigInt('9223372036854775807'))) return kf('{0} 은(는) 정수입니다.', field.name);
   if (field.type === 'number' && !Number.isFinite(Number(text))) return kf('{0} 은(는) 숫자입니다.', field.name);
+  if (field.type === 'decimal' && (!validDecimalText(text) || (typeof value === 'number' && !Number.isSafeInteger(value)))) return kf('{0} 은(는) 숫자입니다.', field.name);
   if (field.type === 'boolean' && !['true', 'false', '1', '0'].includes(text)) return kf('{0} 은(는) true 나 false 입니다.', field.name);
   if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(text)) return kf('{0} 은(는) 날짜(YYYY-MM-DD)입니다.', field.name);
   if (field.type === 'dateTime' && !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/.test(text)) return kf('{0} 은(는) 날짜와 시각(YYYY-MM-DDTHH:MM:SS)입니다.', field.name);
   return null;
+}
+
+function validDecimalText(text: string): boolean {
+  if (text.length > 147488 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) return false;
+  const exponent = Number(text.split(/[eE]/)[1] ?? 0);
+  return Number.isSafeInteger(exponent) && exponent >= -16383 && exponent <= 131072;
 }
 
 /** 저장 전 검사 — 문제가 있는 첫 변경의 까닭, 없으면 null. */
@@ -196,6 +271,7 @@ export function changesProblem(schema: FeatureSchema, changes: Change[]): string
     if (schema.geometry && change.kind === 'insert' && !change.geometry) return kf('새 피처 {0} 에 도형이 없습니다.', change.id);
     for (const field of schema.fields) {
       const value = change.properties?.[field.name];
+      if (change.kind === 'update' && field.immutable && change.properties && field.name in change.properties) return k('기본키 속성은 변경할 수 없습니다.');
       if (field.generated) {
         if (value !== null && value !== undefined && value !== '') return k('서버가 자동 생성하는 속성은 직접 변경할 수 없습니다.');
         continue;
@@ -217,7 +293,23 @@ function escapeXml(value: string): string {
 // 빈 값 — Property 는 이름과 값 둘을 갖는다.
 const NIL = '<wfs:Value xsi:nil="true"/>';
 const NAME = /^[A-Za-z_][\w.-]{0,127}$/;
-const RESOURCE_ID = /^[A-Za-z0-9_.:-]{1,512}$/;
+/** Same UTF-8 byte limit and literal identity policy as the Native datastore. */
+export function validFeatureId(id: string): boolean {
+  return id.length > 0 && new TextEncoder().encode(id).length <= 512
+    && !id.includes('./') && !id.startsWith('/')
+    && !id.split('/').some(part => part === '.' || part === '..')
+    && !/[\p{Cc}\p{Cs}+%\\\uFFFE\uFFFF]/u.test(id);
+}
+
+/** One XML attribute per ID avoids comma splitting and URI double decoding. */
+export function featureQueryXml(layer: string, ids: string[], count = ids.length, srsName = EDIT_SRS, namespace?: string): string {
+  if (!/^[A-Za-z_][\w.-]{0,159}:[A-Za-z_][\w.-]{0,159}$/.test(layer)
+    || !ids.length || ids.length > 200 || !ids.every(validFeatureId)
+    || !/^EPSG:\d{4,6}$/.test(srsName)) throw new Error(k('요청이 올바르지 않습니다.'));
+  const declaration = namespace ? ` xmlns:f="${escapeXml(namespace)}"` : '';
+  const typeName = namespace ? `f:${layer.split(':')[1]}` : layer;
+  return `<wfs:GetFeature${declaration} xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0" count="${Math.max(1, Math.min(count, 500))}" outputFormat="application/json"><wfs:Query typeNames="${escapeXml(typeName)}" srsName="${escapeXml(srsName)}"><fes:Filter>${ids.map(id => `<fes:ResourceId rid="${escapeXml(id)}"/>`).join('')}</fes:Filter></wfs:Query></wfs:GetFeature>`;
+}
 
 function positions(coordinates: unknown): string {
   if (!Array.isArray(coordinates)) throw new Error(k('도형 좌표가 올바르지 않습니다.'));
@@ -257,6 +349,8 @@ export function geometryGml(geometry: Geometry, srsName = EDIT_SRS): string {
 }
 
 function valueText(field: FeatureField, value: unknown): string {
+  const problem = fieldProblem(field, value);
+  if (problem) throw new Error(problem);
   if (field.type === 'boolean') return value === true || value === 'true' || value === '1' ? 'true' : 'false';
   return escapeXml(String(value));
 }
@@ -269,7 +363,7 @@ export function transactionXml(schema: FeatureSchema, changes: Change[], lockId?
   const fields = new Map(schema.fields.map((one) => [one.name, one]));
   const geometryName = schema.geometry?.name;
   const filter = (id: string) => {
-    if (!RESOURCE_ID.test(id)) throw new Error(kf('피처 ID 가 올바르지 않습니다: {0}', id));
+    if (!validFeatureId(id)) throw new Error(kf('피처 ID 가 올바르지 않습니다: {0}', id));
     return `<fes:Filter><fes:ResourceId rid="${escapeXml(id)}"/></fes:Filter>`;
   };
   const geometryXml = (geometry: Geometry) => geometryGml(schema.geometry ? toSchemaGeometry(geometry, schema.geometry.kind) : geometry);
@@ -297,6 +391,7 @@ export function transactionXml(schema: FeatureSchema, changes: Change[], lockId?
     }
     for (const [name, value] of Object.entries(change.properties ?? {})) {
       const field = fields.get(name);
+      if (field?.immutable) throw new Error(k('기본키 속성은 변경할 수 없습니다.'));
       if (!field || field.generated) continue;
       properties.push(value === null || value === undefined || value === ''
         ? `<wfs:Property><wfs:ValueReference>${name}</wfs:ValueReference>${NIL}</wfs:Property>`
@@ -312,7 +407,7 @@ export function transactionXml(schema: FeatureSchema, changes: Change[], lockId?
 
 /** 저장할 기존 피처만 잠근다. 잠금 없는 원본 비교는 읽기와 쓰기 사이의 경쟁을 막지 못한다. */
 export function featureLockXml(schema: FeatureSchema, ids: string[]): string {
-  if (!NAME.test(schema.typeName) || !ids.length || !ids.every((id) => RESOURCE_ID.test(id))) throw new Error(k('요청이 올바르지 않습니다.'));
+  if (!NAME.test(schema.typeName) || !ids.length || !ids.every((id) => validFeatureId(id))) throw new Error(k('요청이 올바르지 않습니다.'));
   const namespace = schema.namespace ? ` xmlns:f="${escapeXml(schema.namespace)}"` : '';
   const name = `${schema.namespace ? 'f:' : ''}${schema.typeName}`;
   return `<wfs:LockFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0"${namespace} service="WFS" version="2.0.0" expiry="5" lockAction="ALL"><wfs:Query typeNames="${name}"><fes:Filter>${ids.map((id) => `<fes:ResourceId rid="${escapeXml(id)}"/>`).join('')}</fes:Filter></wfs:Query></wfs:LockFeature>`;
@@ -348,7 +443,22 @@ export function parseTransactionResponse(xml: string): TransactionResult {
   const deleted = total('totalDeleted');
   if (inserted === null || updated === null || replaced === null || deleted === null || !Number.isSafeInteger(updated + replaced)) return unreadable;
   const insertResults = response.match(/<(?:\w+:)?InsertResults\b[^>]*>([\s\S]*?)<\/(?:\w+:)?InsertResults>/)?.[1] ?? '';
-  const insertedIds = [...insertResults.matchAll(/(?:rid|fid)="([^"]*)"/g)].map((match) => match[1]);
+  const insertedIds: string[] = [];
+  for (const match of insertResults.matchAll(/(?:rid|fid)="([^"]*)"/g)) {
+    if (/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(match[1]) || match[1].includes('<')) return unreadable;
+    let invalid = false;
+    // Exactly one XML entity pass: &amp;lt; is the literal text &lt;, not '<'.
+    const id = match[1].replace(/&([^;]*);/g, (_entity, name: string) => {
+      const predefined: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+      if (Object.hasOwn(predefined, name)) return predefined[name];
+      const numeric = /^#x[0-9a-fA-F]+$/.test(name) ? Number.parseInt(name.slice(2), 16)
+        : /^#\d+$/.test(name) ? Number(name.slice(1)) : NaN;
+      if (!Number.isInteger(numeric) || numeric <= 0 || numeric > 0x10ffff || (numeric >= 0xd800 && numeric <= 0xdfff)) { invalid = true; return ''; }
+      return String.fromCodePoint(numeric);
+    });
+    if (invalid || !validFeatureId(id)) return unreadable;
+    insertedIds.push(id);
+  }
   return { inserted, updated: updated + replaced, deleted, insertedIds };
 }
 

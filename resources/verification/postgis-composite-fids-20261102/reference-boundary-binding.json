@@ -1,0 +1,25 @@
+{
+  "reference": "reference-binding.json",
+  "sourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
+  "runtimeRevision": "fbf8bbc9e2c82271c1129fc77effbb09b1f20ae3",
+  "scope": "Read-only original JDBC codec and key visibility against owned PostGIS; not WFS HTTP parity",
+  "codecCases": 19,
+  "codecNonRoundTrips": [
+    "a+b",
+    "a%20b",
+    "a%2Bb",
+    "a.b"
+  ],
+  "visibilityCases": 6,
+  "files": {
+    "FidBoundaryContract.java": "fabe6762fb0ff68be30bf040b96b983f44b9aa88ada9d82f2c57920fb4a4cd58",
+    "FidVisibilityContract.java": "081a807723a7a805f997c39bc4e0627f7e2c42dcb48df2a08c5ef41de478175c",
+    "reference-fid-boundaries.log": "1682be08b9ebca6a5ca944103f7858f1d47a06a23ccc2c3f7baf0677d5294f7e",
+    "reference-fid-boundaries.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-fid-boundaries.json": "4ead0a0ef016908b922c031e828b8e55c8c175248fe996c6535451dbd2ce662c",
+    "reference-key-visibility.log": "f2a587b0337345743699c9033de29e035400bc3f85b58750140c755113a7a127",
+    "reference-key-visibility.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reference-key-visibility.json": "f30dea0be8e032a8e412b239d9351184c730699a69b9518acd2101f68017aaf3"
+  },
+  "databaseWrites": false
+}

@@ -1,0 +1,103 @@
+{
+  "status": "SCOPED_IMPLEMENTED_DEV_VERIFIED",
+  "finding": "B-WFS-FID-LITERAL-MATCHING",
+  "verificationProfile": "server-only",
+  "nativeSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+  "nativeSourceMatchesRuntime": true,
+  "version": "0.2.35",
+  "baselineCommit": "52be56b79d115e0d72318a082c317ed7cf21f06f",
+  "readConditions": 31,
+  "writeConditions": 12,
+  "httpRequests": {
+    "native": 43,
+    "reference": 6
+  },
+  "gateRecords": {
+    "stored-query-clippy": {
+      "record": "stored-query-clippy-gate.json",
+      "sha256": "d82dcff1ba229acf143b2cc5b0392ea2cb662b8bd7bc75641af0758d7776170d",
+      "passed": 0,
+      "ignored": 0
+    },
+    "stored-query-wfs-debug": {
+      "record": "stored-query-wfs-debug-gate.json",
+      "sha256": "06a54b241c003db8fad007e39be627310f1053390af3ea650efb18f30d1eda3a",
+      "passed": 143,
+      "ignored": 0
+    },
+    "stored-query-server-debug": {
+      "record": "stored-query-server-debug-gate.json",
+      "sha256": "b9da464497a0e7fe51a23dac403b5596b4d832bd37fb805248ba4f595cab10f5",
+      "passed": 308,
+      "ignored": 9
+    },
+    "stored-query-wfs-release": {
+      "record": "stored-query-wfs-release-gate.json",
+      "sha256": "94c25d3c67bfbb9667dc2a39dbe5a529eabafb1b277c35f813a48b0f9a5a48f6",
+      "passed": 143,
+      "ignored": 0
+    },
+    "stored-query-server-release": {
+      "record": "stored-query-server-release-gate.json",
+      "sha256": "a2449cd8b8be1742738443fc2cb687693198a5824472eef5d438e98723b3d463",
+      "passed": 45,
+      "ignored": 2
+    },
+    "release-build": {
+      "record": "release-build-gate.json",
+      "sha256": "f29fae72d62334c81f4fffafd9e4286cfa854875e22b88fdb054bbab7129b505",
+      "passed": 0,
+      "ignored": 0
+    }
+  },
+  "actualRecordHashes": {
+    "fixed-stored-query-a02dbe98.json": "767ce9422b19d077dcb9d27719185b425b0838c41683f629dd2923c95b6daaf3",
+    "fixed-query-namespaces-a02dbe98.json": "c81e7ec7241b0f99a1bb6361955cdf4f5f2046109f81e8eaff303d1dd1f117c0",
+    "qualified-fids-a02dbe98.json": "3d79a2cf03172267120abe58468e0be13d379dc7c2bac92be7ce7cc928a6c3b5",
+    "literal-fid-writes-a02dbe98.json": "bcaa5865af283564289bc115d0cdac0b0504816539d50881b4d09d6822e0e501"
+  },
+  "producerScopeRecord": {
+    "path": "literal-fid-producer-scope.json",
+    "sha256": "3794bf2e4076f0eaf094250c1610a18a513c0d303c0d6b95c4353d1d770952cf"
+  },
+  "originalData": {
+    "assets": {
+      "rows": 4,
+      "sha256": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00"
+    },
+    "uuid_assets": {
+      "rows": 2,
+      "sha256": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604"
+    },
+    "numeric_assets": {
+      "rows": 2,
+      "sha256": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+    },
+    "literal_assets": {
+      "rows": 13,
+      "sha256": "38a3e96bd08a8651cd279e6685bf7896ce08af946518c81a4ef7930a214ce702"
+    },
+    "single_baseline": {
+      "rows": 2,
+      "sha256": "7ade127d3e499aef1bcef11d215dc03e73a1e9291916a92b0e217633072763da"
+    }
+  },
+  "otherThreeTablesEmpty": true,
+  "oldNativeReceiptsAndAdminIntentsUnchanged": true,
+  "authAndRecoveryConfigurationUnchanged": true,
+  "recoveryGenerationAndNormalPhaseUnchanged": true,
+  "operatingDataTouched": false,
+  "implementedContracts": [
+    "Emitted local FIDs remain valid; different namespace-qualified IDs cannot select, update or delete the row.",
+    "KVP/XML namespace hints do not redirect literal fixed stored-query prefixes.",
+    "Unresolved fixed targets return NotFound/GetFeature; known empty JSON and GML profiles retain their distinct responses."
+  ],
+  "scopeLimits": [
+    "Protocol1.0/1.1/2.0 and owned PostGIS fixtures; not a claim for every data type, filter form or whole legacy payload schema.",
+    "Unchanged handle/receipt/recovery and Admin evidence retain their original producer scope; no whole-candidate regression count is synthesized.",
+    "Other extension/community and external acceptance remain under the full roadmap."
+  ],
+  "wholeFindingFamilyComplete": false,
+  "wholeProductComplete": false,
+  "packageInstallDeployPerformed": false
+}

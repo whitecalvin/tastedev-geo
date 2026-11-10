@@ -1,0 +1,14 @@
+[
+  {
+    "mode": "identity-release",
+    "exit": 0
+  },
+  {
+    "mode": "identity-live-release",
+    "exit": 0
+  },
+  {
+    "mode": "release-build",
+    "exit": 0
+  }
+]

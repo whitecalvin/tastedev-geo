@@ -1,0 +1,30 @@
+{
+  "status": "SOURCE_GATES_PASS_NEW_NATIVE_ACCEPTANCE_PENDING",
+  "started": 1793917879.343211,
+  "gates": [
+    {
+      "mode": "unicode-identifiers-debug",
+      "exit": 0
+    },
+    {
+      "mode": "unicode-identifiers-release",
+      "exit": 0
+    },
+    {
+      "mode": "identity-live-unicode-debug",
+      "exit": 0
+    },
+    {
+      "mode": "identity-live-unicode-release",
+      "exit": 0
+    },
+    {
+      "mode": "release-build",
+      "exit": 0
+    }
+  ],
+  "operatingDataTouched": false,
+  "wholeProductComplete": false,
+  "activeGate": null,
+  "lastSuccessfulGate": "release-build"
+}

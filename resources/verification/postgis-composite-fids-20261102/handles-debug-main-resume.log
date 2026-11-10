@@ -1,0 +1,9 @@
+
+running 4 tests
+test tests::readiness_probe_accepts_only_a_complete_success_status_line ... ok
+test tests::startup_mode_accepts_only_the_exact_health_check_command ... ok
+test tests::tile_cache_limits_are_bounded_decimal_and_internally_consistent ... ok
+test tests::tile_cache_requires_an_existing_absolute_directory_outside_data_dir ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+

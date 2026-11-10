@@ -1,0 +1,26 @@
+{
+  "exit": 0,
+  "binarySha256": "ec97c1757469f73c7d499d1ed8d31aba683b36979d6d2536c17225fe74545535",
+  "completedRetained": [
+    "native_config::tests::bounded_document_resolves_absolute_paths_without_current_directory_fallback",
+    "native_config::tests::document_rejects_relative_path_unknown_secret_field_and_invalid_schema",
+    "native_config::tests::explicit_overrides_win_and_probe_address_does_not_require_data_dir",
+    "tests::boolean_configuration_is_explicit_and_fail_closed",
+    "tests::durable_startup_recovers_settings_and_rejects_corruption",
+    "tests::feature_scan_limit_is_decimal_bounded_and_covers_output_limit",
+    "tests::listen_address_defaults_to_loopback_and_accepts_explicit_container_bind",
+    "tests::listen_address_rejects_hostnames_missing_ports_and_trailing_data",
+    "tests::local_roles_are_closed_unique_and_non_ambiguous",
+    "tests::native_data_dir_requires_an_existing_absolute_directory",
+    "tests::probe_address_uses_loopback_and_preserves_the_listener_port"
+  ],
+  "resumedOnly": [
+    "tests::readiness_probe_accepts_only_a_complete_success_status_line",
+    "tests::startup_mode_accepts_only_the_exact_health_check_command",
+    "tests::tile_cache_limits_are_bounded_decimal_and_internally_consistent",
+    "tests::tile_cache_requires_an_existing_absolute_directory_outside_data_dir"
+  ],
+  "logSha256": "9c0e06ff9b81d1c9b79d5ac480069fefe45152339f6ac01a993b6747cc1ae80c",
+  "recompiled": false,
+  "initialRecord": "core-profile-debug-other-targets-gate.json"
+}

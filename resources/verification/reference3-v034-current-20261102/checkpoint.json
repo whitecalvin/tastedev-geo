@@ -1,0 +1,93 @@
+{
+  "status": "SCOPED_REFERENCE3_COMMON_REVALIDATED",
+  "qualifiedCommonUnits": [
+    "A-CREDENTIAL-INTEGRITY",
+    "A-CATALOG-SECURITY-BOUNDARY",
+    "A-CATALOG-VISIBILITY-MODES",
+    "A-REQUEST-RESOURCE-BOUNDS",
+    "A-RESPONSE-RESOURCE-BOUNDS",
+    "A-OWS-KVP-NORMALIZATION",
+    "A-OWS-SERVICE-VALIDATION",
+    "A-OWS-VERSION-NEGOTIATION",
+    "A-OWS-EXCEPTION-CONTRACT",
+    "A-REFERENCE3-REVALIDATION",
+    "A-OWS-CONFIGURED-VERSIONS",
+    "A-OWS-EXCEPTION-PROFILES",
+    "A-OWS-WORKSPACE-SERVICES"
+  ],
+  "next": "A-FILE-PRIMARY-KEY-VISIBILITY",
+  "overallComplete": false,
+  "allOwnedProcessesExited": true,
+  "nextReason": "Current candidate scoped receipts and dependency order; not a whole-product implementation stage.",
+  "progressAccounting": {
+    "scheduledItems": 332,
+    "currentScopeStepsVerified": 15,
+    "pendingScheduledItems": 317,
+    "workTypes": {
+      "candidate-revalidation": 14,
+      "contract-analysis": 293,
+      "implementation-gap": 3,
+      "verification-pending": 1,
+      "integration-acceptance": 6,
+      "current-scope-verified": 15
+    },
+    "declaredImplementationStatuses": {
+      "implemented-scoped-dev-verified": 12,
+      "confirmed-baseline-gap": 1,
+      "implemented-scoped": 11,
+      "needs-analysis": 13,
+      "not_implemented": 1,
+      "verification_pending": 1,
+      "partial": 1
+    },
+    "retainedScopedPassRecords": 23,
+    "meaning": "Scheduling and evidence accounting, not product completion percentage or remaining unimplemented feature count.",
+    "currentExecution": [
+      {
+        "id": "A-FILE-PRIMARY-KEY-VISIBILITY",
+        "stage": "A",
+        "workType": "candidate-revalidation"
+      },
+      {
+        "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
+        "stage": "A",
+        "workType": "candidate-revalidation"
+      },
+      {
+        "id": "A-GEOTIFF-PIXEL-ANCHOR",
+        "stage": "A",
+        "workType": "candidate-revalidation"
+      },
+      {
+        "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
+        "stage": "A",
+        "workType": "candidate-revalidation"
+      },
+      {
+        "id": "B-OWS-DATA-MEDIA-PROFILES",
+        "stage": "B",
+        "workType": "contract-analysis"
+      },
+      {
+        "id": "B-POSTGIS-COMPOSITE-FIDS",
+        "stage": "B",
+        "workType": "implementation-gap"
+      },
+      {
+        "id": "B-POSTGIS-COLLATION-PARITY",
+        "stage": "B",
+        "workType": "verification-pending"
+      },
+      {
+        "id": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+        "stage": "B",
+        "workType": "implementation-gap"
+      },
+      {
+        "id": "C-ADMIN-CONNECTION-DELETE",
+        "stage": "C",
+        "workType": "candidate-revalidation"
+      }
+    ]
+  }
+}

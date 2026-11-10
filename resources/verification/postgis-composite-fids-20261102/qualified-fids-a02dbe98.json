@@ -1,0 +1,208 @@
+{
+  "status": "PASS",
+  "nativeSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+  "sourceMatchesArtifact": true,
+  "referenceRecord": "qualified-fid-baseline-628931a0.json",
+  "referenceRecordSha256": "3733ab292f323d6d74ec965c5c084756b81fdd6792093eb3d395b7e317969b7c",
+  "liveReferenceRequests": 0,
+  "requests": [
+    {
+      "case": {
+        "version": "1.0.0",
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-0.bin",
+      "sha256": "9950c020749d4203196201b385d246668f6186864bfb7b12e03065085b139e54",
+      "referenceBody": "qualified-fid-baseline-628931a0-1.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "1.0.0",
+        "encoding": "KVP",
+        "id": "qa:assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-1.bin",
+      "sha256": "1b7fd903c056ad04d3488246373d73c6534924925f0f0282051f4587c8bc0451",
+      "referenceBody": "qualified-fid-baseline-628931a0-3.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "1.0.0",
+        "encoding": "XML",
+        "id": "assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-2.bin",
+      "sha256": "896ea6d5a8c8823f311770cec674cb9f391d378a375275522d38a20c66ea8052",
+      "referenceBody": "qualified-fid-baseline-628931a0-5.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "1.0.0",
+        "encoding": "XML",
+        "id": "qa:assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-3.bin",
+      "sha256": "179ed57aa2628a61be47763b0917d156a6056e57be1a57bb349e10b736f1cb28",
+      "referenceBody": "qualified-fid-baseline-628931a0-7.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "1.1.0",
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-4.bin",
+      "sha256": "0895a2fbf6fa2c1b0c199350a9dc4e8423789f083c7e7f4981da210f7e166348",
+      "referenceBody": "qualified-fid-baseline-628931a0-9.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "1.1.0",
+        "encoding": "KVP",
+        "id": "qa:assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-5.bin",
+      "sha256": "12014ebd76a32ca3ad0e886a7b801e4cdf0f7d078c311875afc18e15047d222d",
+      "referenceBody": "qualified-fid-baseline-628931a0-11.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "1.1.0",
+        "encoding": "XML",
+        "id": "assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-6.bin",
+      "sha256": "5de23c107f1280bc3d506322d59ae231fb56f0446ab8ce6770615ad70548809f",
+      "referenceBody": "qualified-fid-baseline-628931a0-13.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "1.1.0",
+        "encoding": "XML",
+        "id": "qa:assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-7.bin",
+      "sha256": "27c95af3c75b207fbe5751301f55ee626850498d9b9996001185b92354bc94a9",
+      "referenceBody": "qualified-fid-baseline-628931a0-15.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "2.0.0",
+        "encoding": "KVP",
+        "id": "assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-8.bin",
+      "sha256": "f3d601b25f8e0a53933e7d811c13560055cc84d61df6b28ef3cabd79fe004c68",
+      "referenceBody": "qualified-fid-baseline-628931a0-17.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "2.0.0",
+        "encoding": "KVP",
+        "id": "qa:assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-9.bin",
+      "sha256": "6f1defd42e4d8928e19fc8520d3e1c883a31f5cbb970bfb9377e5b60a5707ab1",
+      "referenceBody": "qualified-fid-baseline-628931a0-19.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "2.0.0",
+        "encoding": "XML",
+        "id": "assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-10.bin",
+      "sha256": "a3c9969d98b5c9228110231912bdb0076911f12fbb71be79f07612b29788bc5b",
+      "referenceBody": "qualified-fid-baseline-628931a0-21.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "2.0.0",
+        "encoding": "XML",
+        "id": "qa:assets.north.7",
+        "stored": false,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-11.bin",
+      "sha256": "5b9b98227d18ac844bc5a184af235d639abe1bc64c9ef5036857dfe30238f028",
+      "referenceBody": "qualified-fid-baseline-628931a0-23.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "2.0.0",
+        "encoding": "KVP",
+        "id": "qa:assets.north.7",
+        "stored": true,
+        "format": null
+      },
+      "status": 404,
+      "body": "qualified-fids-a02dbe98-12.bin",
+      "sha256": "eb45a1e2e5a9d0bb4faa971abca576dcfab538894214e477d70efd19f350d054",
+      "referenceBody": "qualified-fid-baseline-628931a0-25.bin",
+      "matches": true
+    },
+    {
+      "case": {
+        "version": "2.0.0",
+        "encoding": "KVP",
+        "id": "qa:assets.north.7",
+        "stored": true,
+        "format": "application/json"
+      },
+      "status": 200,
+      "body": "qualified-fids-a02dbe98-13.bin",
+      "sha256": "d12699ef47b9ecfd5ee7185944c8d3a6f44b9ece566061625c064925e4d8df7d",
+      "referenceBody": "qualified-fid-baseline-628931a0-27.bin",
+      "matches": true
+    }
+  ],
+  "comparison": "HTTP, exception code/locator and feature ID/properties/geometry; not whole XML schema or exception prose",
+  "matchingConditions": 14
+}

@@ -1,0 +1,11 @@
+{
+  "toolBeforeSha256": "7d30598f51b8fdce7b2e5ca9c9a947a1c606213c9548b2d7071a189efff52333",
+  "testBeforeSha256": "61420f4e3704a0662c6dd6ae2781999dbafbbc5cc3ec1394208365e0e065ad9b",
+  "qualificationFunctionAst": {
+    "digest": "670b938c11987758820335a8d67478fd45b86df7010f1e248a3699e922030816",
+    "local_input": "19d9263de6b1e304cf88f6e50cb461c111b2fb8e7cd3c66c5b04a41ebe8d5096",
+    "required_verification_gates": "c9cecd5e79e887c427bb69080cf44feaff93585383cfcc2f401b9f5bfc745cab",
+    "verify_receipt": "d7e49d010967c4b0e735e153df40a8f0869b62f0cf90418dce79a69b454b4ae5"
+  },
+  "purpose": "Progress-accounting correction must not reinterpret historical pass records as current acceptance or change qualification logic."
+}

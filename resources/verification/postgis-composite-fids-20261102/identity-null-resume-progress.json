@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "identity-live-debug",
+    "exit": 0
+  },
+  {
+    "mode": "decimal-clippy",
+    "exit": 0
+  },
+  {
+    "mode": "server-debug",
+    "exit": 0
+  },
+  {
+    "mode": "identity-postgis-release",
+    "exit": 0
+  },
+  {
+    "mode": "identity-live-release",
+    "exit": 0
+  },
+  {
+    "mode": "release-build",
+    "exit": 0
+  }
+]

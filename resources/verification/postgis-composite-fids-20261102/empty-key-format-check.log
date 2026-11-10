@@ -1,0 +1,15 @@
+Incorrect newline style in \\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api\src\lib.rs
+Diff in \\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis\tests\isolated_composite.rs:429:
+     assert_eq!(empty_key.len(), 1);
+     assert_eq!(empty_key[0].id, ".73");
+     assert_eq!(empty_key[0].values["tenant"], Value::String(String::new()));
+-    for id in [
+-        "explicit",
+-        "too.many.73",
+-        "explicit.",
+-        "explicit.invalid",
+-    ] {
++    for id in ["explicit", "too.many.73", "explicit.", "explicit.invalid"] {
+         assert!(
+             tx.insert(
+                 &provided,

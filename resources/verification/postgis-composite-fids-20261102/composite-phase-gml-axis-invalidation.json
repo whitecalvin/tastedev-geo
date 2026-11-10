@@ -1,0 +1,12 @@
+{
+  "sourceChangedBeforeStop": false,
+  "priorNative": "c7fe1b3820a6e42fbba4a1dbdf846e33b69a3f30e1bb5c1370fa3984204d7a24",
+  "reason": "Confirmed WFS2 GML32 EPSG4326 axis mismatch in 4 paired owned fixtures; WFS production source fix required",
+  "recorded": "2026-11-05T23:27:31.6239540+09:00",
+  "processIds": [
+    140716,
+    35960,
+    34000,
+    44704
+  ]
+}

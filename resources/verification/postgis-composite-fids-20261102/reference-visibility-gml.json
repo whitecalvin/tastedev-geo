@@ -1,0 +1,1264 @@
+{
+  "reference": {
+    "baseUrl": "http://127.0.0.1:64852/geoserver",
+    "pid": 157804,
+    "source": "3.1.0-SNAPSHOT/43aad8a",
+    "runtimeRevision": "fbf8bbc9",
+    "privateFixture": true,
+    "resumedExistingData": true
+  },
+  "parent": "reference-visibility-http.json",
+  "parentSha256": "13a557304b0852f9cb93baf9aaabb2315c4361dcce2e391f2bb6983457ab4deb",
+  "cases": [
+    {
+      "phase": "default-hidden",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "default-hidden",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "assets",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "8",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "south",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "assets",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "8",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "south",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "assets",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "8",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "part",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "tenant": "south",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "part",
+            "identity",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "identity": "abcdefab-1234-5678-9abc-123456789abc",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "part",
+            "identity",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "8",
+            "identity": "abcdefab-1234-5678-9abc-123456789abc",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "part",
+            "identity",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "identity": "abcdefab-1234-5678-9abc-123456789abc",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "part",
+            "identity",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "8",
+            "identity": "abcdefab-1234-5678-9abc-123456789abc",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "part",
+            "identity",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "7",
+            "identity": "abcdefab-1234-5678-9abc-123456789abc",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "part",
+            "identity",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "part": "8",
+            "identity": "abcdefab-1234-5678-9abc-123456789abc",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "amount",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "amount": "9007199254740992",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "amount",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "amount": "9007199254740993",
+            "tenant": "north",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "amount",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "amount": "9007199254740992",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "amount",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "amount": "9007199254740993",
+            "tenant": "north",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-shown",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "amount",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "amount": "9007199254740992",
+            "tenant": "north",
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "amount",
+            "tenant",
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "amount": "9007199254740993",
+            "tenant": "north",
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "assets",
+      "alias": "visibility_assets",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_assets.assets.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.north.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_assets.south.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "uuid_assets",
+      "alias": "visibility_uuid",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.7",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_uuid.abcdefab-1234-5678-9abc-123456789abc.8",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.0.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "1.1.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "explicit-hidden",
+      "native": "numeric_assets",
+      "alias": "visibility_numeric",
+      "version": "2.0.0",
+      "features": [
+        {
+          "id": "visibility_numeric.north.9007199254740992",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        },
+        {
+          "id": "visibility_numeric.north.9007199254740993",
+          "order": [
+            "label",
+            "geom"
+          ],
+          "scalars": {
+            "label": "original"
+          }
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "method": "PUT",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "status": 200,
+      "body": "reference-visibility-gml-000.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-001.bin",
+      "sha256": "951a87237b148c8cedc6e6102d4b35e7b463e703b186560e9d02ae734df14ffc"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-002.bin",
+      "sha256": "8dae3e426289a4abcf800152ac5a49ba38b61d201b385ad85fb6f6b8c2a7366a"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-003.bin",
+      "sha256": "1185a44a4af2324f015dd513f3a474a882a7b3b8499fbe55c2f19a9272f2c40c"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-004.bin",
+      "sha256": "d944e6e6e9a4d9fae22ce0e119eb8cd98c6c5350431978a03194744733768114"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-005.bin",
+      "sha256": "da6f002b3d3b622f5f3224aba418224ad3bc579966b8dbe024dac6fa581e6a8a"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-006.bin",
+      "sha256": "75383d8bd4cbaeda681d9b293dbde3d78c5f6729a177d9d013d0e75229b6fed5"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-007.bin",
+      "sha256": "97f82d65a79d978245e32c355487106d02ed4af0adda85c9c91b09b46cfc7ed3"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-008.bin",
+      "sha256": "70b2bb5c567340250fc4ce15f3a4831af70846134fc355b5dd554a1b64f451cd"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-009.bin",
+      "sha256": "c1cea904c4bafd8217dea6f7b6536b28d6b1347a225cd0dbe29a2f2b08a4f86e"
+    },
+    {
+      "method": "PUT",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "status": 200,
+      "body": "reference-visibility-gml-010.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-011.bin",
+      "sha256": "5e4b143d21e1d9f5f8fa3c459b8fa15f7fcac4f924cd72cba37ad2af32f2c39d"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-012.bin",
+      "sha256": "4255e3f8cc815ea6245d67f143066669c0a87cb2109433bd8f5ebc8ae06bc09c"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-013.bin",
+      "sha256": "ad22fa3bc36ee695b39002d299a2b63bbcc9c37522453020e167159a8e0cc813"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-014.bin",
+      "sha256": "13e378c0cda24e7b515f68b9738978d7d539e7c477599dc92131d96c2d0d3228"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-015.bin",
+      "sha256": "54d6ad304e4a7d22d2de7892848456c41e09c9bd39dc715a5359de06ba113e65"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-016.bin",
+      "sha256": "126052ddc9311b5940b191cf48fc32c36fc7821c146c75553de45a27c486f03e"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-017.bin",
+      "sha256": "05ee19cda0335a7df836a6b4c440b90eeee41e197929244a4727e06fb51081af"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-018.bin",
+      "sha256": "dd64a3c87d97388a84d1a2f6b8d34e81cc6db22f237d639cde0242b63ae3e457"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-019.bin",
+      "sha256": "94ff9e60c56c6455b9b8f7168cc36b2f58d628f76cc7940616f89f83dffcdea9"
+    },
+    {
+      "method": "PUT",
+      "path": "/rest/workspaces/qa/datastores/composite_visibility_20261103.json",
+      "status": 200,
+      "body": "reference-visibility-gml-020.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-021.bin",
+      "sha256": "951a87237b148c8cedc6e6102d4b35e7b463e703b186560e9d02ae734df14ffc"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-022.bin",
+      "sha256": "d6a3baf7c5d5422789de883c43c42da7d0ce927a5643ac32138a9c79af3c8768"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_assets",
+      "status": 200,
+      "body": "reference-visibility-gml-023.bin",
+      "sha256": "83c2538995ef29702746faf0d5b139f2b7bf68e63b6c363a3ce8a6f8b178fb5f"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-024.bin",
+      "sha256": "d944e6e6e9a4d9fae22ce0e119eb8cd98c6c5350431978a03194744733768114"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-025.bin",
+      "sha256": "6a5daedc06ec15dfc19bc820089eb3413f3d281933b7bb68d15b8e469988ccc3"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_uuid",
+      "status": 200,
+      "body": "reference-visibility-gml-026.bin",
+      "sha256": "371ddbf051281d0b30ada648f737248ba91e2658db9c2ca0cd9ef2fc7201fc99"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-027.bin",
+      "sha256": "97f82d65a79d978245e32c355487106d02ed4af0adda85c9c91b09b46cfc7ed3"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-028.bin",
+      "sha256": "d66cd864e698130dbd08272412f8a23100b3c5e7e22892280726d2e623b3dbbd"
+    },
+    {
+      "method": "GET",
+      "path": "/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=qa%3Avisibility_numeric",
+      "status": 200,
+      "body": "reference-visibility-gml-029.bin",
+      "sha256": "b3292daa3d23b4f156d79e7ac6d064855fe718050ce1a1537bd7a90b426c0e5c"
+    }
+  ],
+  "baselineAfter": {
+    "assets": "74cfb8771f91d1c4fb69035531f39d0230873647d6aa8f3ccba51c85fa14bf00",
+    "uuid_assets": "c7489f2155f4faebeadd2fcc06d60fd814e119220dce5bae874e140528473604",
+    "numeric_assets": "63edc5efeb975244db6f3bd2d5e140f31ae3895b8b866aa19fc1706299936d12"
+  },
+  "scope": "GML business property order, full FIDs and scalar values; geometry bytes preserved, geometry wire equivalence not asserted"
+}

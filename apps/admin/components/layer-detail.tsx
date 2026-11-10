@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Crosshair, Download, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil, PencilRuler } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
+import { parseFeatureJson } from '@/lib/tastegeo/feature-edit';
 import { catalogHref } from '@/lib/servers/catalog-links';
 import { findCapabilitiesLayer, parseFeatureSample, parseLayerRest, type CapabilitiesLayer, type FeatureSample, type LayerDimension, type LayerRestInfo } from '@/lib/tastegeo/layer-detail';
 import { DimensionPicker, dimensionParameters } from '@/components/dimension-picker';
@@ -56,6 +57,7 @@ export function LayerDetail() {
   const [rest, setRest] = useState<Load<LayerRestInfo>>({ state: 'loading' });
   const [caps, setCaps] = useState<Load<CapabilitiesLayer | null>>({ state: 'loading' });
   const [sample, setSample] = useState<Load<FeatureSample>>({ state: 'loading' });
+  const [sampleRevision, setSampleRevision] = useState(0);
 
   useEffect(() => {
     if (!workspace || !name) return;
@@ -76,17 +78,23 @@ export function LayerDetail() {
         if (alive) setCaps({ state: 'ready', value: found });
       })
       .catch((error: unknown) => { if (alive) setCaps({ state: 'failed', message: error instanceof Error ? error.message : t('Capabilities 를 불러오지 못했습니다.') }); });
+    return () => { alive = false; };
+  }, [workspace, name, qualified, t]);
+
+  useEffect(() => {
+    if (!workspace || !name) return;
+    let alive = true;
     fetch(`/api/tastegeo/features?${new URLSearchParams({ layer: qualified, count: String(SAMPLE) })}`, { cache: 'no-store' })
       .then(async (response) => {
         const type = response.headers.get('content-type') ?? '';
         if (!response.ok || !type.includes('json')) throw new Error(await readError(response));
-        const value = await response.json();
+        const value = parseFeatureJson(await response.text());
         if ((value as { status?: unknown })?.status && !(value as { features?: unknown }).features) throw new Error((value as ApiErrorBody).message ?? t('속성을 받지 못했습니다.'));
         if (alive) setSample({ state: 'ready', value: parseFeatureSample(value) });
       })
       .catch((error: unknown) => { if (alive) setSample({ state: 'failed', message: error instanceof Error ? error.message : t('속성을 받지 못했습니다.') }); });
     return () => { alive = false; };
-  }, [workspace, name, qualified, t]);
+  }, [workspace, name, qualified, t, sampleRevision]);
 
   if (!workspace || !name) {
     return <Notice tone="danger" title={t('레이어를 고르세요')}>{t('주소에 workspace 와 name 이 필요합니다. 왼쪽 트리에서 레이어를 누르세요.')}</Notice>;
@@ -114,7 +122,7 @@ export function LayerDetail() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} dimensions={layerCaps?.dimensions ?? NO_DIMENSIONS} editable={vector === true} />
+          <LayerMap layer={qualified} bbox={layerCaps?.bbox ?? null} dimensions={layerCaps?.dimensions ?? NO_DIMENSIONS} editable={vector === true} onSaved={() => setSampleRevision((revision) => revision + 1)} />
           <VectorTilePreview layer={qualified} bbox={layerCaps?.bbox ?? null} />
 
           <Section
@@ -202,7 +210,7 @@ function FeatureDownload({ layer }: { layer: string }) {
 }
 
 /** 그 레이어만 그리는 지도 — 경위도 범위가 있으면 거기로 맞추고, 누르면 GetFeatureInfo. 시간 · 높이가 있으면 고른다. 벡터 레이어는 피처를 편집한다. */
-function LayerMap({ layer, bbox, dimensions, editable }: { layer: string; bbox: [number, number, number, number] | null; dimensions: LayerDimension[]; editable: boolean }) {
+function LayerMap({ layer, bbox, dimensions, editable, onSaved }: { layer: string; bbox: [number, number, number, number] | null; dimensions: LayerDimension[]; editable: boolean; onSaved: () => void }) {
   const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('ol/Map').default | null>(null);
@@ -242,7 +250,7 @@ function LayerMap({ layer, bbox, dimensions, editable }: { layer: string; bbox: 
         if (editingRef.current) return;
         const url = source.getFeatureInfoUrl(event.coordinate, view.getResolution() ?? 1, 'EPSG:3857', { INFO_FORMAT: 'application/json', FEATURE_COUNT: 5 });
         if (!url) return;
-        try { const response = await fetch(url); const text = await response.text(); if (!response.ok) throw new Error(text); try { setInfo(JSON.parse(text)); } catch { setInfo({ response: text }); } }
+        try { const response = await fetch(url); const text = await response.text(); if (!response.ok) throw new Error(text); try { setInfo(parseFeatureJson(text)); } catch { setInfo({ response: text }); } }
         catch (caught) { setInfo({ error: caught instanceof Error ? caught.message.slice(0, 300) : t('GetFeatureInfo 요청 실패') }); }
       });
       fitRef.current = (box) => {
@@ -280,7 +288,7 @@ function LayerMap({ layer, bbox, dimensions, editable }: { layer: string; bbox: 
         ) : null}
       </div>
       {error ? <Notice tone="danger">{t(error)}</Notice> : null}
-      {editing && editable && mapObject ? <FeatureEditor map={mapObject} layer={layer} onSaved={() => sourceRef.current?.updateParams({ _: Date.now() })} /> : (
+      {editing && editable && mapObject ? <FeatureEditor map={mapObject} layer={layer} onSaved={() => { sourceRef.current?.updateParams({ _: Date.now() }); setInfo(null); onSaved(); }} /> : (
         <>
           <p className="mt-2 text-xs text-muted">{t('지도를 누르면 그 자리의 피처 정보(GetFeatureInfo)가 아래에 나옵니다.')}</p>
           {info ? <JsonViewer value={info} className="mt-2 max-h-64" /> : null}

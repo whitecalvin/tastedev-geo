@@ -1,0 +1,12 @@
+{
+  "beforeSha256": "628931a071fe022ead6f0415cef253b938d484324ef98a4c4c25b28875ba2653",
+  "afterSha256": "a02dbe983fc9a13cdc6d1a94525d081d1f6d2140ed8cfc60885d559b88460396",
+  "pid": 34176,
+  "stateRetained": true,
+  "operatingDataTouched": false,
+  "retainedInputs": {
+    "private/native/auth.json": "a17883e81d72c19b1ac1d9ea028189d1e4b0796ae2fb323cbb516d2fd37e3b35",
+    "private/environment.json": "9db0e454adbea348828a84c832a5ba6245ee955353180f982ecdf8bb48203d03"
+  },
+  "freshShutdownReceipt": true
+}

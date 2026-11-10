@@ -1,0 +1,58 @@
+{
+  "historicalNative": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
+  "currentNative": "23cae3f140bfda72e58e8cc1a8362b365734ba05cf10586e4b01091e66fc6650",
+  "wholeFeatureComplete": false,
+  "unchangedCompleteFiles": {
+    "crates/tastegeo-server/src/edit_operations.rs": "9b189ac3a9fec75cf1e15f69417b795e3b3ba6f7f7c337206872122d3c57b1c4",
+    "crates/tastegeo-server/src/recovery_catalog.rs": "47ddf023162effce9189d1edeb5b51edfe2a05b946218f3073e498d2cc3aa0b7",
+    "crates/tastegeo-server/src/recovery_set.rs": "50674ccf5af4d6986ddf507d2fce00100098916629b44978c365e48acb6258be",
+    "crates/tastegeo-store-postgis/src/edit_receipts.rs": "4f2f1658fdf9b06e96f8df7f40b3377fe276bbce3c5ccb71d361d6ff85efd3d9",
+    "crates/tastegeo-store-postgis/src/recovery_manifest.rs": "7e034b73dc3ebee83a716f700ce51f596efafbae6949646b58966784e6ab22ac",
+    "crates/tastegeo-store-postgis/src/recovery_sets.rs": "c518140a585bbc62ef7048cb479b3df8f9e8b78de4475ba66f7286f58782e11e",
+    "crates/tastegeo-store-postgis/src/generated_identity.rs": "33dee899b9554108e5316788c90bff8b8f20f53b0cc105d376792c83efe46fa4",
+    "crates/tastegeo-lock-postgis/src/lib.rs": "0546033cd7dab317a49ba689396ec210f7a304c77b60e2017dec2493034a23d8",
+    "crates/tastegeo-datastore-api/src/lib.rs": "77cbb06cd9bf44c4dad667a909cb04340cd040af5c343355e740e5d868fe92ba",
+    "crates/tastegeo-datastore-api/src/route_visibility.rs": "1f9a144ce16715809032fc8b45bda28b8c371d459a91da1c084706f3eebc9002",
+    "crates/tastegeo-catalog/src/lib.rs": "537d83d45b42e9ab08d28efb473142bfba17f37d1abfa182fced5cd2e8db0b87"
+  },
+  "functionBodies": {
+    "crates/tastegeo-server/src/lib.rs": {
+      "rest_create_data_store": "0ccfd7d072ab406c1503005a571b96669b76fd9eccfa395242731c3622db7f6b",
+      "rest_update_data_store": "2d470476da5dda0d325dfc030f22f367151c08918c2a74037d59c56cf646cc4d",
+      "rest_create_feature_type": "3070beb7b10da58a09116536de78f8830ddde26f62bfa4059c475d807e1ab931",
+      "rest_update_feature_type": "943bfae4ba5d6b7b0670c51774ae73d0ca2e9b91e890458793a4a798c9976efa",
+      "rest_delete_feature_type": "f2b50ea104cc3d9d37e73118c209397041c806f3671cf684bdf0358594fbfcf2",
+      "rest_layer": "874a3062d55e5f066db9e7764fa401c03e135c24b70e9d1ace515a50660b3051",
+      "rest_update_layer": "e96153a6107491180c95c0c2f63d1d2cc8106c3da9b856799ed7a431370459b6",
+      "rest_delete_layer": "7eb2b7ab00cd6cb4fd148702a31e441f7a1b15d6705f906b49ca4bf251bcfcbd"
+    },
+    "crates/tastegeo-store-postgis/src/lib.rs": {
+      "discover_named_relation": "18d009a14fca1e9d3521d203ab9a5bb5d6436d4b80c05c84e089b64d8e01ea1b",
+      "plan_update": "04ff776f4f6decec61f52e2048ae15d98f74912eeb63b6a78a14cfe66f81ee5b",
+      "plan_delete": "62e537f010b5a2a3ea98961ab30cedcab7f0b5c9469986a96e1aa8bc3f8a5c6d",
+      "predicate_sql": "de588648077760d5842b6ddda0c0ef719f093c48d73426a44b28cf58cfb17986",
+      "identity_value": "cf182747b73783d8272e83065553b8fbbc6acc431a5d9d60800927434b5a3440",
+      "execute_insert": "eb1fe91f2f14cfb5e96c7faddb4671f48f3f784c5b3d3e97ad9ef03e6bcd33a4",
+      "commit_transaction": "9afe0efb562122df5348cff1ce2e90f61c40310dbab806682640c7d58a80c375"
+    },
+    "crates/tastegeo-wfs/src/lib.rs": {
+      "parse_feature_ids": "92e2d2d3c2861a56cb8a4bd221531f6d49203d3feb3c116314a6038439a163af",
+      "feature_id_type_name": "09b1434bc714fd71334755ddc2b7df08eafdc5946a28215380b8577891013ab1",
+      "validate_feature_id": "b8647fea2128998bb8b87bc4acf3e699a8e5c9c1e2201973a3c860a4c771d39f",
+      "normalize_resource_ids": "34cdbba7c77e15f88c8376f285afcb1a4d6d449a22ac7629410ae931448be3e6",
+      "public_feature_id": "f8843243f386d54b3dbdcdfc43a86ee06c2b1e0d1a5f1de679a1bb4c9d150862",
+      "store_public_feature_id": "1c22b3fdf8a7e3c077f452c18d94101a5f49918594985c6163145c2af115e0af",
+      "materialize_transaction_feature_id": "77f972f3ed4d6b5d5b4228927834d175a38fa1d82aaec04b3a9000b653a159b4",
+      "validate_insert_identity": "34efd8d066bdc0f7fced872a26e76ac5329e139ccae0999236e2ba0465ef9822",
+      "inserted_identifiers_fit": "f162616f7d085e51f19c18f0cb87e417a11c5fe8bb9122d73492d64b1d28106b",
+      "transaction_response_for_version": "10b3a2172e2c43f4c37bb8cf4a0b77acab857ffb358cfed3df835ee5fb95ee24",
+      "execute_transaction_versioned_with_locks": "aca2c46c80f260a87274a34183382b960992e6266dfc739b8a5391c2bc632d46"
+    }
+  },
+  "changedProducerEvidence": {
+    "UseExisting empty text": "empty-key-source-delta.json + use-existing-empty-c7fe1b38.json",
+    "Implicit core history": "core-profile-production-delta.json + single-key-c7fe1b38.json",
+    "GML CRS/geometry parsing and output": "gml-axis-qualification-20261106.json + gml-fixed-23cae3f1.json"
+  },
+  "status": "PASS_SOURCE_SCOPED_REUSE"
+}

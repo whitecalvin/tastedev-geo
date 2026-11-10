@@ -1,0 +1,21 @@
+{
+  "headings": [
+    "고른 피처 없음",
+    "저장 대기 0건"
+  ],
+  "key": "d37a1707-a46b-416c-98f7-8400fa7f4511",
+  "label": "server-restored",
+  "operation": {
+    "key": "d37a1707-a46b-416c-98f7-8400fa7f4511",
+    "restorable": false,
+    "result": {
+      "deleted": 0,
+      "inserted": 0,
+      "insertedIds": [],
+      "updated": 1
+    },
+    "state": "completed"
+  },
+  "pendingButtons": 0,
+  "status": 200
+}

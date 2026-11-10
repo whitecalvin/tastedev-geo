@@ -1,0 +1,34 @@
+{
+  "gates": [
+    {
+      "name": "filter-new-decimal",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "receipt": "filter-new-decimal-gate.json"
+    },
+    {
+      "name": "postgis-integration",
+      "exit": 0,
+      "passed": 5,
+      "ignored": 12,
+      "receipt": "postgis-integration-gate.json"
+    },
+    {
+      "name": "wfs-decimal-debug",
+      "exit": 0,
+      "passed": 122,
+      "ignored": 0,
+      "receipt": "wfs-decimal-debug-gate.json"
+    },
+    {
+      "name": "remaining-doc-tests",
+      "exit": 0,
+      "passed": 0,
+      "ignored": 0,
+      "receipt": "remaining-doc-tests-gate.json"
+    }
+  ],
+  "initialUnitResults": "API25, filter28, PostGIS26 plus one corrected SQL-contract retry; source and scope boundaries in PROGRESS.ko.md",
+  "productionEnvironmentRemoved": true
+}

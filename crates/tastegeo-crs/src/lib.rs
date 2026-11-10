@@ -54,6 +54,9 @@ impl FromStr for CrsId {
         let input = input.trim();
         if input.eq_ignore_ascii_case("CRS:84")
             || input.eq_ignore_ascii_case("urn:ogc:def:crs:OGC:1.3:CRS84")
+            || input.eq_ignore_ascii_case("urn:x-ogc:def:crs:OGC:1.3:CRS84")
+            || input.eq_ignore_ascii_case("http://www.opengis.net/def/crs/OGC/1.3/CRS84")
+            || input.eq_ignore_ascii_case("http://www.opengis.net/gml/srs/ogc.xml#84")
         {
             return Ok(Self::Crs84);
         }
@@ -63,11 +66,50 @@ impl FromStr for CrsId {
         if let Some(code) = strip_ascii_prefix(input, "urn:ogc:def:crs:EPSG::") {
             return parse_epsg(code);
         }
+        if let Some(code) = strip_ascii_prefix(input, "urn:x-ogc:def:crs:EPSG:") {
+            return parse_epsg(code);
+        }
         if let Some(code) = strip_ascii_prefix(input, "http://www.opengis.net/def/crs/EPSG/0/") {
+            return parse_epsg(code);
+        }
+        if let Some(code) = strip_ascii_prefix(input, "http://www.opengis.net/gml/srs/epsg.xml#") {
             return parse_epsg(code);
         }
         Err(CrsError::InvalidIdentifier)
     }
+}
+
+/// Decodes an explicit OGC query CRS identifier and its wire coordinate order.
+/// Short EPSG names and CRS84 force XY; authority URNs and EPSG URLs retain the
+/// authority order. This does not fetch or resolve the identifier as a URL.
+///
+/// # Errors
+/// Returns an invalid-identifier error for unsupported authority syntax.
+pub fn parse_ogc_crs(input: &str) -> Result<(CrsId, AxisOrder), CrsError> {
+    let crs = input.parse::<CrsId>()?;
+    let short = strip_ascii_prefix(input.trim(), "EPSG:").is_some();
+    let order = if short || crs == CrsId::Crs84 {
+        AxisOrder::EastNorth
+    } else {
+        crs.authority_axis_order()
+    };
+    Ok((crs, order))
+}
+
+/// Decodes a GML literal CRS into internal XY, including `GeoServer`'s legacy EPSG URL.
+/// Unlike an output SRSNAME or KVP BBOX, that historical URL uses XY in a GML literal.
+///
+/// # Errors
+/// Returns an invalid-identifier error for unsupported authority syntax.
+pub fn parse_gml_crs(input: &str) -> Result<(CrsId, AxisOrder), CrsError> {
+    let (crs, order) = parse_ogc_crs(input)?;
+    let order =
+        if strip_ascii_prefix(input.trim(), "http://www.opengis.net/gml/srs/epsg.xml#").is_some() {
+            AxisOrder::EastNorth
+        } else {
+            order
+        };
+    Ok((crs, order))
 }
 
 fn strip_ascii_prefix<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
@@ -1107,5 +1149,62 @@ mod tests {
             ),
             Err(CrsError::CoordinateLimitExceeded)
         );
+    }
+}
+
+#[cfg(test)]
+mod gml_axis_tests {
+    use super::*;
+
+    #[test]
+    fn gml_axis_identifiers_keep_short_xy_and_authority_order_distinct() {
+        for name in [
+            "urn:ogc:def:crs:EPSG::4326",
+            "urn:x-ogc:def:crs:EPSG:4326",
+            "http://www.opengis.net/def/crs/EPSG/0/4326",
+        ] {
+            assert_eq!(
+                parse_gml_crs(name),
+                Ok((CrsId::Epsg(4326), AxisOrder::NorthEast))
+            );
+        }
+        for name in ["EPSG:4326", " epsg:4326 "] {
+            assert_eq!(
+                parse_gml_crs(name),
+                Ok((CrsId::Epsg(4326), AxisOrder::EastNorth))
+            );
+        }
+        for name in [
+            "CRS:84",
+            "urn:ogc:def:crs:OGC:1.3:CRS84",
+            "urn:x-ogc:def:crs:OGC:1.3:CRS84",
+            "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+            "http://www.opengis.net/gml/srs/ogc.xml#84",
+        ] {
+            assert_eq!(
+                parse_gml_crs(name),
+                Ok((CrsId::Crs84, AxisOrder::EastNorth))
+            );
+        }
+        let legacy = "http://www.opengis.net/gml/srs/epsg.xml#4326";
+        assert_eq!(
+            parse_ogc_crs(legacy),
+            Ok((CrsId::Epsg(4326), AxisOrder::NorthEast))
+        );
+        assert_eq!(
+            parse_gml_crs(legacy),
+            Ok((CrsId::Epsg(4326), AxisOrder::EastNorth))
+        );
+        assert_eq!(
+            parse_gml_crs("urn:ogc:def:crs:EPSG::3857"),
+            Ok((CrsId::Epsg(3857), AxisOrder::EastNorth))
+        );
+        for name in [
+            "urn:x-ogc:def:crs:EPSG:0",
+            "urn:x-ogc:def:crs:EPSG:4326/evil",
+            "https://example.invalid/4326",
+        ] {
+            assert!(parse_gml_crs(name).is_err());
+        }
     }
 }

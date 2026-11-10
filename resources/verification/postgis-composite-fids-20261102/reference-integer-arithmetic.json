@@ -1,0 +1,38 @@
+[
+  {
+    "expression": "part / 2 = 3.5",
+    "status": 200,
+    "ids": [],
+    "body": "reference-integer-arithmetic-0.bin"
+  },
+  {
+    "expression": "part / 2 = 3",
+    "status": 200,
+    "ids": [
+      "assets.north.7",
+      "assets.south.7",
+      "assets.assets.7"
+    ],
+    "body": "reference-integer-arithmetic-1.bin"
+  },
+  {
+    "expression": "part / 2.0 = 3.5",
+    "status": 200,
+    "ids": [
+      "assets.north.7",
+      "assets.south.7",
+      "assets.assets.7"
+    ],
+    "body": "reference-integer-arithmetic-2.bin"
+  },
+  {
+    "expression": "part + 0 = 7",
+    "status": 200,
+    "ids": [
+      "assets.north.7",
+      "assets.south.7",
+      "assets.assets.7"
+    ],
+    "body": "reference-integer-arithmetic-3.bin"
+  }
+]

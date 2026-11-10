@@ -1,0 +1,141 @@
+{
+  "cases": [
+    {
+      "table": "assets",
+      "equal": true,
+      "count": [
+        1,
+        1
+      ],
+      "ids": [
+        [
+          "assets.assets.7"
+        ],
+        [
+          "assets.assets.7"
+        ]
+      ]
+    },
+    {
+      "table": "uuid_assets",
+      "equal": true,
+      "count": [
+        1,
+        1
+      ],
+      "ids": [
+        [
+          "uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7"
+        ],
+        [
+          "uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7"
+        ]
+      ]
+    },
+    {
+      "table": "numeric_assets",
+      "equal": false,
+      "count": [
+        1,
+        1
+      ],
+      "ids": [
+        [
+          "numeric_assets.north.9007199254740993"
+        ],
+        [
+          "numeric_assets.north.9007199254740993"
+        ]
+      ]
+    }
+  ],
+  "records": [
+    {
+      "product": "native",
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:assets",
+        "resourceID": "assets.assets.7",
+        "outputFormat": "application/json"
+      },
+      "status": 200,
+      "body": "canonical-resourceid-assets-native.bin",
+      "sha256": "af06102b05e8ed497ab68c7790a3292a29168094e5ccbdb29a8226d6f1aaa553"
+    },
+    {
+      "product": "reference",
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:assets",
+        "resourceID": "assets.assets.7",
+        "outputFormat": "application/json"
+      },
+      "status": 200,
+      "body": "canonical-resourceid-assets-reference.bin",
+      "sha256": "04d2f49f968ea86f163e642fe103ea09d22af6a4fcd08ebf4b0b4b731600738d"
+    },
+    {
+      "product": "native",
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:uuid_assets",
+        "resourceID": "uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7",
+        "outputFormat": "application/json"
+      },
+      "status": 200,
+      "body": "canonical-resourceid-uuid_assets-native.bin",
+      "sha256": "8c1664c51abac2236af2c8c2690b0ffe205bf3d7f8b2c6dc85b0892997efe43c"
+    },
+    {
+      "product": "reference",
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:uuid_assets",
+        "resourceID": "uuid_assets.abcdefab-1234-5678-9abc-123456789abc.7",
+        "outputFormat": "application/json"
+      },
+      "status": 200,
+      "body": "canonical-resourceid-uuid_assets-reference.bin",
+      "sha256": "429abf502679911927dd0e288aa65c00b1989cb35dc7323a08296c289c3aa98b"
+    },
+    {
+      "product": "native",
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:numeric_assets",
+        "resourceID": "numeric_assets.north.9007199254740993",
+        "outputFormat": "application/json"
+      },
+      "status": 200,
+      "body": "canonical-resourceid-numeric_assets-native.bin",
+      "sha256": "0d4a91191661fbb3ab95ffb81f04f00d846aa2f1273174f1fcb587af05661d98"
+    },
+    {
+      "product": "reference",
+      "request": {
+        "service": "WFS",
+        "version": "2.0.0",
+        "request": "GetFeature",
+        "typeNames": "qa:numeric_assets",
+        "resourceID": "numeric_assets.north.9007199254740993",
+        "outputFormat": "application/json"
+      },
+      "status": 200,
+      "body": "canonical-resourceid-numeric_assets-reference.bin",
+      "sha256": "4f044b6d49f58d2b8b94441605f7916bc0deeaa483aa194daf996ea912c9e74e"
+    }
+  ],
+  "candidate": "c086d835b17189bb500efd1355d2600788f63fa3783fb8e710e80abbc9ca9940",
+  "aliasFailureEvidencePreserved": true,
+  "operatingDataTouched": false
+}

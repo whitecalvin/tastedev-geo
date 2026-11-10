@@ -1,0 +1,8 @@
+referenceKeyOrder=[tenant, part]
+encoded=north.7
+encoded=north.east.7
+encoded=a+b.7
+featureId=assets.north.7
+featureId=assets.north.8
+featureId=assets.south.7
+featureId=assets.assets.7

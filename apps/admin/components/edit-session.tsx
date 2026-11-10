@@ -1,13 +1,14 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { Role } from '@/lib/auth/roles';
 import { loginPath } from '@/lib/auth/navigation';
 
-type EditSession = { owner: string; check: () => Promise<boolean>; expired: () => void };
+type EditSession = { owner: string; role: Role; check: () => Promise<boolean>; expired: () => void };
 const Context = createContext<EditSession | null>(null);
 
 /** Do not display an old account's work while another tab has changed the cookie. */
-export function EditSessionProvider({ owner, children }: { owner: string; children: React.ReactNode }) {
+export function EditSessionProvider({ owner, role, children }: { owner: string; role: Role; children: React.ReactNode }) {
   const [valid, setValid] = useState(true);
   const expired = useCallback(() => {
     setValid(false);
@@ -30,7 +31,7 @@ export function EditSessionProvider({ owner, children }: { owner: string; childr
     document.addEventListener('visibilitychange', verify);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', verify); document.removeEventListener('visibilitychange', verify); };
   }, [check]);
-  return <Context.Provider value={{ owner, check, expired }}>{valid ? children : null}</Context.Provider>;
+  return <Context.Provider value={{ owner, role, check, expired }}>{valid ? children : null}</Context.Provider>;
 }
 
 export function useEditSession(): EditSession {

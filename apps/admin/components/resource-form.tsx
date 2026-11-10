@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from 'react';
 import { LoaderCircle, Play } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
-import { RESOURCE_FORMS, sqlViewOf, type FieldSpec, type FormValues } from '@/lib/tastegeo/resource-forms';
+import { RESOURCE_FORMS, sqlViewOf, supportsFileDecoding, supportsPrimaryKeyVisibility, type FieldSpec, type FormValues } from '@/lib/tastegeo/resource-forms';
 import { extractResourceList, type ResourceId } from '@/lib/tastegeo/resources';
 import { buttonClass, inputClass, labelClass } from '@/lib/ui';
 
@@ -89,6 +89,9 @@ export function ResourceForm({ resource, values, onChange, mode, workspace, stor
     <div className="grid gap-3 sm:grid-cols-2">
       {fields.map((field) => {
         const locked = field.createOnly && mode === 'edit';
+        if (resource === 'datastores' && field.id === 'exposePrimaryKeys' && !supportsPrimaryKeyVisibility(values.type)) return null;
+        if (resource === 'datastores' && field.id === 'writable' && typeof values.writable !== 'boolean') return null;
+        if (resource === 'datastores' && ['charset', 'timezone'].includes(field.id) && ((typeof values.writable === 'boolean' && !('charset' in values || 'timezone' in values)) || !supportsFileDecoding(values.type))) return null;
         const problem = problems.find((one) => one.field === field.id);
         const label = <>{t(field.label)}{field.required && !locked ? <span className="ml-0.5 text-danger" aria-hidden="true">*</span> : null}</>;
         const help = problem ? <span className="text-xs font-normal text-danger">{t(problem.message)}</span> : field.help ? <span className="text-xs font-normal text-muted">{t(field.help)}</span> : null;
