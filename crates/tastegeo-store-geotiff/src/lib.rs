@@ -1,8 +1,11 @@
 #![doc = "Bounded read-only `GeoTIFF` and local `COG` raster data-store adapter."]
 #![forbid(unsafe_code)]
 
+mod affine;
+mod geokeys;
 mod http_range;
 mod mosaic_index;
+mod palette_reader;
 mod window;
 mod world;
 
@@ -41,6 +44,9 @@ pub struct GeoTiffStore {
     band_count: usize,
     overviews: Vec<Overview>,
     max_source_bytes: usize,
+    local_source: Option<tastegeo_datastore_api::local_source::LocalSourceSnapshot>,
+    transform: Option<affine::Affine>,
+    palette: Option<Vec<[u8; 4]>>,
 }
 
 #[derive(Clone, Debug)]
@@ -405,11 +411,23 @@ impl GeoTiffStore {
         coverage_name: impl Into<String>,
         max_source_bytes: usize,
     ) -> Result<Self, StoreError> {
-        Self::open_source(
-            Source::Local(path.into()),
+        let path = path.into();
+        if fs::metadata(&path).map_err(|_| StoreError::Backend)?.len()
+            > u64::try_from(max_source_bytes).map_err(|_| StoreError::RasterLimitExceeded)?
+        {
+            return Err(StoreError::RasterLimitExceeded);
+        }
+        let snapshot = tastegeo_datastore_api::local_source::LocalSourceSnapshot::capture(
+            std::slice::from_ref(&path),
+            &[],
+        )?;
+        let mut store = Self::open_source(
+            Source::Local(snapshot.reader_path(&path)?),
             coverage_name.into(),
             max_source_bytes,
-        )
+        )?;
+        store.local_source = Some(snapshot);
+        Ok(store)
     }
 
     /// Opens a `GeoTIFF` held in memory (built from `ArcGrid` or a world-file image).
@@ -489,6 +507,7 @@ impl GeoTiffStore {
         )
     }
 
+    #[allow(clippy::too_many_lines)]
     fn open_source(
         source: Source,
         coverage_name: String,
@@ -498,43 +517,86 @@ impl GeoTiffStore {
             .map_err(|_| StoreError::Backend)?
             .with_limits(decoder_limits(max_source_bytes));
         let (width, height) = decoder.dimensions().map_err(|_| StoreError::Backend)?;
-        let color_type = decoder.colortype().map_err(|_| StoreError::Backend)?;
+        let color_type = if decoder.get_tag_u32(Tag::PhotometricInterpretation).ok() == Some(3) {
+            let bits = decoder
+                .get_tag_u16_vec(Tag::BitsPerSample)
+                .map_err(|_| StoreError::InvalidSchema)?;
+            ColorType::Palette(
+                u8::try_from(*bits.first().ok_or(StoreError::InvalidSchema)?)
+                    .map_err(|_| StoreError::InvalidSchema)?,
+            )
+        } else {
+            decoder.colortype().map_err(|_| StoreError::Backend)?
+        };
         let sample_format = decoder
             .get_tag_u16_vec(Tag::SampleFormat)
             .ok()
             .and_then(|formats| formats.first().copied())
             .unwrap_or(1);
         let (band_count, data_type) = color_layout(color_type, sample_format)?;
-        let scale = decoder
-            .get_tag_f64_vec(Tag::ModelPixelScaleTag)
-            .map_err(|_| StoreError::InvalidSchema)?;
-        let tie = decoder
-            .get_tag_f64_vec(Tag::ModelTiepointTag)
-            .map_err(|_| StoreError::InvalidSchema)?;
-        if scale.len() < 2
-            || tie.len() < 6
-            || !scale[0].is_finite()
-            || !scale[1].is_finite()
-            || scale[0] <= 0.0
-            || scale[1] <= 0.0
-            || tie[..6].iter().any(|value| !value.is_finite())
-        {
-            return Err(StoreError::InvalidSchema);
-        }
         let keys = decoder
             .get_tag_u16_vec(Tag::GeoKeyDirectoryTag)
             .map_err(|_| StoreError::InvalidSchema)?;
-        let crs = geotiff_crs(&keys)?;
-        // PixelIsPoint tiepoints locate sample centres; CoverageSchema describes cell edges.
+        let crs = geokeys::crs(&mut decoder, &keys)?;
         let anchor = geotiff_pixel_anchor(&keys)?;
-        let minimum_x = tie[3] - (tie[0] + anchor) * scale[0];
-        let maximum_y = tie[4] + (tie[1] + anchor) * scale[1];
-        let envelope = Envelope::new(
-            minimum_x,
-            maximum_y - f64::from(height) * scale[1],
-            minimum_x + f64::from(width) * scale[0],
-            maximum_y,
-        );
+        let transform = if let Ok(matrix) = decoder.get_tag_f64_vec(Tag::ModelTransformationTag) {
+            Some(affine::Affine::from_matrix(&matrix, anchor)?)
+        } else {
+            None
+        };
+        let envelope = if let Some(transform) = transform {
+            transform.envelope(width, height)
+        } else {
+            let scale = decoder
+                .get_tag_f64_vec(Tag::ModelPixelScaleTag)
+                .map_err(|_| StoreError::InvalidSchema)?;
+            let tie = decoder
+                .get_tag_f64_vec(Tag::ModelTiepointTag)
+                .map_err(|_| StoreError::InvalidSchema)?;
+            if scale.len() < 2
+                || tie.len() < 6
+                || scale[..2].iter().any(|v| !v.is_finite() || *v <= 0.0)
+                || tie[..6].iter().any(|v| !v.is_finite())
+            {
+                return Err(StoreError::InvalidSchema);
+            }
+            let minimum_x = tie[3] - (tie[0] + anchor) * scale[0];
+            let maximum_y = tie[4] + (tie[1] + anchor) * scale[1];
+            Envelope::new(
+                minimum_x,
+                maximum_y - f64::from(height) * scale[1],
+                minimum_x + f64::from(width) * scale[0],
+                maximum_y,
+            )
+        };
+        let palette = if let ColorType::Palette(bits) = color_type {
+            let count = 1usize
+                .checked_shl(u32::from(bits))
+                .ok_or(StoreError::InvalidSchema)?;
+            if count > 65536 {
+                return Err(StoreError::InvalidSchema);
+            }
+            let colors = decoder
+                .get_tag_u16_vec(Tag::ColorMap)
+                .map_err(|_| StoreError::InvalidSchema)?;
+            if colors.len() != count * 3 {
+                return Err(StoreError::InvalidSchema);
+            }
+            Some(
+                (0..count)
+                    .map(|i| {
+                        [
+                            colors[i].to_be_bytes()[0],
+                            colors[i + count].to_be_bytes()[0],
+                            colors[i + 2 * count].to_be_bytes()[0],
+                            255,
+                        ]
+                    })
+                    .collect(),
+            )
+        } else {
+            None
+        };
         let no_data = decoder
             .get_tag_ascii_string(Tag::Unknown(42113))
             .ok()
@@ -574,10 +636,16 @@ impl GeoTiffStore {
             band_count,
             overviews,
             max_source_bytes,
+            local_source: None,
+            transform,
+            palette,
         })
     }
 
     async fn validate_remote(&self, context: &QueryContext) -> Result<(), StoreError> {
+        if let Some(source) = &self.local_source {
+            source.verify_async(&context.cancellation).await?;
+        }
         if matches!(self.source, Source::Http { .. }) {
             let source = self.source.clone();
             let owned_context = context.clone();
@@ -598,7 +666,13 @@ impl GeoTiffStore {
         region: window::Region,
         requested: &[usize],
     ) -> Result<DecodingResult, StoreError> {
-        let mut decoder = Decoder::new(self.source.open(Some(context.clone()))?)
+        let reader = self.source.open(Some(context.clone()))?;
+        let reader: Box<dyn ReadSeek + Send> = if self.palette.is_some() {
+            Box::new(palette_reader::IndexedReader::new(reader).map_err(|_| StoreError::Backend)?)
+        } else {
+            reader
+        };
+        let mut decoder = Decoder::new(reader)
             .map_err(|_| StoreError::Backend)?
             .with_limits(decoder_limits(self.max_source_bytes));
         decoder
@@ -614,12 +688,16 @@ impl GeoTiffStore {
         )
     }
 
+    #[allow(clippy::too_many_lines)]
     fn window_chunks(
         &self,
         context: &QueryContext,
         query: &RasterQuery,
     ) -> Result<Vec<RasterChunk>, StoreError> {
         let overview = self.select_overview(query)?;
+        if let Some(transform) = self.transform {
+            return self.transformed_chunks(context, query, overview, transform);
+        }
         let grid = if query.resampling == ResamplingMethod::NearestWarp {
             self.warp_grid_dimensions()
         } else {
@@ -715,6 +793,146 @@ impl GeoTiffStore {
                 data_type: self.schema.bands[band].data_type,
                 data,
             });
+        }
+        Ok(chunks)
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
+    fn transformed_chunks(
+        &self,
+        context: &QueryContext,
+        query: &RasterQuery,
+        overview: Overview,
+        transform: affine::Affine,
+    ) -> Result<Vec<RasterChunk>, StoreError> {
+        let sx = f64::from(overview.width) / f64::from(self.schema.width);
+        let sy = f64::from(overview.height) / f64::from(self.schema.height);
+        let q = query.envelope;
+        let points = [
+            [q.min_x, q.min_y],
+            [q.min_x, q.max_y],
+            [q.max_x, q.min_y],
+            [q.max_x, q.max_y],
+        ]
+        .map(|[x, y]| {
+            let p = transform.inverse(x, y);
+            [p[0] * sx, p[1] * sy]
+        });
+        let x0 = (points
+            .iter()
+            .map(|p| p[0])
+            .fold(f64::INFINITY, f64::min)
+            .floor()
+            - 3.0)
+            .clamp(0.0, f64::from(overview.width - 1)) as u32;
+        let y0 = (points
+            .iter()
+            .map(|p| p[1])
+            .fold(f64::INFINITY, f64::min)
+            .floor()
+            - 3.0)
+            .clamp(0.0, f64::from(overview.height - 1)) as u32;
+        let x1 = (points
+            .iter()
+            .map(|p| p[0])
+            .fold(f64::NEG_INFINITY, f64::max)
+            .ceil()
+            + 3.0)
+            .clamp(f64::from(x0 + 1), f64::from(overview.width)) as u32;
+        let y1 = (points
+            .iter()
+            .map(|p| p[1])
+            .fold(f64::NEG_INFINITY, f64::max)
+            .ceil()
+            + 3.0)
+            .clamp(f64::from(y0 + 1), f64::from(overview.height)) as u32;
+        let region = window::Region {
+            x: x0,
+            y: y0,
+            width: x1 - x0,
+            height: y1 - y0,
+        };
+        let decoded = self.decode(overview.image_index, context, region, &query.bands)?;
+        let mut chunks = Vec::new();
+        for &band in &query.bands {
+            let dt = self.schema.bands[band].data_type;
+            for y in 0..query.height {
+                cancelled(context)?;
+                let mut data = Vec::new();
+                let mut run = 0;
+                for x in 0..=query.width {
+                    let offset = if matches!(
+                        query.resampling,
+                        ResamplingMethod::NearestGrid | ResamplingMethod::NearestWarp
+                    ) {
+                        0.0
+                    } else {
+                        0.5
+                    };
+                    let wx = q.min_x
+                        + (f64::from(x) + offset) / f64::from(query.width) * (q.max_x - q.min_x);
+                    let wy = q.max_y
+                        - (f64::from(y) + offset) / f64::from(query.height) * (q.max_y - q.min_y);
+                    let p = transform.inverse(wx, wy);
+                    let (gx, gy) = (p[0] * sx, p[1] * sy);
+                    let inside = x < query.width
+                        && gx >= 0.0
+                        && gy >= 0.0
+                        && gx < f64::from(overview.width)
+                        && gy < f64::from(overview.height);
+                    if inside {
+                        if data.is_empty() {
+                            run = x;
+                        }
+                        if matches!(
+                            query.resampling,
+                            ResamplingMethod::Bilinear | ResamplingMethod::Cubic
+                        ) {
+                            append_interpolated_sample(
+                                &decoded,
+                                region.width,
+                                region.height,
+                                self.band_count,
+                                band,
+                                gx - f64::from(region.x) - 0.5,
+                                gy - f64::from(region.y) - 0.5,
+                                self.schema.bands[band].no_data,
+                                query.resampling,
+                                &mut data,
+                            )?;
+                        } else {
+                            let pixel = usize::try_from(
+                                u64::from(gy.floor() as u32 - region.y) * u64::from(region.width)
+                                    + u64::from(gx.floor() as u32 - region.x),
+                            )
+                            .map_err(|_| StoreError::RasterLimitExceeded)?;
+                            append_sample(&decoded, pixel * self.band_count + band, &mut data)?;
+                        }
+                    } else if !data.is_empty() {
+                        let width = x - run;
+                        if let Some(previous) = chunks.last_mut().filter(|c: &&mut RasterChunk| {
+                            c.band == band && c.x == run && c.width == width && c.y + c.height == y
+                        }) {
+                            previous.height += 1;
+                            previous.data.append(&mut data);
+                        } else {
+                            chunks.push(RasterChunk {
+                                x: run,
+                                y,
+                                width: x - run,
+                                height: 1,
+                                band,
+                                data_type: dt,
+                                data: std::mem::take(&mut data),
+                            });
+                        }
+                    }
+                }
+            }
         }
         Ok(chunks)
     }
@@ -816,12 +1034,55 @@ fn discover_overviews<R: Read + Seek>(
 
 #[async_trait]
 impl RasterStore for GeoTiffStore {
+    fn axis_aligned_grid(&self, _name: &str) -> bool {
+        self.transform.is_none()
+    }
+    fn native_cell_bounds(&self, name: &str, x: f64, y: f64) -> Option<Envelope> {
+        if name != self.schema.name {
+            return None;
+        }
+        let transform = self.transform?;
+        let p = transform.inverse(x, y);
+        if p[0] < 0.0
+            || p[1] < 0.0
+            || p[0] >= f64::from(self.schema.width)
+            || p[1] >= f64::from(self.schema.height)
+        {
+            return None;
+        }
+        let [gx, gy] = [p[0].floor(), p[1].floor()];
+        let points = [
+            [gx, gy],
+            [gx + 1.0, gy],
+            [gx, gy + 1.0],
+            [gx + 1.0, gy + 1.0],
+        ]
+        .map(|p| transform.forward(p[0], p[1]));
+        Some(Envelope::new(
+            points.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min),
+            points.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min),
+            points
+                .iter()
+                .map(|p| p[0])
+                .fold(f64::NEG_INFINITY, f64::max),
+            points
+                .iter()
+                .map(|p| p[1])
+                .fold(f64::NEG_INFINITY, f64::max),
+        ))
+    }
+    fn indexed_palette(&self, name: &str) -> Option<Vec<[u8; 4]>> {
+        (name == self.schema.name)
+            .then(|| self.palette.clone())
+            .flatten()
+    }
     async fn coverage_overviews(
         &self,
         context: &QueryContext,
         name: &str,
     ) -> Result<Vec<[u32; 2]>, StoreError> {
         cancelled(context)?;
+        self.validate_remote(context).await?;
         if name != self.schema.name {
             return Err(StoreError::TypeNotFound);
         }
@@ -868,6 +1129,7 @@ impl RasterStore for GeoTiffStore {
         query: RasterQuery,
     ) -> Result<RasterStream, StoreError> {
         cancelled(context)?;
+        self.validate_remote(context).await?;
         query.validate(&self.schema, context)?;
         if !matches!(
             query.resampling,
@@ -897,6 +1159,9 @@ impl RasterStore for GeoTiffStore {
             self.window_chunks(context, &query)?
         };
         cancelled(context)?;
+        if let Some(source) = &self.local_source {
+            source.verify_fast(&context.cancellation)?;
+        }
         Ok(Box::pin(stream::iter(chunks.into_iter().map(Ok))))
     }
 }
@@ -944,6 +1209,9 @@ impl RasterStore for ImageMosaicStore {
         context: &QueryContext,
     ) -> Result<Vec<CoverageSchema>, StoreError> {
         cancelled(context)?;
+        for tile in &self.tiles {
+            tile.validate_remote(context).await?;
+        }
         Ok(vec![self.schema.clone()])
     }
 
@@ -953,6 +1221,9 @@ impl RasterStore for ImageMosaicStore {
         name: &str,
     ) -> Result<CoverageSchema, StoreError> {
         cancelled(context)?;
+        for tile in &self.tiles {
+            tile.validate_remote(context).await?;
+        }
         (name == self.schema.name)
             .then(|| self.schema.clone())
             .ok_or(StoreError::TypeNotFound)
@@ -1142,14 +1413,16 @@ fn geotiff_crs(keys: &[u16]) -> Result<tastegeo_crs::CrsId, StoreError> {
     if keys.len() < 4 || keys[0] != 1 || keys[1] != 1 || keys.len() < 4 + usize::from(keys[3]) * 4 {
         return Err(StoreError::InvalidSchema);
     }
-    for key in keys[4..]
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .take(usize::from(keys[3]))
-    {
-        if matches!(key[0], 2048 | 3072) && key[1] == 0 && key[2] == 1 {
-            return Ok(tastegeo_crs::CrsId::Epsg(u32::from(key[3])));
+    for wanted in [3072, 2048] {
+        for key in keys[4..]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .take(usize::from(keys[3]))
+        {
+            if key[0] == wanted && key[1] == 0 && key[2] == 1 {
+                return Ok(tastegeo_crs::CrsId::Epsg(u32::from(key[3])));
+            }
         }
     }
     Err(StoreError::InvalidSchema)

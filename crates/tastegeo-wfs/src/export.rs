@@ -48,7 +48,7 @@ pub(crate) fn crs_wkt(crs: CrsId) -> Option<&'static str> {
             korea2000!(),
             r#",PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",38],PARAMETER["central_meridian",127],PARAMETER["scale_factor",1],PARAMETER["false_easting",200000],PARAMETER["false_northing",600000],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AUTHORITY["EPSG","5186"]]"#
         ),
-        CrsId::Epsg(_) => return None,
+        CrsId::Epsg(_) | CrsId::UserDefinedTm(_) => return None,
     })
 }
 
@@ -826,6 +826,7 @@ pub(crate) fn geopackage(
     let srs_id = match crs {
         Some(CrsId::Crs84) => 4326,
         Some(CrsId::Epsg(code)) => i32::try_from(code).unwrap_or(-1),
+        Some(CrsId::UserDefinedTm(_)) => return Err(WfsError::InvalidParameter("SRSNAME")),
         None => -1,
     };
     {

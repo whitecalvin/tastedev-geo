@@ -612,3 +612,8 @@ hs_err_pid*.log
 !/resources/verification/confirmed-three-gaps-20261111/admin-integration.py
 !/resources/verification/confirmed-three-gaps-20261111/admin-feature-browser.mjs
 !/resources/verification/confirmed-three-gaps-20261111/admin-recovery-browser.mjs
+
+# Existing-roadmap residual audit; no runtime data or new implementation scope.
+!/resources/verification/roadmap-residual-audit-20261111/
+!/resources/verification/roadmap-residual-audit-20261111/*.json
+!/resources/verification/roadmap-residual-audit-20261111/RESULT.ko.md

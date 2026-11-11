@@ -8588,7 +8588,9 @@ fn wcs_resampling(
         [value] => {
             let axes = match schema.crs {
                 tastegeo_crs::CrsId::Epsg(4326) => ["Lat", "Long"],
-                tastegeo_crs::CrsId::Epsg(3857) => ["E", "N"],
+                tastegeo_crs::CrsId::Epsg(3857) | tastegeo_crs::CrsId::UserDefinedTm(_) => {
+                    ["E", "N"]
+                }
                 tastegeo_crs::CrsId::Crs84 => ["Long", "Lat"],
                 tastegeo_crs::CrsId::Epsg(_) => ["", ""],
             };
@@ -9439,6 +9441,7 @@ fn wcs_crs_uri(crs: tastegeo_crs::CrsId) -> String {
     match crs {
         tastegeo_crs::CrsId::Epsg(code) => format!("http://www.opengis.net/def/crs/EPSG/0/{code}"),
         tastegeo_crs::CrsId::Crs84 => "http://www.opengis.net/def/crs/OGC/1.3/CRS84".to_owned(),
+        custom @ tastegeo_crs::CrsId::UserDefinedTm(_) => custom.canonical(),
     }
 }
 
@@ -9447,7 +9450,7 @@ fn wcs_axis_metadata(crs: tastegeo_crs::CrsId) -> (&'static str, &'static str) {
         tastegeo_crs::CrsId::Epsg(4326) => ("Lat Long", "Deg"),
         tastegeo_crs::CrsId::Crs84 => ("Long Lat", "Deg"),
         tastegeo_crs::CrsId::Epsg(3857) => ("E N", "m"),
-        tastegeo_crs::CrsId::Epsg(_) => ("x y", "m"),
+        tastegeo_crs::CrsId::Epsg(_) | tastegeo_crs::CrsId::UserDefinedTm(_) => ("x y", "m"),
     }
 }
 
@@ -9568,6 +9571,7 @@ fn encode_wcs_text(
     let crs_id = match schema.crs {
         tastegeo_crs::CrsId::Epsg(code) => format!("EPSG:{code}"),
         tastegeo_crs::CrsId::Crs84 => "CRS:84".to_owned(),
+        custom @ tastegeo_crs::CrsId::UserDefinedTm(_) => custom.canonical(),
     };
     let wkt = CORE_CRS_DEFINITIONS
         .iter()
@@ -12562,6 +12566,7 @@ fn coverage_summary(
                 format!("http://www.opengis.net/def/crs/EPSG/0/{code}")
             }
             tastegeo_crs::CrsId::Crs84 => "http://www.opengis.net/def/crs/OGC/1.3/CRS84".to_owned(),
+            custom @ tastegeo_crs::CrsId::UserDefinedTm(_) => custom.canonical(),
         },
         lower: (schema.envelope.min_x, schema.envelope.min_y),
         upper: (schema.envelope.max_x, schema.envelope.max_y),

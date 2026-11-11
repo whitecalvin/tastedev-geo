@@ -2971,6 +2971,18 @@ impl Transaction for RoutedTransaction {
     reason = "async-trait generates must_use on boxed Future methods"
 )]
 pub trait RasterStore: Send + Sync {
+    /// Axis-aligned grid shortcuts must not be used for a rotated source grid.
+    fn axis_aligned_grid(&self, _coverage_name: &str) -> bool {
+        true
+    }
+    /// Bounding rectangle of the actual source cell at a world position.
+    fn native_cell_bounds(&self, _coverage_name: &str, _x: f64, _y: f64) -> Option<Envelope> {
+        None
+    }
+    /// Native indexed TIFF colors; samples remain original indices for value queries.
+    fn indexed_palette(&self, _coverage_name: &str) -> Option<Vec<[u8; 4]>> {
+        None
+    }
     /// Embedded reduced image dimensions, coarsest selection remains a reader policy.
     /// Empty means the reader exposes only the original grid.
     async fn coverage_overviews(
@@ -3103,6 +3115,19 @@ impl RoutedRasterStore {
 
 #[async_trait]
 impl RasterStore for RoutedRasterStore {
+    fn axis_aligned_grid(&self, name: &str) -> bool {
+        self.routes
+            .get(name)
+            .is_none_or(|r| r.store.axis_aligned_grid(&r.native_coverage))
+    }
+    fn native_cell_bounds(&self, name: &str, x: f64, y: f64) -> Option<Envelope> {
+        let r = self.routes.get(name)?;
+        r.store.native_cell_bounds(&r.native_coverage, x, y)
+    }
+    fn indexed_palette(&self, name: &str) -> Option<Vec<[u8; 4]>> {
+        let route = self.routes.get(name)?;
+        route.store.indexed_palette(&route.native_coverage)
+    }
     fn generated_alpha_band(&self, coverage_name: &str) -> Option<String> {
         let route = self.routes.get(coverage_name)?;
         route.store.generated_alpha_band(&route.native_coverage)

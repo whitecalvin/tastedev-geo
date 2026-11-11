@@ -397,6 +397,25 @@ class RoadmapTests(unittest.TestCase):
         self.assertEqual(review["workType"], "candidate-revalidation")
         self.assertFalse(report["overallComplete"])
 
+    def test_residual_audit_separates_existing_code_from_unqualified_profiles(self):
+        finding, _ = self.historical_finding()
+        finding["status"] = "partial"
+        finding["residualAudit"] = {"classification": "implemented-unqualified-profiles"}
+        (self.root / "input").write_text("new candidate")
+        report = self.build()
+        task = next(t for t in report["backlog"] if t["id"] == finding["id"])
+        self.assertEqual(task["workType"], "verification-pending")
+        self.assertFalse(report["overallComplete"])
+
+    def test_confirmed_residual_gap_survives_a_retained_partial_pass(self):
+        finding, _ = self.historical_finding()
+        finding["residualAudit"] = {"classification": "confirmed-unimplemented"}
+        (self.root / "input").write_text("new candidate")
+        report = self.build()
+        task = next(t for t in report["backlog"] if t["id"] == finding["id"])
+        self.assertEqual(task["workType"], "implementation-gap")
+        self.assertIsNotNone(report["implementationRecords"][finding["id"]]["retainedQualification"])
+
     def test_stage_cycles_fail_and_all_backlog_dependencies_resolve(self):
         report = self.build()
         ids = {task["id"] for task in report["backlog"]}

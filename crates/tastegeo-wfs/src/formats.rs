@@ -449,6 +449,9 @@ pub(crate) fn flatgeobuf(
     let mut out = FLATGEOBUF_MAGIC.to_vec();
     let mut builder = FlatBufferBuilder::with_capacity(1024);
     let name = builder.create_string(&file_base(type_name));
+    if matches!(crs, Some(CrsId::UserDefinedTm(_))) {
+        return Err(WfsError::InvalidParameter("SRSNAME"));
+    }
     let columns = attributes
         .iter()
         .map(|attribute| {
@@ -466,6 +469,7 @@ pub(crate) fn flatgeobuf(
         let organization = builder.create_string("EPSG");
         let code = match crs {
             CrsId::Crs84 => 4326,
+            CrsId::UserDefinedTm(_) => 0,
             CrsId::Epsg(code) => i32::try_from(code).unwrap_or(0),
         };
         let table = builder.start_table();

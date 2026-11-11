@@ -485,12 +485,13 @@ pub async fn execute_raster_get_map_from_store<S: RasterStore>(
     execute_raster_get_map(plan, &input, limits)
 }
 
+#[allow(clippy::too_many_lines)]
 async fn load_raster_layer<S: RasterStore + ?Sized>(
     plan: &GetMapPlan,
     requested: &MapLayer,
     store: &S,
     coverage_name: &str,
-    style: tastegeo_style::Style,
+    mut style: tastegeo_style::Style,
     context: &QueryContext,
     native_format: Option<&str>,
 ) -> Result<RasterRenderInput, WmsError> {
@@ -498,12 +499,44 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
         .coverage_schema(context, coverage_name)
         .await
         .map_err(|error| store_error(&error))?;
+    if let Some(palette) = store.indexed_palette(coverage_name) {
+        for symbolizer in style.rules.iter_mut().flat_map(|r| &mut r.symbolizers) {
+            if symbolizer.kind == tastegeo_style::SymbolizerKind::Raster
+                && !symbolizer
+                    .parameters
+                    .iter()
+                    .any(|p| matches!(p, tastegeo_style::StyleParameter::ColorMapEntry(_)))
+            {
+                symbolizer
+                    .parameters
+                    .push(tastegeo_style::StyleParameter::RasterColorMapType(
+                        tastegeo_style::RasterColorMapType::Values,
+                    ));
+                for (index, [red, green, blue, alpha]) in palette.iter().copied().enumerate() {
+                    symbolizer
+                        .parameters
+                        .push(tastegeo_style::StyleParameter::ColorMapEntry(
+                            tastegeo_style::RasterColorMapEntry {
+                                quantity: f64::from(
+                                    u32::try_from(index)
+                                        .map_err(|_| WmsError::InvalidLayerInput)?,
+                                ),
+                                color: tastegeo_style::Color { red, green, blue },
+                                opacity: f64::from(alpha) / 255.0,
+                                label: None,
+                            },
+                        ));
+                }
+            }
+        }
+    }
     let image_reader = native_format.is_some_and(|format| {
         format.eq_ignore_ascii_case("WorldImage") || format.eq_ignore_ascii_case("ArcGrid")
     });
     let world_image = image_reader && matches!(schema.crs, CrsId::Epsg(4326) | CrsId::Crs84);
-    let exact_reader = native_format.is_some_and(|format| format.eq_ignore_ascii_case("GeoTIFF"))
-        || (image_reader && !world_image);
+    let exact_reader = store.axis_aligned_grid(coverage_name)
+        && (native_format.is_some_and(|format| format.eq_ignore_ascii_case("GeoTIFF"))
+            || (image_reader && !world_image));
     let output_query = RasterQuery {
         coverage_name: coverage_name.into(),
         envelope: plan.bbox,
@@ -2517,7 +2550,7 @@ fn wrapped_query_envelope(query: Envelope, crs: CrsId, target: CrsId) -> Option<
     let edge = match crs {
         CrsId::Epsg(3857) => 20_037_508.342_789_244,
         CrsId::Epsg(4326) | CrsId::Crs84 => 180.0,
-        CrsId::Epsg(_) => return None,
+        CrsId::Epsg(_) | CrsId::UserDefinedTm(_) => return None,
     };
     if query.max_x - query.min_x >= edge * 2.0 {
         // A shifted full-world view may start inside the canonical world and
@@ -3130,20 +3163,31 @@ async fn collect_local_raster_feature_info_hits<S: RasterStore + ?Sized>(
         {
             continue;
         }
-        let cell_width = (schema.envelope.max_x - schema.envelope.min_x) / f64::from(schema.width);
-        let cell_height =
-            (schema.envelope.max_y - schema.envelope.min_y) / f64::from(schema.height);
-        let column = ((source_point.x - schema.envelope.min_x) / cell_width)
-            .floor()
-            .clamp(0.0, f64::from(schema.width - 1));
-        let row = ((schema.envelope.max_y - source_point.y) / cell_height)
-            .floor()
-            .clamp(0.0, f64::from(schema.height - 1));
-        let left = schema.envelope.min_x + column * cell_width;
-        let top = schema.envelope.max_y - row * cell_height;
+        let sample_bounds = if store.axis_aligned_grid(coverage_name) {
+            let cell_width =
+                (schema.envelope.max_x - schema.envelope.min_x) / f64::from(schema.width);
+            let cell_height =
+                (schema.envelope.max_y - schema.envelope.min_y) / f64::from(schema.height);
+            let column = ((source_point.x - schema.envelope.min_x) / cell_width)
+                .floor()
+                .clamp(0.0, f64::from(schema.width - 1));
+            let row = ((schema.envelope.max_y - source_point.y) / cell_height)
+                .floor()
+                .clamp(0.0, f64::from(schema.height - 1));
+            let left = schema.envelope.min_x + column * cell_width;
+            let top = schema.envelope.max_y - row * cell_height;
+            Envelope::new(left, top - cell_height, left + cell_width, top)
+        } else {
+            let Some(bounds) =
+                store.native_cell_bounds(coverage_name, source_point.x, source_point.y)
+            else {
+                continue;
+            };
+            bounds
+        };
         let source_query = RasterQuery {
             coverage_name: coverage_name.clone(),
-            envelope: Envelope::new(left, top - cell_height, left + cell_width, top),
+            envelope: sample_bounds,
             crs: schema.crs,
             width: 1,
             height: 1,
@@ -3509,6 +3553,7 @@ fn encode_feature_info_json(
             let name = match crs {
                 CrsId::Epsg(code) => format!("urn:ogc:def:crs:EPSG::{code}"),
                 CrsId::Crs84 => "urn:ogc:def:crs:OGC:1.3:CRS84".to_owned(),
+                CrsId::UserDefinedTm(_) => crs.canonical(),
             };
             serde_json::json!({"type":"name","properties":{"name":name}})
         } else { serde_json::Value::Null }

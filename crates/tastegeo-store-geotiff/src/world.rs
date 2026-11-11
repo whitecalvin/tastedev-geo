@@ -51,6 +51,57 @@ pub fn open_raster_file(
     }
 }
 
+/// Opens an immutable `ArcGrid` bundle and rejects later source/PRJ changes.
+/// # Errors
+/// Returns the original decoding, source identity or size-limit error.
+pub fn open_arc_grid(
+    path: &Path,
+    name: String,
+    limit: usize,
+    crs: Option<tastegeo_crs::CrsId>,
+) -> Result<GeoTiffStore, StoreError> {
+    pinned_image(path, name, limit, crs, open_arc_grid_unbound)
+}
+/// Opens an immutable image/world-file/PRJ bundle.
+/// # Errors
+/// Returns the original decoding, source identity or size-limit error.
+pub fn open_world_image(
+    path: &Path,
+    name: String,
+    limit: usize,
+    crs: Option<tastegeo_crs::CrsId>,
+) -> Result<GeoTiffStore, StoreError> {
+    pinned_image(path, name, limit, crs, open_world_image_unbound)
+}
+type ImageOpener =
+    fn(&Path, String, usize, Option<tastegeo_crs::CrsId>) -> Result<GeoTiffStore, StoreError>;
+fn pinned_image(
+    path: &Path,
+    name: String,
+    limit: usize,
+    crs: Option<tastegeo_crs::CrsId>,
+    open: ImageOpener,
+) -> Result<GeoTiffStore, StoreError> {
+    if fs::metadata(path).map_err(|_| StoreError::Backend)?.len()
+        > u64::try_from(limit).map_err(|_| StoreError::RasterLimitExceeded)?
+    {
+        return Err(StoreError::RasterLimitExceeded);
+    }
+    let mut optional = vec![path.with_extension("prj"), path.with_extension("PRJ")];
+    #[cfg(windows)]
+    optional.truncate(1);
+    if let Some(world) = world_file(path) {
+        optional.push(world);
+    }
+    let snapshot = tastegeo_datastore_api::local_source::LocalSourceSnapshot::capture(
+        &[path.to_path_buf()],
+        &optional,
+    )?;
+    let mut store = open(&snapshot.reader_path(path)?, name, limit, crs)?;
+    store.local_source = Some(snapshot);
+    Ok(store)
+}
+
 /// Esri `ArcGrid` ASCII: a header (`ncols`, `nrows`, `xllcorner`/`xllcenter`,
 /// `yllcorner`/`yllcenter`, `cellsize`, optional `NODATA_value`) and rows of numbers, north first.
 ///
@@ -58,7 +109,7 @@ pub fn open_raster_file(
 ///
 /// Returns a schema error for a malformed header or value count, or a backend error when the
 /// file cannot be read.
-pub fn open_arc_grid(
+fn open_arc_grid_unbound(
     path: &Path,
     coverage_name: String,
     max_source_bytes: usize,
@@ -136,6 +187,8 @@ pub fn open_arc_grid(
         max_y: min_y + f64::from(rows) * cell,
         pixel_x: cell,
         pixel_y: cell,
+        rotation_x: 0.0,
+        rotation_y: 0.0,
         crs,
     };
     let no_data = header.get("nodata_value").copied();
@@ -144,13 +197,13 @@ pub fn open_arc_grid(
 }
 
 /// A world-file image: an 8-bit PNG (palette and 16-bit samples are reduced to 8 bits), a JPEG or a
-/// plain TIFF, georeferenced by the six lines of its world file (no rotation).
+/// plain TIFF, georeferenced by the six lines of its world file (including rotation).
 ///
 /// # Errors
 ///
 /// Returns a schema error without a usable world file or CRS, or a backend error for an
 /// unreadable or over-limit image.
-pub fn open_world_image(
+fn open_world_image_unbound(
     path: &Path,
     coverage_name: String,
     max_source_bytes: usize,
@@ -168,10 +221,7 @@ pub fn open_world_image(
         return Err(StoreError::InvalidSchema);
     };
     if lines.iter().any(|value| !value.is_finite())
-        || rotation_y != 0.0
-        || rotation_x != 0.0
-        || size_x <= 0.0
-        || size_y >= 0.0
+        || size_x * size_y - rotation_x * rotation_y == 0.0
     {
         return Err(StoreError::InvalidSchema);
     }
@@ -180,10 +230,12 @@ pub fn open_world_image(
         .ok_or(StoreError::InvalidSchema)?;
     // The world file names the centre of the upper-left pixel.
     let geo = Georeference {
-        min_x: centre_x - size_x / 2.0,
-        max_y: centre_y - size_y / 2.0,
+        min_x: centre_x - size_x.midpoint(rotation_x),
+        max_y: centre_y - size_y.midpoint(rotation_y),
         pixel_x: size_x,
         pixel_y: -size_y,
+        rotation_x,
+        rotation_y,
         crs,
     };
     let metadata = fs::metadata(path).map_err(|_| StoreError::Backend)?;
@@ -214,6 +266,8 @@ struct Georeference {
     max_y: f64,
     pixel_x: f64,
     pixel_y: f64,
+    rotation_x: f64,
+    rotation_y: f64,
     crs: tastegeo_crs::CrsId,
 }
 
@@ -239,16 +293,45 @@ where
             .new_image::<C>(width, height)
             .map_err(|_| StoreError::Backend)?;
         let tags = image.encoder();
-        tags.write_tag(
-            Tag::ModelPixelScaleTag,
-            &[geo.pixel_x, geo.pixel_y, 0.0][..],
-        )
-        .map_err(|_| StoreError::Backend)?;
-        tags.write_tag(
-            Tag::ModelTiepointTag,
-            &[0.0, 0.0, 0.0, geo.min_x, geo.max_y, 0.0][..],
-        )
-        .map_err(|_| StoreError::Backend)?;
+        if geo.rotation_x != 0.0
+            || geo.rotation_y != 0.0
+            || geo.pixel_x <= 0.0
+            || geo.pixel_y <= 0.0
+        {
+            tags.write_tag(
+                Tag::ModelTransformationTag,
+                &[
+                    geo.pixel_x,
+                    geo.rotation_x,
+                    0.0,
+                    geo.min_x,
+                    geo.rotation_y,
+                    -geo.pixel_y,
+                    0.0,
+                    geo.max_y,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                ][..],
+            )
+            .map_err(|_| StoreError::Backend)?;
+        } else {
+            tags.write_tag(
+                Tag::ModelPixelScaleTag,
+                &[geo.pixel_x, geo.pixel_y, 0.0][..],
+            )
+            .map_err(|_| StoreError::Backend)?;
+            tags.write_tag(
+                Tag::ModelTiepointTag,
+                &[0.0, 0.0, 0.0, geo.min_x, geo.max_y, 0.0][..],
+            )
+            .map_err(|_| StoreError::Backend)?;
+        }
         // GeoKeyDirectory: version 1.1.0, one key — the projected (3072) or geographic (2048) EPSG code.
         let key = if code == 4326 || (4000..5000).contains(&code) {
             2048
@@ -546,15 +629,25 @@ mod tests {
         )
         .unwrap();
         assert!(
-            open_raster_file(
-                &path,
-                "grid",
-                1 << 20,
-                Some(tastegeo_crs::CrsId::Epsg(4326))
-            )
-            .is_err(),
-            "rotation is refused"
+            store
+                .coverage_schema(&QueryContext::new("changed-world", 0), "grid")
+                .await
+                .is_err()
         );
+        let rotated = open_raster_file(
+            &path,
+            "grid",
+            1 << 20,
+            Some(tastegeo_crs::CrsId::Epsg(4326)),
+        )
+        .unwrap();
+        let schema = rotated
+            .coverage_schema(&QueryContext::new("rotated-world", 0), "grid")
+            .await
+            .unwrap();
+        assert!((schema.envelope.min_y - 20.45).abs() < 1.0e-12);
+        assert!((schema.envelope.max_y - 21.15).abs() < 1.0e-12);
+        assert_eq!(read_all(&rotated).await.len(), 6);
     }
 
     #[tokio::test]

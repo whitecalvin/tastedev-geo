@@ -3226,9 +3226,50 @@ fn parsed_bounds(values: [Option<String>; 5]) -> Result<Option<CatalogBounds>, C
         max_y: max_y.ok_or(CatalogImportError::MalformedXml)?,
         crs,
     };
+    // GeoTools' null ReferencedEnvelope is serialized for an empty feature type
+    // as [0,-1] on both axes. It means "no computed extent", not an inverted
+    // data rectangle. Preserve the source XML; omit this absent catalog extent.
+    if [
+        bounds.min_x.parse::<f64>(),
+        bounds.min_y.parse::<f64>(),
+        bounds.max_x.parse::<f64>(),
+        bounds.max_y.parse::<f64>(),
+    ] == [Ok(0.0), Ok(0.0), Ok(-1.0), Ok(-1.0)]
+    {
+        return Ok(None);
+    }
     valid_catalog_bounds(&bounds)
         .then_some(Some(bounds))
         .ok_or(CatalogImportError::MalformedXml)
+}
+
+#[cfg(test)]
+mod empty_import_bounds_tests {
+    use super::*;
+    fn bounds(values: [&str; 4]) -> [Option<String>; 5] {
+        [
+            Some(values[0].into()),
+            Some(values[1].into()),
+            Some(values[2].into()),
+            Some(values[3].into()),
+            Some("EPSG:4326".into()),
+        ]
+    }
+    #[test]
+    fn null_geotools_extent_is_absent_but_arbitrary_inversion_still_fails() {
+        assert_eq!(parsed_bounds(bounds(["0", "0", "-1", "-1"])).unwrap(), None);
+        assert_eq!(
+            parsed_bounds(bounds(["0.0", "0.0", "-1.0", "-1.0"])).unwrap(),
+            None
+        );
+        assert!(parsed_bounds(bounds(["10", "0", "9", "1"])).is_err());
+        assert!(parsed_bounds(bounds(["0", "0", "-1", "1"])).is_err());
+        assert!(parsed_bounds(bounds(["NaN", "0", "-1", "-1"])).is_err());
+        let point = parsed_bounds(bounds(["0", "0", "0", "0"]))
+            .unwrap()
+            .unwrap();
+        assert_eq!(point.max_x, "0");
+    }
 }
 
 fn import_layer_groups(

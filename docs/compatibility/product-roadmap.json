@@ -2,6 +2,18 @@
   "schemaVersion": 1,
   "overallComplete": false,
   "releaseEvidence": false,
+  "residualAudit": {
+    "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+    "confirmedUnimplementedFindingIds": [
+      "C-I18N-COVERAGE",
+      "B-RASTER-METADATA-RESAMPLING-PROFILES",
+      "D-RASTER-SOURCE-LIFECYCLE",
+      "C-LOCAL-VECTOR-ADMIN-WORKFLOW"
+    ],
+    "findingIdsUnchanged": true,
+    "scope": "Existing43 findings and prior goal/inventory status records; no new behavior contracts or implementation work",
+    "meaning": "Four existing finding groups contain confirmed code/translation gaps. Other pending records are not asserted missing. This is not whole-product acceptance."
+  },
   "reference": {
     "version": "3.1.0-SNAPSHOT",
     "commit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb"
@@ -81,8 +93,8 @@
       "name": "Catalog and configuration model",
       "profile": "core",
       "stage": "A",
-      "status": "partial",
-      "contractDecompositionStatus": "partial",
+      "status": "unanalyzed",
+      "contractDecompositionStatus": "unanalyzed",
       "implementationRecords": [
         {
           "id": "A-CREDENTIAL-INTEGRITY",
@@ -966,7 +978,7 @@
             "crates/tastegeo-server/src/recovery_catalog.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "dev_verified_bound"
+          "currentVerification": "invalidated"
         },
         {
           "id": "C-ADMIN-CONNECTION-DELETE",
@@ -1126,9 +1138,7 @@
         "integration",
         "migration"
       ],
-      "observedContractIds": [
-        "D-MULTI-BACKEND-EDIT-RECOVERY"
-      ],
+      "observedContractIds": [],
       "historicalClaims": "unit,integration,migration; validated immutable catalog and atomic OWS snapshot publication with bounded service metadata and serialized admin/file-change reload triggers verified; virtual services and distributed reload coordination pending",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -7855,7 +7865,7 @@
         },
         {
           "id": "B-OWS-DATA-MEDIA-PROFILES",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "verification_pending",
           "presentPaths": [
             "crates/tastegeo-server/src/lib.rs",
             "crates/tastegeo-wfs/src/lib.rs",
@@ -7904,7 +7914,7 @@
       "implementationRecords": [
         {
           "id": "B-OWS-DATA-MEDIA-PROFILES",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "verification_pending",
           "presentPaths": [
             "crates/tastegeo-server/src/lib.rs",
             "crates/tastegeo-wfs/src/lib.rs",
@@ -8056,8 +8066,8 @@
       "name": "Catalog and service configuration REST API",
       "profile": "core",
       "stage": "C",
-      "status": "partial",
-      "contractDecompositionStatus": "partial",
+      "status": "unanalyzed",
+      "contractDecompositionStatus": "unanalyzed",
       "implementationRecords": [
         {
           "id": "A-CREDENTIAL-INTEGRITY",
@@ -8329,7 +8339,7 @@
             "crates/tastegeo-server/src/recovery_catalog.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "dev_verified_bound"
+          "currentVerification": "invalidated"
         },
         {
           "id": "C-ADMIN-CONNECTION-DELETE",
@@ -8509,9 +8519,7 @@
         "integration",
         "security"
       ],
-      "observedContractIds": [
-        "D-MULTI-BACKEND-EDIT-RECOVERY"
-      ],
+      "observedContractIds": [],
       "historicalClaims": "unit,differential,integration,security; default-deny JSON workspace/namespace, redacted stores, configured resources, workspace layer/style/group, live global WMS/WFS/WMTS/WCS settings lifecycle, bounded authenticated About module status JSON/XML/HTML plus case-insensitive single-module lookup, bounded static About version/manifest JSON/XML/HTML with name/range/property filtering, the authenticated 31-entry non-collecting system-status fallback, bounded CRS:84/EPSG:4326/3857/5179/5186 discovery/WKT/JSON lookup, truthful deterministic embedded-font JSON/XML listing, an effective disabled/non-stdout logging JSON/XML/HTML read profile, administrator-only actual authenticator role/per-user role, enabled-user and non-conflated group JSON/XML inspection, a bounded authenticated HTML index of reviewed literal core GET routes, authenticated POST/PUT atomic reload plus stateless core reset boundaries, canonical-root-confined read-only data-directory resource GET/HEAD/list/metadata with bounded deadline-cancelled streaming, confined global/workspace template list/read, administrator-only fixed CHALLENGE catalog-mode inspection/idempotent strict PUT, and non-disclosing effective UTF-8/non-verbose global plus inherited workspace settings read profiles verified; global WMS/WFS/WMTS/WCS settings and workspace, namespace, vector datastore, GeoTIFF coverage-store, core coverage, core feature-type, workspace layer, ordered layer-group and style metadata lifecycle additionally support bounded safe XML with exact media-type routing, output escaping, DTD/entity/nesting/duplicate rejection and shared atomic catalog publication; raw style SLD remains separately validated, PostGIS XML accepts only secret references, file/raster XML retain canonical data_dir confinement, and resource graph/recursive-delete invariants are preserved; backend discovery, full global/workspace settings/contact mutation and runtime integration, runtime logging profile/stdout mutation, non-empty group source and role/group/user mutation and service-specific role/user stores, HIDE/MIXED catalog filtering/activation, dynamic extension route discovery and reset hooks, arbitrary Java classpath manifest equivalence, Java-only regex equivalence, privileged system metric collection, full EPSG/user projection registry, system/custom fonts, files beyond configured total ceilings/resource and template mutation/store-resource template scopes, remaining REST resource XML/HTML, detailed metadata and authenticated reference differential pending; ordered regex URL-check JSON/XML/HTML read and bounded JSON/XML CRUD now persist atomically with full-string non-backtracking matching, default deny and write-authorization regression evidence, while bounded read-only data_dir import preserves its existing global/rule enablement and rejects unsafe or ambiguous XML without source mutation; global toggle REST, Java regex breadth, outbound resolver/redirect enforcement and live reference differential remain pending",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -12588,7 +12596,7 @@
         },
         {
           "id": "C-LOCAL-VECTOR-WRITE-PROFILES",
-          "declaredStatus": "partial",
+          "declaredStatus": "implemented-scoped",
           "presentPaths": [
             "Cargo.lock",
             "apps/admin/app/api/tastegeo/catalog/file-preparation/route.ts",
@@ -12648,7 +12656,7 @@
         },
         {
           "id": "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "partial",
           "presentPaths": [
             "apps/admin",
             "crates/tastegeo-server/src/lib.rs"
@@ -12658,7 +12666,7 @@
         },
         {
           "id": "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "implemented-scoped",
           "presentPaths": [
             "crates/tastegeo-server/src/recovery_catalog.rs",
             "crates/tastegeo-store-geopackage/src/lib.rs"
@@ -12705,8 +12713,8 @@
       "name": "GeoTIFF and COG raster stores",
       "profile": "core",
       "stage": "A",
-      "status": "partial",
-      "contractDecompositionStatus": "partial",
+      "status": "unanalyzed",
+      "contractDecompositionStatus": "unanalyzed",
       "implementationRecords": [
         {
           "id": "A-GEOTIFF-PIXEL-ANCHOR",
@@ -13185,7 +13193,7 @@
         },
         {
           "id": "B-RASTER-METADATA-RESAMPLING-PROFILES",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "confirmed-implementation-gap",
           "presentPaths": [
             "crates/tastegeo-store-geotiff/src/lib.rs",
             "crates/tastegeo-store-geotiff/src/world.rs",
@@ -13203,7 +13211,7 @@
             "crates/tastegeo-store-geotiff/src/window.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "dev_verified_bound"
+          "currentVerification": "invalidated"
         },
         {
           "id": "E-COG-SETTINGS-AUTH-PROFILES",
@@ -13217,11 +13225,11 @@
             "apps/admin/lib/tastegeo/store-wizard.ts"
           ],
           "retainedQualification": null,
-          "currentVerification": "dev_verified_bound"
+          "currentVerification": "invalidated"
         },
         {
           "id": "C-ADMIN-RASTER-WORKFLOW",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "verification_pending",
           "presentPaths": [
             "apps/admin/app/admin/catalog/coverage-stores/page.tsx",
             "apps/admin/app/admin/catalog/coverages/page.tsx",
@@ -13232,7 +13240,7 @@
         },
         {
           "id": "D-RASTER-SOURCE-LIFECYCLE",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "confirmed-implementation-gap",
           "presentPaths": [
             "crates/tastegeo-server/src/lib.rs",
             "crates/tastegeo-store-geotiff/src/lib.rs",
@@ -13268,10 +13276,7 @@
         "differential",
         "security"
       ],
-      "observedContractIds": [
-        "B-RASTER-WINDOW-IO-PROFILES",
-        "E-COG-SETTINGS-AUTH-PROFILES"
-      ],
+      "observedContractIds": [],
       "historicalClaims": "unit,integration,differential,security; ASSESS-STORE-003 maps nine GeoTIFF/COG contract groups to pinned3.x Java, Rust, REST/OWS and evidence; scoped PixelIsPoint half-cell georeferencing corrected and differentially checked. Local Area/Point/NaN fixtures and component regressions do not complete the aggregate. Selected full-image/overview decode precedes window extraction; true window I/O, remote representation identity, COG settings/auth/cloud oracle, broader metadata/NoData/compression profiles, Admin workflow and source lifecycle remain partial or unqualified. See resources/verification/store003-20261101/contract-map.json and current candidate receipt.",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -13550,7 +13555,7 @@
       "implementationRecords": [
         {
           "id": "B-OWS-DATA-MEDIA-PROFILES",
-          "declaredStatus": "needs-analysis",
+          "declaredStatus": "verification_pending",
           "presentPaths": [
             "crates/tastegeo-server/src/lib.rs",
             "crates/tastegeo-wfs/src/lib.rs",
@@ -13626,8 +13631,8 @@
       "name": "WFS Transaction and LockFeature",
       "profile": "core",
       "stage": "C",
-      "status": "partial",
-      "contractDecompositionStatus": "partial",
+      "status": "unanalyzed",
+      "contractDecompositionStatus": "unanalyzed",
       "implementationRecords": [
         {
           "id": "A-CREDENTIAL-INTEGRITY",
@@ -14968,7 +14973,7 @@
             "crates/tastegeo-server/src/recovery_catalog.rs"
           ],
           "retainedQualification": null,
-          "currentVerification": "dev_verified_bound"
+          "currentVerification": "invalidated"
         },
         {
           "id": "B-WFS-FID-LITERAL-MATCHING",
@@ -15062,9 +15067,7 @@
         "concurrency",
         "failure-injection"
       ],
-      "observedContractIds": [
-        "D-MULTI-BACKEND-EDIT-RECOVERY"
-      ],
+      "observedContractIds": [],
       "historicalClaims": "integration,differential,concurrency,failure-injection; bounded schema-aware WFS 2.0 Insert/Update/Delete, multi-query/type LockFeature ALL/SOME/refresh, and bounded multi-query GetFeatureWithLock ALL/SOME/GML 3.2 XML profiles, authorized handlers, cross-type atomic executor, direct PostGIS mutations, opt-in durable leases, and fail-closed Rustls transport policy verified; production assembly delegates and advertises Transaction for any non-empty route set sharing one complete atomic PostGIS datastore backend, advertises locking operations only with an explicit backend plus vector store, and rejects unavailable operations before parsing; Transaction and LockFeature advertise XML POST only; GetFeatureWithLock additionally accepts a bounded KVP query set with a GML token response; Transaction GML 3.2 plus releaseAction ALL/SOME, GetFeatureWithLock GML 3.2 plus lockAction ALL/SOME, and LockFeature lockAction ALL/SOME without unsupported KVP or release modes; LockFeature resolves all bounded multi-query candidate IDs, acquires ALL/SOME, then re-runs the same queries and requires an identical aggregate ID set or cleans the whole token without a partial response; GetFeatureWithLock reads bounded candidate IDs, atomically leases all of them, then re-runs the same bounded query and returns only the lease-protected current GML snapshot; changed attributes use their current values while any changed ID set releases the token and fails without a partial response; Transaction lockId is bounded and authenticated-owner-bound, Update/Delete targets are resolved inside the datastore transaction before mutation, and an atomic bounded mutation permit reserves all targets across datastore commit so another cooperating writer or LockFeature cannot enter after authorization; process-local reservations share the lease mutex and PostGIS reservations use operator-migrated durable rows under the advisory serialization boundary; active leases block tokenless writes, ALL releases the complete covering token, and SOME atomically releases only resolved mutation keys while retaining unused leases and token metadata; failed post-commit token, subset, or permit cleanup keeps the successful public result while fail-closed expiry and separate non-disclosing counters provide recovery and observation; checked token, subset, and mutation-permit cleanup distinguish success from operational backend failures and retry only failures at most three times, including PostGIS DB failure propagation; live connection-local PostGIS lock tables additionally verify ALL/SOME acquisition, subset release, multi-type keys, authorization, mutation reservation, refresh, release and expiry while advisory deadlock classification/cancellation pass; immediate durable release-intent reconciliation, LockFeature/GetFeatureWithLock insert-phantom or external-writer distributed coordination, non-GML, join, custom-stored-query and active-resolve GetFeatureWithLock profiles, shared persistent-table multi-process/restart/live-TLS evidence, non-cooperating external writer coordination, cross-datastore coordination, live multi-relation routed write and reference differential remain pending; GetFeatureWithLock SOME validates a complete disjoint acquisition partition, re-runs the bounded query, and returns only currently matching features held by the new token while preserving conflicting owner leases; authorized GetFeatureWithLock XML query shaping supports bounded count/startIndex, schema-checked projection and unique-property ascending/descending sort, applies the identical shaped query before and after acquisition, and serializes only the projected revalidated page without double-applying its offset; bounded GetFeatureWithLock multi-query applies root paging once across query-order results, rejects aggregate over-limit and cross-query duplicate keys, atomically leases selected cross-type IDs, revalidates ALL equality or SOME inclusion, and emits one multi-namespace GML FeatureCollection and token; bounded GetFeatureWithLock KVP supports WFS 2.0 type/filter/bbox/projection/sort/paging, positive second-based expiry and ALL/SOME while rejecting non-GML or hits responses, and the authenticated HTTP boundary denies cross-origin browser mutation requests before acquiring a lease; current routed write profile: target-scoped transactions on one instantiated atomic backend remain available in mixed read-only catalogs; explicit PostGIS secretReference mapping prevents ambiguous default endpoint collapse; same-backend multi-store commit/rollback and independent-backend preflight rejection verified on frozen GeoServer3.x with198 cases per product, FID18 plus HTTP reads18, ownership33 and recoverable safety18; recoverable edits require one unique writable backend to preserve the existing key namespace, initial/retry results match; distributed recovery and complete XML/error parity remain pending (resources/verification/wfs-routed-write-qualified-20261031/RESULT.ko.md); GetFeatureWithLock KVP uses the same bounded RESOURCEID inference and normalization before atomic lease acquisition; GetFeatureWithLock XML extracts only bounded namespace and direct Query type identity before write authorization, canonicalizes every QName by namespace URI plus local name, reuses that identity for planning and lock acquisition, and rejects spoofed XML bindings or forged KVP XMLNS before acquiring a lease; query-bearing LockFeature applies the same bounded namespace-aware canonical identity to conjunctive write authorization and the authorized query planner before lease acquisition; alternate prefixes use canonical grants while spoofed XML bindings and forged KVP XMLNS fail without a lease; Transaction extracts only bounded Update/Delete typeName and direct Insert feature QNames before authorization, resolves every operation to canonical public layers conjunctively, preserves raw Insert element QNames for the authorized parser, and rejects spoofed XML bindings or forged KVP XMLNS before property, geometry, filter, or datastore processing; token-only LockFeature refresh and ReleaseLock resolve bounded active feature keys through an authenticated-owner-bound non-refreshing backend lookup, validate exact published catalog types, and require conjunctive write grants before changing leases; missing, expired, foreign, oversized, unknown-type, and backend-failed tokens fail closed without public distinction; a Transaction carrying lockId validates owner and operation-layer membership before semantic parsing; releaseAction SOME authorizes only mutation layers and retains other leases, while omitted/ALL conjunctively authorizes the bounded union of mutation and every token layer before whole-token release; GetFeatureWithLock KVP accepts 1..32 ordered one-type parenthesized query groups with GeoServer querySet alignment for projection/filter/sort/SRS values, applies root paging once, canonicalizes every authorization layer, and reuses the XML multi-query atomic lease, revalidation, duplicate-key, scan ceiling, and one-token GML 3.2 response path; GetFeatureWithLock KVP and XML accept passive resolve=none, reject local/active traversal plus depth/timeout before datastore or lease work, and advertise only the implemented none value; active association traversal remains pending; GetFeatureWithLock KVP and XML reject every STOREDQUERY_ID with InvalidParameterValue before datastore or lease work, matching two live reference cases without a waiver; ordinary GetFeature fixed GetFeatureById and Query-based GetFeatureWithLock remain supported; explicit environment administrator identities receive WFS write grants required by Transaction and lock operations while reader identities remain denied by default; current bounded legacy profile: WFS1.0/1.1 Insert/Update/Delete, direct LockId, XML/KVP locks, minute expiry, default GML2/GML3.1 and strict EPSG axis handling verified against frozen GeoServer3.x on isolated minimum-role PostGIS; 108 workflows plus24 extra and10 FID/reprojection cases per product, selected legacy responses60 equal/48 intentional permission-envelope differences, capabilities12 equal; WFS2-only recoverable-save API rejects legacy before mutation; shared-backend routing, full schema/format/error parity remain partial (resources/verification/wfs-legacy-write-qualified-20261031/RESULT.ko.md)",
       "currentVerification": "not_attested",
       "referenceVerification": "not_attested",
@@ -20695,6 +20698,11 @@
       "status": "invalidated",
       "blockedBy": [],
       "executable": true,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -20717,6 +20725,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -20738,6 +20751,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -20759,6 +20777,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21149,6 +21172,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21172,6 +21200,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21193,6 +21226,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21613,6 +21651,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21635,6 +21678,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21657,6 +21705,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21680,6 +21733,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21701,6 +21759,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21723,6 +21786,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21746,6 +21814,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21766,6 +21839,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21788,6 +21866,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21811,6 +21894,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21834,6 +21922,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21856,6 +21949,11 @@
         "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21878,6 +21976,11 @@
         "A-WFS-GLOBAL-SERVICE-LEVELS"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21901,6 +22004,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -21925,6 +22033,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -22035,6 +22148,11 @@
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -22057,7 +22175,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "implementation-gap"
+      "residualAudit": {
+        "classification": "implemented-unqualified-profiles",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Sorting/filtering/paging/FID/count and bounded large-file reads are implemented. Preserved 39/72/84/28/scoped acceptance and current tests are not absent functionality; wider combinations remain unqualified."
+      },
+      "workType": "verification-pending"
     },
     {
       "id": "B-OWS-DATA-MEDIA-PROFILES",
@@ -22068,7 +22191,7 @@
         "A-OWS-EXCEPTION-PROFILES",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Complete normal response media, payload/schema and virtual-service data profiles; current selected exception metadata is not whole-document equality. Preserve Native aliases and URI safety boundaries; Java binding failures remain diagnostic.",
+      "action": "WFS/WCS/virtual endpoints and media outputs exist; preserved aliases/auth-first safety differences and unmeasured profile equality are not missing code.",
       "acceptance": [
         "Measure exact normal Content-Type/charset, XML namespaces/schema, resource names and returned values across default/legacy/current versions and virtual endpoints against frozen3.x.",
         "Separate normal successes, Java reader binding failures, Native strict namespace rejection and preserved WMTS alias extension; never remove a working profile to imitate missing reference adapters.",
@@ -22082,7 +22205,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "contract-analysis"
+      "residualAudit": {
+        "classification": "implemented-unqualified-profiles",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "WFS/WCS/virtual endpoints and media outputs exist; preserved aliases/auth-first safety differences and unmeasured profile equality are not missing code."
+      },
+      "workType": "verification-pending"
     },
     {
       "id": "B-POSTGIS-COMPOSITE-FIDS",
@@ -22110,6 +22238,11 @@
         "B-WFS-FID-LITERAL-MATCHING"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -22135,6 +22268,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -22159,7 +22297,12 @@
         "A-WFS-ROUTED-WRITE-PROFILES"
       ],
       "executable": false,
-      "workType": "implementation-gap"
+      "residualAudit": {
+        "classification": "implemented-unqualified-profiles",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Legacy transactions/locks, handles, UseExisting IDs and typed errors exist; remaining full-schema/media parity is not a proven absent feature."
+      },
+      "workType": "verification-pending"
     },
     {
       "id": "ASSESS-RENDER-001",
@@ -22556,7 +22699,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "implementation-gap"
+      "residualAudit": {
+        "classification": "implemented-unqualified-profiles",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Integer widths, declared geometry schemas, charset/timezone, GML name inheritance and scalar serialization are implemented. Existing old date/charset/column-order/name gaps were superseded; whole geometry/media equivalence remains unqualified."
+      },
+      "workType": "verification-pending"
     },
     {
       "id": "B-POSTGIS-COLLATION-PARITY",
@@ -22577,6 +22725,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "verification-only",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "SQL lower/upper and Rust Unicode evaluation both exist. C/ICU semantic comparison remains unqualified; do not convert that to unimplemented filtering."
+      },
       "workType": "verification-pending"
     },
     {
@@ -22600,7 +22753,12 @@
         "B-POSTGIS-UNICODE-IDENTIFIERS"
       ],
       "executable": false,
-      "workType": "implementation-gap"
+      "residualAudit": {
+        "classification": "implemented-unqualified-profiles",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Current discovery reads defaults/identity/generated, geography and multiple spatial columns, Unicode identifiers, SQL views and native joins. Full type parity remains unqualified; unsupported-type safe rejection is an allowed original boundary."
+      },
+      "workType": "verification-pending"
     },
     {
       "id": "B-RASTER-METADATA-RESAMPLING-PROFILES",
@@ -22611,7 +22769,7 @@
         "A-GEOTIFF-PIXEL-ANCHOR",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Complete TIFF georeferencing, types/bands, NoData/mask/palette, compression and resampling boundary profiles against pinned3.x; point anchoring does not qualify the whole format.",
+      "action": "GeoTIFF 생성자는 PixelScale/Tiepoint만 요구하고 ModelTransformation 경로가 없다. CRS는 inline EPSG 키만 읽어 사용자 정의 GeoKeys를 구성하지 않는다. Palette를 단일 밴드 인덱스로 취급하고 TIFF ColorMap을 읽는 경로가 없다. 기존 PixelIsPoint/Area·창 읽기·SLD ColorMap 완료는 유지한다.",
       "acceptance": [
         "Cover affine/rotated ModelTransformation, user-defined CRS, unknown/malformed GeoKeys, BigTIFF, integer/float, masks/palettes and compression.",
         "Measure nearest/bilinear/cubic and NoData/NaN boundaries, GeoTIFF metadata, effective bounds and actual values without conflating image byte/pixel equality."
@@ -22622,7 +22780,39 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "contract-analysis"
+      "residualAudit": {
+        "classification": "confirmed-unimplemented",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "GeoTIFF 생성자는 PixelScale/Tiepoint만 요구하고 ModelTransformation 경로가 없다. CRS는 inline EPSG 키만 읽어 사용자 정의 GeoKeys를 구성하지 않는다. Palette를 단일 밴드 인덱스로 취급하고 TIFF ColorMap을 읽는 경로가 없다. 기존 PixelIsPoint/Area·창 읽기·SLD ColorMap 완료는 유지한다."
+      },
+      "workType": "implementation-gap"
+    },
+    {
+      "id": "B-RASTER-WINDOW-IO-PROFILES",
+      "stage": "B",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-GEOTIFF-PIXEL-ANCHOR",
+        "A-REFERENCE3-REVALIDATION"
+      ],
+      "action": "Intersecting source TIFF strips/tiles and overview window decoding, typed values, cancellation, aggregate mosaic budget and concurrent readers. Actual 4096x4096 source small window reads one tile; source work/bytes baseline recorded in assertions. No latency/SLO or whole-format completeness claim.",
+      "acceptance": [
+        "Prove actual source block/range reads for small windows in large rasters, not just chunk-shaped output.",
+        "Verify overview selection, cancellation, overlapping mosaic/output budgets, concurrency and baseline performance before SLO claims."
+      ],
+      "status": "invalidated",
+      "blockedBy": [
+        "A-GEOTIFF-PIXEL-ANCHOR",
+        "A-REFERENCE3-REVALIDATION"
+      ],
+      "executable": false,
+      "residualAudit": {
+        "classification": "completed-requested-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
+      "workType": "candidate-revalidation"
     },
     {
       "id": "STAGE-B",
@@ -22698,6 +22888,7 @@
         "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
         "B-POSTGIS-UNICODE-IDENTIFIERS",
         "B-RASTER-METADATA-RESAMPLING-PROFILES",
+        "B-RASTER-WINDOW-IO-PROFILES",
         "B-WFS-FID-LITERAL-MATCHING",
         "B-WFS-LEGACY-PAYLOAD-PARITY",
         "STAGE-A"
@@ -22714,7 +22905,7 @@
         "A-FILE-PRIMARY-KEY-VISIBILITY",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Existing GeoPackage and Shapefile scopes remain preserved. Nativeae0c04f0 resolves all3 known dangling-FIX exception differences: exact fixed3.x HTTP/XML namespace/version/code/text plus9 adjacent controls match. Typed unavailable record errors prevent empty-success and wrong-row/partial output; ordinary missing IDs stay empty. Source-bound store Debug64, retained API27/Server320/WFS169/WMS70 with lint-equivalence proofs, strict lint, Release store64/WFS169/server exception test and Native build pass. Prior dimension72, encoding36 and actual Admin workflows remain separate supported evidence. This defect unit is closed; parent completion is judged only against original write/lock/rollback/concurrency/isolation/interruption criteria, with no invented new scope. Whole finding/product are not promoted by12 cases alone.",
+      "action": "Current GeoPackage and Shapefile backend + Server/REST/Admin write/lock/rollback/recovery paths exist. Real supported Point workflows, restart and actual browser receipts supersede old unimplemented flags. Other geometry profiles are not newly asserted missing.",
       "acceptance": [
         "Test write/lock/rollback/concurrency/account isolation and process interruption on owned writable copies."
       ],
@@ -22724,7 +22915,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "implementation-gap"
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Current GeoPackage and Shapefile backend + Server/REST/Admin write/lock/rollback/recovery paths exist. Real supported Point workflows, restart and actual browser receipts supersede old unimplemented flags. Other geometry profiles are not newly asserted missing."
+      },
+      "workType": "candidate-revalidation"
     },
     {
       "id": "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
@@ -22735,7 +22931,7 @@
         "A-FILE-PRIMARY-KEY-VISIBILITY",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Complete register/publish/preview/edit/delete local vector workflow and primary-key setting administration.",
+      "action": "기존 GeoServer 빈 테이블 경계(0,-1)의 import 실패가 기록돼 있다. 현재도 valid_catalog_bounds는 min<=max를 요구하고 parsed_bounds가 이를 그대로 적용한다. 빈 레이어 전용 변환/정규화 경로가 없다. 정상 유효 경계의 등록·발행·편집·복구가 미구현이라는 뜻은 아니다.",
       "acceptance": [
         "Exercise two browsers, accounts, connections, expiration, conflicts and recoverable drafts against real servers.",
         "Qualify empty-table publication/import including GeoServer inverted empty bounds; current PK descriptor comparison uses explicitly identical finite bounds. Evidence: resources/verification/file-primary-native29dc-20261102/fixture-corrections.json"
@@ -22746,7 +22942,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "contract-analysis"
+      "residualAudit": {
+        "classification": "confirmed-unimplemented",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "기존 GeoServer 빈 테이블 경계(0,-1)의 import 실패가 기록돼 있다. 현재도 valid_catalog_bounds는 min<=max를 요구하고 parsed_bounds가 이를 그대로 적용한다. 빈 레이어 전용 변환/정규화 경로가 없다. 정상 유효 경계의 등록·발행·편집·복구가 미구현이라는 뜻은 아니다."
+      },
+      "workType": "implementation-gap"
     },
     {
       "id": "C-REST-GLOBAL-LAYER-MUTATIONS",
@@ -22769,7 +22970,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "implementation-gap"
+      "residualAudit": {
+        "classification": "implemented-unqualified-profiles",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Qualified/unique global PUT/DELETE, CAS, reader/anonymous denial and restart persistence were implemented and measured. Ambiguous/default namespace/reference-group cascade profiles remain unqualified, not a confirmed absent endpoint."
+      },
+      "workType": "verification-pending"
     },
     {
       "id": "ASSESS-JAVA-REST-4ac54bd771e9",
@@ -23988,6 +24194,11 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
       "workType": "candidate-revalidation"
     },
     {
@@ -24000,7 +24211,7 @@
         "A-REFERENCE3-REVALIDATION",
         "B-RASTER-METADATA-RESAMPLING-PROFILES"
       ],
-      "action": "Qualify raster registration/publication/style/map/query/delete as an Admin and REST workflow including account/connection/draft boundaries.",
+      "action": "Raster store wizard, registration/publication/style/map/query/delete routes exist. Existing COG browser input/draft checks do not qualify full two-browser lifecycle; remaining issue is workflow qualification, not proven absent code.",
       "acceptance": [
         "Use real browsers for required role/session/relogin, connection revision, draft/conflict and error-recovery cases.",
         "Do not promote copied catalogs or direct server probes to completed UI acceptance."
@@ -24012,7 +24223,12 @@
         "B-RASTER-METADATA-RESAMPLING-PROFILES"
       ],
       "executable": false,
-      "workType": "contract-analysis"
+      "residualAudit": {
+        "classification": "implemented-unqualified-profiles",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Raster store wizard, registration/publication/style/map/query/delete routes exist. Existing COG browser input/draft checks do not qualify full two-browser lifecycle; remaining issue is workflow qualification, not proven absent code."
+      },
+      "workType": "verification-pending"
     },
     {
       "id": "C-I18N-COVERAGE",
@@ -24023,7 +24239,7 @@
         "A-REFERENCE3-REVALIDATION",
         "STAGE-A"
       ],
-      "action": "Strict current and HEAD baseline:188 missing for most non-Korean locales,185 for English. New visibility strings translated; remaining baseline is not qualified.",
+      "action": "Current read-only strict checker:1953 source keys; English184 missing and other23 translated catalogs187 each, placeholder mismatches0. Confirmed implementation gap; no translations changed in this audit.",
       "acceptance": [
         "Close all baseline missing translations without dropping source keys.",
         "Strict 25-language check passes; placeholders and existing translations preserved."
@@ -24034,6 +24250,11 @@
         "STAGE-A"
       ],
       "executable": false,
+      "residualAudit": {
+        "classification": "confirmed-unimplemented",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "현재 추출1953키에서 영어184개, 나머지23번역 카탈로그 각각187개가 없다. 원문 한국어는 별도 카탈로그 없이 사용한다."
+      },
       "workType": "implementation-gap"
     },
     {
@@ -24201,7 +24422,7 @@
         "A-FILE-PRIMARY-KEY-VISIBILITY",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Bind local file bundles and catalog generations for consistent restore and safe restart.",
+      "action": "Current SQLite transactional generation/manifest checks, hot-journal recovery, WAL handling and Shapefile mixed-bundle publication/restore guards are implemented. Restore/interruption receipts and current tests supersede old unimplemented statement; cross-profile qualification remains separate.",
       "acceptance": [
         "Reject mixed database/sidecar/catalog restore; verify interrupted restore and old-key fences before explicit resume."
       ],
@@ -24211,7 +24432,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "contract-analysis"
+      "residualAudit": {
+        "classification": "implemented-supported-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Current SQLite transactional generation/manifest checks, hot-journal recovery, WAL handling and Shapefile mixed-bundle publication/restore guards are implemented. Restore/interruption receipts and current tests supersede old unimplemented statement; cross-profile qualification remains separate."
+      },
+      "workType": "candidate-revalidation"
     },
     {
       "id": "ASSESS-MIG-001",
@@ -24233,6 +24459,34 @@
       "workType": "contract-analysis"
     },
     {
+      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
+      "stage": "D",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "action": "Versioned explicit backend binding; old UUID compatibility; isolated two-DB account/connection isolation, response loss, process/DB outage, actual consistent/inconsistent restore and concurrent resume; actual Chrome/Edge conflict/result lookup/blocked draft preservation. No distributed transaction claim.",
+      "acceptance": [
+        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
+        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
+        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
+      ],
+      "status": "invalidated",
+      "blockedBy": [
+        "A-REFERENCE3-REVALIDATION",
+        "A-WFS-ROUTED-WRITE-PROFILES"
+      ],
+      "executable": false,
+      "residualAudit": {
+        "classification": "completed-requested-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
+      "workType": "candidate-revalidation"
+    },
+    {
       "id": "D-RASTER-SOURCE-LIFECYCLE",
       "stage": "D",
       "risk": 3,
@@ -24241,7 +24495,7 @@
         "A-COG-SOURCE-IDENTITY",
         "A-REFERENCE3-REVALIDATION"
       ],
-      "action": "Bind raster source identity/revisions to reload, cache invalidation, source interruption/replacement and restore-safe recovery.",
+      "action": "Source::Local은 보관한 경로를 다시 열며 원본 identity 검증이 없다. coverage_types는 기존 schema를 반환하고 validate_remote는 HTTP만 검사한다. Server 파일 해시/타일 revision은 조립·reload 때 계산하므로 기존 열린 로컬 reader를 요청별로 보호하지 못한다. COG HTTP validator 보호와 기존 reload/타일 무효화는 이미 구현되어 있다.",
       "acceptance": [
         "Test source replacement/removal, restart/interrupted reads and cache/source revision consistency.",
         "Preserve original sources and keys; distinguish ordinary reload from operator restore-set acceptance."
@@ -24252,7 +24506,12 @@
         "A-REFERENCE3-REVALIDATION"
       ],
       "executable": false,
-      "workType": "contract-analysis"
+      "residualAudit": {
+        "classification": "confirmed-unimplemented",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Source::Local은 보관한 경로를 다시 열며 원본 identity 검증이 없다. coverage_types는 기존 schema를 반환하고 validate_remote는 HTTP만 검사한다. Server 파일 해시/타일 revision은 조립·reload 때 계산하므로 기존 열린 로컬 reader를 요청별로 보호하지 못한다. COG HTTP validator 보호와 기존 reload/타일 무효화는 이미 구현되어 있다."
+      },
+      "workType": "implementation-gap"
     },
     {
       "id": "STAGE-D",
@@ -24272,6 +24531,7 @@
       "blockedBy": [
         "ASSESS-MIG-001",
         "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
+        "D-MULTI-BACKEND-EDIT-RECOVERY",
         "D-RASTER-SOURCE-LIFECYCLE",
         "STAGE-A",
         "STAGE-C"
@@ -28581,6 +28841,35 @@
       "workType": "contract-analysis"
     },
     {
+      "id": "E-COG-SETTINGS-AUTH-PROFILES",
+      "stage": "E",
+      "risk": 3,
+      "kind": "confirmed-finding",
+      "dependsOn": [
+        "A-COG-SOURCE-IDENTITY",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-REFERENCE3-REVALIDATION"
+      ],
+      "action": "Pinned actual CogSettings/Store/converter 20 Java checks using 297 hash-bound libraries. HTTP basic/bearer origin-bound credentials and signed URL secret references, cog:// conversion, REST/Admin configuration. S3/GS/Azure SDK readers and useCachingStream=true explicitly rejected as allowed by original acceptance. No live cloud account/full community web qualification.",
+      "acceptance": [
+        "Bind pinned CogSettings/CogSettingsStore/converter behavior; frozen core runtime lacks those classes despite ImageIO COG jars.",
+        "Implement or explicitly reject credentials/signed URL/provider settings without secret exposure or SSRF policy relaxation; include Admin configuration/state flows."
+      ],
+      "status": "invalidated",
+      "blockedBy": [
+        "A-COG-SOURCE-IDENTITY",
+        "A-CREDENTIAL-INTEGRITY",
+        "A-REFERENCE3-REVALIDATION"
+      ],
+      "executable": false,
+      "residualAudit": {
+        "classification": "completed-requested-scope",
+        "record": "resources/verification/roadmap-residual-audit-20261111/audit.json",
+        "scopeNote": "Existing implementation and producer-bound acceptance retained; changed candidate evidence is not missing functionality."
+      },
+      "workType": "candidate-revalidation"
+    },
+    {
       "id": "STAGE-E",
       "stage": "E",
       "risk": 9,
@@ -28969,6 +29258,7 @@
         "ASSESS-MOD-EXT-054",
         "ASSESS-MOD-EXT-055",
         "ASSESS-MOD-EXT-056",
+        "E-COG-SETTINGS-AUTH-PROFILES",
         "STAGE-A",
         "STAGE-B",
         "STAGE-C",
@@ -29000,69 +29290,6 @@
       ],
       "executable": false,
       "workType": "integration-acceptance"
-    },
-    {
-      "id": "B-RASTER-WINDOW-IO-PROFILES",
-      "stage": "B",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-GEOTIFF-PIXEL-ANCHOR"
-      ],
-      "action": "Intersecting source TIFF strips/tiles and overview window decoding, typed values, cancellation, aggregate mosaic budget and concurrent readers. Actual 4096x4096 source small window reads one tile; source work/bytes baseline recorded in assertions. No latency/SLO or whole-format completeness claim.",
-      "acceptance": [
-        "Prove actual source block/range reads for small windows in large rasters, not just chunk-shaped output.",
-        "Verify overview selection, cancellation, overlapping mosaic/output budgets, concurrency and baseline performance before SLO claims."
-      ],
-      "status": "dev_verified_bound",
-      "blockedBy": [
-        "A-GEOTIFF-PIXEL-ANCHOR"
-      ],
-      "executable": false,
-      "workType": "current-scope-verified"
-    },
-    {
-      "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
-      "stage": "D",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "action": "Versioned explicit backend binding; old UUID compatibility; isolated two-DB account/connection isolation, response loss, process/DB outage, actual consistent/inconsistent restore and concurrent resume; actual Chrome/Edge conflict/result lookup/blocked draft preservation. No distributed transaction claim.",
-      "acceptance": [
-        "Keep original keys and stored results readable under an explicit backward-compatible namespace; never silently partition keys or choose the first DB.",
-        "Two isolated DBs: account/connection isolation, response loss, concurrent resume, process/DB outage and consistent/inconsistent restore with explicit operator maintenance/generation workflow.",
-        "Admin preserves blocked drafts and displays cause and safe next action; no blind new-key execution or distributed atomicity claim."
-      ],
-      "status": "dev_verified_bound",
-      "blockedBy": [
-        "A-WFS-ROUTED-WRITE-PROFILES"
-      ],
-      "executable": false,
-      "workType": "current-scope-verified"
-    },
-    {
-      "id": "E-COG-SETTINGS-AUTH-PROFILES",
-      "stage": "E",
-      "risk": 3,
-      "kind": "confirmed-finding",
-      "dependsOn": [
-        "A-COG-SOURCE-IDENTITY",
-        "A-CREDENTIAL-INTEGRITY"
-      ],
-      "action": "Pinned actual CogSettings/Store/converter 20 Java checks using 297 hash-bound libraries. HTTP basic/bearer origin-bound credentials and signed URL secret references, cog:// conversion, REST/Admin configuration. S3/GS/Azure SDK readers and useCachingStream=true explicitly rejected as allowed by original acceptance. No live cloud account/full community web qualification.",
-      "acceptance": [
-        "Bind pinned CogSettings/CogSettingsStore/converter behavior; frozen core runtime lacks those classes despite ImageIO COG jars.",
-        "Implement or explicitly reject credentials/signed URL/provider settings without secret exposure or SSRF policy relaxation; include Admin configuration/state flows."
-      ],
-      "status": "dev_verified_bound",
-      "blockedBy": [
-        "A-COG-SOURCE-IDENTITY",
-        "A-CREDENTIAL-INTEGRITY"
-      ],
-      "executable": false,
-      "workType": "current-scope-verified"
     }
   ],
   "stages": [
@@ -29240,7 +29467,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-credential-integrity-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -29350,7 +29579,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-catalog-security-boundary-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -29463,7 +29694,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-catalog-visibility-modes-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -29573,7 +29806,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-request-resource-bounds-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -29683,7 +29918,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-response-resource-bounds-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -29793,7 +30030,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-kvp-normalization-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -29903,7 +30142,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-service-validation-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -30013,7 +30254,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-version-negotiation-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -30123,7 +30366,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-exception-contract-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -30233,7 +30478,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-reference3-revalidation-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -30343,7 +30590,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-configured-versions-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -30453,7 +30702,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-exception-profiles-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -30563,7 +30814,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-ows-workspace-services-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -30914,9 +31167,15 @@
       "status": "pending"
     },
     "D-MULTI-BACKEND-EDIT-RECOVERY": {
-      "status": "dev_verified_bound",
-      "changed": [],
-      "receipt": "resources/verification/confirmed-three-gaps-20261111/D-MULTI-BACKEND-EDIT-RECOVERY.json"
+      "status": "invalidated",
+      "changed": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "apps/admin/package-lock.json",
+        "apps/admin/package.json"
+      ],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/D-MULTI-BACKEND-EDIT-RECOVERY.json",
+      "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
     },
     "B-OWS-DATA-MEDIA-PROFILES": {
       "status": "pending"
@@ -31074,7 +31333,9 @@
         "crates/tastegeo-wms/src/dimension.rs",
         "crates/tastegeo-wms/src/lib.rs",
         "crates/tastegeo-wms/src/transform.rs",
-        "crates/tastegeo-wps/src/features.rs"
+        "crates/tastegeo-wps/src/features.rs",
+        "tools/product_roadmap.py",
+        "tools/test_product_roadmap.py"
       ],
       "receipt": "resources/verification/reference3-v034-current-20261102/a-postgis-primary-key-discovery-policy-receipt.json",
       "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
@@ -31434,14 +31695,26 @@
       "status": "pending"
     },
     "B-RASTER-WINDOW-IO-PROFILES": {
-      "status": "dev_verified_bound",
-      "changed": [],
-      "receipt": "resources/verification/confirmed-three-gaps-20261111/B-RASTER-WINDOW-IO-PROFILES.json"
+      "status": "invalidated",
+      "changed": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "apps/admin/package-lock.json",
+        "apps/admin/package.json"
+      ],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/B-RASTER-WINDOW-IO-PROFILES.json",
+      "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
     },
     "E-COG-SETTINGS-AUTH-PROFILES": {
-      "status": "dev_verified_bound",
-      "changed": [],
-      "receipt": "resources/verification/confirmed-three-gaps-20261111/E-COG-SETTINGS-AUTH-PROFILES.json"
+      "status": "invalidated",
+      "changed": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "apps/admin/package-lock.json",
+        "apps/admin/package.json"
+      ],
+      "receipt": "resources/verification/confirmed-three-gaps-20261111/E-COG-SETTINGS-AUTH-PROFILES.json",
+      "outputsNotChecked": "Candidate inputs changed; no output reuse is asserted"
     },
     "C-ADMIN-RASTER-WORKFLOW": {
       "status": "pending"
@@ -33836,10 +34109,10 @@
         "crates/tastegeo-server/src/recovery_catalog.rs"
       ],
       "retainedQualification": null,
-      "currentVerification": "dev_verified_bound"
+      "currentVerification": "invalidated"
     },
     "B-OWS-DATA-MEDIA-PROFILES": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "verification_pending",
       "presentPaths": [
         "crates/tastegeo-server/src/lib.rs",
         "crates/tastegeo-wfs/src/lib.rs",
@@ -34900,7 +35173,7 @@
       "currentVerification": "invalidated"
     },
     "B-RASTER-METADATA-RESAMPLING-PROFILES": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "confirmed-implementation-gap",
       "presentPaths": [
         "crates/tastegeo-store-geotiff/src/lib.rs",
         "crates/tastegeo-store-geotiff/src/world.rs",
@@ -34917,7 +35190,7 @@
         "crates/tastegeo-store-geotiff/src/window.rs"
       ],
       "retainedQualification": null,
-      "currentVerification": "dev_verified_bound"
+      "currentVerification": "invalidated"
     },
     "E-COG-SETTINGS-AUTH-PROFILES": {
       "declaredStatus": "implemented-scoped-dev-verified",
@@ -34930,10 +35203,10 @@
         "apps/admin/lib/tastegeo/store-wizard.ts"
       ],
       "retainedQualification": null,
-      "currentVerification": "dev_verified_bound"
+      "currentVerification": "invalidated"
     },
     "C-ADMIN-RASTER-WORKFLOW": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "verification_pending",
       "presentPaths": [
         "apps/admin/app/admin/catalog/coverage-stores/page.tsx",
         "apps/admin/app/admin/catalog/coverages/page.tsx",
@@ -34943,7 +35216,7 @@
       "currentVerification": "pending"
     },
     "D-RASTER-SOURCE-LIFECYCLE": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "confirmed-implementation-gap",
       "presentPaths": [
         "crates/tastegeo-server/src/lib.rs",
         "crates/tastegeo-store-geotiff/src/lib.rs",
@@ -35364,7 +35637,7 @@
       "currentVerification": "pending"
     },
     "C-LOCAL-VECTOR-WRITE-PROFILES": {
-      "declaredStatus": "partial",
+      "declaredStatus": "implemented-scoped",
       "presentPaths": [
         "Cargo.lock",
         "apps/admin/app/api/tastegeo/catalog/file-preparation/route.ts",
@@ -35423,7 +35696,7 @@
       "currentVerification": "pending"
     },
     "C-LOCAL-VECTOR-ADMIN-WORKFLOW": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "partial",
       "presentPaths": [
         "apps/admin",
         "crates/tastegeo-server/src/lib.rs"
@@ -35432,7 +35705,7 @@
       "currentVerification": "pending"
     },
     "D-LOCAL-VECTOR-BUNDLE-RECOVERY": {
-      "declaredStatus": "needs-analysis",
+      "declaredStatus": "implemented-scoped",
       "presentPaths": [
         "crates/tastegeo-server/src/recovery_catalog.rs",
         "crates/tastegeo-store-geopackage/src/lib.rs"
@@ -35480,23 +35753,22 @@
   },
   "progressAccounting": {
     "scheduledItems": 335,
-    "currentScopeStepsVerified": 3,
-    "pendingScheduledItems": 332,
+    "currentScopeStepsVerified": 0,
+    "pendingScheduledItems": 335,
     "workTypes": {
-      "candidate-revalidation": 32,
-      "contract-analysis": 286,
+      "candidate-revalidation": 37,
+      "contract-analysis": 280,
       "integration-acceptance": 6,
-      "implementation-gap": 7,
-      "verification-pending": 1,
-      "current-scope-verified": 3
+      "verification-pending": 8,
+      "implementation-gap": 4
     },
     "declaredImplementationStatuses": {
       "implemented-scoped-dev-verified": 18,
       "confirmed-baseline-gap": 1,
-      "implemented-scoped": 11,
+      "implemented-scoped": 13,
       "partial": 6,
-      "needs-analysis": 6,
-      "verification_pending": 1
+      "verification_pending": 3,
+      "confirmed-implementation-gap": 2
     },
     "retainedScopedPassRecords": 23,
     "meaning": "Scheduling and evidence accounting, not product completion percentage or remaining unimplemented feature count.",
@@ -36444,13 +36716,13 @@
   "evidencePolicy": "No historical test is reused until its source, artifact, environment and inputs are bound. Existence or a PASS label alone never attests a feature.",
   "inputs": {
     "docs/compatibility/feature-inventory.csv": "4e669aede4ab851b87a27d1defbc8376c2a804fdf6c11cb63e14aadd976c60ac",
-    "docs/compatibility/product-scope.json": "ebeb4c408f129a63945ca7496e234fdfb62fc7cf5aa41f49063ca779d64e593f",
+    "docs/compatibility/product-scope.json": "9d15e19671d2e720508fe0bd4c27e210f1f72840c18c54aad0f2a408f41c4d07",
     "docs/feature-inventory.json": "a59dc5334f9cf4bd6d83e8c66008babd7feb93de45474505aa19a051ef7ebd5e",
-    "tools/product_roadmap.py": "07b06753ee3eab7ab58eca9f5a99550d2a47c4994187772355a1bb0dca357011"
+    "tools/product_roadmap.py": "8faf892c9fc65c4b094ab5ceb6ba84b848ef8215ed850bd452199abc51c99302"
   },
   "candidate": {
     "baselineCommit": "52be56b79d115e0d72318a082c317ed7cf21f06f",
-    "sourceSnapshotSha256": "c9c028dce9815cd9d5daeedbc4e08e7f8304216bbef8104042147e9e17c0a061",
+    "sourceSnapshotSha256": "ebb70f4eb1c07a01dd1a0300201ab0a5b065c9fef9be32d5c217cc030ad16da0",
     "sourceSnapshot": "docs/compatibility/product-source-snapshot.json",
     "files": 1193,
     "samples": 242

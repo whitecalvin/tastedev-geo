@@ -12,6 +12,8 @@ use thiserror::Error;
 pub enum CrsId {
     Epsg(u32),
     Crs84,
+    /// Complete inline Transverse Mercator parameters, retained without a global registry.
+    UserDefinedTm([u64; 7]),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +28,10 @@ impl CrsId {
         match self {
             Self::Epsg(code) => format!("EPSG:{code}"),
             Self::Crs84 => "CRS:84".to_owned(),
+            Self::UserDefinedTm(values) => format!(
+                "CUSTOM:TM:{}",
+                values.map(|v| format!("{v:016x}")).join(":")
+            ),
         }
     }
 
@@ -33,7 +39,7 @@ impl CrsId {
     pub const fn authority_axis_order(self) -> AxisOrder {
         match self {
             Self::Epsg(4326 | 5179 | 5186) => AxisOrder::NorthEast,
-            Self::Epsg(_) | Self::Crs84 => AxisOrder::EastNorth,
+            Self::Epsg(_) | Self::Crs84 | Self::UserDefinedTm(_) => AxisOrder::EastNorth,
         }
     }
 
@@ -41,9 +47,48 @@ impl CrsId {
     pub const fn coordinate_unit(self) -> Option<CoordinateUnit> {
         match self {
             Self::Epsg(4326) | Self::Crs84 => Some(CoordinateUnit::Degree),
-            Self::Epsg(3857 | 5179 | 5186 | 26713 | 32615 | 32633) => Some(CoordinateUnit::Metre),
+            Self::Epsg(3857 | 5179 | 5186 | 26713 | 32615 | 32633) | Self::UserDefinedTm(_) => {
+                Some(CoordinateUnit::Metre)
+            }
             Self::Epsg(_) => None,
         }
+    }
+
+    /// Constructs a parameter-complete user CRS: a, inverse flattening, latitude/
+    /// longitude origin (degrees), scale, false easting/northing (metres).
+    /// # Errors
+    /// Rejects nonfinite or noninvertible projection parameters.
+    pub fn user_defined_tm(values: [f64; 7]) -> Result<Self, CrsError> {
+        if values.iter().any(|v| !v.is_finite())
+            || values[0] <= 0.0
+            || values[1] <= 1.0
+            || values[2].abs() >= 90.0
+            || values[3].abs() > 180.0
+            || values[4] <= 0.0
+        {
+            return Err(CrsError::InvalidIdentifier);
+        }
+        // Use a real authority identifier when every defining parameter matches.
+        for code in [5179, 5186, 32615, 32633] {
+            let p = projection(Self::Epsg(code))?;
+            let known = [
+                p.semi_major,
+                1.0 / p.flattening,
+                p.latitude_origin,
+                p.longitude_origin,
+                p.scale,
+                p.false_easting,
+                p.false_northing,
+            ];
+            if values
+                .iter()
+                .zip(known)
+                .all(|(a, b)| (a - b).abs() <= 1.0e-11 * b.abs().max(1.0))
+            {
+                return Ok(Self::Epsg(code));
+            }
+        }
+        Ok(Self::UserDefinedTm(values.map(f64::to_bits)))
     }
 }
 
@@ -52,6 +97,22 @@ impl FromStr for CrsId {
 
     fn from_str(input: &str) -> Result<Self, Self::Err> {
         let input = input.trim();
+        if let Some(parameters) = input.strip_prefix("CUSTOM:TM:") {
+            if parameters.len() != 118 || parameters.split(':').any(|s| s.len() != 16) {
+                return Err(CrsError::InvalidIdentifier);
+            }
+            let values = parameters
+                .split(':')
+                .map(|s| {
+                    u64::from_str_radix(s, 16)
+                        .map(f64::from_bits)
+                        .map_err(|_| CrsError::InvalidIdentifier)
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            return Self::user_defined_tm(
+                values.try_into().map_err(|_| CrsError::InvalidIdentifier)?,
+            );
+        }
         if input.eq_ignore_ascii_case("CRS:84")
             || input.eq_ignore_ascii_case("urn:ogc:def:crs:OGC:1.3:CRS84")
             || input.eq_ignore_ascii_case("urn:x-ogc:def:crs:OGC:1.3:CRS84")
@@ -354,6 +415,19 @@ fn transform_coordinate(
     {
         return Ok(coordinate);
     }
+    if let CrsId::UserDefinedTm(_) = source {
+        return transform_coordinate(
+            transverse_mercator_inverse(coordinate, projection(source)?)?,
+            CrsId::Epsg(4326),
+            target,
+        );
+    }
+    if let CrsId::UserDefinedTm(_) = target {
+        return transverse_mercator_forward(
+            transform_coordinate(coordinate, source, CrsId::Epsg(4326))?,
+            projection(target)?,
+        );
+    }
     if source == CrsId::Epsg(26713) {
         let geographic = transverse_mercator_inverse(coordinate, projection(source)?)?;
         return transform_coordinate(nad27_wgs84(geographic, false), CrsId::Epsg(4326), target);
@@ -431,6 +505,19 @@ struct TransverseMercator {
 
 fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
     match crs {
+        CrsId::UserDefinedTm(bits) => {
+            let values = bits.map(f64::from_bits);
+            CrsId::user_defined_tm(values)?;
+            Ok(TransverseMercator {
+                semi_major: values[0],
+                flattening: 1.0 / values[1],
+                latitude_origin: values[2],
+                longitude_origin: values[3],
+                scale: values[4],
+                false_easting: values[5],
+                false_northing: values[6],
+            })
+        }
         CrsId::Epsg(5179) => Ok(TransverseMercator {
             semi_major: GRS80_A,
             flattening: GRS80_F,
@@ -472,6 +559,33 @@ fn projection(crs: CrsId) -> Result<TransverseMercator, CrsError> {
             false_northing: 0.0,
         }),
         _ => Err(CrsError::UnsupportedTransform),
+    }
+}
+
+#[cfg(test)]
+mod user_defined_tests {
+    use super::*;
+    #[test]
+    fn explicit_parameters_round_trip_without_registry_or_authority_guessing() {
+        let crs = CrsId::user_defined_tm([
+            6_378_137.0,
+            298.257_223_563,
+            0.0,
+            16.0,
+            0.9996,
+            400_000.0,
+            100.0,
+        ])
+        .unwrap();
+        assert!(matches!(crs, CrsId::UserDefinedTm(_)));
+        assert_eq!(crs.canonical().parse::<CrsId>().unwrap(), crs);
+        let point = Coordinate::xy(16.2, 40.1);
+        let xy = transform_coordinate(point, CrsId::Epsg(4326), crs).unwrap();
+        let restored = transform_coordinate(xy, crs, CrsId::Epsg(4326)).unwrap();
+        assert!((point.x - restored.x).abs() < 1.0e-8);
+        assert!((point.y - restored.y).abs() < 1.0e-8);
+        assert!(CrsId::user_defined_tm([f64::NAN; 7]).is_err());
+        assert!("CUSTOM:TM:0:0:0:0:0:0:0".parse::<CrsId>().is_err());
     }
 }
 

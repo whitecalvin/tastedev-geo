@@ -10699,6 +10699,7 @@ fn geojson_stream_prefix(
         let name = match crs {
             tastegeo_crs::CrsId::Epsg(code) => format!("urn:ogc:def:crs:EPSG::{code}"),
             tastegeo_crs::CrsId::Crs84 => "urn:ogc:def:crs:OGC:1.3:CRS84".to_owned(),
+            tastegeo_crs::CrsId::UserDefinedTm(_) => crs.canonical(),
         };
         document["crs"] = serde_json::json!({"type": "name", "properties": {"name": name}});
     }
@@ -11611,6 +11612,7 @@ fn gml_srs_name(crs: Option<tastegeo_crs::CrsId>, version: Version) -> Option<St
             "urn:x-ogc:def:crs:OGC:1.3:CRS84".to_owned()
         }
         tastegeo_crs::CrsId::Crs84 => "urn:ogc:def:crs:OGC:1.3:CRS84".to_owned(),
+        tastegeo_crs::CrsId::UserDefinedTm(_) => crs.canonical(),
     })
 }
 
@@ -11619,6 +11621,12 @@ fn gml_crs_profile(
     version: Version,
     requested: Option<&str>,
 ) -> GmlOutputCrs {
+    if let tastegeo_crs::CrsId::UserDefinedTm(_) = crs {
+        return GmlOutputCrs {
+            srs_name: crs.canonical(),
+            axis_order: tastegeo_crs::AxisOrder::EastNorth,
+        };
+    }
     let short = requested.is_some_and(|name| {
         name.trim()
             .get(..5)
@@ -11649,6 +11657,12 @@ fn gml_crs_profile(
         let code = match crs {
             tastegeo_crs::CrsId::Epsg(code) => code,
             tastegeo_crs::CrsId::Crs84 => 4326,
+            tastegeo_crs::CrsId::UserDefinedTm(_) => {
+                return GmlOutputCrs {
+                    srs_name: crs.canonical(),
+                    axis_order: tastegeo_crs::AxisOrder::EastNorth,
+                };
+            }
         };
         format!("http://www.opengis.net/gml/srs/epsg.xml#{code}")
     } else {

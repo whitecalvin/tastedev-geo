@@ -406,7 +406,15 @@ def build_report(root, rows, scope, snapshot):
             task["workType"] = "current-scope-verified"
         elif task["kind"] == "confirmed-finding":
             record = implementation_records[task["id"]]
-            if record["retainedQualification"] or record["declaredStatus"].startswith("implemented"):
+            finding = next(f for f in findings if f["id"] == task["id"])
+            audit = finding.get("residualAudit")
+            if audit:
+                task["residualAudit"] = audit
+            if audit and audit["classification"] == "confirmed-unimplemented":
+                task["workType"] = "implementation-gap"
+            elif audit and audit["classification"] in {"implemented-unqualified-profiles", "verification-only"}:
+                task["workType"] = "verification-pending"
+            elif record["retainedQualification"] or record["declaredStatus"].startswith("implemented"):
                 task["workType"] = "candidate-revalidation"
             elif record["declaredStatus"] in {"partial", "not_implemented", "confirmed-baseline-gap"}:
                 task["workType"] = "implementation-gap"
@@ -444,6 +452,7 @@ def build_report(root, rows, scope, snapshot):
     for task in graph:
         visit(task)
     return {"schemaVersion": 1, "overallComplete": False, "releaseEvidence": False,
+            "residualAudit": scope.get("residualAudit"),
             "reference": {k: snapshot[k] for k in ("version", "commit")},
             "legacyCounts": dict(Counter(f["profile"] for f in features)), "features": features,
             "newDiscoveries": discoveries, "javaOperationCandidates": contracts, "backlog": backlog,
@@ -478,6 +487,11 @@ def render(report):
              "## 단계별 종료 조건", "", "A 공통 대상·권한·오류·저장 계약 → B 동일 요청 조회·표현 → C 관리·편집 업무 → D 전환·복구·운영 → E 모든 확장·community → F 동일 후보 통합 인수.",
              "외부 인수·공식 시험 승인은 별도이며 설치·패키징은 사용자 담당입니다. 의존성 순환은 공통 기반 묶음으로 검토합니다.", "",
              "## 실행 순서", "", "| 순서 | ID | 단계 | 종류 | 상태 | 작업 |", "|---|---|---|---|---|---|"]
+    audit = report.get("residualAudit")
+    if audit:
+        lines[4:4] = ["기존 잔여의 현재 소스 대조: " + audit["record"],
+                      "확정 미구현이 있는 기존 ID: " + ", ".join(audit["confirmedUnimplementedFindingIds"]),
+                      "분석·재검증 대기는 미구현 수에 포함하지 않습니다. 원래 기능 ID와 완료 조건은 변경하지 않았습니다.", ""]
     for index, task in enumerate(report["backlog"], 1):
         lines.append(f"| {index} | {task['id']} | {task['stage']} | {task['kind']} | {task.get('status', 'pending')} | {task['action'].replace('|', '/')} |")
     lines += ["", "## 전체 기존 항목 — 계약 분해 범위", "", "미분해 표시는 미구현 판정이 아닙니다. 기존 구현 선언과 보존된 범위별 검증은 implementationRecords에서 확인합니다.", "", "| ID | 영역 | 계약 분해 | 기존 구현 선언 | 보존된 검증 기록 | 현재 범위 검증 | Rust 후보 |", "|---|---|---|---|---|---|---|"]
