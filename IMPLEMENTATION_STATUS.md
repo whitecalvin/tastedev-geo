@@ -1,3 +1,11 @@
+<!-- BEGIN WMS FILTER POSTGIS REFERENCE3 20261123 -->
+> 2026-11-23 현재 후보: WMS GetMap·GetFeatureInfo의 CQL_FILTER·XML FILTER를 요청 레이어별 typed predicate로 처리해 PostGIS 바인드 쿼리에 연결했다. 필터 누락 적용, 잘못된 형식·속성·함수의 무조건 지도 반환을 차단한다. 격리 Native·PostGIS 30조건, 고정 GeoServer 3.x·PostGIS 13조건, 동일 지도 6조건 RGBA 차이 0픽셀과 조회 3조건 피처 값 일치를 확인했다. 양쪽 익명 접근 401과 최소 권한 DB 역할을 확인했다. 예외 XML의 HTTP/형식은 같지만 코드는 다르다. 고정 기준이 `jsonArrayContains`를 DB까지 전달하는 동작은 안전상 복제하지 않았다. 현재 소스/실행 파일 해시와 정확한 검증 범위는 `resources/verification/wms-filter-postgis-reference3-20261123/RESULT.ko.md`. 기존 SQL View·Admin 보안 변경과 근거는 보존한다. 패키지·설치·운영 배포·커푸 없음.
+<!-- END WMS FILTER POSTGIS REFERENCE3 20261123 -->
+
+<!-- BEGIN SECURITY FIX 20261117 -->
+> 2026-11-17: 연결 시험의 저장 비밀값 재지정과 IdP 변경 후 이전 SSO 세션 유지 취약점 2건을 수정하고 범위 한정 개발 검증을 완료했다. 연결 시험·저장 모두 대상 URL/종류/Basic 사용자 변경 시 비밀값 재입력을 요구한다. SSO 세션은 issuer/clientId에 결합하며 이전 미결합 세션은 재로그인이 필요하다. Admin 405건+서버4건·전체 lint·운영 모드 컴파일 및 격리한 새 실행본의 HTTP 시험 통과. 실제 IdP 로그인·설치·운영 배포·전체 보안 인수는 수행하지 않았다. 기존 소스/운영 데이터·버전·기존 근거 보존. 정본 resources/verification/security-audit-20261117/RESULT.ko.md. 아래 로드맵 기록의 다른 기능 상태를 이번 작업으로 승격하지 않는다.
+<!-- END SECURITY FIX 20261117 -->
+
 <!-- BEGIN CURRENT ROADMAP EXECUTION -->
 > 2026-11-11 잔여 기록 감사 종료: 현재0.3.0 소스와 기존43개 finding/검증 근거를 대조했다. 실제 미구현이 남은 기존 항목은 C-I18N-COVERAGE(번역 누락), B-RASTER-METADATA-RESAMPLING-PROFILES(회전/사용자 정의 CRS/팔레트), D-RASTER-SOURCE-LIFECYCLE(로컬 원본 교체 시 이전 schema 보호), C-LOCAL-VECTOR-ADMIN-WORKFLOW(빈 레이어 역전 bounds import)의4개다. 로컬 벡터 쓰기·묶음 복구의 오래된 미구현 설명은 후속 구현/근거로 정정했고, 기존 프로필 검증 부족8개는 미구현으로 세지 않는다. 직전 요청3항목 완료는 유지한다. 제품 코드·원래 ID/완료 조건·데이터·과거 근거 보존, 구현·패키지·설치·운영 배포·버전·태그·커푸 없음. 정본 resources/verification/roadmap-residual-audit-20261111/RESULT.ko.md. 감사만 종료하며 자동으로 다음 작업을 시작하지 않는다.
 <!-- END CURRENT ROADMAP EXECUTION -->
@@ -3960,3 +3968,6 @@ Linux 실런타임 실행·앱 빌드·패키징·서비스 설치·설치본 �
 제품 버전·태그 유지. 증거: resources/verification/packaged-node-24.22.2-20261029.
 사용자용 next 노트는 기존 25개 언어 절에 병합했다.
 후속 전체 제품 점검: macOS 도구가 tar.xz를 받으나 GEO 핀은 tar.gz 해시였음을 확인했다. 공식 24.22.2 SHASUMS에 맞는 tar.xz 해시 1f5ac075...로 정정했다. 버전·구조 변경 및 macOS 빌드 없음. 앞선 'macOS SHA 설정 미수정'은 이 후속 정정 이전 상태다.
+> 2026-11-23 SQL View의 `VIEWPARAMS`가 검증식 통과 후 SQL 문장에 직접 치환되는 취약점을 격리 PostGIS에서 재현했다. 기본 검증식이 허용한 조건식으로 정상 1행이 2행이 되었고 다른 시험 테이블 행이 조회되었다. 현재 소스는 문자열 리터럴 안의 값만 안전하게 치환하고 리터럴 밖의 값은 숫자 스칼라로 제한한다. 관련 Rust 검사와 검증 근거는 `resources/verification/sql-injection-audit-20261117/`에 보관한다. 이전의 GeoTools `jsonArrayContains` 함수는 이 Rust 필터 파서에서 지원하지 않는다. 이번 결과는 SQL View 범위에 한정한다.
+
+> 2026-11-23 SQL 주입 경계 후속 검증: 현재 소스로 빌드한 Server와 격리 PostGIS의 실제 HTTP/DB 21조건을 통과했다. WFS의 정상·악성 VIEWPARAMS, CQL·XML 리터럴, 익명 거부와 WMS의 정상 지도·악성 VIEWPARAMS·익명 거부를 확인했다. WMS가 CQL_FILTER/FILTER를 무시하고 무필터 지도를 반환하던 결함은 명시적 예외 XML 반환으로 수정했다. 읽기 전용 DB 역할은 다른 테이블 조회와 쓰기를 거부했다. 현재 설정 GeoServer data_dir의 featuretype.xml 20개에는 SQL View가 없었다. 기존 성공 근거와 운영 데이터는 보존했다. 이 검증은 현재 Native의 격리 환경 범위이며 GeoServer 차등 비교나 운영 배포·설치 인수가 아니다. 결과는 resources/verification/sql-injection-audit-20261117/http-postgis-results.json 및 RESULT.ko.md.

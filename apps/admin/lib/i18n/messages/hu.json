@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "A cím legfeljebb 120 karakterből állhat.",
   "설명은 300자까지입니다.": "A leírás legfeljebb 300 karaktert tartalmazhat.",
   "축척이 올바르지 않습니다.": "Érvénytelen skála.",
-  "해상도는 72~300 DPI 입니다.": "A felbontásnak 72 és 300 DPI között kell lennie."
+  "해상도는 72~300 DPI 입니다.": "A felbontásnak 72 és 300 DPI között kell lennie.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "A kapcsolat célja megváltozott. Adja meg újra a jelszót vagy a tokent."
 }

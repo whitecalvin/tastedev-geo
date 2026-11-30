@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "De titel mag maximaal 120 tekens bevatten.",
   "설명은 300자까지입니다.": "De beschrijving mag maximaal 300 tekens bevatten.",
   "축척이 올바르지 않습니다.": "Ongeldige schaal.",
-  "해상도는 72~300 DPI 입니다.": "De resolutie moet tussen 72 en 300 DPI liggen."
+  "해상도는 72~300 DPI 입니다.": "De resolutie moet tussen 72 en 300 DPI liggen.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "Het verbindingsdoel is gewijzigd. Voer het wachtwoord of token opnieuw in."
 }

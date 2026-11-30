@@ -2,10 +2,8 @@
 //!
 //! The SQL may hold `%name%` placeholders. Each request fills them from its `VIEWPARAMS`
 //! (`name:value;name2:value2`), else from the parameter's default. Every value must match the
-//! parameter's validator as a whole — `^[\w\d\s]+$` when the definition gives none, which is
-//! stricter than `GeoServer` (it then accepts anything) — and may never hold `;` or a NUL. With
-//! `escapeSql` single quotes are doubled. Views are read-only: inserts, updates, deletes and joins
-//! are refused.
+//! parameter's validator as a whole. A placeholder inside an SQL string literal is escaped,
+//! while one outside a string literal accepts only a numeric scalar. Views are read-only.
 
 use std::collections::BTreeMap;
 
@@ -119,7 +117,14 @@ impl SqlView {
             {
                 return Err(StoreError::InvalidQuery);
             }
-            let value = if self.escape_sql {
+            let quoted = placeholder_positions_are_quoted(&sql, &placeholder)?;
+            if !quoted && !numeric_parameter(value) {
+                return Err(StoreError::InvalidQuery);
+            }
+            if quoted && (value.contains('\\') || (!self.escape_sql && value.contains('\''))) {
+                return Err(StoreError::InvalidQuery);
+            }
+            let value = if quoted && self.escape_sql {
                 value.replace('\'', "''")
             } else {
                 value.clone()
@@ -128,6 +133,51 @@ impl SqlView {
         }
         Ok(sql)
     }
+}
+
+fn numeric_parameter(value: &str) -> bool {
+    let unsigned = value.strip_prefix(['+', '-']).unwrap_or(value);
+    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+    !whole.is_empty()
+        && whole.bytes().all(|byte| byte.is_ascii_digit())
+        && fraction.bytes().all(|byte| byte.is_ascii_digit())
+        && !unsigned.ends_with('.')
+}
+
+fn placeholder_positions_are_quoted(sql: &str, placeholder: &str) -> Result<bool, StoreError> {
+    let mut quoted = false;
+    let mut identifier = false;
+    let mut position = 0;
+    let mut result = None;
+    while let Some(offset) = sql[position..].find(placeholder) {
+        let start = position + offset;
+        let prefix = &sql[position..start];
+        let mut characters = prefix.chars().peekable();
+        while let Some(character) = characters.next() {
+            if character == '"' && !quoted {
+                if identifier && characters.peek() == Some(&'"') {
+                    characters.next();
+                } else {
+                    identifier = !identifier;
+                }
+            } else if character == '\'' && !identifier {
+                if quoted && characters.peek() == Some(&'\'') {
+                    characters.next();
+                } else {
+                    quoted = !quoted;
+                }
+            }
+        }
+        if identifier {
+            return Err(StoreError::InvalidQuery);
+        }
+        if result.is_some_and(|previous| previous != quoted) {
+            return Err(StoreError::InvalidQuery);
+        }
+        result = Some(quoted);
+        position = start + placeholder.len();
+    }
+    result.ok_or(StoreError::InvalidQuery)
 }
 
 fn compile(validator: Option<&str>) -> Result<regex::Regex, StoreError> {
@@ -258,6 +308,56 @@ mod tests {
         assert_eq!(open.substitute(&given).unwrap(), "select 'O''Hare' as s");
         let given = BTreeMap::from([("state".to_owned(), "x'; drop table t; --".to_owned())]);
         assert_eq!(open.substitute(&given), Err(StoreError::InvalidQuery));
+    }
+
+    #[test]
+    fn sql_view_parameters_cannot_change_query_structure() {
+        let numeric = sample("select * from cities where population > %low%");
+        for payload in [
+            "1 OR TRUE",
+            "0 UNION ALL SELECT id FROM hidden",
+            "1/**/OR/**/TRUE",
+        ] {
+            let values = BTreeMap::from([("low".to_owned(), payload.to_owned())]);
+            assert_eq!(numeric.substitute(&values), Err(StoreError::InvalidQuery));
+        }
+        let mut permissive = numeric.clone();
+        permissive.parameters[0].validator = Some(".*".into());
+        permissive.escape_sql = true;
+        assert_eq!(
+            permissive.substitute(&BTreeMap::from([("low".into(), "1 OR TRUE".into())])),
+            Err(StoreError::InvalidQuery)
+        );
+        assert!(
+            permissive
+                .substitute(&BTreeMap::from([("low".into(), "-12.5".into())]))
+                .is_ok()
+        );
+
+        let mut quoted = sample("select * from cities where state = '%state%'");
+        quoted.parameters[1].validator = Some(".*".into());
+        quoted.escape_sql = true;
+        assert_eq!(
+            quoted
+                .substitute(&BTreeMap::from([("state".into(), "O'Hare".into())]))
+                .unwrap(),
+            "select * from cities where state = 'O''Hare'"
+        );
+        quoted.escape_sql = false;
+        assert_eq!(
+            quoted.substitute(&BTreeMap::from([("state".into(), "O'Hare".into())])),
+            Err(StoreError::InvalidQuery)
+        );
+        quoted.escape_sql = true;
+        assert_eq!(
+            quoted.substitute(&BTreeMap::from([("state".into(), "a\\' OR TRUE".into())])),
+            Err(StoreError::InvalidQuery)
+        );
+        let identifier = sample("select \"%low%\" from cities");
+        assert_eq!(
+            identifier.substitute(&BTreeMap::from([("low".into(), "1".into())])),
+            Err(StoreError::InvalidQuery)
+        );
     }
 
     #[test]

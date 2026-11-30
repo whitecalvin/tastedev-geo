@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "Otsikko voi sisältää enintään 120 merkkiä.",
   "설명은 300자까지입니다.": "Kuvaus voi sisältää enintään 300 merkkiä.",
   "축척이 올바르지 않습니다.": "Virheellinen asteikko.",
-  "해상도는 72~300 DPI 입니다.": "Resoluution on oltava välillä 72–300 DPI."
+  "해상도는 72~300 DPI 입니다.": "Resoluution on oltava välillä 72–300 DPI.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "Yhteyden kohde on muuttunut. Anna salasana tai tunnus uudelleen."
 }

@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "Başlık en fazla 120 karakter içerebilir.",
   "설명은 300자까지입니다.": "Açıklama en fazla 300 karakter içerebilir.",
   "축척이 올바르지 않습니다.": "Geçersiz ölçek.",
-  "해상도는 72~300 DPI 입니다.": "Çözünürlük 72 ile 300 DPI arasında olmalıdır."
+  "해상도는 72~300 DPI 입니다.": "Çözünürlük 72 ile 300 DPI arasında olmalıdır.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "Bağlantı hedefi değişti. Parolayı veya belirteci yeniden girin."
 }

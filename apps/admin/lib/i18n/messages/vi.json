@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "Tiêu đề có thể chứa tối đa 120 ký tự.",
   "설명은 300자까지입니다.": "Mô tả có thể chứa tối đa 300 ký tự.",
   "축척이 올바르지 않습니다.": "Thang đo không hợp lệ.",
-  "해상도는 72~300 DPI 입니다.": "Độ phân giải phải nằm trong khoảng từ 72 đến 300 DPI."
+  "해상도는 72~300 DPI 입니다.": "Độ phân giải phải nằm trong khoảng từ 72 đến 300 DPI.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "Đích kết nối đã thay đổi. Nhập lại mật khẩu hoặc mã thông báo."
 }

@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "El título puede contener hasta 120 caracteres.",
   "설명은 300자까지입니다.": "La descripción puede contener hasta 300 caracteres.",
   "축척이 올바르지 않습니다.": "Escala no válida.",
-  "해상도는 72~300 DPI 입니다.": "La resolución debe estar entre 72 y 300 DPI."
+  "해상도는 72~300 DPI 입니다.": "La resolución debe estar entre 72 y 300 DPI.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "El destino de la conexión ha cambiado. Introduzca de nuevo la contraseña o el token."
 }

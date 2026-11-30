@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "Název může obsahovat až 120 znaků.",
   "설명은 300자까지입니다.": "Popis může obsahovat až 300 znaků.",
   "축척이 올바르지 않습니다.": "Neplatné měřítko.",
-  "해상도는 72~300 DPI 입니다.": "Rozlišení musí být mezi 72 a 300 DPI."
+  "해상도는 72~300 DPI 입니다.": "Rozlišení musí být mezi 72 a 300 DPI.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "Cíl připojení se změnil. Zadejte znovu heslo nebo token."
 }

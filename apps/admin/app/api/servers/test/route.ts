@@ -2,7 +2,7 @@ import { bounded } from '@/lib/tastegeo/auth';
 import type { NextRequest } from 'next/server';
 import { getServerStore } from '@/lib/servers/active';
 import { failure, guard, problem } from '@/lib/servers/api';
-import { connectionInputSchema, normalizeBaseUrl, type ServerConnection } from '@/lib/servers/connections';
+import { connectionInputSchema, connectionInputSecret, normalizeBaseUrl, type ServerConnection } from '@/lib/servers/connections';
 import { probeConnection } from '@/lib/servers/probe';
 import { translatorFor } from '@/lib/i18n/server';
 
@@ -21,7 +21,7 @@ async function postHandler(request: NextRequest) {
     let target: ServerConnection | undefined = saved;
     if (body.connection !== undefined) {
       const input = connectionInputSchema.parse(body.connection);
-      const secret = input.secret === '' && saved && saved.authMode === input.authMode ? saved.secret : input.secret;
+      const secret = connectionInputSecret(input, saved);
       target = {
         id: saved?.id ?? 'draft', name: input.name, kind: input.kind, baseUrl: normalizeBaseUrl(input.baseUrl),
         authMode: input.authMode, username: input.authMode === 'basic' ? input.username : '',

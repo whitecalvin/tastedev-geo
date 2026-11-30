@@ -23,6 +23,7 @@ use tastegeo_datastore_api::{
     RasterFeatureInfoQuery, RasterQuery, RasterStore, ResamplingMethod, StoreError, Value,
     VectorStore,
 };
+use tastegeo_filter::{Expression, FilterLimits, lower, parse_cql, parse_filter_xml};
 use tastegeo_geometry::{Coordinate, Envelope};
 use tastegeo_ogc_common::{OgcException, RequestContext, Service, Version};
 use thiserror::Error;
@@ -238,10 +239,17 @@ pub enum MapFormat {
     Jpeg,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct MapLayer {
     pub name: String,
     pub style: String,
+    pub filter: Option<MapFilter>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct MapFilter {
+    pub expression: Expression,
+    pub parameter: &'static str,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1416,10 +1424,11 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
             }
             bbox
         });
+    let predicate = lower_map_filter(requested, &schema)?;
     let query = Query {
         type_name: resource.name.clone(),
         properties: None,
-        predicate: None,
+        predicate,
         bbox: query_bbox.map(|bbox| (bbox, source_crs)),
         sort: Vec::new(),
         offset: 0,
@@ -1461,6 +1470,20 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         style: parsed_style,
         source_crs,
     })
+}
+
+fn lower_map_filter(
+    requested: &MapLayer,
+    schema: &FeatureType,
+) -> Result<Option<tastegeo_datastore_api::Predicate>, WmsError> {
+    requested
+        .filter
+        .as_ref()
+        .map(|filter| {
+            lower(&filter.expression, schema)
+                .map_err(|_| WmsError::InvalidParameter(filter.parameter))
+        })
+        .transpose()
 }
 
 /// Features of one published vector layer inside `bbox` (given in `crs`), for vector tiles.
@@ -4092,36 +4115,7 @@ pub fn plan_get_map(
             .version
             .ok_or(WmsError::MissingParameter("VERSION"))?,
     ));
-    let layers_raw = required_parameter(context, "LAYERS")?;
-    let layer_names: Vec<_> = layers_raw.split(',').collect();
-    if layer_names.is_empty()
-        || layer_names.len() > limits.max_layers
-        || layer_names.iter().any(|name| name.is_empty())
-    {
-        return Err(WmsError::InvalidParameter("LAYERS"));
-    }
-    let styles_raw = required_parameter_allow_empty(context, "STYLES")?;
-    let style_names: Vec<_> = if styles_raw.is_empty() {
-        vec![""; layer_names.len()]
-    } else {
-        styles_raw.split(',').collect()
-    };
-    if style_names.len() != layer_names.len() {
-        return Err(WmsError::InvalidParameter("STYLES"));
-    }
-    let mut layers = Vec::with_capacity(layer_names.len());
-    for (name, requested_style) in layer_names.into_iter().zip(style_names) {
-        let style = if catalog.layers.contains_key(name) && !requested_style.is_empty() {
-            resolve_requested_style(catalog, requested_style)
-                .ok_or_else(|| WmsError::StyleNotDefined(requested_style.into()))?
-        } else {
-            requested_style.to_owned()
-        };
-        append_map_layers(&mut layers, catalog, name, &style, limits.max_layers)?;
-    }
-    if layers.len() > limits.max_layers {
-        return Err(WmsError::InvalidParameter("LAYERS"));
-    }
+    let layers = resolve_map_layers(context, catalog, limits.max_layers)?;
     let crs_parameter = if version == V111 { "SRS" } else { "CRS" };
     let crs: CrsId = required_parameter(context, crs_parameter)?
         .parse()
@@ -4182,6 +4176,134 @@ pub fn plan_get_map(
         language: parse_label_language(context.parameters.first("LANGUAGE"))?,
         env: parse_env(context.parameters.first("ENV").unwrap_or_default()),
     })
+}
+
+fn resolve_map_layers(
+    context: &RequestContext,
+    catalog: &Catalog,
+    max_layers: usize,
+) -> Result<Vec<MapLayer>, WmsError> {
+    let layer_names: Vec<_> = required_parameter(context, "LAYERS")?.split(',').collect();
+    if layer_names.is_empty()
+        || layer_names.len() > max_layers
+        || layer_names.iter().any(|name| name.is_empty())
+    {
+        return Err(WmsError::InvalidParameter("LAYERS"));
+    }
+    let styles_raw = required_parameter_allow_empty(context, "STYLES")?;
+    let style_names: Vec<_> = if styles_raw.is_empty() {
+        vec![""; layer_names.len()]
+    } else {
+        styles_raw.split(',').collect()
+    };
+    if style_names.len() != layer_names.len() {
+        return Err(WmsError::InvalidParameter("STYLES"));
+    }
+    let filters = parse_map_filters(context, layer_names.len())?;
+    let mut layers = Vec::with_capacity(layer_names.len());
+    for ((name, requested_style), filter) in layer_names.into_iter().zip(style_names).zip(filters) {
+        let style = if catalog.layers.contains_key(name) && !requested_style.is_empty() {
+            resolve_requested_style(catalog, requested_style)
+                .ok_or_else(|| WmsError::StyleNotDefined(requested_style.into()))?
+        } else {
+            requested_style.to_owned()
+        };
+        append_filtered_map_layers(
+            &mut layers,
+            catalog,
+            name,
+            &style,
+            filter.as_ref(),
+            max_layers,
+        )?;
+    }
+    if layers.len() > max_layers {
+        return Err(WmsError::InvalidParameter("LAYERS"));
+    }
+    Ok(layers)
+}
+
+fn append_filtered_map_layers(
+    output: &mut Vec<MapLayer>,
+    catalog: &Catalog,
+    name: &str,
+    style: &str,
+    filter: Option<&MapFilter>,
+    max_layers: usize,
+) -> Result<(), WmsError> {
+    let start = output.len();
+    append_map_layers(output, catalog, name, style, max_layers)?;
+    for layer in &mut output[start..] {
+        if filter.is_some()
+            && catalog
+                .layers
+                .get(&layer.name)
+                .and_then(|layer| catalog.resources.get(&layer.resource))
+                .is_some_and(|resource| resource.kind != tastegeo_catalog::ResourceKind::Feature)
+        {
+            return Err(WmsError::InvalidParameter("FILTER"));
+        }
+        layer.filter = filter.cloned();
+    }
+    Ok(())
+}
+
+fn parse_map_filters(
+    context: &RequestContext,
+    layer_count: usize,
+) -> Result<Vec<Option<MapFilter>>, WmsError> {
+    let cql = optional_parameter(context, "CQL_FILTER", "")?;
+    let xml = optional_parameter(context, "FILTER", "")?;
+    if !context.parameters.values("CQL_FILTER").is_empty() && cql.trim().is_empty() {
+        return Err(WmsError::InvalidParameter("CQL_FILTER"));
+    }
+    if !context.parameters.values("FILTER").is_empty() && xml.trim().is_empty() {
+        return Err(WmsError::InvalidParameter("FILTER"));
+    }
+    if !cql.is_empty() && !xml.is_empty() {
+        return Err(WmsError::InvalidParameter("FILTER"));
+    }
+    let (value, name) = if !cql.is_empty() {
+        (cql, "CQL_FILTER")
+    } else if !xml.is_empty() {
+        (xml, "FILTER")
+    } else {
+        return Ok(vec![None; layer_count]);
+    };
+    // GeoServer associates each semicolon-delimited expression with one requested layer.
+    let parts: Vec<_> = if layer_count == 1 {
+        vec![value]
+    } else {
+        value.split(';').collect()
+    };
+    if parts.len() != layer_count {
+        return Err(WmsError::InvalidParameter(name));
+    }
+    parts
+        .into_iter()
+        .map(|part| {
+            if part.trim().is_empty() {
+                return Err(WmsError::InvalidParameter(name));
+            }
+            if name == "CQL_FILTER" {
+                parse_cql(part, FilterLimits::default())
+            } else {
+                let xml = part.trim();
+                let xml = xml
+                    .strip_prefix('(')
+                    .and_then(|inner| inner.strip_suffix(')'))
+                    .unwrap_or(xml);
+                parse_filter_xml(xml.as_bytes(), FilterLimits::default())
+            }
+            .map(|expression| {
+                Some(MapFilter {
+                    expression,
+                    parameter: name,
+                })
+            })
+            .map_err(|_| WmsError::InvalidParameter(name))
+        })
+        .collect()
 }
 
 /// Whether a `GetMap` `FORMAT` asks for KML (`GeoServer`'s KML reflector).
@@ -4357,6 +4479,7 @@ fn append_map_layers(
         output.push(MapLayer {
             name: name.into(),
             style,
+            filter: None,
         });
         return (output.len() <= max_layers)
             .then_some(())
@@ -5688,6 +5811,52 @@ mod tests {
         }
     }
 
+    #[test]
+    fn map_filters_parse_and_reject_invalid_input() {
+        let base = "SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=16&HEIGHT=16&FORMAT=image/png";
+        assert!(plan_get_map(&context(base.as_bytes()), &catalog(), map_limits()).is_ok());
+        for parameter in [
+            "CQL_FILTER=name%3D%27one%27",
+            "FILTER=%3CFilter%3E%3CPropertyIsEqualTo%3E%3CPropertyName%3Ename%3C%2FPropertyName%3E%3CLiteral%3Eone%3C%2FLiteral%3E%3C%2FPropertyIsEqualTo%3E%3C%2FFilter%3E",
+        ] {
+            let request = format!("{base}&{parameter}");
+            let plan =
+                plan_get_map(&context(request.as_bytes()), &catalog(), map_limits()).unwrap();
+            assert!(plan.layers[0].filter.is_some());
+            assert_eq!(
+                plan.layers[0].filter.as_ref().unwrap().parameter,
+                if parameter.starts_with("CQL_FILTER") {
+                    "CQL_FILTER"
+                } else {
+                    "FILTER"
+                }
+            );
+        }
+        let invalid_property = format!("{base}&CQL_FILTER=missing%3D%27one%27");
+        let plan = plan_get_map(
+            &context(invalid_property.as_bytes()),
+            &catalog(),
+            map_limits(),
+        )
+        .unwrap();
+        assert_eq!(
+            lower_map_filter(&plan.layers[0], &layer_input().schema),
+            Err(WmsError::InvalidParameter("CQL_FILTER"))
+        );
+        for parameter in [
+            "CQL_FILTER=name%3D%27one%27%20OR%201%3D1%20--",
+            "CQL_FILTER=name%3D%27one%27&CQL_FILTER=name%3D%27two%27",
+            "CQL_FILTER=name%3D%27one%27&FILTER=%3CFilter%2F%3E",
+            "FILTER=%3CFilter%2F%3E",
+        ] {
+            let request = format!("{base}&{parameter}");
+            assert!(matches!(
+                plan_get_map(&context(request.as_bytes()), &catalog(), map_limits()),
+                Err(WmsError::InvalidParameter(_))
+            ));
+        }
+    }
+
     fn execution_limits() -> MapExecutionLimits {
         MapExecutionLimits {
             max_features_per_layer: 100,
@@ -6227,7 +6396,8 @@ mod tests {
             plan.layers,
             vec![MapLayer {
                 name: "roads".into(),
-                style: "default".into()
+                style: "default".into(),
+                filter: None,
             }]
         );
 
@@ -6288,7 +6458,8 @@ mod tests {
             map.layers,
             vec![MapLayer {
                 name: "roads".into(),
-                style: "default".into()
+                style: "default".into(),
+                filter: None,
             }]
         );
         assert!(plan_get_map(
@@ -6768,7 +6939,8 @@ mod tests {
             plan.layers,
             vec![MapLayer {
                 name: "roads".into(),
-                style: "default".into()
+                style: "default".into(),
+                filter: None,
             }]
         );
         assert_eq!(plan.bbox, Envelope::new(126.0, 37.0, 127.0, 38.0));
@@ -8282,6 +8454,7 @@ mod tests {
                 layers: vec![MapLayer {
                     name: "coverage".to_owned(),
                     style: String::new(),
+                    filter: None,
                 }],
                 crs: CrsId::Epsg(4326),
                 bbox: Envelope::new(127.0, 37.0, 128.0, 38.0),
@@ -8323,10 +8496,12 @@ mod tests {
             MapLayer {
                 name: "first".to_owned(),
                 style: String::new(),
+                filter: None,
             },
             MapLayer {
                 name: "second".to_owned(),
                 style: String::new(),
+                filter: None,
             },
         ];
         batch_plan.query_layers = vec!["first".to_owned(), "second".to_owned()];

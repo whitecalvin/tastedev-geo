@@ -1979,5 +1979,6 @@
   "제목은 120자까지입니다.": "Titlul poate conține până la 120 de caractere.",
   "설명은 300자까지입니다.": "Descrierea poate conține până la 300 de caractere.",
   "축척이 올바르지 않습니다.": "Scala nevalidă.",
-  "해상도는 72~300 DPI 입니다.": "Rezoluția trebuie să fie între 72 și 300 DPI."
+  "해상도는 72~300 DPI 입니다.": "Rezoluția trebuie să fie între 72 și 300 DPI.",
+  "연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.": "Destinația conexiunii s-a schimbat. Introduceți din nou parola sau tokenul."
 }

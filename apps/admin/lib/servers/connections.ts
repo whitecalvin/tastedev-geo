@@ -38,6 +38,20 @@ export class ConnectionConflict extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 
+/** A blank field may retain a hidden credential only for its original destination. */
+export function connectionInputSecret(input: z.infer<typeof connectionInputSchema>, saved?: ServerConnection): string {
+  if (input.authMode === 'none') return '';
+  if (input.secret !== '' || !saved || input.authMode !== saved.authMode) return input.secret;
+  if (saved.secret && (
+    normalizeBaseUrl(input.baseUrl) !== normalizeBaseUrl(saved.baseUrl)
+    || input.kind !== saved.kind
+    || (input.authMode === 'basic' && input.username !== saved.username)
+  )) {
+    throw new ConnectionConflict(400, 'CONNECTION_CREDENTIAL_REENTRY_REQUIRED', k('연결 대상이 바뀌었습니다. 비밀번호 또는 토큰을 다시 입력하세요.'));
+  }
+  return saved.secret;
+}
+
 export function toView(connection: ServerConnection): ServerConnectionView {
   let baseUrl = '—';
   try {
@@ -267,11 +281,12 @@ export function serverStore(options: { path: string | undefined; sessionSecret: 
       if (expected !== undefined && expected !== open(before).revision) throw new ConnectionConflict(409, 'CONNECTION_EDIT_CONFLICT', k('다른 창에서 연결 설정을 변경했습니다. 입력을 보존하고 현재 설정을 다시 확인하세요.'));
       const baseUrl = normalizeBaseUrl(input.baseUrl);
       if (sameName(stored.servers, input.name, id)) throw new ServerStoreError(k('같은 이름의 연결이 이미 있습니다.'));
-      const keepSecret = input.secret === '' && input.authMode === before.authMode;
+      const previous = open(before);
+      const secret = connectionInputSecret(input, previous);
       const next = {
         ...before, name: input.name, kind: input.kind, baseUrl, authMode: input.authMode,
         username: input.authMode === 'basic' ? input.username : '',
-        secret: input.authMode === 'none' ? '' : keepSecret ? before.secret : sealSecret(input.secret, sessionSecret),
+        secret: input.authMode === 'none' ? '' : secret === previous.secret ? before.secret : sealSecret(secret, sessionSecret),
         timeoutMs: input.timeoutMs,
       };
       const servers = [...stored.servers];

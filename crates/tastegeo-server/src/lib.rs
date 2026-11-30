@@ -37038,6 +37038,7 @@ mod tests {
                     layers: vec![tastegeo_wms::MapLayer {
                         name: "nurc:Img_Sample".into(),
                         style: String::new(),
+                        filter: None,
                     }],
                     crs: raster_schema.crs,
                     bbox: raster_schema.envelope,

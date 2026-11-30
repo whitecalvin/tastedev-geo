@@ -617,3 +617,31 @@ hs_err_pid*.log
 !/resources/verification/roadmap-residual-audit-20261111/
 !/resources/verification/roadmap-residual-audit-20261111/*.json
 !/resources/verification/roadmap-residual-audit-20261111/RESULT.ko.md
+
+# Bounded security findings, fixes and sanitized receipts; runtime logs stay local.
+!/resources/verification/security-audit-20261117/
+!/resources/verification/security-audit-20261117/*.md
+!/resources/verification/security-audit-20261117/*.py
+!/resources/verification/security-audit-20261117/*.mjs
+!/resources/verification/security-audit-20261117/*.cjs
+!/resources/verification/security-audit-20261117/baseline.json
+!/resources/verification/security-audit-20261117/reproduction-results.json
+!/resources/verification/security-audit-20261117/fix-results.json
+!/resources/verification/security-audit-20261117/production-runtime-results.json
+!/resources/verification/security-audit-20261117/admin-gates.json
+!/resources/verification/security-audit-20261117/admin-inputs.json
+!/resources/verification/security-audit-20261117/admin-build.json
+!/resources/verification/security-audit-20261117/metadata-overlay.json
+!/resources/verification/security-audit-20261117/checkpoint.json
+!/resources/verification/security-audit-20261117/manifest.json
+
+!/resources/verification/sql-injection-audit-20261117/
+!/resources/verification/sql-injection-audit-20261117/*.md
+!/resources/verification/sql-injection-audit-20261117/*.json
+!/resources/verification/sql-injection-audit-20261117/*.rs
+!/resources/verification/sql-injection-audit-20261117/*.py
+!/resources/verification/sql-injection-audit-20261117/*.toml
+
+# WMS filter and pinned GeoServer 3.x comparison evidence.
+!/resources/verification/wms-filter-postgis-reference3-20261123/
+!/resources/verification/wms-filter-postgis-reference3-20261123/**

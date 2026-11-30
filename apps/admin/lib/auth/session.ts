@@ -10,6 +10,12 @@ import { loginPath } from './navigation';
 import { isRole, type Role } from './roles';
 import { readUsers, usersFilePath, type StoredUser } from './users';
 
+function currentSsoBinding(): string | null {
+  const issuer = process.env.TASTEGEO_OIDC_ISSUER?.trim().replace(/\/+$/, '');
+  const clientId = process.env.TASTEGEO_OIDC_CLIENT_ID?.trim();
+  return issuer && clientId ? createHash('sha256').update(JSON.stringify([issuer, clientId])).digest('base64url') : null;
+}
+
 export const ADMIN_SESSION_COOKIE = 'tastegeo_admin_session';
 
 export type AdminUser = Pick<AdminSessionPayload, 'userId' | 'username' | 'displayName'> & {
@@ -37,7 +43,8 @@ export async function getAdminSession(): Promise<AdminUser | null> {
     if (!session) return null;
     if (session.userId.startsWith('oidc:')) {
       // SSO — 역할은 로그인 때 IdP 클레임으로 정해 세션에 담았다(lib/auth/oidc.ts). SSO 를 끄면 그 세션도 끝난다.
-      if (!process.env.TASTEGEO_OIDC_ISSUER?.trim() || !isRole(session.role)) return null;
+      const binding = currentSsoBinding();
+      if (!binding || session.ssoBinding !== binding || !isRole(session.role)) return null;
       return { userId: session.userId, username: session.username, displayName: session.displayName, role: session.role, builtin: false, sso: true };
     }
     if (session.userId.startsWith('user:')) {
@@ -75,10 +82,12 @@ export function currentPasswordHash(): string {
 /** SSO 세션 — 역할은 IdP 클레임으로 정한 것. */
 export function createSsoSessionToken(input: { subject: string; username: string; displayName: string; role: Role }, now = Date.now()): { token: string; maxAge: number } {
   const config = getAdminAuthConfig();
+  const ssoBinding = currentSsoBinding();
+  if (!ssoBinding) throw new Error('SSO is not configured.');
   return {
     token: encryptSession({
       userId: `oidc:${createHash('sha256').update(input.subject).digest('base64url').slice(0, 32)}`,
-      username: input.username, displayName: input.displayName, issuedAt: now, expiresAt: now + config.sessionTtlSeconds * 1_000, role: input.role,
+      username: input.username, displayName: input.displayName, issuedAt: now, expiresAt: now + config.sessionTtlSeconds * 1_000, role: input.role, ssoBinding,
     }, config.sessionSecret),
     maxAge: config.sessionTtlSeconds,
   };
