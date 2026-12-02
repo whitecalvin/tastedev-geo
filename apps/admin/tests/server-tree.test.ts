@@ -30,7 +30,7 @@ describe('server object tree', () => {
     assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/monitor', '/admin/system/settings', '/admin/system/logging', '/admin/system/logs', '/admin/system/security', '/admin/system/control-flow', '/admin/system/backup', '/admin/system/operations']);
     const services = await treeChildren(geoserver, 'services');
     assert.deepEqual(services.map((node) => [node.label, node.href]), [
-      ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'], ['WPS', '/admin/services/wps'], ['OGC API', '/admin/services/ogc'], ['타일 캐시', '/admin/tile-cache'],
+      ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'], ['WPS', '/admin/services/wps'], ['CSW', '/admin/services/csw'], ['OGC API', '/admin/services/ogc'], ['타일 캐시', '/admin/tile-cache'],
     ]);
     assert.equal(asked.length, 0);
   });

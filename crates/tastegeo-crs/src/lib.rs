@@ -124,11 +124,21 @@ impl FromStr for CrsId {
         if let Some(code) = strip_ascii_prefix(input, "EPSG:") {
             return parse_epsg(code);
         }
-        if let Some(code) = strip_ascii_prefix(input, "urn:ogc:def:crs:EPSG::") {
-            return parse_epsg(code);
-        }
-        if let Some(code) = strip_ascii_prefix(input, "urn:x-ogc:def:crs:EPSG:") {
-            return parse_epsg(code);
+        if let Some(code) = strip_ascii_prefix(input, "urn:ogc:def:crs:EPSG:")
+            .or_else(|| strip_ascii_prefix(input, "urn:x-ogc:def:crs:EPSG:"))
+        {
+            // `::4326`, or with the version of the EPSG database: `:6.11:4326`.
+            return match code.split_once(':') {
+                Some((version, code))
+                    if version
+                        .chars()
+                        .all(|one| one.is_ascii_digit() || one == '.') =>
+                {
+                    parse_epsg(code)
+                }
+                Some(_) => Err(CrsError::InvalidIdentifier),
+                None => parse_epsg(code),
+            };
         }
         if let Some(code) = strip_ascii_prefix(input, "http://www.opengis.net/def/crs/EPSG/0/") {
             return parse_epsg(code);
@@ -1274,7 +1284,9 @@ mod gml_axis_tests {
     fn gml_axis_identifiers_keep_short_xy_and_authority_order_distinct() {
         for name in [
             "urn:ogc:def:crs:EPSG::4326",
+            "urn:ogc:def:crs:EPSG:6.11:4326",
             "urn:x-ogc:def:crs:EPSG:4326",
+            "urn:x-ogc:def:crs:EPSG:6.11:4326",
             "http://www.opengis.net/def/crs/EPSG/0/4326",
         ] {
             assert_eq!(
@@ -1315,6 +1327,7 @@ mod gml_axis_tests {
         );
         for name in [
             "urn:x-ogc:def:crs:EPSG:0",
+            "urn:ogc:def:crs:EPSG:x:4326",
             "urn:x-ogc:def:crs:EPSG:4326/evil",
             "https://example.invalid/4326",
         ] {

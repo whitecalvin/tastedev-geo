@@ -13869,6 +13869,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/wcs", get(wcs_endpoint).post(wcs_endpoint))
         .route("/wps", get(wps_endpoint).post(wps_endpoint))
+        .route("/csw", get(csw::endpoint).post(csw::endpoint))
         .route("/ogc/features/v1", get(ogc_features::landing))
         .route(
             "/ogc/features/v1/conformance",
@@ -14944,6 +14945,7 @@ macro_rules! rest_principal {
 
 mod cog;
 mod control_flow;
+mod csw;
 mod edit_operations;
 mod file_preparation;
 pub mod publication_operations;
@@ -27016,7 +27018,15 @@ async fn ows(
     RawQuery(query): RawQuery,
     body: axum::body::Bytes,
 ) -> Response {
-    if is_wps_request(query.as_deref(), &body) {
+    if is_service_request(query.as_deref(), &body, "CSW", tastegeo_csw::NAMESPACE) {
+        return csw::endpoint(State(state), RawQuery(query), headers, body).await;
+    }
+    if is_service_request(
+        query.as_deref(),
+        &body,
+        "WPS",
+        "http://www.opengis.net/wps/1.0.0",
+    ) {
         return Box::pin(wps_endpoint(
             State(state),
             client_ip,
@@ -27029,18 +27039,18 @@ async fn ows(
     dispatch_ows(state, client_ip, headers, query, body, None, None).await
 }
 
-/// `SERVICE=WPS`, or an XML body in the WPS namespace, sent to the shared `/ows` endpoint.
-fn is_wps_request(query: Option<&str>, body: &[u8]) -> bool {
+/// `SERVICE=…`, or an XML body in the namespace of the service, sent to the shared `/ows` endpoint.
+fn is_service_request(query: Option<&str>, body: &[u8], service: &str, namespace: &str) -> bool {
     let kvp_service = |bytes: &[u8]| {
         form_urlencoded::parse(bytes).any(|(key, value)| {
-            key.eq_ignore_ascii_case("service") && value.eq_ignore_ascii_case("WPS")
+            key.eq_ignore_ascii_case("service") && value.eq_ignore_ascii_case(service)
         })
     };
     if query.is_some_and(|query| kvp_service(query.as_bytes())) {
         return true;
     }
     let head = &body[..body.len().min(4096)];
-    kvp_service(head) || String::from_utf8_lossy(head).contains("http://www.opengis.net/wps/1.0.0")
+    kvp_service(head) || String::from_utf8_lossy(head).contains(namespace)
 }
 
 // ── WPS (/wps) ─────────────────────────────────────────────────────────────────────────────
@@ -49501,6 +49511,105 @@ EOF
             )
         );
         assert_eq!(&parquet[..4], b"PAR1");
+    }
+
+    /// The catalogue lists the layers its caller may read, and no others.
+    #[tokio::test]
+    async fn csw_lists_the_layers_the_caller_may_read() {
+        let samples =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let bootstrap = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &samples,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
+            bootstrap.handler,
+            bootstrap.catalog,
+        ));
+        let app = |grants: &[(&str, Option<&str>)]| {
+            let grants = grants
+                .iter()
+                .map(|(service, layer)| tastegeo_security::Grant {
+                    role: "reader".into(),
+                    action: Action::Read,
+                    resource: SecuredResource {
+                        service: (*service).into(),
+                        workspace: None,
+                        layer: layer.map(Into::into),
+                    },
+                })
+                .collect();
+            let state = AppState::new(RequestLimits::default())
+                .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
+                .with_rest_catalog(Arc::clone(&runtime))
+                .with_wps_online_resource("https://maps.example.invalid/wps".into());
+            state.set_ready(true);
+            router(state)
+        };
+        let call = |app: Router, request: Request<Body>| async move {
+            let response = app.oneshot(request).await.unwrap();
+            let status = response.status();
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            (status, String::from_utf8(body.to_vec()).unwrap())
+        };
+        let get = |uri: &str| Request::get(uri).body(Body::empty()).unwrap();
+        let query = "service=CSW&version=2.0.2&request=GetRecords&typeNames=csw:Record&resultType=results&maxRecords=100&ElementSetName=full";
+
+        let everything = app(&[("WMS", None), ("WFS", None), ("WCS", None)]);
+        let (status, xml) = call(everything.clone(), get(&format!("/csw?{query}"))).await;
+        assert_eq!(status, StatusCode::OK, "{xml}");
+        assert!(xml.contains("<dc:identifier>topp:states</dc:identifier>"));
+        assert!(xml.contains("<dct:references scheme=\"OGC:WFS\">https://maps.example.invalid/wfs?service=WFS&amp;request=GetCapabilities</dct:references>"));
+        assert!(xml.contains("<dct:references scheme=\"OGC:WCS\">"));
+        assert!(xml.contains("<ows:BoundingBox "));
+        let (status, shared) = call(everything.clone(), get(&format!("/ows?{query}"))).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            shared.matches("<csw:Record>").count(),
+            xml.matches("<csw:Record>").count()
+        );
+        let body = r#"<csw:GetRecordById xmlns:csw="http://www.opengis.net/cat/csw/2.0.2" service="CSW" version="2.0.2"><csw:Id>topp:states</csw:Id></csw:GetRecordById>"#;
+        let post = Request::post("/ows")
+            .header("content-type", "application/xml")
+            .body(Body::from(body))
+            .unwrap();
+        let (status, one) = call(everything.clone(), post).await;
+        assert_eq!(status, StatusCode::OK, "{one}");
+        assert_eq!(one.matches("<csw:SummaryRecord>").count(), 1);
+        let (status, wrong) = call(everything, get("/csw?service=CSW&request=Harvest")).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(wrong.contains("OperationNotSupported"));
+
+        let (status, scoped) = call(
+            app(&[("WMS", Some("topp:states"))]),
+            get(&format!("/csw?{query}")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(scoped.matches("<csw:Record>").count(), 1, "{scoped}");
+        assert!(scoped.contains("OGC:WMS") && !scoped.contains("OGC:WFS"));
+        let (status, _) = call(app(&[("WPS", None)]), get(&format!("/csw?{query}"))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+
+        // A layer rule hides its layer here as in the capabilities.
+        runtime
+            .replace_layer_rules(
+                tastegeo_security::LayerRules::from_map(&std::collections::BTreeMap::from([(
+                    "topp.states.r".to_owned(),
+                    "OTHER".to_owned(),
+                )]))
+                .unwrap(),
+            )
+            .unwrap();
+        let (_, ruled) = call(app(&[("WMS", None)]), get(&format!("/csw?{query}"))).await;
+        assert!(!ruled.contains("topp:states") && ruled.contains("<csw:Record>"));
     }
 
     /// Data files uploaded over REST (`file.shp` zip, `file.gpkg`, `file.parquet`, `file.geotiff`) are written under

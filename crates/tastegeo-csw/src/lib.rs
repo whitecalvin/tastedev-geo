@@ -1,0 +1,826 @@
+#![doc = "A read-only CSW 2.0.2 catalogue of the layers of this server, as Dublin Core records."]
+#![forbid(unsafe_code)]
+
+//! `GetCapabilities`, `DescribeRecord`, `GetRecords` and `GetRecordById` over KVP and XML. The
+//! caller hands in the records its user may see; nothing here reads a catalog or checks access.
+//! Constraints are CQL or OGC filter documents over the Dublin Core queryables, `csw:AnyText` and
+//! `ows:BoundingBox`.
+
+mod request;
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+
+use tastegeo_crs::CrsId;
+use tastegeo_datastore_api::sql_like_matches;
+use tastegeo_filter::{ComparisonOperator, Expression, LiteralValue};
+
+pub use request::{parse_kvp, parse_xml};
+
+pub const NAMESPACE: &str = "http://www.opengis.net/cat/csw/2.0.2";
+const VERSION: &str = "2.0.2";
+const NAMESPACES: &str = "xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:ogc=\"http://www.opengis.net/ogc\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
+const DISCOVERY_SCHEMA: &str = "xsi:schemaLocation=\"http://www.opengis.net/cat/csw/2.0.2 http://schemas.opengis.net/csw/2.0.2/CSW-discovery.xsd\"";
+
+/// Most records one `GetRecords` answer holds.
+pub const MAX_RECORDS: usize = 1000;
+
+/// One catalogue entry.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Record {
+    pub id: String,
+    pub title: String,
+    pub abstract_text: Option<String>,
+    pub subjects: Vec<String>,
+    /// Scheme (such as `OGC:WMS`, or a media type) and address.
+    pub references: Vec<(String, String)>,
+    /// West, south, east, north in degrees.
+    pub bounds: Option<[f64; 4]>,
+}
+
+impl Record {
+    const TYPE: &'static str = "http://purl.org/dc/dcmitype/Dataset";
+
+    fn values(&self, queryable: Queryable) -> Vec<&str> {
+        match queryable {
+            Queryable::Identifier => vec![&self.id],
+            Queryable::Title => vec![&self.title],
+            Queryable::Type => vec![Self::TYPE],
+            Queryable::Subject => self.subjects.iter().map(String::as_str).collect(),
+            Queryable::Abstract => self.abstract_text.iter().map(String::as_str).collect(),
+            Queryable::References => self
+                .references
+                .iter()
+                .map(|(_, url)| url.as_str())
+                .collect(),
+            Queryable::AnyText => [self.id.as_str(), &self.title]
+                .into_iter()
+                .chain(self.abstract_text.as_deref())
+                .chain(self.subjects.iter().map(String::as_str))
+                .collect(),
+            Queryable::Unused => Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Queryable {
+    Identifier,
+    Title,
+    Type,
+    Subject,
+    Abstract,
+    References,
+    AnyText,
+    /// A Dublin Core element the records never carry: valid to ask for, always empty.
+    Unused,
+}
+
+impl Queryable {
+    /// `dc:title`, `title`, `{http://purl.org/dc/elements/1.1/}title`, `csw:Record/dc:title`.
+    fn parse(name: &str) -> Option<Self> {
+        let local = name.rsplit(['}', ':', '/', '@']).next().unwrap_or(name);
+        Some(match local.to_ascii_lowercase().as_str() {
+            "identifier" => Self::Identifier,
+            "title" => Self::Title,
+            "type" => Self::Type,
+            "subject" => Self::Subject,
+            "abstract" | "description" => Self::Abstract,
+            "references" | "uri" => Self::References,
+            "anytext" => Self::AnyText,
+            "creator" | "contributor" | "publisher" | "date" | "modified" | "format"
+            | "language" | "rights" | "source" | "relation" | "coverage" | "spatial" => {
+                Self::Unused
+            }
+            _ => return None,
+        })
+    }
+}
+
+/// An `ows:ExceptionReport`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CswException {
+    pub code: &'static str,
+    pub locator: Option<String>,
+    pub message: String,
+}
+
+impl CswException {
+    pub(crate) fn new(code: &'static str, locator: &str, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            locator: Some(locator.to_owned()),
+            message: message.into(),
+        }
+    }
+
+    pub(crate) fn invalid(locator: &str, message: impl Into<String>) -> Self {
+        Self::new("InvalidParameterValue", locator, message)
+    }
+
+    #[must_use]
+    pub fn to_xml(&self) -> String {
+        let locator = self
+            .locator
+            .as_deref()
+            .map(|locator| format!(" locator=\"{}\"", escape(locator)))
+            .unwrap_or_default();
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows\" version=\"1.2.0\"><ows:Exception exceptionCode=\"{}\"{locator}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
+            self.code,
+            escape(&self.message),
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ElementSet {
+    Brief,
+    #[default]
+    Summary,
+    Full,
+}
+
+impl ElementSet {
+    pub(crate) fn parse(text: &str) -> Result<Self, CswException> {
+        match text {
+            "brief" => Ok(Self::Brief),
+            "summary" => Ok(Self::Summary),
+            "full" => Ok(Self::Full),
+            _ => Err(CswException::invalid(
+                "ElementSetName",
+                "ElementSetName is brief, summary or full",
+            )),
+        }
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Brief => "brief",
+            Self::Summary => "summary",
+            Self::Full => "full",
+        }
+    }
+
+    const fn element(self) -> &'static str {
+        match self {
+            Self::Brief => "BriefRecord",
+            Self::Summary => "SummaryRecord",
+            Self::Full => "Record",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GetRecords {
+    /// Return the records themselves and not only their number.
+    pub results: bool,
+    /// Counted from 1.
+    pub start: usize,
+    pub max: usize,
+    pub element_set: ElementSet,
+    /// Single elements to return in place of an element set.
+    elements: BTreeSet<Queryable>,
+    bounds_element: bool,
+    pub constraint: Option<Expression>,
+    /// Queryable and whether it is descending.
+    sort: Vec<(Queryable, bool)>,
+}
+
+impl GetRecords {
+    pub(crate) fn add_element(&mut self, name: &str) -> Result<(), CswException> {
+        if is_bounds(name) {
+            self.bounds_element = true;
+            return Ok(());
+        }
+        match Queryable::parse(name) {
+            Some(Queryable::AnyText) | None => Err(CswException::invalid(
+                "ElementName",
+                format!("{name} is not an element of csw:Record"),
+            )),
+            Some(element) => {
+                self.elements.insert(element);
+                Ok(())
+            }
+        }
+    }
+
+    pub(crate) fn add_sort(&mut self, name: &str, descending: bool) -> Result<(), CswException> {
+        let queryable = Queryable::parse(name).ok_or_else(|| {
+            CswException::invalid("SortBy", format!("{name} is not a queryable property"))
+        })?;
+        self.sort.push((queryable, descending));
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum CswRequest {
+    /// The sections asked for; empty for all.
+    GetCapabilities(Vec<String>),
+    DescribeRecord,
+    GetRecords(Box<GetRecords>),
+    GetRecordById {
+        ids: Vec<String>,
+        element_set: ElementSet,
+    },
+}
+
+fn is_bounds(name: &str) -> bool {
+    name.rsplit(['}', ':', '/'])
+        .next()
+        .is_some_and(|local| local.eq_ignore_ascii_case("BoundingBox"))
+}
+
+fn literal_text(literal: &LiteralValue) -> String {
+    match literal {
+        LiteralValue::Boolean(value) => value.to_string(),
+        LiteralValue::Int64(value) => value.to_string(),
+        LiteralValue::Float64(value) => value.to_string(),
+        LiteralValue::Decimal(value) => value.to_string(),
+        LiteralValue::String(value) | LiteralValue::Temporal(value) => value.clone(),
+    }
+}
+
+/// Whether a record meets a constraint. A property with several values meets a comparison when any
+/// of them does. Every branch is read, so a constraint is refused whatever the records are.
+fn matches(expression: &Expression, record: &Record) -> Result<bool, CswException> {
+    let values = |property: &str| {
+        Queryable::parse(property)
+            .map(|queryable| (record.values(queryable), queryable == Queryable::AnyText))
+            .ok_or_else(|| {
+                CswException::invalid(
+                    "constraint",
+                    format!("{property} is not a queryable property"),
+                )
+            })
+    };
+    let all = |list: &[Expression]| {
+        list.iter()
+            .map(|one| matches(one, record))
+            .collect::<Result<Vec<_>, _>>()
+    };
+    Ok(match expression {
+        Expression::Include => true,
+        Expression::Exclude => false,
+        Expression::And(list) => all(list)?.into_iter().all(|one| one),
+        Expression::Or(list) => all(list)?.into_iter().any(|one| one),
+        Expression::Not(one) => !matches(one, record)?,
+        Expression::Compare {
+            property,
+            operator,
+            literal,
+        } => {
+            let literal = literal_text(literal);
+            values(property)?.0.into_iter().any(|value| {
+                let order = value.cmp(literal.as_str());
+                match operator {
+                    ComparisonOperator::Equal => order.is_eq(),
+                    ComparisonOperator::NotEqual => order.is_ne(),
+                    ComparisonOperator::Less => order.is_lt(),
+                    ComparisonOperator::LessOrEqual => order.is_le(),
+                    ComparisonOperator::Greater => order.is_gt(),
+                    ComparisonOperator::GreaterOrEqual => order.is_ge(),
+                }
+            })
+        }
+        Expression::Between {
+            property,
+            lower,
+            upper,
+        } => {
+            let (lower, upper) = (literal_text(lower), literal_text(upper));
+            values(property)?
+                .0
+                .into_iter()
+                .any(|value| (lower.as_str()..=upper.as_str()).contains(&value))
+        }
+        Expression::Like {
+            property,
+            pattern,
+            case_sensitive,
+        } => {
+            // A search over the whole record never depends on case.
+            let (values, any_text) = values(property)?;
+            values
+                .into_iter()
+                .any(|value| sql_like_matches(value, pattern, *case_sensitive && !any_text))
+        }
+        Expression::In {
+            property,
+            values: list,
+        } => {
+            let list = list.iter().map(literal_text).collect::<Vec<_>>();
+            values(property)?
+                .0
+                .into_iter()
+                .any(|value| list.iter().any(|one| one == value))
+        }
+        Expression::IsNull { property } if is_bounds(property) => record.bounds.is_none(),
+        Expression::IsNull { property } => values(property)?.0.is_empty(),
+        Expression::Bbox {
+            property,
+            envelope,
+            crs,
+        } if is_bounds(property) || property.is_empty() => {
+            if !matches!(crs, None | Some(CrsId::Crs84 | CrsId::Epsg(4326))) {
+                return Err(CswException::invalid(
+                    "constraint",
+                    "BBOX is given in EPSG:4326 or CRS84",
+                ));
+            }
+            record.bounds.is_some_and(|[west, south, east, north]| {
+                west <= envelope.max_x
+                    && east >= envelope.min_x
+                    && south <= envelope.max_y
+                    && north >= envelope.min_y
+            })
+        }
+        _ => {
+            return Err(CswException::invalid(
+                "constraint",
+                "the constraint uses an operator this catalogue does not support",
+            ));
+        }
+    })
+}
+
+/// Answers a request from the records its caller may see.
+///
+/// # Errors
+/// Returns an exception for a constraint over unknown properties or with unsupported operators.
+pub fn respond(
+    request: &CswRequest,
+    records: &[Record],
+    online_resource: &str,
+) -> Result<String, CswException> {
+    match request {
+        CswRequest::GetCapabilities(sections) => Ok(capabilities(sections, online_resource)),
+        CswRequest::DescribeRecord => Ok(describe_record()),
+        CswRequest::GetRecords(query) => get_records(query, records),
+        CswRequest::GetRecordById { ids, element_set } => {
+            let mut xml = format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:GetRecordByIdResponse {NAMESPACES} {DISCOVERY_SCHEMA}>"
+            );
+            for record in records.iter().filter(|record| ids.contains(&record.id)) {
+                write_record(&mut xml, record, *element_set);
+            }
+            xml.push_str("</csw:GetRecordByIdResponse>");
+            Ok(xml)
+        }
+    }
+}
+
+fn get_records(query: &GetRecords, records: &[Record]) -> Result<String, CswException> {
+    let mut found = Vec::new();
+    if let Some(constraint) = &query.constraint {
+        // An empty catalogue refuses a wrong constraint as well.
+        matches(constraint, &Record::default())?;
+        for record in records {
+            if matches(constraint, record)? {
+                found.push(record);
+            }
+        }
+    } else {
+        found.extend(records);
+    }
+    for (queryable, descending) in query.sort.iter().rev() {
+        found.sort_by(|left, right| {
+            let order = left.values(*queryable).cmp(&right.values(*queryable));
+            if *descending { order.reverse() } else { order }
+        });
+    }
+    let start = query.start.max(1);
+    let page = if query.results {
+        found
+            .iter()
+            .skip(start - 1)
+            .take(query.max.min(MAX_RECORDS))
+            .copied()
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let next = start.saturating_add(page.len());
+    let next = if next > found.len() { 0 } else { next };
+    let custom = !query.elements.is_empty() || query.bounds_element;
+    let mut xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:GetRecordsResponse {NAMESPACES} {DISCOVERY_SCHEMA} version=\"{VERSION}\"><csw:SearchStatus timestamp=\"{}\"/><csw:SearchResults numberOfRecordsMatched=\"{}\" numberOfRecordsReturned=\"{}\" nextRecord=\"{next}\" recordSchema=\"{NAMESPACE}\"{}>",
+        chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
+            .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+        found.len(),
+        page.len(),
+        if custom {
+            String::new()
+        } else {
+            format!(" elementSet=\"{}\"", query.element_set.name())
+        },
+    );
+    for record in page {
+        if custom {
+            xml.push_str("<csw:Record>");
+            for element in &query.elements {
+                write_element(&mut xml, record, *element);
+            }
+            if query.bounds_element {
+                write_bounds(&mut xml, record);
+            }
+            xml.push_str("</csw:Record>");
+        } else {
+            write_record(&mut xml, record, query.element_set);
+        }
+    }
+    xml.push_str("</csw:SearchResults></csw:GetRecordsResponse>");
+    Ok(xml)
+}
+
+fn write_record(xml: &mut String, record: &Record, set: ElementSet) {
+    use Queryable::{Abstract, Identifier, References, Subject, Title, Type};
+    let elements: &[Queryable] = match set {
+        ElementSet::Brief => &[Identifier, Title, Type],
+        ElementSet::Summary => &[Identifier, Title, Type, Subject, Abstract],
+        ElementSet::Full => &[Identifier, Title, Type, Subject, Abstract, References],
+    };
+    let _ = write!(xml, "<csw:{}>", set.element());
+    for element in elements {
+        write_element(xml, record, *element);
+    }
+    write_bounds(xml, record);
+    let _ = write!(xml, "</csw:{}>", set.element());
+}
+
+fn write_element(xml: &mut String, record: &Record, element: Queryable) {
+    if element == Queryable::References {
+        for (scheme, url) in &record.references {
+            let _ = write!(
+                xml,
+                "<dct:references scheme=\"{}\">{}</dct:references>",
+                escape(scheme),
+                escape(url)
+            );
+        }
+        return;
+    }
+    let name = match element {
+        Queryable::Identifier => "dc:identifier",
+        Queryable::Title => "dc:title",
+        Queryable::Type => "dc:type",
+        Queryable::Subject => "dc:subject",
+        Queryable::Abstract => "dct:abstract",
+        Queryable::References | Queryable::AnyText | Queryable::Unused => return,
+    };
+    for value in record.values(element) {
+        let _ = write!(xml, "<{name}>{}</{name}>", escape(value));
+    }
+}
+
+fn write_bounds(xml: &mut String, record: &Record) {
+    if let Some([west, south, east, north]) = record.bounds {
+        // This identifier is latitude first.
+        let _ = write!(
+            xml,
+            "<ows:BoundingBox crs=\"urn:x-ogc:def:crs:EPSG:6.11:4326\"><ows:LowerCorner>{south} {west}</ows:LowerCorner><ows:UpperCorner>{north} {east}</ows:UpperCorner></ows:BoundingBox>"
+        );
+    }
+}
+
+/// Text for an element or attribute; characters XML does not allow are dropped.
+fn escape(text: &str) -> String {
+    let allowed = text
+        .chars()
+        .filter(|character| {
+            matches!(character, '\t' | '\n' | '\r')
+                || (*character >= ' ' && !matches!(character, '\u{fffe}' | '\u{ffff}'))
+        })
+        .collect::<String>();
+    quick_xml::escape::escape(&allowed).into_owned()
+}
+
+fn describe_record() -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:DescribeRecordResponse {NAMESPACES} {DISCOVERY_SCHEMA}><csw:SchemaComponent targetNamespace=\"{NAMESPACE}\" schemaLanguage=\"http://www.w3.org/XML/Schema\"><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" targetNamespace=\"{NAMESPACE}\" elementFormDefault=\"qualified\" version=\"{VERSION}\"><xs:include schemaLocation=\"http://schemas.opengis.net/csw/2.0.2/record.xsd\"/></xs:schema></csw:SchemaComponent></csw:DescribeRecordResponse>"
+    )
+}
+
+fn capabilities(sections: &[String], online_resource: &str) -> String {
+    let wanted = |name: &str| {
+        sections.is_empty()
+            || sections
+                .iter()
+                .any(|one| one.eq_ignore_ascii_case(name) || one.eq_ignore_ascii_case("All"))
+    };
+    let mut xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:Capabilities {NAMESPACES} {DISCOVERY_SCHEMA} version=\"{VERSION}\">"
+    );
+    if wanted("ServiceIdentification") {
+        xml.push_str("<ows:ServiceIdentification><ows:Title>TASTEGEO Catalogue Service</ows:Title><ows:Abstract>The layers and layer groups of this server as Dublin Core records.</ows:Abstract><ows:Keywords><ows:Keyword>CSW</ows:Keyword><ows:Keyword>catalogue</ows:Keyword></ows:Keywords><ows:ServiceType>CSW</ows:ServiceType><ows:ServiceTypeVersion>2.0.2</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification>");
+    }
+    if wanted("OperationsMetadata") {
+        write_operations(&mut xml, online_resource);
+    }
+    xml.push_str("<ogc:Filter_Capabilities><ogc:Spatial_Capabilities><ogc:GeometryOperands><ogc:GeometryOperand>gml:Envelope</ogc:GeometryOperand></ogc:GeometryOperands><ogc:SpatialOperators><ogc:SpatialOperator name=\"BBOX\"/></ogc:SpatialOperators></ogc:Spatial_Capabilities><ogc:Scalar_Capabilities><ogc:LogicalOperators/><ogc:ComparisonOperators>");
+    for operator in [
+        "EqualTo",
+        "NotEqualTo",
+        "LessThan",
+        "GreaterThan",
+        "LessThanEqualTo",
+        "GreaterThanEqualTo",
+        "Like",
+        "Between",
+        "NullCheck",
+    ] {
+        let _ = write!(
+            xml,
+            "<ogc:ComparisonOperator>{operator}</ogc:ComparisonOperator>"
+        );
+    }
+    xml.push_str("</ogc:ComparisonOperators></ogc:Scalar_Capabilities><ogc:Id_Capabilities><ogc:EID/><ogc:FID/></ogc:Id_Capabilities></ogc:Filter_Capabilities></csw:Capabilities>");
+    xml
+}
+
+fn write_operations(xml: &mut String, online_resource: &str) {
+    type Parameters = &'static [(&'static str, &'static [&'static str])];
+    const OPERATIONS: [(&str, Parameters); 4] = [
+        (
+            "GetCapabilities",
+            &[(
+                "sections",
+                &[
+                    "ServiceIdentification",
+                    "OperationsMetadata",
+                    "Filter_Capabilities",
+                ],
+            )],
+        ),
+        (
+            "DescribeRecord",
+            &[
+                ("typeName", &["csw:Record"]),
+                ("outputFormat", &["application/xml"]),
+                ("schemaLanguage", &["http://www.w3.org/XML/Schema"]),
+            ],
+        ),
+        (
+            "GetRecords",
+            &[
+                ("typeNames", &["csw:Record"]),
+                ("outputSchema", &[NAMESPACE]),
+                ("outputFormat", &["application/xml"]),
+                ("resultType", &["hits", "results"]),
+                ("ElementSetName", &["brief", "summary", "full"]),
+                ("CONSTRAINTLANGUAGE", &["FILTER", "CQL_TEXT"]),
+            ],
+        ),
+        (
+            "GetRecordById",
+            &[
+                ("outputSchema", &[NAMESPACE]),
+                ("outputFormat", &["application/xml"]),
+                ("ElementSetName", &["brief", "summary", "full"]),
+            ],
+        ),
+    ];
+    let address = escape(online_resource);
+    let values = |xml: &mut String, element: &str, name: &str, values: &[&str]| {
+        let _ = write!(xml, "<ows:{element} name=\"{name}\">");
+        for value in values {
+            let _ = write!(xml, "<ows:Value>{value}</ows:Value>");
+        }
+        let _ = write!(xml, "</ows:{element}>");
+    };
+    xml.push_str("<ows:OperationsMetadata>");
+    for (name, parameters) in OPERATIONS {
+        let _ = write!(
+            xml,
+            "<ows:Operation name=\"{name}\"><ows:DCP><ows:HTTP><ows:Get xlink:type=\"simple\" xlink:href=\"{address}\"/><ows:Post xlink:type=\"simple\" xlink:href=\"{address}\"><ows:Constraint name=\"PostEncoding\"><ows:Value>XML</ows:Value></ows:Constraint></ows:Post></ows:HTTP></ows:DCP>"
+        );
+        for (parameter, list) in parameters {
+            values(xml, "Parameter", parameter, list);
+        }
+        if name == "GetRecords" {
+            values(
+                xml,
+                "Constraint",
+                "SupportedDublinCoreQueryables",
+                &[
+                    "dc:identifier",
+                    "dc:title",
+                    "dc:type",
+                    "dc:subject",
+                    "dct:abstract",
+                    "dct:references",
+                    "csw:AnyText",
+                    "ows:BoundingBox",
+                ],
+            );
+        }
+        xml.push_str("</ows:Operation>");
+    }
+    values(xml, "Parameter", "service", &["CSW"]);
+    values(xml, "Parameter", "version", &[VERSION]);
+    xml.push_str("</ows:OperationsMetadata>");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn records() -> Vec<Record> {
+        vec![
+            Record {
+                id: "sf:roads".into(),
+                title: "Spearfish roads".into(),
+                abstract_text: Some("Roads & tracks".into()),
+                subjects: vec!["transport".into(), "features".into()],
+                references: vec![(
+                    "OGC:WMS".into(),
+                    "http://h/wms?service=WMS&request=GetCapabilities".into(),
+                )],
+                bounds: Some([-103.9, 44.4, -103.6, 44.5]),
+            },
+            Record {
+                id: "topp:states".into(),
+                title: "USA Population".into(),
+                subjects: vec!["census".into()],
+                bounds: Some([-124.7, 24.9, -66.9, 49.4]),
+                ..Record::default()
+            },
+            Record {
+                id: "kr:sido".into(),
+                title: "시도 경계".into(),
+                bounds: Some([124.6, 33.1, 131.9, 38.6]),
+                ..Record::default()
+            },
+        ]
+    }
+
+    fn ask(query: &str) -> Result<String, CswException> {
+        respond(
+            &parse_kvp(query.as_bytes())?,
+            &records(),
+            "http://h/csw?a=1&b=2",
+        )
+    }
+
+    fn ids(xml: &str) -> Vec<&str> {
+        xml.split("<dc:identifier>")
+            .skip(1)
+            .filter_map(|part| part.split('<').next())
+            .collect()
+    }
+
+    fn found(constraint: &str) -> Vec<String> {
+        let query = form_urlencoded::Serializer::new(String::new())
+            .append_pair("service", "CSW")
+            .append_pair("version", "2.0.2")
+            .append_pair("request", "GetRecords")
+            .append_pair("typeNames", "csw:Record")
+            .append_pair("resultType", "results")
+            .append_pair("constraintLanguage", "CQL_TEXT")
+            .append_pair("constraint", constraint)
+            .finish();
+        let xml = ask(&query).unwrap();
+        ids(&xml).into_iter().map(ToOwned::to_owned).collect()
+    }
+
+    fn posted(body: &str) -> Result<String, CswException> {
+        respond(
+            &parse_xml(body.as_bytes(), 1 << 20)?,
+            &records(),
+            "http://h/csw",
+        )
+    }
+
+    #[test]
+    fn capabilities_are_well_formed_and_cut_to_sections() {
+        let all = ask("service=CSW&request=GetCapabilities").unwrap();
+        assert!(all.contains("xlink:href=\"http://h/csw?a=1&amp;b=2\""));
+        assert!(all.contains("<ows:Operation name=\"GetRecords\">"));
+        let mut reader = quick_xml::Reader::from_str(&all);
+        while !matches!(reader.read_event().unwrap(), quick_xml::events::Event::Eof) {}
+        let one =
+            ask("service=CSW&request=GetCapabilities&sections=ServiceIdentification").unwrap();
+        assert!(one.contains("ServiceIdentification") && !one.contains("OperationsMetadata"));
+        let refused = ask("service=CSW&request=GetCapabilities&acceptVersions=3.0.0").unwrap_err();
+        assert_eq!(refused.code, "VersionNegotiationFailed");
+    }
+
+    #[test]
+    fn cql_searches_text_keywords_and_extent() {
+        assert_eq!(found("csw:AnyText LIKE '%ROAD%'"), ["sf:roads"]);
+        assert_eq!(found("dc:title LIKE '%시도%'"), ["kr:sido"]);
+        assert_eq!(found("dc:subject = 'features'"), ["sf:roads"]);
+        assert_eq!(
+            found("dct:abstract IS NULL AND BBOX(ows:BoundingBox, -130, 20, -60, 50)"),
+            ["topp:states"]
+        );
+        assert_eq!(
+            found("NOT (title = 'USA Population') AND identifier <> 'kr:sido'"),
+            ["sf:roads"]
+        );
+        for wrong in [
+            "nothing = 'a'",
+            "title = ",
+            "INTERSECTS(ows:BoundingBox, POINT(0 0))",
+        ] {
+            let query = format!(
+                "service=CSW&request=GetRecords&version=2.0.2&typeNames=csw:Record&constraintLanguage=CQL_TEXT&constraint={wrong}"
+            );
+            assert_eq!(
+                ask(&query).unwrap_err().code,
+                "InvalidParameterValue",
+                "{wrong}"
+            );
+        }
+    }
+
+    #[test]
+    fn records_are_counted_paged_sorted_and_cut_to_elements() {
+        let base = "service=CSW&version=2.0.2&request=GetRecords&typeNames=csw:Record";
+        let hits = ask(base).unwrap();
+        assert!(
+            hits.contains("numberOfRecordsMatched=\"3\" numberOfRecordsReturned=\"0\""),
+            "{hits}"
+        );
+        let first = ask(&format!(
+            "{base}&resultType=results&maxRecords=2&SortBy=dc:identifier:D&ElementSetName=full"
+        ))
+        .unwrap();
+        assert_eq!(ids(&first), ["topp:states", "sf:roads"]);
+        assert!(first.contains("nextRecord=\"3\""));
+        assert!(first.contains("<dct:references scheme=\"OGC:WMS\">http://h/wms?service=WMS&amp;request=GetCapabilities</dct:references>"));
+        assert!(first.contains("<ows:LowerCorner>44.4 -103.9</ows:LowerCorner>"));
+        let last = ask(&format!(
+            "{base}&resultType=results&maxRecords=2&startPosition=3"
+        ))
+        .unwrap();
+        assert_eq!(ids(&last), ["kr:sido"]);
+        assert!(last.contains("nextRecord=\"0\""));
+        let titles = ask(&format!("{base}&resultType=results&ElementName=dc:title")).unwrap();
+        assert!(titles.contains("<csw:Record><dc:title>Spearfish roads</dc:title></csw:Record>"));
+        for (wrong, locator) in [
+            ("typeNames=gmd:MD_Metadata", "typeNames"),
+            (
+                "typeNames=csw:Record&outputSchema=http://www.isotc211.org/2005/gmd",
+                "outputSchema",
+            ),
+            ("typeNames=csw:Record&maxRecords=-1", "maxRecords"),
+            ("typeNames=csw:Record&SortBy=nothing:A", "SortBy"),
+        ] {
+            let error = ask(&format!(
+                "service=CSW&version=2.0.2&request=GetRecords&{wrong}"
+            ))
+            .unwrap_err();
+            assert_eq!(error.locator.as_deref(), Some(locator), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn records_are_read_by_identifier() {
+        let xml = ask(
+            "service=CSW&version=2.0.2&request=GetRecordById&id=kr:sido,none,sf:roads&ElementSetName=brief",
+        )
+        .unwrap();
+        assert_eq!(ids(&xml), ["sf:roads", "kr:sido"]);
+        assert!(xml.contains("<csw:BriefRecord>") && !xml.contains("dc:subject"));
+        let filter = form_urlencoded::byte_serialize(b"<ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\"><ogc:PropertyIsEqualTo><ogc:PropertyName>dc:identifier</ogc:PropertyName><ogc:Literal>kr:sido</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>").collect::<String>();
+        let one = ask(&format!("service=CSW&version=2.0.2&request=GetRecords&typeNames=csw:Record&resultType=results&constraintLanguage=FILTER&constraint={filter}")).unwrap();
+        assert_eq!(ids(&one), ["kr:sido"]);
+        let missing = ask("service=CSW&version=2.0.2&request=GetRecordById").unwrap_err();
+        assert_eq!(
+            (missing.code, missing.locator.as_deref()),
+            ("MissingParameterValue", Some("id"))
+        );
+    }
+
+    #[test]
+    fn xml_requests_carry_filters_with_outer_prefixes_and_cql() {
+        // As QGIS MetaSearch (OWSLib) sends it, with prefixes declared on the root only.
+        let filter = r#"<?xml version="1.0"?><csw:GetRecords xmlns:csw="http://www.opengis.net/cat/csw/2.0.2" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:dc="http://purl.org/dc/elements/1.1/" outputSchema="http://www.opengis.net/cat/csw/2.0.2" outputFormat="application/xml" version="2.0.2" resultType="results" service="CSW" startPosition="0" maxRecords="10"><csw:Query typeNames="csw:Record"><csw:ElementSetName>full</csw:ElementSetName><csw:Constraint version="1.1.0"><ogc:Filter><ogc:And><ogc:PropertyIsLike wildCard="%" singleChar="_" escapeChar="\"><ogc:PropertyName>csw:AnyText</ogc:PropertyName><ogc:Literal>%road%</ogc:Literal></ogc:PropertyIsLike><ogc:BBOX><ogc:PropertyName>ows:BoundingBox</ogc:PropertyName><gml:Envelope srsName="urn:ogc:def:crs:OGC:1.3:CRS84"><gml:lowerCorner>-104 44</gml:lowerCorner><gml:upperCorner>-103 45</gml:upperCorner></gml:Envelope></ogc:BBOX></ogc:And></ogc:Filter></csw:Constraint><ogc:SortBy><ogc:SortProperty><ogc:PropertyName>dc:title</ogc:PropertyName><ogc:SortOrder>DESC</ogc:SortOrder></ogc:SortProperty></ogc:SortBy></csw:Query></csw:GetRecords>"#;
+        assert_eq!(ids(&posted(filter).unwrap()), ["sf:roads"]);
+        // Latitude first in the URN form.
+        let north_east = filter
+            .replace(
+                "urn:ogc:def:crs:OGC:1.3:CRS84",
+                "urn:x-ogc:def:crs:EPSG:6.11:4326",
+            )
+            .replace("-104 44", "44 -104")
+            .replace("-103 45", "45 -103");
+        assert_eq!(ids(&posted(&north_east).unwrap()), ["sf:roads"]);
+        let cql = r#"<csw:GetRecords xmlns:csw="http://www.opengis.net/cat/csw/2.0.2" service="CSW" version="2.0.2" resultType="results"><csw:Query typeNames="csw:Record"><csw:Constraint version="1.1.0"><csw:CqlText>dc:title &lt;&gt; 'a' AND dc:subject = 'census'</csw:CqlText></csw:Constraint></csw:Query></csw:GetRecords>"#;
+        assert_eq!(ids(&posted(cql).unwrap()), ["topp:states"]);
+        let by_id = r#"<GetRecordById xmlns="http://www.opengis.net/cat/csw/2.0.2" service="CSW" version="2.0.2"><Id>kr:sido</Id></GetRecordById>"#;
+        assert_eq!(ids(&posted(by_id).unwrap()), ["kr:sido"]);
+        assert!(
+            posted(
+                r#"<!DOCTYPE a [<!ENTITY x "y">]><GetCapabilities xmlns="http://www.opengis.net/cat/csw/2.0.2" service="CSW"/>"#
+            )
+            .is_err()
+        );
+        assert!(
+            posted(r#"<Harvest xmlns="http://www.opengis.net/cat/csw/2.0.2" service="CSW"/>"#)
+                .is_err()
+        );
+    }
+}

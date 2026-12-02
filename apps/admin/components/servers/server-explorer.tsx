@@ -111,7 +111,7 @@ const FOLDER_ICONS: Record<string, typeof Folder> = {
   datastores: Database, coveragestores: HardDrive, layers: Layers3, styles: Palette, layergroups: Group,
 };
 
-const SERVICE_ICONS: Record<string, typeof Folder> = { wms: MapIcon, wfs: Shapes, wmts: Grid3x3, wcs: Mountain };
+const SERVICE_ICONS: Record<string, typeof Folder> = { wms: MapIcon, wfs: Shapes, wmts: Grid3x3, wcs: Mountain, csw: BookOpen };
 
 function iconOf(node: TreeNode): typeof Folder {
   const last = node.path.split('/').at(-1) ?? '';

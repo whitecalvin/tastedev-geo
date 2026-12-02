@@ -12,6 +12,9 @@
 - GeoServer의 요청 제한 파일(controlflow.properties)을 데이터 디렉터리에 두면 같은 규칙을 적용합니다.
 - 벡터 레이어를 GeoParquet 파일로 내려받거나 추출할 수 있고, GeoParquet 파일을 올려 레이어로 발행할 수 있습니다.
 - 높이(Z) 좌표가 있는 레이어를 GeoPackage로 내려받지 못하던 문제를 수정했습니다. 높이 값도 함께 저장합니다.
+- 카탈로그 서비스(CSW 2.0.2)를 추가했습니다. QGIS MetaSearch 같은 클라이언트에서 레이어를 검색어 · 키워드 · 범위로 찾을 수 있습니다.
+- 서비스 메뉴에 CSW 화면을 추가했습니다. 서비스 주소를 확인하고 레코드를 검색합니다.
+- EPSG 데이터베이스 판 번호가 든 좌표계 이름(urn:x-ogc:def:crs:EPSG:6.11:4326 등)을 쓰는 요청을 처리합니다.
 
 ## What's new [en]
 
@@ -21,6 +24,9 @@
 - Place GeoServer's request limit file (controlflow.properties) in the data directory and the same rules are applied.
 - Download or extract vector layers as GeoParquet, and upload a GeoParquet file to publish it as a layer.
 - Fixed GeoPackage downloads failing for layers with height (Z) coordinates. The heights are now kept.
+- Added a catalogue service (CSW 2.0.2). Find layers by text, keyword or extent in clients such as QGIS MetaSearch.
+- Added a CSW page under Services to see the service address and search records.
+- Requests that name a CRS with an EPSG database version (such as urn:x-ogc:def:crs:EPSG:6.11:4326) are now accepted.
 
 ## What's new [ja]
 
@@ -30,6 +36,9 @@
 - GeoServer のリクエスト制限ファイル(controlflow.properties)をデータディレクトリに置くと、同じルールが適用されます。
 - ベクターレイヤーを GeoParquet ファイルとしてダウンロードまたは抽出でき、GeoParquet ファイルをアップロードしてレイヤーとして公開できます。
 - 高さ(Z)座標を持つレイヤーを GeoPackage としてダウンロードできない問題を修正しました。高さの値も保存されます。
+- カタログサービス (CSW 2.0.2) を追加しました。QGIS MetaSearch などのクライアントで、検索語・キーワード・範囲からレイヤーを探せます。
+- サービスメニューに CSW 画面を追加しました。サービスアドレスの確認とレコードの検索ができます。
+- EPSG データベースのバージョン付き座標系名 (urn:x-ogc:def:crs:EPSG:6.11:4326 など) を使うリクエストを処理できるようになりました。
 
 ## What's new [zh]
 
@@ -39,6 +48,9 @@
 - 将 GeoServer 的请求限制文件(controlflow.properties)放入数据目录,即可应用相同的规则。
 - 现在可以将矢量图层下载或提取为 GeoParquet 文件,也可以上传 GeoParquet 文件并发布为图层。
 - 修复了含高度(Z)坐标的图层无法下载为 GeoPackage 的问题,现在会同时保存高度值。
+- 新增了目录服务 (CSW 2.0.2)。可在 QGIS MetaSearch 等客户端中按检索词、关键字或范围查找图层。
+- 在服务菜单中新增了 CSW 页面，可查看服务地址并搜索记录。
+- 现在可处理使用带 EPSG 数据库版本号的坐标系名称（如 urn:x-ogc:def:crs:EPSG:6.11:4326）的请求。
 
 ## What's new [zh-hant]
 
@@ -48,6 +60,9 @@
 - 將 GeoServer 的請求限制檔案(controlflow.properties)放入資料目錄，即可套用相同的規則。
 - 現在可以將向量圖層下載或擷取為 GeoParquet 檔案,也可以上傳 GeoParquet 檔案並發佈為圖層。
 - 修正了含高度(Z)座標的圖層無法下載為 GeoPackage 的問題,現在會一併儲存高度值。
+- 新增了目錄服務 (CSW 2.0.2)。可在 QGIS MetaSearch 等用戶端依搜尋詞、關鍵字或範圍尋找圖層。
+- 在服務選單中新增了 CSW 頁面，可查看服務位址並搜尋記錄。
+- 現在可處理使用含 EPSG 資料庫版本號之座標系統名稱（如 urn:x-ogc:def:crs:EPSG:6.11:4326）的請求。
 
 ## What's new [de]
 
@@ -57,6 +72,9 @@
 - Legen Sie die Anfragelimit-Datei von GeoServer (controlflow.properties) im Datenverzeichnis ab, dann werden dieselben Regeln angewendet.
 - Vektorlayer können als GeoParquet-Datei heruntergeladen oder extrahiert werden, und GeoParquet-Dateien lassen sich hochladen und als Layer veröffentlichen.
 - Es wurde ein Fehler behoben, durch den Layer mit Höhenkoordinaten (Z) nicht als GeoPackage heruntergeladen werden konnten. Die Höhenwerte bleiben nun erhalten.
+- Ein Katalogdienst (CSW 2.0.2) wurde hinzugefügt. In Clients wie QGIS MetaSearch lassen sich Layer nach Suchtext, Schlüsselwort oder Ausdehnung finden.
+- Im Menü „Dienste“ wurde eine CSW-Seite hinzugefügt, um die Dienstadresse einzusehen und Datensätze zu suchen.
+- Anfragen, die ein Koordinatenreferenzsystem mit EPSG-Datenbankversion angeben (z. B. urn:x-ogc:def:crs:EPSG:6.11:4326), werden jetzt akzeptiert.
 
 ## What's new [fr]
 
@@ -66,6 +84,9 @@
 - Placez le fichier de limites de requêtes de GeoServer (controlflow.properties) dans le répertoire de données pour que les mêmes règles soient appliquées.
 - Les couches vectorielles peuvent être téléchargées ou extraites au format GeoParquet, et un fichier GeoParquet peut être téléversé pour être publié comme couche.
 - Correction d'un problème qui empêchait de télécharger en GeoPackage les couches comportant des coordonnées d'altitude (Z). Les altitudes sont désormais conservées.
+- Ajout d'un service de catalogue (CSW 2.0.2). Les clients comme QGIS MetaSearch permettent de trouver des couches par texte, mot-clé ou étendue.
+- Ajout d'une page CSW dans le menu Services pour consulter l'adresse du service et rechercher des enregistrements.
+- Les requêtes qui désignent un système de coordonnées avec une version de la base EPSG (par exemple urn:x-ogc:def:crs:EPSG:6.11:4326) sont désormais acceptées.
 
 ## What's new [es]
 
@@ -75,6 +96,9 @@
 - Coloque el archivo de límites de solicitudes de GeoServer (controlflow.properties) en el directorio de datos y se aplicarán las mismas reglas.
 - Las capas vectoriales se pueden descargar o extraer como GeoParquet, y se puede subir un archivo GeoParquet para publicarlo como capa.
 - Se corrigió un error que impedía descargar como GeoPackage las capas con coordenadas de altura (Z). Ahora también se conservan los valores de altura.
+- Se añadió un servicio de catálogo (CSW 2.0.2). En clientes como QGIS MetaSearch se pueden encontrar capas por texto, palabra clave o extensión.
+- Se añadió una página CSW en el menú Servicios para ver la dirección del servicio y buscar registros.
+- Ahora se aceptan las solicitudes que indican un sistema de coordenadas con versión de la base de datos EPSG (como urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [pt]
 
@@ -84,6 +108,9 @@
 - Coloque o arquivo de limites de requisições do GeoServer (controlflow.properties) no diretório de dados e as mesmas regras serão aplicadas.
 - As camadas vetoriais podem ser baixadas ou extraídas como GeoParquet, e um arquivo GeoParquet pode ser enviado para ser publicado como camada.
 - Corrigido o problema que impedia baixar como GeoPackage camadas com coordenadas de altura (Z). Os valores de altura agora também são mantidos.
+- Foi adicionado um serviço de catálogo (CSW 2.0.2). Em clientes como o QGIS MetaSearch, é possível encontrar camadas por texto, palavra-chave ou extensão.
+- Foi adicionada uma página CSW no menu Serviços para ver o endereço do serviço e pesquisar registros.
+- Agora são aceitas as solicitações que indicam um sistema de coordenadas com versão do banco de dados EPSG (como urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [it]
 
@@ -93,6 +120,9 @@
 - Inserisci il file dei limiti di richieste di GeoServer (controlflow.properties) nella directory dei dati e verranno applicate le stesse regole.
 - I livelli vettoriali possono essere scaricati o estratti come GeoParquet ed è possibile caricare un file GeoParquet per pubblicarlo come livello.
 - Risolto il problema che impediva di scaricare come GeoPackage i livelli con coordinate di altezza (Z). Ora anche i valori di altezza vengono conservati.
+- Aggiunto un servizio di catalogo (CSW 2.0.2). Nei client come QGIS MetaSearch è possibile trovare i livelli per testo, parola chiave o estensione.
+- Aggiunta una pagina CSW nel menu Servizi per vedere l'indirizzo del servizio e cercare i record.
+- Ora sono accettate le richieste che indicano un sistema di coordinate con versione del database EPSG (ad esempio urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [ru]
 
@@ -102,6 +132,9 @@
 - Поместите файл ограничений запросов GeoServer (controlflow.properties) в каталог данных, и будут применены те же правила.
 - Векторные слои можно скачивать или извлекать в формате GeoParquet, а файл GeoParquet можно загрузить и опубликовать как слой.
 - Исправлена ошибка, из-за которой слои с координатами высоты (Z) не скачивались в GeoPackage. Значения высоты теперь сохраняются.
+- Добавлена служба каталога (CSW 2.0.2). В клиентах, таких как QGIS MetaSearch, слои можно искать по тексту, ключевому слову или охвату.
+- В меню «Службы» добавлена страница CSW для просмотра адреса службы и поиска записей.
+- Теперь принимаются запросы, в которых система координат указана с версией базы данных EPSG (например, urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [uk]
 
@@ -111,6 +144,9 @@
 - Помістіть файл обмежень запитів GeoServer (controlflow.properties) у каталог даних, і будуть застосовані ті самі правила.
 - Векторні шари можна завантажувати або видобувати у форматі GeoParquet, а файл GeoParquet можна завантажити й опублікувати як шар.
 - Виправлено помилку, через яку шари з координатами висоти (Z) не завантажувалися в GeoPackage. Значення висоти тепер зберігаються.
+- Додано службу каталогу (CSW 2.0.2). У клієнтах, як-от QGIS MetaSearch, шари можна шукати за текстом, ключовим словом або охопленням.
+- У меню «Служби» додано сторінку CSW для перегляду адреси служби та пошуку записів.
+- Тепер приймаються запити, у яких систему координат указано з версією бази даних EPSG (наприклад, urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [pl]
 
@@ -120,6 +156,9 @@
 - Umieść plik limitów żądań GeoServera (controlflow.properties) w katalogu danych, a zostaną zastosowane te same reguły.
 - Warstwy wektorowe można pobierać lub wyodrębniać jako GeoParquet, a plik GeoParquet można przesłać i opublikować jako warstwę.
 - Naprawiono błąd uniemożliwiający pobieranie do GeoPackage warstw ze współrzędnymi wysokości (Z). Wartości wysokości są teraz zachowywane.
+- Dodano usługę katalogową (CSW 2.0.2). W klientach takich jak QGIS MetaSearch można wyszukiwać warstwy według tekstu, słowa kluczowego lub zasięgu.
+- W menu Usługi dodano stronę CSW, na której można sprawdzić adres usługi i wyszukiwać rekordy.
+- Akceptowane są teraz żądania, w których układ współrzędnych podano z wersją bazy EPSG (np. urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [cs]
 
@@ -129,6 +168,9 @@
 - Umístěte soubor limitů požadavků serveru GeoServer (controlflow.properties) do datového adresáře a použijí se stejná pravidla.
 - Vektorové vrstvy lze stáhnout nebo extrahovat jako GeoParquet a soubor GeoParquet lze nahrát a publikovat jako vrstvu.
 - Opraven problém, kvůli kterému nešlo stáhnout do GeoPackage vrstvy se souřadnicemi výšky (Z). Hodnoty výšky se nyní zachovávají.
+- Byla přidána katalogová služba (CSW 2.0.2). V klientech jako QGIS MetaSearch lze vrstvy hledat podle textu, klíčového slova nebo rozsahu.
+- V nabídce Služby byla přidána stránka CSW pro zobrazení adresy služby a hledání záznamů.
+- Nově se přijímají požadavky, které uvádějí souřadnicový systém s verzí databáze EPSG (např. urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [hu]
 
@@ -138,6 +180,9 @@
 - Ha a GeoServer kéréskorlát-fájlját (controlflow.properties) az adatkönyvtárba helyezi, ugyanazok a szabályok lépnek érvénybe.
 - A vektorrétegek GeoParquet fájlként letölthetők vagy kinyerhetők, a GeoParquet fájlok pedig feltölthetők és rétegként közzétehetők.
 - Javítottuk a magassági (Z) koordinátákat tartalmazó rétegek GeoPackage formátumú letöltésének hibáját. A magassági értékek mostantól megmaradnak.
+- Hozzáadtunk egy katalógusszolgáltatást (CSW 2.0.2). Az olyan kliensekben, mint a QGIS MetaSearch, a rétegek szöveg, kulcsszó vagy kiterjedés alapján kereshetők.
+- A Szolgáltatások menübe bekerült egy CSW oldal a szolgáltatás címének megtekintéséhez és a rekordok kereséséhez.
+- Mostantól elfogadja azokat a kéréseket, amelyek EPSG-adatbázisverziót tartalmazó koordináta-rendszernevet használnak (például urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [ro]
 
@@ -147,6 +192,9 @@
 - Dacă plasați fișierul de limite de cereri al GeoServer (controlflow.properties) în directorul de date, se aplică aceleași reguli.
 - Straturile vectoriale pot fi descărcate sau extrase ca GeoParquet, iar un fișier GeoParquet poate fi încărcat și publicat ca strat.
 - A fost remediată problema care împiedica descărcarea în GeoPackage a straturilor cu coordonate de înălțime (Z). Valorile înălțimii sunt acum păstrate.
+- A fost adăugat un serviciu de catalog (CSW 2.0.2). În clienți precum QGIS MetaSearch, straturile pot fi găsite după text, cuvânt-cheie sau extindere.
+- În meniul Servicii a fost adăugată o pagină CSW pentru a vedea adresa serviciului și a căuta înregistrări.
+- Sunt acum acceptate cererile care indică un sistem de coordonate cu versiunea bazei de date EPSG (de exemplu urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [nl]
 
@@ -156,6 +204,9 @@
 - Plaats het verzoeklimietbestand van GeoServer (controlflow.properties) in de gegevensmap en dezelfde regels worden toegepast.
 - Vectorlagen kunnen als GeoParquet worden gedownload of geëxtraheerd, en een GeoParquet-bestand kan worden geüpload en als laag worden gepubliceerd.
 - Een probleem is opgelost waardoor lagen met hoogtecoördinaten (Z) niet als GeoPackage konden worden gedownload. De hoogtewaarden blijven nu behouden.
+- Er is een catalogusservice (CSW 2.0.2) toegevoegd. In clients zoals QGIS MetaSearch vindt u lagen op zoektekst, trefwoord of extent.
+- Onder Services is een CSW-pagina toegevoegd om het service-adres te bekijken en records te zoeken.
+- Verzoeken die een coördinatensysteem met een EPSG-databaseversie noemen (zoals urn:x-ogc:def:crs:EPSG:6.11:4326) worden nu geaccepteerd.
 
 ## What's new [sv]
 
@@ -165,6 +216,9 @@
 - Lägg GeoServers fil för begränsningar av begäranden (controlflow.properties) i datakatalogen så tillämpas samma regler.
 - Vektorlager kan laddas ned eller extraheras som GeoParquet, och en GeoParquet-fil kan laddas upp och publiceras som lager.
 - Åtgärdade ett fel som gjorde att lager med höjdkoordinater (Z) inte kunde laddas ned som GeoPackage. Höjdvärdena bevaras nu.
+- En katalogtjänst (CSW 2.0.2) har lagts till. I klienter som QGIS MetaSearch kan lager hittas med söktext, nyckelord eller utbredning.
+- En CSW-sida har lagts till under Tjänster för att visa tjänsteadressen och söka poster.
+- Förfrågningar som anger ett koordinatsystem med EPSG-databasversion (t.ex. urn:x-ogc:def:crs:EPSG:6.11:4326) accepteras nu.
 
 ## What's new [da]
 
@@ -174,6 +228,9 @@
 - Læg GeoServers fil med forespørgselsgrænser (controlflow.properties) i datamappen, så anvendes de samme regler.
 - Vektorlag kan downloades eller udtrækkes som GeoParquet, og en GeoParquet-fil kan uploades og publiceres som lag.
 - Rettet en fejl, der forhindrede download som GeoPackage af lag med højdekoordinater (Z). Højdeværdierne bevares nu.
+- Der er tilføjet en katalogtjeneste (CSW 2.0.2). I klienter som QGIS MetaSearch kan lag findes via søgetekst, nøgleord eller udstrækning.
+- Der er tilføjet en CSW-side under Tjenester, hvor du kan se tjenesteadressen og søge i poster.
+- Forespørgsler, der angiver et koordinatsystem med EPSG-databaseversion (f.eks. urn:x-ogc:def:crs:EPSG:6.11:4326), accepteres nu.
 
 ## What's new [nb]
 
@@ -183,6 +240,9 @@
 - Legg GeoServers fil for forespørselsgrenser (controlflow.properties) i datakatalogen, så brukes de samme reglene.
 - Vektorlag kan lastes ned eller trekkes ut som GeoParquet, og en GeoParquet-fil kan lastes opp og publiseres som lag.
 - Rettet en feil som hindret nedlasting som GeoPackage av lag med høydekoordinater (Z). Høydeverdiene beholdes nå.
+- En katalogtjeneste (CSW 2.0.2) er lagt til. I klienter som QGIS MetaSearch kan lag finnes med søketekst, nøkkelord eller utstrekning.
+- Det er lagt til en CSW-side under Tjenester der du kan se tjenesteadressen og søke i poster.
+- Forespørsler som oppgir et koordinatsystem med EPSG-databaseversjon (f.eks. urn:x-ogc:def:crs:EPSG:6.11:4326), godtas nå.
 
 ## What's new [fi]
 
@@ -192,6 +252,9 @@
 - Kun asetat GeoServerin pyyntörajatiedoston (controlflow.properties) datahakemistoon, samat säännöt otetaan käyttöön.
 - Vektoritasot voi ladata tai purkaa GeoParquet-tiedostona, ja GeoParquet-tiedoston voi ladata palvelimelle ja julkaista tasona.
 - Korjattu virhe, joka esti korkeuskoordinaatteja (Z) sisältävien tasojen lataamisen GeoPackage-muodossa. Korkeusarvot säilyvät nyt.
+- Lisättiin hakemistopalvelu (CSW 2.0.2). Asiakkaissa, kuten QGIS MetaSearchissa, tasoja voi hakea hakutekstillä, avainsanalla tai laajuudella.
+- Palvelut-valikkoon lisättiin CSW-sivu, jolla näet palvelun osoitteen ja voit hakea tietueita.
+- Pyynnöt, jotka nimeävät koordinaattijärjestelmän EPSG-tietokannan versiolla (esim. urn:x-ogc:def:crs:EPSG:6.11:4326), hyväksytään nyt.
 
 ## What's new [el]
 
@@ -201,6 +264,9 @@
 - Τοποθετήστε το αρχείο ορίων αιτημάτων του GeoServer (controlflow.properties) στον κατάλογο δεδομένων και θα εφαρμοστούν οι ίδιοι κανόνες.
 - Τα διανυσματικά επίπεδα μπορούν να ληφθούν ή να εξαχθούν ως GeoParquet και ένα αρχείο GeoParquet μπορεί να ανέβει και να δημοσιευτεί ως επίπεδο.
 - Διορθώθηκε πρόβλημα που εμπόδιζε τη λήψη σε GeoPackage επιπέδων με συντεταγμένες ύψους (Z). Οι τιμές ύψους πλέον διατηρούνται.
+- Προστέθηκε υπηρεσία καταλόγου (CSW 2.0.2). Σε πελάτες όπως το QGIS MetaSearch μπορείτε να βρείτε επίπεδα με κείμενο, λέξη-κλειδί ή έκταση.
+- Προστέθηκε σελίδα CSW στο μενού Υπηρεσίες για προβολή της διεύθυνσης υπηρεσίας και αναζήτηση εγγραφών.
+- Γίνονται πλέον δεκτά τα αιτήματα που ορίζουν σύστημα συντεταγμένων με έκδοση της βάσης δεδομένων EPSG (π.χ. urn:x-ogc:def:crs:EPSG:6.11:4326).
 
 ## What's new [tr]
 
@@ -210,6 +276,9 @@
 - GeoServer'ın istek sınırı dosyasını (controlflow.properties) veri dizinine koyarsanız aynı kurallar uygulanır.
 - Vektör katmanları GeoParquet olarak indirilebilir veya çıkarılabilir; GeoParquet dosyası yüklenip katman olarak yayımlanabilir.
 - Yükseklik (Z) koordinatlı katmanların GeoPackage olarak indirilememesi sorunu düzeltildi. Yükseklik değerleri artık korunuyor.
+- Bir katalog hizmeti (CSW 2.0.2) eklendi. QGIS MetaSearch gibi istemcilerde katmanlar arama metni, anahtar sözcük veya kapsama göre bulunabilir.
+- Hizmetler menüsüne, hizmet adresini görmek ve kayıt aramak için bir CSW sayfası eklendi.
+- EPSG veritabanı sürümlü koordinat sistemi adı kullanan istekler (örn. urn:x-ogc:def:crs:EPSG:6.11:4326) artık kabul ediliyor.
 
 ## What's new [id]
 
@@ -219,6 +288,9 @@
 - Letakkan file batas permintaan GeoServer (controlflow.properties) di direktori data dan aturan yang sama akan diterapkan.
 - Layer vektor dapat diunduh atau diekstrak sebagai GeoParquet, dan file GeoParquet dapat diunggah lalu dipublikasikan sebagai layer.
 - Memperbaiki masalah yang membuat layer dengan koordinat ketinggian (Z) tidak dapat diunduh sebagai GeoPackage. Nilai ketinggian kini ikut disimpan.
+- Layanan katalog (CSW 2.0.2) ditambahkan. Di klien seperti QGIS MetaSearch, layer dapat dicari berdasarkan teks, kata kunci, atau cakupan.
+- Halaman CSW ditambahkan di menu Layanan untuk melihat alamat layanan dan mencari rekaman.
+- Permintaan yang menyebut sistem koordinat dengan versi basis data EPSG (seperti urn:x-ogc:def:crs:EPSG:6.11:4326) kini diterima.
 
 ## What's new [vi]
 
@@ -228,3 +300,6 @@
 - Đặt tệp giới hạn yêu cầu của GeoServer (controlflow.properties) vào thư mục dữ liệu thì các quy tắc tương tự sẽ được áp dụng.
 - Có thể tải xuống hoặc trích xuất lớp vector dưới dạng GeoParquet, và tải lên tệp GeoParquet để xuất bản thành lớp.
 - Đã sửa lỗi không tải xuống được dưới dạng GeoPackage các lớp có tọa độ độ cao (Z). Giá trị độ cao nay cũng được lưu.
+- Đã thêm dịch vụ danh mục (CSW 2.0.2). Trong các ứng dụng khách như QGIS MetaSearch, bạn có thể tìm lớp theo văn bản, từ khóa hoặc phạm vi.
+- Đã thêm trang CSW trong menu Dịch vụ để xem địa chỉ dịch vụ và tìm kiếm bản ghi.
+- Hiện chấp nhận các yêu cầu nêu hệ tọa độ kèm số phiên bản cơ sở dữ liệu EPSG (như urn:x-ogc:def:crs:EPSG:6.11:4326).

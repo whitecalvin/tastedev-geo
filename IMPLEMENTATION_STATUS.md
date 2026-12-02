@@ -1,3 +1,9 @@
+<!-- BEGIN CSW 20261203 -->
+> 2026-12-03: CSW 2.0.2 카탈로그 서비스(`/csw`, `/ows?service=CSW`)를 추가했다. GetCapabilities · DescribeRecord · GetRecords · GetRecordById 를 KVP 와 XML 로 처리하고, 레이어와 레이어 그룹을 Dublin Core 레코드로 제공한다. 검색 조건은 CQL 과 OGC Filter(비교 · LIKE · BETWEEN · IN · NULL · BBOX · AND/OR/NOT)이다. 별도 권한은 없고, WMS · WFS · WCS · WMTS 중 하나로 읽을 수 있는 레이어만 나온다(서비스 권한과 레이어 규칙 적용). 관리 콘솔 「서비스 → CSW」에서 주소 확인과 검색을 한다.
+> 확인: 샘플 데이터로 실행한 서버에서 OWSLib 0.36(QGIS MetaSearch 가 쓰는 라이브러리)의 검색 · 범위 · CQL · 정렬 · 식별자 조회, 공식 CSW-discovery.xsd 로 응답 7종 검사.
+> 한계: 읽기 전용이다(Transaction · Harvest · GetDomain 없음). ISO 19139(gmd) 출력, 작업공간별 `/csw` 주소, BBOX 외 공간 연산자, 등록일 · 수정일 · 작성자 항목은 없다. 레코드 식별자는 레이어 이름이며 GeoServer 의 내부 ID 와 다르다. BBOX 는 EPSG:4326 · CRS84 만 받는다. QGIS 화면과 OGC CITE 시험으로는 확인하지 않았다.
+<!-- END CSW 20261203 -->
+
 <!-- BEGIN GEOPARQUET 20261203 -->
 > 2026-12-03: GeoParquet 1.1 을 지원한다. WFS `outputFormat=geoparquet`, `gs:Download`, 관리 콘솔의 내려받기 · 추출 목록에 추가했고, REST `PUT …/datastores/{store}/file.parquet` 와 콘솔 올리기는 GeoPackage 로 바꿔 저장한 뒤 발행한다. pyarrow 로 양방향 읽기(무압축 · Snappy · Zstd · Gzip · LZ4)를 확인했다. GeoPackage 내려받기가 Z 좌표 피처에서 실패하던 결함을 고쳤다.
 > 한계: 올린 파일은 전체를 메모리에서 처리한다(압축 해제 512 MiB 한도). 중첩 열 · 바이너리 열 · 보조 기하 열은 제외한다. 기하 인코딩은 WKB 만 읽는다(GeoArrow · Brotli 미지원). EPSG 코드가 없는 좌표계는 거부한다. 내려받은 파일에는 bbox 덮개 열이 없고, 변환 엔진이 모르는 EPSG 는 좌표계를 비워 둔다. 실제 GDAL · GeoPandas 로는 확인하지 않았다.

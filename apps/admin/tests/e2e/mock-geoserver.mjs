@@ -109,6 +109,14 @@ createServer((request, response) => {
     return;
   }
   // OGC API(TASTEGEO) — 화면 시험용 최소 문서.
+  // CSW — 검색어가 없으면 두 건, 있으면 그 말이 든 것만.
+  if (path === '/csw') {
+    response.writeHead(200, { 'content-type': 'application/xml' });
+    if (q.REQUEST === 'GetCapabilities') return response.end('<csw:Capabilities><ows:Operation name="GetRecords"><ows:Get xlink:href="http://mock/csw"/></ows:Operation></csw:Capabilities>');
+    const asked = new URL(request.url, 'http://mock').searchParams.get('constraint') ?? '';
+    const found = ['topp:states', 'sf:roads'].filter((id) => !asked || asked.includes(`%${id.split(':')[1]}%`));
+    return response.end(`<csw:GetRecordsResponse><csw:SearchResults numberOfRecordsMatched="${found.length}">${found.map((id) => `<csw:Record><dc:identifier>${id}</dc:identifier><dc:title>제목 ${id}</dc:title><dct:references scheme="OGC:WMS">http://mock/wms</dct:references></csw:Record>`).join('')}</csw:SearchResults></csw:GetRecordsResponse>`);
+  }
   if (path === '/ogc/features/v1') return json(response, 200, { links: [{ href: 'http://mock/ogc/features/v1', rel: 'self' }] });
   if (path === '/ogc/tiles/v1') return json(response, 200, { links: [{ href: 'http://mock/ogc/tiles/v1', rel: 'self' }] });
   if (path === '/ogc/styles/v1') return json(response, 200, { links: [{ href: 'http://mock/ogc/styles/v1', rel: 'self' }] });

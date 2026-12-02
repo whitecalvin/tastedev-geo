@@ -39,6 +39,7 @@ export const navGroups: NavGroup[] = [
     { href: '/admin/services/wmts', label: 'WMTS', icon: Activity },
     { href: '/admin/services/wcs', label: 'WCS', icon: Activity },
     { href: '/admin/services/wps', label: 'WPS', icon: Activity },
+    { href: '/admin/services/csw', label: 'CSW', icon: Activity },
     { href: '/admin/services/ogc', label: 'OGC API', icon: Activity },
     { href: '/admin/tile-cache', label: k('타일 캐시'), icon: Activity },
   ] },

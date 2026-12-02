@@ -2871,6 +2871,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tastegeo-csw"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "form_urlencoded",
+ "quick-xml",
+ "tastegeo-crs",
+ "tastegeo-datastore-api",
+ "tastegeo-filter",
+]
+
+[[package]]
 name = "tastegeo-datastore-api"
 version = "0.1.0"
 dependencies = [
@@ -3072,6 +3084,7 @@ dependencies = [
  "tastegeo-catalog",
  "tastegeo-config",
  "tastegeo-crs",
+ "tastegeo-csw",
  "tastegeo-datastore-api",
  "tastegeo-external-services",
  "tastegeo-geometry",

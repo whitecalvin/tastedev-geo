@@ -486,6 +486,19 @@ test('OGC API 화면은 주소 · 컬렉션 · 스타일을 보이고 피처를 
   await expect(page.getByRole('link', { name: 'population' })).toHaveAttribute('href', 'http://mock/ogc/styles/v1/styles/population?f=sld10');
 });
 
+test('CSW 화면은 주소와 레코드를 보이고 검색한다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await open(page, '/admin/services/csw');
+  await expect(page.getByText('http://mock/csw')).toBeVisible();
+  const table = page.getByRole('region', { name: 'CSW 레코드' });
+  await expect(table).toContainText('제목 topp:states');
+  await page.getByRole('searchbox', { name: '레코드 검색' }).fill('roads');
+  await page.getByRole('button', { name: '검색', exact: true }).click();
+  await expect(table).not.toContainText('topp:states');
+  await expect(table.getByRole('link', { name: 'OGC:WMS' })).toHaveAttribute('href', 'http://mock/wms');
+});
+
 test('데이터 올리기는 파일 종류에 맞는 REST 로 보내고 만든 레이어를 보인다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);

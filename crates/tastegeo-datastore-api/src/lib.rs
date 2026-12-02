@@ -733,7 +733,9 @@ fn compare_literal(
     })
 }
 
-fn sql_like_matches(value: &str, pattern: &str, case_sensitive: bool) -> bool {
+/// Whether text matches an SQL `LIKE` pattern (`%`, `_`, `\` to escape).
+#[must_use]
+pub fn sql_like_matches(value: &str, pattern: &str, case_sensitive: bool) -> bool {
     let value = if case_sensitive {
         value.chars().collect::<Vec<_>>()
     } else {
