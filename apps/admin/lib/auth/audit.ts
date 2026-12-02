@@ -52,7 +52,8 @@ export function auditFilePath(environment: Record<string, string | undefined> = 
   const explicit = environment.TASTEGEO_ADMIN_AUDIT_FILE?.trim();
   if (explicit) return explicit;
   const credentials = environment.TASTEGEO_ADMIN_CREDENTIALS_FILE?.trim();
-  return credentials ? join(dirname(credentials), 'audit.jsonl') : null;
+  // The path is runtime state supplied by the installer, never a build input.
+  return credentials ? join(/* turbopackIgnore: true */ dirname(credentials), 'audit.jsonl') : null;
 }
 
 export function recordAudit(entry: AuditEntry, path: string | null = auditFilePath()): void {
@@ -73,7 +74,7 @@ export function readAudit(limit = 500, path: string | null = auditFilePath()): A
   if (!path || !isAbsolute(path)) return [...memory].reverse().slice(0, limit);
   const lines: string[] = [];
   for (const file of [`${path}.1`, path]) {
-    try { lines.push(...readFileSync(file, 'utf8').split('\n')); } catch { /* 아직 없음 */ }
+    try { lines.push(...readFileSync(/* turbopackIgnore: true */ file, 'utf8').split('\n')); } catch { /* 아직 없음 */ }
   }
   const entries: AuditEntry[] = [];
   for (let index = lines.length - 1; index >= 0 && entries.length < limit; index -= 1) {

@@ -645,3 +645,7 @@ hs_err_pid*.log
 # WMS filter and pinned GeoServer 3.x comparison evidence.
 !/resources/verification/wms-filter-postgis-reference3-20261123/
 !/resources/verification/wms-filter-postgis-reference3-20261123/**
+
+# Release warning remediation record; generated build directories stay ignored.
+!/resources/verification/release-warning-cleanup-20261202/
+!/resources/verification/release-warning-cleanup-20261202/RESULT.ko.md

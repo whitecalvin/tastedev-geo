@@ -1,0 +1,8 @@
+{
+  "head": "b47641863e83fd09a136919c41b20ae4c6ae3116",
+  "date": "2026-11-17 22:53:16.611558",
+  "inputs": {
+    "Cargo.lock": "29bec56552993299476d50f91763011ff16bd113d921493c058b8d0655bfd405",
+    "apps/admin/package-lock.json": "9d4e2b6d605516f35a2474df89a4d599c901c07044012078e6026170d05adc3a"
+  }
+}

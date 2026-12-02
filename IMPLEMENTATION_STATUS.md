@@ -1,3 +1,7 @@
+<!-- BEGIN RELEASE WARNING CLEANUP 20261202 -->
+> 2026-12-02: v0.3.2 빌드 로그의 Admin Turbopack 추적 경고와 vendored FreeType 콜백 포인터 경고를 소스에서 한정 처리했다. 격리 Admin production build·관련 테스트17건·FreeType Debug/Release check 통과. 제품 로컬 출시 설정은 빈 노트를 자동 게시하지 않도록 `RELEASE_NOTES=required`로 바꿨다. 이미 고정된 출시 입력에는 소급 적용되지 않는다. npm 미승인 설치 스크립트 안내와 기존 검증 폴더 권한은 보존했고 패키지·설치·게시·배포는 수행하지 않았다. 근거: `resources/verification/release-warning-cleanup-20261202/RESULT.ko.md`.
+<!-- END RELEASE WARNING CLEANUP 20261202 -->
+
 <!-- BEGIN WMS FILTER POSTGIS REFERENCE3 20261123 -->
 > 2026-11-23 현재 후보: WMS GetMap·GetFeatureInfo의 CQL_FILTER·XML FILTER를 요청 레이어별 typed predicate로 처리해 PostGIS 바인드 쿼리에 연결했다. 필터 누락 적용, 잘못된 형식·속성·함수의 무조건 지도 반환을 차단한다. 격리 Native·PostGIS 30조건, 고정 GeoServer 3.x·PostGIS 13조건, 동일 지도 6조건 RGBA 차이 0픽셀과 조회 3조건 피처 값 일치를 확인했다. 양쪽 익명 접근 401과 최소 권한 DB 역할을 확인했다. 예외 XML의 HTTP/형식은 같지만 코드는 다르다. 고정 기준이 `jsonArrayContains`를 DB까지 전달하는 동작은 안전상 복제하지 않았다. 현재 소스/실행 파일 해시와 정확한 검증 범위는 `resources/verification/wms-filter-postgis-reference3-20261123/RESULT.ko.md`. 기존 SQL View·Admin 보안 변경과 근거는 보존한다. 패키지·설치·운영 배포·커푸 없음.
 <!-- END WMS FILTER POSTGIS REFERENCE3 20261123 -->

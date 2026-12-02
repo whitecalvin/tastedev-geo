@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="UTF-8"?><ServiceExceptionReport xmlns="http://www.opengis.net/ogc" version="1.3.0"><ServiceException code="InvalidParameterValue" locator="CQL_FILTER">parameter is invalid: CQL_FILTER</ServiceException></ServiceExceptionReport>

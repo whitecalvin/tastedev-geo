@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "scope": [
+    "CONNECTION-SECRET-REBIND",
+    "SESSION-ISSUER"
+  ],
+  "baseline": "b47641863e83fd09a136919c41b20ae4c6ae3116",
+  "report": "RESULT.ko.md",
+  "gates": "admin-gates.json",
+  "runtime": "production-runtime-results.json",
+  "currentSourceMatchesBuild": true,
+  "metadataOverlay": "metadata-overlay.json",
+  "previousTranslationsPreserved": true,
+  "documentationLanguages": 25,
+  "operatingDataTouched": false,
+  "packagesInstallationDeploymentPerformed": false,
+  "next": "None within the two confirmed vulnerability fixes"
+}

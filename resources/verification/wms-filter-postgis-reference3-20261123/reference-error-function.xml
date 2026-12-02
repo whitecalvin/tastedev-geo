@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?><ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://127.0.0.1:62871/geoserver/schemas/wms/1.3.0/exceptions_1_3_0.xsd">   <ServiceException code="internalError">
+      Rendering process failed. Layers: audit:audit_rowsorg.postgresql.util.PSQLException: ERROR: invalid input syntax for type json
+  세부 정보: Token &quot;one&quot; is invalid.
+  위치: JSON data, line 1: one
+ERROR: invalid input syntax for type json
+  세부 정보: Token &quot;one&quot; is invalid.
+  위치: JSON data, line 1: one
+</ServiceException></ServiceExceptionReport>

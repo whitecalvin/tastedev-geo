@@ -1,0 +1,107 @@
+{
+  "pass": true,
+  "serverSha256": "bb52136198d36bfb9463e2b7014d46e2f30aab59ac3134cde82356e7dd7ad4b5",
+  "sourceViewSha256": "5329494c18e8329b367f970004d667c9c6690e560a07c60a69bbddbeed29b0a8",
+  "isolated": true,
+  "cases": [
+    {
+      "case": "database-minimum-grants",
+      "read": true,
+      "otherTableDenied": true,
+      "writeDenied": true
+    },
+    {
+      "case": "setup:workspaces.json",
+      "status": 201
+    },
+    {
+      "case": "setup:datastores.json",
+      "status": 201
+    },
+    {
+      "case": "setup:featuretypes.json",
+      "status": 201
+    },
+    {
+      "case": "setup:style",
+      "status": 201
+    },
+    {
+      "case": "WFS:viewparams:normal",
+      "status": 200,
+      "mediaType": "application/json",
+      "bytes": 501
+    },
+    {
+      "case": "WFS:viewparams:condition",
+      "status": 400,
+      "mediaType": "application/xml",
+      "bytes": 456
+    },
+    {
+      "case": "WFS:viewparams:union",
+      "status": 400,
+      "mediaType": "application/xml",
+      "bytes": 456
+    },
+    {
+      "case": "WFS:anonymous",
+      "status": 401
+    },
+    {
+      "case": "WFS:cql:name",
+      "status": 200
+    },
+    {
+      "case": "WFS:cql:quoted-literal",
+      "status": 200
+    },
+    {
+      "case": "WFS:cql:function",
+      "status": 400
+    },
+    {
+      "case": "WFS:xml:normal",
+      "status": 200
+    },
+    {
+      "case": "WFS:xml:quoted-literal",
+      "status": 200
+    },
+    {
+      "case": "WMS:viewparams:normal",
+      "status": 200,
+      "mediaType": "image/png",
+      "bytes": 531
+    },
+    {
+      "case": "WMS:viewparams:condition",
+      "status": 200,
+      "mediaType": "text/xml",
+      "bytes": 260
+    },
+    {
+      "case": "WMS:viewparams:union",
+      "status": 200,
+      "mediaType": "text/xml",
+      "bytes": 260
+    },
+    {
+      "case": "WMS:cql:explicitly-rejected",
+      "status": 200,
+      "mediaType": "text/xml"
+    },
+    {
+      "case": "WMS:cql:function",
+      "status": 200
+    },
+    {
+      "case": "WMS:xml:explicitly-rejected",
+      "status": 200
+    },
+    {
+      "case": "WMS:anonymous",
+      "status": 401
+    }
+  ]
+}

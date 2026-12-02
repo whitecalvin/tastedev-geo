@@ -1,0 +1,4082 @@
+[
+  {
+    "id": "A-CREDENTIAL-INTEGRITY",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "apps/admin/lib/servers/connections.ts": {
+        "exists": true,
+        "sha256": "51b750cf1518525d4360f840abe081f960f7d4348ec689cc9493c0b82ffd86f9"
+      },
+      "apps/admin/lib/tastegeo/client.ts": {
+        "exists": true,
+        "sha256": "16731fc84f56f387457543b17df17f0ba9d09d17c58ce915bd402b2e6e797107"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-credential-integrity-receipt.json",
+      "exists": true,
+      "sha256": "9eca7983fae7ce6738a7a44080c6710454fce95eb5690cce7a8e906aac3de0c8",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-CATALOG-SECURITY-BOUNDARY",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "apps/admin/lib/auth/roles.ts": {
+        "exists": true,
+        "sha256": "be66d98beccbaac8a32e9ba65569acf70aced32f9b2233e16bf1416e16424992"
+      },
+      "apps/admin/lib/auth/credentials.ts": {
+        "exists": true,
+        "sha256": "ef9a230be30c02e8d999c0e47735e80b74ea41de6991a3f0e6b738298af8b406"
+      },
+      "apps/admin/app/api/auth/login/route.ts": {
+        "exists": true,
+        "sha256": "0609d6ab849fb2011299ac7c830190f865a3f779a34a4e5570b4d551270dd722"
+      },
+      "apps/admin/app/api/tastegeo/state/route.ts": {
+        "exists": true,
+        "sha256": "83ef87fd4e99e72122fb774534b52b6e5c37fda9a684180c086ffb0d7e1e7c82"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-catalog-security-boundary-receipt.json",
+      "exists": true,
+      "sha256": "c6e99697ca6891323020192c2cd307f1f59dc94cca7dd86cf7758421da1e6faa",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "C-I18N-COVERAGE",
+    "declaredStatus": "confirmed-baseline-gap",
+    "sourcePaths": {
+      "apps/admin/scripts/i18n-check.mjs": {
+        "exists": true,
+        "sha256": "deb176a2792e55a6281ed5c878b03477fc632d452cb42a67a256dd38273f5b7f"
+      },
+      "apps/admin/lib/i18n/messages": {
+        "exists": true
+      }
+    }
+  },
+  {
+    "id": "A-CATALOG-VISIBILITY-MODES",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-security/src/lib.rs": {
+        "exists": true,
+        "sha256": "097825dfbf8905536f54b44da1e2dae0c74110af8626d900f30413baf7451625"
+      },
+      "crates/tastegeo-server/src/catalog_visibility.rs": {
+        "exists": true,
+        "sha256": "b019f005eb375d0d50bac1daaad1ef5258bec865ab7ccef7f0db7feea9e41b65"
+      },
+      "apps/admin/components/catalog-visibility.tsx": {
+        "exists": true,
+        "sha256": "b74493b17ccc1f00798131ee60afa146613930016457986a888ea1f1ac9b7cc1"
+      },
+      "apps/admin/app/api/tastegeo/security/catalog-mode/route.ts": {
+        "exists": true,
+        "sha256": "a362f7b87bccefd211a8402300cf6ed5f43b3f2795d342f9ee3172f307738d55"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-catalog-visibility-modes-receipt.json",
+      "exists": true,
+      "sha256": "c94e6014431a3ebda5e8fa03743dbf3fe29ae91a22427b70af8dca4d7ffc687a",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-REQUEST-RESOURCE-BOUNDS",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "apps/admin/app/api/tastegeo/state/route.ts": {
+        "exists": true,
+        "sha256": "83ef87fd4e99e72122fb774534b52b6e5c37fda9a684180c086ffb0d7e1e7c82"
+      },
+      "apps/admin/app/api/auth/login/route.ts": {
+        "exists": true,
+        "sha256": "0609d6ab849fb2011299ac7c830190f865a3f779a34a4e5570b4d551270dd722"
+      },
+      "apps/admin/lib/auth/audit.ts": {
+        "exists": true,
+        "sha256": "15eda716497e56e853660395653453ad82c210dbc498023e0e7a617bbcc2d0b6"
+      },
+      "apps/admin/lib/tastegeo/auth.ts": {
+        "exists": true,
+        "sha256": "79cb89bc449fd800f7decfddced822a5a82a23a509c2268c6c7a9c0739786786"
+      },
+      "apps/admin/lib/http/bounded-body.ts": {
+        "exists": true,
+        "sha256": "55da0234231612fd18fe807b61be6e1b3ae8546cbc69b5d24e14b0457dde57c1"
+      },
+      "apps/admin/lib/tastegeo/client.ts": {
+        "exists": true,
+        "sha256": "16731fc84f56f387457543b17df17f0ba9d09d17c58ce915bd402b2e6e797107"
+      },
+      "apps/admin/tests/bounded-body.test.ts": {
+        "exists": true,
+        "sha256": "b6fb32a943e6eaf7e925e44ab09e52f23c4f728eb755ba94afe5210565ec9dfc"
+      },
+      "apps/admin/tests/server/client-body-errors.test.ts": {
+        "exists": true,
+        "sha256": "b5eeade6865468b4bfe9ffb6a3c69b6ab2d97d3bc5b2493f11534c6f0c37e737"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-request-resource-bounds-receipt.json",
+      "exists": true,
+      "sha256": "6e9e2dbac2d81a403584f6c00e00c757f0224494e6b8c23223ce719a6f5ede8b",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-RESPONSE-RESOURCE-BOUNDS",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "apps/admin/lib/servers/response-version.ts": {
+        "exists": true,
+        "sha256": "8f65c6588316ee510c6d3a7b94c2b2344a117a3812e18689692da3ab2bfc03b9"
+      },
+      "apps/admin/lib/tastegeo/client.ts": {
+        "exists": true,
+        "sha256": "16731fc84f56f387457543b17df17f0ba9d09d17c58ce915bd402b2e6e797107"
+      },
+      "apps/admin/lib/servers/response-spool.ts": {
+        "exists": true,
+        "sha256": "d80ec731b079b41859ddc385293c92a279caee342c6737400ab001201c7f7833"
+      },
+      "apps/admin/lib/servers/server-response-version.ts": {
+        "exists": true,
+        "sha256": "a35de0f3ef6bc75d8d0d8c981bce897c7c0977a5a1e7e62c14373924b412f5af"
+      },
+      "apps/admin/lib/servers/response-errors.ts": {
+        "exists": true,
+        "sha256": "9566d7163d0b06ea5285e254c3e80658e77ed33ebe207b828699ec8e6d28173f"
+      },
+      "apps/admin/components/request-log.ts": {
+        "exists": true,
+        "sha256": "191d6b79ab4768bb006f22a5b69093d58332d85fa68c737054fbc02edbebeeef"
+      },
+      "apps/admin/tests/response-bounds.test.ts": {
+        "exists": true,
+        "sha256": "37042c733f6942a5fd398f0af0d6a79db478fb26807fcb377b2335f24faa65af"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-response-resource-bounds-receipt.json",
+      "exists": true,
+      "sha256": "462e0f3a39cf31b02cb7f51e7ed3230d2718227b41f81352bfc92eba3d786963",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-OWS-KVP-NORMALIZATION",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-ogc-common/src/lib.rs": {
+        "exists": true,
+        "sha256": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-ows-kvp-normalization-receipt.json",
+      "exists": true,
+      "sha256": "8f74fb886f963b8fa14cb18cd297e5146001568c10d1cf9aa91267441093a2f7",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-OWS-SERVICE-VALIDATION",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-ogc-common/src/lib.rs": {
+        "exists": true,
+        "sha256": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-ows-service-validation-receipt.json",
+      "exists": true,
+      "sha256": "98d34291e5404050a8f74df993b616f5125d17c46b3306d694ecd922e2b1a47e",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-OWS-VERSION-NEGOTIATION",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-ogc-common/src/lib.rs": {
+        "exists": true,
+        "sha256": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-ows-version-negotiation-receipt.json",
+      "exists": true,
+      "sha256": "58f3d02ccfc673783bd7aa5915f1b8203f877c7faa87dabcb8889e6fc86aaf5f",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-OWS-EXCEPTION-CONTRACT",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-ogc-common/src/lib.rs": {
+        "exists": true,
+        "sha256": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-ows-exception-contract-receipt.json",
+      "exists": true,
+      "sha256": "5a09be5c7c1916b945c245ea78984076f95151d93d82473d6eb3a9463cf91962",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-REFERENCE3-REVALIDATION",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "docs/compatibility/product-scope.json": {
+        "exists": true,
+        "sha256": "ebeb4c408f129a63945ca7496e234fdfb62fc7cf5aa41f49063ca779d64e593f"
+      },
+      "tools/product_roadmap.py": {
+        "exists": true,
+        "sha256": "07b06753ee3eab7ab58eca9f5a99550d2a47c4994187772355a1bb0dca357011"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-reference3-revalidation-receipt.json",
+      "exists": true,
+      "sha256": "044b70097a1726c04b31713c8481a6f73067265e0338857e1ccb78a29f987a52",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-OWS-CONFIGURED-VERSIONS",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-catalog/src/lib.rs": {
+        "exists": true,
+        "sha256": "af361a17c06f0e9556d99bdb9d5d88052d89458181ef3e5a4cc16cdcd88c8195"
+      },
+      "crates/tastegeo-rest-api/src/service_versions.rs": {
+        "exists": true,
+        "sha256": "092f815bb26c5068045c6752d3052ae332d9ffa0fa62c7442bd8e94e100f037d"
+      },
+      "crates/tastegeo-server/src/capabilities_negotiation.rs": {
+        "exists": true,
+        "sha256": "3499d6d9fabe393f1e5f93656db1562f170c12a70caac1288368c7973e83bb06"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "apps/admin/components/service-panel.tsx": {
+        "exists": true,
+        "sha256": "4162ed58ff4ba954c8679f0755ebe69695e6f42997b35a35b657acdb97edbd34"
+      },
+      "apps/admin/lib/tastegeo/capabilities.ts": {
+        "exists": true,
+        "sha256": "844c1004f30928c052eb54432972e417eaeb504b05448174f94e5981df5311cd"
+      },
+      "apps/admin/lib/tastegeo/dashboard.ts": {
+        "exists": true,
+        "sha256": "5bfa6ff68a4bcf24a38cd13482ea6729a18b479f4e0e0513d8b98c1a6b06efeb"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-ows-configured-versions-receipt.json",
+      "exists": true,
+      "sha256": "284e4f61115932ffbadcfdee5bb69d4e03f31cf59fab30ed77c720f0f529770e",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-OWS-EXCEPTION-PROFILES",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/dispatch_exceptions.rs": {
+        "exists": true,
+        "sha256": "2d47b4628486487f048fa7020c5f566d70d7964cf4e2d00f5cee378366c2d40d"
+      },
+      "crates/tastegeo-server/src/capabilities_negotiation.rs": {
+        "exists": true,
+        "sha256": "3499d6d9fabe393f1e5f93656db1562f170c12a70caac1288368c7973e83bb06"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-server/src/xml_dispatch.rs": {
+        "exists": true,
+        "sha256": "cc6aae4870adef6e10c2fcd1c69265a5ea3d3a6eac0126983c7d7f8a755992cb"
+      },
+      "crates/tastegeo-server/src/workspace_services.rs": {
+        "exists": true,
+        "sha256": "5d888dd045c8d6dc15f8154ef976bc79b58dd437ed5b683d5b2e84f3a15e795c"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-ows-exception-profiles-receipt.json",
+      "exists": true,
+      "sha256": "7d542a395fb5bc500c4b6d9222be985bfa4eb63ae0a048ae53f8ce9bf47aa027",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-OWS-WORKSPACE-SERVICES",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-catalog/src/lib.rs": {
+        "exists": true,
+        "sha256": "af361a17c06f0e9556d99bdb9d5d88052d89458181ef3e5a4cc16cdcd88c8195"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-server/src/capabilities_negotiation.rs": {
+        "exists": true,
+        "sha256": "3499d6d9fabe393f1e5f93656db1562f170c12a70caac1288368c7973e83bb06"
+      },
+      "crates/tastegeo-catalog/src/service_settings.rs": {
+        "exists": true,
+        "sha256": "7eb0fe272a9d69af8a07d9ed1e5d5a581aa329eab76df46e7dfb8b8eee486075"
+      },
+      "crates/tastegeo-server/src/workspace_services.rs": {
+        "exists": true,
+        "sha256": "5d888dd045c8d6dc15f8154ef976bc79b58dd437ed5b683d5b2e84f3a15e795c"
+      },
+      "crates/tastegeo-ogc-common/src/lib.rs": {
+        "exists": true,
+        "sha256": "e170839dc298aadf111ea45ce6b1365cc6028ecb887d11c548a8017ff58e3809"
+      },
+      "apps/admin/lib/help/rest-api.ts": {
+        "exists": true,
+        "sha256": "7630ee3bded84bdc4b40acdaf2843830ca3e350615e2835eb4edb81472e70cd8"
+      },
+      "crates/tastegeo-rest-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "06d649b2878f9ab20d2c0757ec0376e842335ea9b82ff400c9c9640b341bc94e"
+      },
+      "crates/tastegeo-rest-api/src/service_settings_tests.rs": {
+        "exists": true,
+        "sha256": "cdee938dbfe95a0f8eff8bd2fb2799a894ac648af5f801a9264401ba1dd276d5"
+      },
+      "crates/tastegeo-wcs/src/lib.rs": {
+        "exists": true,
+        "sha256": "b576184bdd695b5c9d341e460587368912b5d6362fb9e0a77da068ce31be15c6"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-ows-workspace-services-receipt.json",
+      "exists": true,
+      "sha256": "abfd2fb65550ad48f665e73a97eb506f272bd369ec6fb62ef9c9d51f83db3daf",
+      "inputs": {
+        "count": 1122,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 59961,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-WFS-GLOBAL-SERVICE-LEVELS",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-server/src/workspace_services.rs": {
+        "exists": true,
+        "sha256": "5d888dd045c8d6dc15f8154ef976bc79b58dd437ed5b683d5b2e84f3a15e795c"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/wfs-global-native0098-20261101/a-wfs-global-service-levels-receipt.json",
+      "exists": true,
+      "sha256": "9c40daf664fe96cfa0a70c6c469398707ec1840d1336fd51d9f05adc05a5fd6b",
+      "inputs": {
+        "count": 1120,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/main.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "tools/product_roadmap.py",
+          "tools/test_product_roadmap.py"
+        ]
+      },
+      "outputs": {
+        "count": 69,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-WFS-LEGACY-WRITE-PROFILES",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-wfs/src/legacy_write.rs": {
+        "exists": true,
+        "sha256": "8e60c9f77f561e6f501e890e392387b7ad740c805603bbb345ff6a2444110b4d"
+      },
+      "crates/tastegeo-server/src/wfs_legacy.rs": {
+        "exists": true,
+        "sha256": "05a0624b5f0cc7fed9aaecaf7f8c62d7f5599861224c8615523aab20a8929e82"
+      },
+      "crates/tastegeo-server/src/edit_operations.rs": {
+        "exists": true,
+        "sha256": "ece6bf130857600c9720e4678d9a65881b57dfea3524d51f3c68b097e4ee2a3f"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/wfs-legacy-native0098-20261101/a-wfs-legacy-write-profiles-receipt.json",
+      "exists": true,
+      "sha256": "bc4af4a31d1f9e2a34f2b02cd841c3587d2b48202e36f49b8ef2b6ae7ac45c42",
+      "inputs": {
+        "count": 1120,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/main.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "tools/product_roadmap.py",
+          "tools/test_product_roadmap.py"
+        ]
+      },
+      "outputs": {
+        "count": 101,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-WFS-ROUTED-WRITE-PROFILES",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-datastore-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "a52c58e97cf97daef6c75513936c167bb68a68e9265f0c7a08d3011cfaee11c5"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-catalog/src/lib.rs": {
+        "exists": true,
+        "sha256": "af361a17c06f0e9556d99bdb9d5d88052d89458181ef3e5a4cc16cdcd88c8195"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-server/src/edit_operations.rs": {
+        "exists": true,
+        "sha256": "ece6bf130857600c9720e4678d9a65881b57dfea3524d51f3c68b097e4ee2a3f"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/wfs-routed-native0098-20261101/a-wfs-routed-write-profiles-receipt.json",
+      "exists": true,
+      "sha256": "998336fb2fa67dc1f6cdd738adfeb7333c7d49598b5a04fa4468bbaf93668a39",
+      "inputs": {
+        "count": 1120,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/main.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "tools/product_roadmap.py",
+          "tools/test_product_roadmap.py"
+        ]
+      },
+      "outputs": {
+        "count": 75,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "B-WFS-LEGACY-PAYLOAD-PARITY",
+    "declaredStatus": "partial",
+    "sourcePaths": {
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-wfs/src/legacy_write.rs": {
+        "exists": true,
+        "sha256": "8e60c9f77f561e6f501e890e392387b7ad740c805603bbb345ff6a2444110b4d"
+      },
+      "crates/tastegeo-wfs/src/transaction_handles.rs": {
+        "exists": true,
+        "sha256": "5a1666fd371c749b5d86bdeab7559b7847f169d034bbc1f137cc30e0f2e4eaa5"
+      },
+      "crates/tastegeo-server/src/wfs_legacy.rs": {
+        "exists": true,
+        "sha256": "05a0624b5f0cc7fed9aaecaf7f8c62d7f5599861224c8615523aab20a8929e82"
+      }
+    }
+  },
+  {
+    "id": "D-MULTI-BACKEND-EDIT-RECOVERY",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/edit_operations.rs": {
+        "exists": true,
+        "sha256": "ece6bf130857600c9720e4678d9a65881b57dfea3524d51f3c68b097e4ee2a3f"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "apps/admin": {
+        "exists": true
+      },
+      "crates/tastegeo-server/src/recovery_catalog.rs": {
+        "exists": true,
+        "sha256": "58fe735528e42314519472df9d0d6deb3ecda99d7d02d28f78f3640416aa13f3"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/confirmed-three-gaps-20261111/D-MULTI-BACKEND-EDIT-RECOVERY.json",
+      "exists": true,
+      "sha256": "be21da12f02df714f4b6ca7005f4c7037527aebb9db2b03d017b53800a256620",
+      "inputs": {
+        "count": 882,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json"
+        ]
+      },
+      "outputs": {
+        "count": 34,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "B-OWS-DATA-MEDIA-PROFILES",
+    "declaredStatus": "needs-analysis",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-wcs/src/lib.rs": {
+        "exists": true,
+        "sha256": "b576184bdd695b5c9d341e460587368912b5d6362fb9e0a77da068ce31be15c6"
+      }
+    }
+  },
+  {
+    "id": "C-ADMIN-CONNECTION-DELETE",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "apps/admin/components/servers/server-manager.tsx": {
+        "exists": true,
+        "sha256": "29ba4c7de90b2f3cd35a36d16422abe189141705eeac4ef1592c814a1bc5ecb4"
+      },
+      "apps/admin/components/servers/server-explorer.tsx": {
+        "exists": true,
+        "sha256": "633bd05e7049281262a22d881c9e256ac1e45e7105ad0b27adb000fa46682352"
+      },
+      "apps/admin/components/servers/server-summary.tsx": {
+        "exists": true,
+        "sha256": "a1ae1bfa74de1f5d84d4865f215eec71bba4dba6f9a6864923cd6b564bc5c6e5"
+      },
+      "apps/admin/lib/servers/response-version.ts": {
+        "exists": true,
+        "sha256": "8f65c6588316ee510c6d3a7b94c2b2344a117a3812e18689692da3ab2bfc03b9"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/connection-delete-qualified-20261031/c-admin-connection-delete-receipt.json",
+      "exists": true,
+      "sha256": "48d8e02648b88b0cae702072766bf0447dd69f7ff22aab07e8f698ac37547c12",
+      "inputs": {
+        "count": 1113,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-postgis-transport/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/main.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/Cargo.toml",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-geotiff/tests/read_grid.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 4250,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-POSTGIS-PRIMARY-KEY-DISCOVERY",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-store-postgis/src/lib.rs": {
+        "exists": true,
+        "sha256": "ad9a60e2091f1c28240cca7acc7d58c76ebcf26a8ed98369bdc6d4bf63073805"
+      },
+      "crates/tastegeo-store-postgis/tests/isolated_discovery.rs": {
+        "exists": true,
+        "sha256": "688dcca46bcb4503c02bf6b4e53ae8ed07566a0f88df9f5c532423d0756cf5f8"
+      },
+      "tools/product_roadmap.py": {
+        "exists": true,
+        "sha256": "07b06753ee3eab7ab58eca9f5a99550d2a47c4994187772355a1bb0dca357011"
+      },
+      "tools/test_product_roadmap.py": {
+        "exists": true,
+        "sha256": "b022bd72de99c3d5085972cd788ebc62217e183d5b1ee23957b7ad7268bedd0a"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/reference3-v034-current-20261102/a-postgis-primary-key-discovery-policy-receipt.json",
+      "exists": true,
+      "sha256": "475ac9e5f7b5ff08d6381f168b103a2c8f3847d558f5eaad3a37fdc743730009",
+      "inputs": {
+        "count": 1371,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs"
+        ]
+      },
+      "outputs": {
+        "count": 81,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-POSTGIS-CONNECTION-LIFECYCLE",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-postgis-transport/src/lib.rs": {
+        "exists": true,
+        "sha256": "08828c1d3e0bddca81411000bfeadaba9233960aaa9a7d54539c31dd86312aaa"
+      },
+      "crates/tastegeo-store-postgis/src/lib.rs": {
+        "exists": true,
+        "sha256": "ad9a60e2091f1c28240cca7acc7d58c76ebcf26a8ed98369bdc6d4bf63073805"
+      },
+      "crates/tastegeo-store-postgis/tests/isolated_lifecycle.rs": {
+        "exists": true,
+        "sha256": "b8cebb59bd9992868402302000d12e0883d8a4ffe317133c27db7eca5730aa81"
+      },
+      "crates/tastegeo-store-postgis/tests/isolated_tls.rs": {
+        "exists": true,
+        "sha256": "5aafba55f11dc8c4a755a119c9437c4873a68cc5a8ac7831dc46474f47ee744a"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/postgis-lifecycle-native0098-20261101/a-postgis-connection-lifecycle-receipt.json",
+      "exists": true,
+      "sha256": "6b07bfc09f14416d8d6b39d7de2fc221d7ffa085ebf03c053f07723173fde539",
+      "inputs": {
+        "count": 1120,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/main.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "tools/product_roadmap.py",
+          "tools/test_product_roadmap.py"
+        ]
+      },
+      "outputs": {
+        "count": 119,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "B-POSTGIS-COMPOSITE-FIDS",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-store-postgis/src/lib.rs": {
+        "exists": true,
+        "sha256": "ad9a60e2091f1c28240cca7acc7d58c76ebcf26a8ed98369bdc6d4bf63073805"
+      },
+      "crates/tastegeo-store-postgis/src/generated_identity.rs": {
+        "exists": true,
+        "sha256": "33dee899b9554108e5316788c90bff8b8f20f53b0cc105d376792c83efe46fa4"
+      },
+      "crates/tastegeo-datastore-api/src/decimal.rs": {
+        "exists": true,
+        "sha256": "64bfdb9d31b7b62f94d7748a4250099939136917fa954c4cdd744e7ecfdd7385"
+      },
+      "crates/tastegeo-datastore-api/src/route_visibility.rs": {
+        "exists": true,
+        "sha256": "1f9a144ce16715809032fc8b45bda28b8c371d459a91da1c084706f3eebc9002"
+      },
+      "crates/tastegeo-filter/src/lib.rs": {
+        "exists": true,
+        "sha256": "a17212ebcc42efdad5225e1f50b4ad9049d627b8c8a0400848a09454c7d1a82d"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-lock-postgis/src/lib.rs": {
+        "exists": true,
+        "sha256": "0546033cd7dab317a49ba689396ec210f7a304c77b60e2017dec2493034a23d8"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "apps/admin/lib/tastegeo/feature-edit.ts": {
+        "exists": true,
+        "sha256": "0beaa6e9cc6166da9d8cc0a41daf42e351cee077d0791a978725e70a6f9b1302"
+      },
+      "apps/admin/lib/tastegeo/feature-save-intent.ts": {
+        "exists": true,
+        "sha256": "79c7c22898729f54770c73d882573c22e8ed54c7dbcab0b452211dc8b8583980"
+      },
+      "apps/admin/app/api/tastegeo/features/transaction/route.ts": {
+        "exists": true,
+        "sha256": "0f98e175f987f77d483c8e62ca99212be1a14babaac43a5bbb63b553057d9e95"
+      },
+      "apps/admin/app/api/tastegeo/features/operations/route.ts": {
+        "exists": true,
+        "sha256": "51cba2d7009866bc5487e2940285a52c38bc58785e4b8420e467015f912a4f7d"
+      },
+      "apps/admin/components/resource-form.tsx": {
+        "exists": true,
+        "sha256": "0c9f8c47ff4f5f8305e45a69c0a896ac04e6247d30ee2ead11f18a5683978d44"
+      },
+      "apps/admin/components/store-wizard.tsx": {
+        "exists": true,
+        "sha256": "df995fe449fde83d72fb2157c2d0815c25ac8271172872fc43dddedc5e5411a6"
+      },
+      "apps/admin/components/feature-editor.tsx": {
+        "exists": true,
+        "sha256": "6e3c0c2716ae09452803f527050fb72c9b11482f6c376d392f2fc009507eb7d2"
+      },
+      "apps/admin/components/feature-operations.tsx": {
+        "exists": true,
+        "sha256": "35064f4aef31ca7bbb15c1b4456da1993b7dea8041a7b321c2883965f5c61f72"
+      },
+      "crates/tastegeo-crs/src/lib.rs": {
+        "exists": true,
+        "sha256": "37a1811d5dee5f2345525ad140c77c2635a68b3c73394ce1b804cd18c1ac7fed"
+      },
+      "crates/tastegeo-filter/src/gml_axis.rs": {
+        "exists": true,
+        "sha256": "fcb91f0ed6b363b6990159201979326bf237844788d394a511e69db4c85cc73a"
+      },
+      "crates/tastegeo-wfs/src/legacy_write.rs": {
+        "exists": true,
+        "sha256": "8e60c9f77f561e6f501e890e392387b7ad740c805603bbb345ff6a2444110b4d"
+      },
+      "crates/tastegeo-server/src/edit_operations.rs": {
+        "exists": true,
+        "sha256": "ece6bf130857600c9720e4678d9a65881b57dfea3524d51f3c68b097e4ee2a3f"
+      },
+      "crates/tastegeo-server/src/edit_operations/tests/targeted_lookup.rs": {
+        "exists": true,
+        "sha256": "269cfc3dc252b3c98081804e5bd15e3d961977213bfdb52df127724d8b182bb5"
+      },
+      "crates/tastegeo-store-postgis/src/scoped_catalog_tests.rs": {
+        "exists": true,
+        "sha256": "dd3c4358326573b91b7160b5f03ebc43c59750e730e293e08d789e0f9ea70439"
+      },
+      "crates/tastegeo-store-postgis/tests/isolated_scoped_catalog.rs": {
+        "exists": true,
+        "sha256": "576e9d8979e9eb85b3964ddd7a5e3789379c43d42a028714eb3d3b5da7fe495b"
+      },
+      "crates/tastegeo-server/src/shared_postgis_schemas_tests.rs": {
+        "exists": true,
+        "sha256": "88b2fa751baaa538546aa13de1c947db27cd87a440f7d8972079ef0cd11e86e2"
+      },
+      "crates/tastegeo-server/tests/shared_postgis_assembly.rs": {
+        "exists": true,
+        "sha256": "1b41baf0af80d648b8397ab04129f4fce4e91035e0d0818a04f821a5528bcc75"
+      }
+    }
+  },
+  {
+    "id": "B-POSTGIS-COLLATION-PARITY",
+    "declaredStatus": "verification_pending",
+    "sourcePaths": {
+      "crates/tastegeo-store-postgis/src/lib.rs": {
+        "exists": true,
+        "sha256": "ad9a60e2091f1c28240cca7acc7d58c76ebcf26a8ed98369bdc6d4bf63073805"
+      },
+      "crates/tastegeo-datastore-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "a52c58e97cf97daef6c75513936c167bb68a68e9265f0c7a08d3011cfaee11c5"
+      }
+    }
+  },
+  {
+    "id": "B-POSTGIS-TYPE-DISCOVERY-PROFILES",
+    "declaredStatus": "partial",
+    "sourcePaths": {
+      "crates/tastegeo-store-postgis/src/lib.rs": {
+        "exists": true,
+        "sha256": "ad9a60e2091f1c28240cca7acc7d58c76ebcf26a8ed98369bdc6d4bf63073805"
+      },
+      "crates/tastegeo-store-postgis/src/view.rs": {
+        "exists": true,
+        "sha256": "808ec3cdf4cf8b295844705ca4aecadabd04ed7f1f90c60650cda5c8964c94a6"
+      }
+    }
+  },
+  {
+    "id": "A-GEOTIFF-PIXEL-ANCHOR",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-store-geotiff/src/lib.rs": {
+        "exists": true,
+        "sha256": "406704237f2bac1ef42c9bbc8d06e2ff109be1e6ebd979614382a7f48ceb8389"
+      },
+      "crates/tastegeo-store-geotiff/tests/read_grid.rs": {
+        "exists": true,
+        "sha256": "f0ac8c5a54d1d1486f8a6ddcf8dce942485e6afcee556bac79509565055d2c41"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/geotiff-anchor-native0098-20261101/a-geotiff-pixel-anchor-receipt.json",
+      "exists": true,
+      "sha256": "be2950e33c5ea5c6411c7c075c22c686cfefadf84bc9a29416ea97e5a0dc6131",
+      "inputs": {
+        "count": 1120,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/main.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "tools/product_roadmap.py",
+          "tools/test_product_roadmap.py"
+        ]
+      },
+      "outputs": {
+        "count": 36,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-COG-SOURCE-IDENTITY",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-store-geotiff/src/http_range.rs": {
+        "exists": true,
+        "sha256": "379fb6d50792611a296fd0b5c7f6a3e70ac02ffa8d62887f600b272de5031bff"
+      },
+      "crates/tastegeo-store-geotiff/src/lib.rs": {
+        "exists": true,
+        "sha256": "406704237f2bac1ef42c9bbc8d06e2ff109be1e6ebd979614382a7f48ceb8389"
+      },
+      "crates/tastegeo-store-geotiff/src/http_identity_tests.rs": {
+        "exists": true,
+        "sha256": "7e866d0a2b88512ca07d7fc9e7da1b2c535eb8627b531ea33ae250792fde5c01"
+      },
+      "crates/tastegeo-store-geotiff/src/cog_store_tests.rs": {
+        "exists": true,
+        "sha256": "0f902da2e60317191ef0da464aeb5ff9191e8cc34d82ccc1e809953f78726cc5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/cog-source-identity-20261101/a-cog-source-identity-receipt.json",
+      "exists": true,
+      "sha256": "c4af099c06f3e3c28e9082cede1bf74e64d6e4b4d2dd47b35b4c168fd2fffe59",
+      "inputs": {
+        "count": 1120,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/bin/catalog-diagnostics.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/main.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "tools/product_roadmap.py",
+          "docs/releases/next.md"
+        ]
+      },
+      "outputs": {
+        "count": 34,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "B-RASTER-METADATA-RESAMPLING-PROFILES",
+    "declaredStatus": "needs-analysis",
+    "sourcePaths": {
+      "crates/tastegeo-store-geotiff/src/lib.rs": {
+        "exists": true,
+        "sha256": "406704237f2bac1ef42c9bbc8d06e2ff109be1e6ebd979614382a7f48ceb8389"
+      },
+      "crates/tastegeo-store-geotiff/src/world.rs": {
+        "exists": true,
+        "sha256": "b3617178221d35cea9041d975823adea5ec679cf794bec705963ba52eff44e1d"
+      },
+      "crates/tastegeo-wms/src/lib.rs": {
+        "exists": true,
+        "sha256": "a1199e3d0c6c31e27751ce80eb706775505b3b5ffc6994b6bb12dc39378807c1"
+      }
+    }
+  },
+  {
+    "id": "B-RASTER-WINDOW-IO-PROFILES",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-store-geotiff/src/lib.rs": {
+        "exists": true,
+        "sha256": "406704237f2bac1ef42c9bbc8d06e2ff109be1e6ebd979614382a7f48ceb8389"
+      },
+      "crates/tastegeo-store-geotiff/src/http_range.rs": {
+        "exists": true,
+        "sha256": "379fb6d50792611a296fd0b5c7f6a3e70ac02ffa8d62887f600b272de5031bff"
+      },
+      "crates/tastegeo-store-geotiff/src/window.rs": {
+        "exists": true,
+        "sha256": "06abf504f6918a3e4940a046d90207dc6ae1d770eaffa268285d5e749900c766"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/confirmed-three-gaps-20261111/B-RASTER-WINDOW-IO-PROFILES.json",
+      "exists": true,
+      "sha256": "0d4fcef02f39965cd542f85319e8e1145fa234b62d5ef8cbe56e5cfe70160496",
+      "inputs": {
+        "count": 882,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json"
+        ]
+      },
+      "outputs": {
+        "count": 34,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "E-COG-SETTINGS-AUTH-PROFILES",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-catalog/src/lib.rs": {
+        "exists": true,
+        "sha256": "af361a17c06f0e9556d99bdb9d5d88052d89458181ef3e5a4cc16cdcd88c8195"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-store-geotiff/src/http_range.rs": {
+        "exists": true,
+        "sha256": "379fb6d50792611a296fd0b5c7f6a3e70ac02ffa8d62887f600b272de5031bff"
+      },
+      "crates/tastegeo-server/src/cog.rs": {
+        "exists": true,
+        "sha256": "b4668a60178e0ee302dd90eff0032ea23c18890bdf27db132e92650d33737c81"
+      },
+      "apps/admin/components/store-wizard.tsx": {
+        "exists": true,
+        "sha256": "df995fe449fde83d72fb2157c2d0815c25ac8271172872fc43dddedc5e5411a6"
+      },
+      "apps/admin/lib/tastegeo/store-wizard.ts": {
+        "exists": true,
+        "sha256": "667ccc34a3a722ec398b186889e831498b722ccf228f0f11c0045c171454fee1"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/confirmed-three-gaps-20261111/E-COG-SETTINGS-AUTH-PROFILES.json",
+      "exists": true,
+      "sha256": "124c815d7c7961d0fb17bc11e480bc11e2c59f1a30606cc2d330c787a97614b7",
+      "inputs": {
+        "count": 882,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json"
+        ]
+      },
+      "outputs": {
+        "count": 34,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "C-ADMIN-RASTER-WORKFLOW",
+    "declaredStatus": "needs-analysis",
+    "sourcePaths": {
+      "apps/admin/app/admin/catalog/coverage-stores/page.tsx": {
+        "exists": true,
+        "sha256": "33bbf3c6f7fe7130af20d42c04688211b1509233b141d7eb06148c93a6c27ff1"
+      },
+      "apps/admin/app/admin/catalog/coverages/page.tsx": {
+        "exists": true,
+        "sha256": "21e06dc63da952a51bb6eaab91ef3a6caf226258aba65938a6b903729b625319"
+      },
+      "apps/admin/app/admin/map-preview/page.tsx": {
+        "exists": true,
+        "sha256": "5805937cf7a4bbe664bbe3c1352f7844c3bfb2071fee1d1473c3f7398e3ee291"
+      }
+    }
+  },
+  {
+    "id": "D-RASTER-SOURCE-LIFECYCLE",
+    "declaredStatus": "needs-analysis",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-store-geotiff/src/lib.rs": {
+        "exists": true,
+        "sha256": "406704237f2bac1ef42c9bbc8d06e2ff109be1e6ebd979614382a7f48ceb8389"
+      },
+      "crates/tastegeo-tile-cache/src/lib.rs": {
+        "exists": true,
+        "sha256": "3c83ddd3fba8048786075bf9c0207c1fa27e6f03a14da81b177c4b0596a3ceb1"
+      }
+    }
+  },
+  {
+    "id": "A-FILE-PRIMARY-KEY-VISIBILITY",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-catalog/src/lib.rs": {
+        "exists": true,
+        "sha256": "af361a17c06f0e9556d99bdb9d5d88052d89458181ef3e5a4cc16cdcd88c8195"
+      },
+      "crates/tastegeo-store-geopackage/src/lib.rs": {
+        "exists": true,
+        "sha256": "896da9e1595bbc3aabcaad167c957cbf9ea76135897c2d947f66b7a3b736dbdf"
+      },
+      "crates/tastegeo-rest-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "06d649b2878f9ab20d2c0757ec0376e842335ea9b82ff400c9c9640b341bc94e"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/file-primary-native29dc-20261102/a-file-primary-key-visibility-receipt.json",
+      "exists": true,
+      "sha256": "6e0b9d9a5eb1816123440c39317551e3161cece8e2ed51c315c0db76a8795c0b",
+      "inputs": {
+        "count": 2004,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "tools/product_roadmap.py",
+          "tools/test_product_roadmap.py",
+          "docs/releases/next.md"
+        ]
+      },
+      "outputs": {
+        "count": 4090,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "A-LOCAL-VECTOR-SOURCE-LIFECYCLE",
+    "declaredStatus": "implemented-scoped",
+    "sourcePaths": {
+      "crates/tastegeo-datastore-api/src/local_source.rs": {
+        "exists": true,
+        "sha256": "fa33562808bcec99be875114acc9c8a6c8f962a6655a234c2b631e2b4a215ff3"
+      },
+      "crates/tastegeo-store-shapefile/src/lib.rs": {
+        "exists": true,
+        "sha256": "2be27e79d37b590ba43a17129e493d4bef214a0b84f30f9fa147d5eaaa4f8692"
+      },
+      "crates/tastegeo-store-geopackage/src/lib.rs": {
+        "exists": true,
+        "sha256": "896da9e1595bbc3aabcaad167c957cbf9ea76135897c2d947f66b7a3b736dbdf"
+      },
+      "crates/tastegeo-store-geopackage/tests/source_generation.rs": {
+        "exists": true,
+        "sha256": "0804bb2b817f6cde74a6512f95789924d93539f7de0ff62d56339c4b94a71829"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/local-vector-source-20261102/a-local-vector-source-lifecycle-receipt.json",
+      "exists": true,
+      "sha256": "bc2463fe1b4ab4dd1142d621c5decbdfe1f3ae8fc1c5b131b779d2258ce2b531",
+      "inputs": {
+        "count": 2246,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-crs/src/lib.rs",
+          "crates/tastegeo-datastore-api/Cargo.toml",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-external-services/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-lock-postgis/src/lib.rs",
+          "crates/tastegeo-render/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/Cargo.toml",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/src/wfs_legacy.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/Cargo.toml",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_discovery.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_edit.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-style/src/convert.rs",
+          "crates/tastegeo-wfs/src/export.rs",
+          "crates/tastegeo-wfs/src/formats.rs",
+          "crates/tastegeo-wfs/src/legacy_write.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/dimension.rs",
+          "crates/tastegeo-wms/src/lib.rs",
+          "crates/tastegeo-wms/src/transform.rs",
+          "crates/tastegeo-wps/src/features.rs",
+          "apps/admin/app/admin/layout.tsx",
+          "apps/admin/app/api/tastegeo/features/operations/route.ts",
+          "apps/admin/app/api/tastegeo/features/recovery/route.ts",
+          "apps/admin/app/api/tastegeo/features/route.ts",
+          "apps/admin/app/api/tastegeo/features/transaction/route.ts",
+          "apps/admin/app/apple-icon.png",
+          "apps/admin/app/favicon.ico",
+          "apps/admin/app/icon.png",
+          "apps/admin/components/blocked-draft-comparison.tsx",
+          "apps/admin/components/edit-session.tsx",
+          "apps/admin/components/feature-editor.tsx",
+          "apps/admin/components/feature-operations.tsx",
+          "apps/admin/components/layer-detail.tsx",
+          "apps/admin/components/map-preview.tsx",
+          "apps/admin/components/resource-form.tsx",
+          "apps/admin/components/resource-manager.tsx",
+          "apps/admin/components/store-wizard.tsx",
+          "apps/admin/lib/auth/roles.ts",
+          "apps/admin/lib/i18n/messages/cs.json",
+          "apps/admin/lib/i18n/messages/da.json",
+          "apps/admin/lib/i18n/messages/de.json",
+          "apps/admin/lib/i18n/messages/el.json",
+          "apps/admin/lib/i18n/messages/en.json",
+          "apps/admin/lib/i18n/messages/es.json",
+          "apps/admin/lib/i18n/messages/fi.json",
+          "apps/admin/lib/i18n/messages/fr.json",
+          "apps/admin/lib/i18n/messages/hu.json",
+          "apps/admin/lib/i18n/messages/id.json",
+          "apps/admin/lib/i18n/messages/it.json",
+          "apps/admin/lib/i18n/messages/ja.json",
+          "apps/admin/lib/i18n/messages/nb.json",
+          "apps/admin/lib/i18n/messages/nl.json",
+          "apps/admin/lib/i18n/messages/pl.json",
+          "apps/admin/lib/i18n/messages/pt.json",
+          "apps/admin/lib/i18n/messages/ro.json",
+          "apps/admin/lib/i18n/messages/ru.json",
+          "apps/admin/lib/i18n/messages/sv.json",
+          "apps/admin/lib/i18n/messages/tr.json",
+          "apps/admin/lib/i18n/messages/uk.json",
+          "apps/admin/lib/i18n/messages/vi.json",
+          "apps/admin/lib/i18n/messages/zh-hant.json",
+          "apps/admin/lib/i18n/messages/zh.json",
+          "apps/admin/lib/tastegeo/feature-edit.ts",
+          "apps/admin/lib/tastegeo/feature-save-intent.ts",
+          "apps/admin/lib/tastegeo/feature-transaction.ts",
+          "apps/admin/lib/tastegeo/resource-forms.ts",
+          "apps/admin/lib/tastegeo/store-wizard.ts",
+          "apps/admin/package-lock.json",
+          "apps/admin/package.json",
+          "apps/admin/public/brand/logo-horizontal-reverse.png",
+          "apps/admin/public/brand/logo-horizontal.png",
+          "apps/admin/public/brand/mark-128-reverse.png",
+          "apps/admin/public/brand/mark-128.png",
+          "apps/admin/public/brand/mark-64-reverse.png",
+          "apps/admin/public/brand/mark-64.png",
+          "apps/admin/public/icons/icon-192.png",
+          "apps/admin/public/icons/icon-512.png",
+          "apps/admin/public/icons/maskable-512.png",
+          "apps/admin/tests/feature-edit.test.ts",
+          "apps/admin/tests/feature-save-intent.test.ts",
+          "apps/admin/tests/feature-transaction.test.ts",
+          "apps/admin/tests/resource-forms.test.ts",
+          "apps/admin/tests/roles.test.ts",
+          "apps/admin/tests/store-wizard.test.ts",
+          "apps/admin/tsconfig.json",
+          "tools/product_roadmap.py",
+          "tools/test_product_roadmap.py",
+          "docs/releases/next.md"
+        ]
+      },
+      "outputs": {
+        "count": 137,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "B-LOCAL-VECTOR-QUERY-PROFILES",
+    "declaredStatus": "partial",
+    "sourcePaths": {
+      "crates/tastegeo-store-shapefile/src/lib.rs": {
+        "exists": true,
+        "sha256": "2be27e79d37b590ba43a17129e493d4bef214a0b84f30f9fa147d5eaaa4f8692"
+      },
+      "crates/tastegeo-store-geopackage/src/lib.rs": {
+        "exists": true,
+        "sha256": "896da9e1595bbc3aabcaad167c957cbf9ea76135897c2d947f66b7a3b736dbdf"
+      },
+      "crates/tastegeo-store-shapefile/src/physical_dbf.rs": {
+        "exists": true,
+        "sha256": "3049868b878cdf8cba768131a12052b40a5a7dc388c658aa7aab7c7fcb83869e"
+      },
+      "crates/tastegeo-store-shapefile/src/sorting.rs": {
+        "exists": true,
+        "sha256": "c1602f7aafda7d356b4c0a15580fb46ffd7aef0ac5b4f99a960d6989993658fa"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-filter/src/lib.rs": {
+        "exists": true,
+        "sha256": "a17212ebcc42efdad5225e1f50b4ad9049d627b8c8a0400848a09454c7d1a82d"
+      },
+      "crates/tastegeo-wfs/src/cql_bbox_axis_tests.rs": {
+        "exists": true,
+        "sha256": "f627558131c9838c2b8873a2db88b8ecb3f1f2b106eb9122fb52a8ef019b5fbd"
+      },
+      "crates/tastegeo-datastore-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "a52c58e97cf97daef6c75513936c167bb68a68e9265f0c7a08d3011cfaee11c5"
+      },
+      "crates/tastegeo-wfs/src/reported_count_tests.rs": {
+        "exists": true,
+        "sha256": "cdde4a161e9d06ea390f50e4e3466d843df5aabe2ee87ca9ff551a760879249a"
+      },
+      "crates/tastegeo-server/src/selector_conflict_tests.rs": {
+        "exists": true,
+        "sha256": "5f87acd6d2a714465f56bdc575e74c31b1c787d5c39d0155e9ed98aabe724e62"
+      },
+      "crates/tastegeo-wfs/src/selector_conflict_tests.rs": {
+        "exists": true,
+        "sha256": "729a8be6c769cf8ddec308a6e954934c9bbcb0fb2a0e6f766bee799eb60ea191"
+      },
+      "crates/tastegeo-store-shapefile/src/large_tests.rs": {
+        "exists": true,
+        "sha256": "651344cb99d8bc0be738d098edb5656286010a9f78b79ee4f86bd85f4535c6be"
+      }
+    }
+  },
+  {
+    "id": "B-LOCAL-VECTOR-TYPES-ENCODINGS",
+    "declaredStatus": "partial",
+    "sourcePaths": {
+      "crates/tastegeo-store-shapefile/src/lib.rs": {
+        "exists": true,
+        "sha256": "2be27e79d37b590ba43a17129e493d4bef214a0b84f30f9fa147d5eaaa4f8692"
+      },
+      "crates/tastegeo-store-geopackage/src/lib.rs": {
+        "exists": true,
+        "sha256": "896da9e1595bbc3aabcaad167c957cbf9ea76135897c2d947f66b7a3b736dbdf"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-store-shapefile/src/physical_dbf.rs": {
+        "exists": true,
+        "sha256": "3049868b878cdf8cba768131a12052b40a5a7dc388c658aa7aab7c7fcb83869e"
+      },
+      "crates/tastegeo-store-shapefile/src/typed_tests.rs": {
+        "exists": true,
+        "sha256": "9f1f88b39541515db63e7eb83f0e613af9ac3a3bb861bcfd2ac6565020f7f522"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-datastore-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "a52c58e97cf97daef6c75513936c167bb68a68e9265f0c7a08d3011cfaee11c5"
+      },
+      "crates/tastegeo-store-geopackage/src/integer_tests.rs": {
+        "exists": true,
+        "sha256": "945fb477dbaf1e0ad2153780b77c76a741f38bd3b78482c507626e1a1a70a0ec"
+      },
+      "crates/tastegeo-store-shapefile/src/temporal.rs": {
+        "exists": true,
+        "sha256": "3121b3be593142b09351cc6402d3864bb1673000660213b60ae9232d9109283b"
+      },
+      "crates/tastegeo-store-shapefile/src/temporal_tests.rs": {
+        "exists": true,
+        "sha256": "6f03e7fdfa04019f49f1a0bab84bec03409dc169c82c7fc29a49fc7caa447e06"
+      },
+      "crates/tastegeo-catalog/src/lib.rs": {
+        "exists": true,
+        "sha256": "af361a17c06f0e9556d99bdb9d5d88052d89458181ef3e5a4cc16cdcd88c8195"
+      },
+      "crates/tastegeo-rest-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "06d649b2878f9ab20d2c0757ec0376e842335ea9b82ff400c9c9640b341bc94e"
+      },
+      "apps/admin/lib/tastegeo/store-wizard.ts": {
+        "exists": true,
+        "sha256": "667ccc34a3a722ec398b186889e831498b722ccf228f0f11c0045c171454fee1"
+      },
+      "apps/admin/components/store-wizard.tsx": {
+        "exists": true,
+        "sha256": "df995fe449fde83d72fb2157c2d0815c25ac8271172872fc43dddedc5e5411a6"
+      },
+      "apps/admin/lib/tastegeo/resource-forms.ts": {
+        "exists": true,
+        "sha256": "a8c253c6487d9193d2bca02034ad368a1a38a3ce8a9dcbc4d04327e6b39849d4"
+      },
+      "apps/admin/components/resource-form.tsx": {
+        "exists": true,
+        "sha256": "0c9f8c47ff4f5f8305e45a69c0a896ac04e6247d30ee2ead11f18a5683978d44"
+      },
+      "apps/admin/lib/tastegeo/feature-edit.ts": {
+        "exists": true,
+        "sha256": "0beaa6e9cc6166da9d8cc0a41daf42e351cee077d0791a978725e70a6f9b1302"
+      },
+      "apps/admin/tests/feature-edit.test.ts": {
+        "exists": true,
+        "sha256": "e3be31a7eeb3ff1b508aa714e10e4880e9aa9c1e5028d8693d49c3af7aa680af"
+      }
+    }
+  },
+  {
+    "id": "C-LOCAL-VECTOR-WRITE-PROFILES",
+    "declaredStatus": "partial",
+    "sourcePaths": {
+      "Cargo.lock": {
+        "exists": true,
+        "sha256": "29bec56552993299476d50f91763011ff16bd113d921493c058b8d0655bfd405"
+      },
+      "apps/admin/app/api/tastegeo/catalog/file-preparation/route.ts": {
+        "exists": true,
+        "sha256": "4a5dda020298d059b21ffc08b24e5b5d08c7fbad01cbe1afecb0db91fa6c86ea"
+      },
+      "apps/admin/components/feature-editor.tsx": {
+        "exists": true,
+        "sha256": "6e3c0c2716ae09452803f527050fb72c9b11482f6c376d392f2fc009507eb7d2"
+      },
+      "apps/admin/components/file-edit-preparation.tsx": {
+        "exists": true,
+        "sha256": "5033784f22569c2b8f2f31607c6a7faed7074d6ad653f3258474e388de5de3db"
+      },
+      "apps/admin/components/resource-form.tsx": {
+        "exists": true,
+        "sha256": "0c9f8c47ff4f5f8305e45a69c0a896ac04e6247d30ee2ead11f18a5683978d44"
+      },
+      "apps/admin/components/resource-manager.tsx": {
+        "exists": true,
+        "sha256": "c4b06b61f2173c17a3ef7b422f4e70e29a8976e2081a8ce432160da7ebb6aea7"
+      },
+      "apps/admin/lib/auth/roles.ts": {
+        "exists": true,
+        "sha256": "be66d98beccbaac8a32e9ba65569acf70aced32f9b2233e16bf1416e16424992"
+      },
+      "apps/admin/lib/tastegeo/resource-forms.ts": {
+        "exists": true,
+        "sha256": "a8c253c6487d9193d2bca02034ad368a1a38a3ce8a9dcbc4d04327e6b39849d4"
+      },
+      "apps/admin/tests/resource-forms.test.ts": {
+        "exists": true,
+        "sha256": "0f800959b84b3317c28e7105719a9ef342ff629dd1a3895d3b0164e8cf846559"
+      },
+      "crates/tastegeo-catalog/src/lib.rs": {
+        "exists": true,
+        "sha256": "af361a17c06f0e9556d99bdb9d5d88052d89458181ef3e5a4cc16cdcd88c8195"
+      },
+      "crates/tastegeo-datastore-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "a52c58e97cf97daef6c75513936c167bb68a68e9265f0c7a08d3011cfaee11c5"
+      },
+      "crates/tastegeo-rest-api/src/lib.rs": {
+        "exists": true,
+        "sha256": "06d649b2878f9ab20d2c0757ec0376e842335ea9b82ff400c9c9640b341bc94e"
+      },
+      "crates/tastegeo-server/src/edit_operations.rs": {
+        "exists": true,
+        "sha256": "ece6bf130857600c9720e4678d9a65881b57dfea3524d51f3c68b097e4ee2a3f"
+      },
+      "crates/tastegeo-server/src/file_decoding_options_tests.rs": {
+        "exists": true,
+        "sha256": "15b2d8f4ab5ede59206b028db35da608b87fc03b896509a4d86f860dd5eac91a"
+      },
+      "crates/tastegeo-server/src/file_editing_tests.rs": {
+        "exists": true,
+        "sha256": "85f5d1552eacbbedfccec71f2f6f532e132a62cce6ed051d3e5049393ca6272f"
+      },
+      "crates/tastegeo-server/src/file_preparation.rs": {
+        "exists": true,
+        "sha256": "750f5c3e13fe74ab956b2bab5ab0c7d867226a8062e25257048f03a3a3e6bca6"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-server/src/recovery_catalog.rs": {
+        "exists": true,
+        "sha256": "58fe735528e42314519472df9d0d6deb3ecda99d7d02d28f78f3640416aa13f3"
+      },
+      "crates/tastegeo-store-geopackage/Cargo.toml": {
+        "exists": true,
+        "sha256": "ccaf8feeefb7f897604f2bdf4953ed902ef92c25eadc398ee749f1a631b70e3d"
+      },
+      "crates/tastegeo-store-geopackage/src/editing.rs": {
+        "exists": true,
+        "sha256": "5dcdd53870e96b2ad5b3feccf1d761622ff7589346497accf73830e0431d43d6"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/committed_snapshot.rs": {
+        "exists": true,
+        "sha256": "82577480478a7c6c4d0026cd404b7638910eae9646c135164065a37cdd33a8c3"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/crash_recovery.rs": {
+        "exists": true,
+        "sha256": "7ccdd6b044746cb92ff0766d890f2db403b704cfe047bbba9d912319c0e1be8d"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/recovery.rs": {
+        "exists": true,
+        "sha256": "7bc5a5ffcf106a331484f463cdef4282be62cb3773f4c2dec94556cd679df471"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/recovery/snapshot.rs": {
+        "exists": true,
+        "sha256": "182fe472c5c7b5c87e29abed8fa3f23a3981bdce5146c953a48cce675602658a"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/tests.rs": {
+        "exists": true,
+        "sha256": "6a330acb3253e870bf4aad1919a0d9d631e712fa0383482b80b3ab169fbf7204"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/tests/crash_tests.rs": {
+        "exists": true,
+        "sha256": "13756de4adde9dbab66dda57a14d32be1a52027bd1d50696b67cbad7cba82ea5"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/tests/dimension_tests.rs": {
+        "exists": true,
+        "sha256": "28703dd2664cdaf140b1b1c3facef1ac96245f856e7c38a6a98c0d8259a39fb1"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/tests/recovery_tests.rs": {
+        "exists": true,
+        "sha256": "31c9a3e82ba1c170bf0a926070d056b82f3702f418c203e7e1f3d5fe12d32737"
+      },
+      "crates/tastegeo-store-geopackage/src/editing/tests/wal_tests.rs": {
+        "exists": true,
+        "sha256": "8ddb47e9be678aeb5f950cac0d818287866085ad85d8a6b213049e7264b907fd"
+      },
+      "crates/tastegeo-store-geopackage/src/lib.rs": {
+        "exists": true,
+        "sha256": "896da9e1595bbc3aabcaad167c957cbf9ea76135897c2d947f66b7a3b736dbdf"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/attributes.rs": {
+        "exists": true,
+        "sha256": "43e0757ccf59d595f2d98484c024efb93d8d6b22074bc0ee7d7d125a7241f0a6"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/codec.rs": {
+        "exists": true,
+        "sha256": "c3a65cefb122517154d278c4b707cd0c6f40aa005ce428806fed62b722936794"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/geometry.rs": {
+        "exists": true,
+        "sha256": "3042be2a0deadaf5966358bb5efad7d9dbfea2d5023594b98486e6d8dca7798a"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/journal_recovery.rs": {
+        "exists": true,
+        "sha256": "710751f856067ce3d4c468f1fa3b7abdda2106b502da494fc018c2cbe8c4dd54"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/ledger.rs": {
+        "exists": true,
+        "sha256": "e2d9e7c98e95ba916cc4eb5d09b74437af667b9d01e0fb1f308a791c91dc85b6"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/mod.rs": {
+        "exists": true,
+        "sha256": "4e83672e64a74cf29c230943dd693a199e7e011045b0c93bf34c43fbd489b145"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/recovery.rs": {
+        "exists": true,
+        "sha256": "6f4ada3a46f886d63cbc3bccfbe4e693044fea00a2e39c7f90c496f9a2b6cb1f"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/recovery_tests.rs": {
+        "exists": true,
+        "sha256": "d5b84d06237148120b1342b6cb2830678486c7a74dda77a240670f10ec3fcd73"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/store.rs": {
+        "exists": true,
+        "sha256": "cc6fed2709c7d84c7ba540f287d4c8fdc8c9e4099bbed68bd3b837bbbce938b7"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/tests.rs": {
+        "exists": true,
+        "sha256": "b6878ff416d7f877fbe4a6d71d2ef5da0dde29f1fbd3056ae552c5dedb511c9f"
+      },
+      "crates/tastegeo-store-shapefile/src/fid_index.rs": {
+        "exists": true,
+        "sha256": "43d1a98b7e0cb61ad833de52a8c8907c2438a490e9b463bd17aca3b001e7dd1c"
+      },
+      "crates/tastegeo-store-shapefile/src/fid_index_tests.rs": {
+        "exists": true,
+        "sha256": "22bc1045bad77a34be34c6e103a3a2596754f17e789357ecd55d60d762521092"
+      },
+      "crates/tastegeo-store-shapefile/src/lib.rs": {
+        "exists": true,
+        "sha256": "2be27e79d37b590ba43a17129e493d4bef214a0b84f30f9fa147d5eaaa4f8692"
+      },
+      "crates/tastegeo-store-shapefile/src/temporal.rs": {
+        "exists": true,
+        "sha256": "3121b3be593142b09351cc6402d3864bb1673000660213b60ae9232d9109283b"
+      },
+      "docs/operations/durable-state.md": {
+        "exists": true,
+        "sha256": "854f5e977bd9ce6460d5c726ee338eb55e8e6e0a8d2a3bd3516b8625849cb3a8"
+      },
+      "crates/tastegeo-store-shapefile/src/dbf_source.rs": {
+        "exists": true,
+        "sha256": "a4185f7b20d3ec4db0429cfc4dd0038c519dc6a949c730c9559f794060b308a2"
+      },
+      "crates/tastegeo-store-shapefile/src/physical_dbf.rs": {
+        "exists": true,
+        "sha256": "3049868b878cdf8cba768131a12052b40a5a7dc388c658aa7aab7c7fcb83869e"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/encoding_write_tests.rs": {
+        "exists": true,
+        "sha256": "fb5fb3305f2603bf24c02b9829aa6734775c5dfe6500fb5bcf745683734a11de"
+      },
+      "crates/tastegeo-store-shapefile/src/editing/dimension_write_tests.rs": {
+        "exists": true,
+        "sha256": "dfbfff608af2bd78f43093b7d4e8d744f485d08aeae796f6e7125425c80422c8"
+      },
+      "crates/tastegeo-server/src/unavailable_feature_record_tests.rs": {
+        "exists": true,
+        "sha256": "a9667791e8a93d708edee58218e904f8eb592aea1b73ef3a03428f52e8971a54"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-wms/src/lib.rs": {
+        "exists": true,
+        "sha256": "a1199e3d0c6c31e27751ce80eb706775505b3b5ffc6994b6bb12dc39378807c1"
+      }
+    }
+  },
+  {
+    "id": "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
+    "declaredStatus": "needs-analysis",
+    "sourcePaths": {
+      "apps/admin": {
+        "exists": true
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    }
+  },
+  {
+    "id": "D-LOCAL-VECTOR-BUNDLE-RECOVERY",
+    "declaredStatus": "needs-analysis",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/recovery_catalog.rs": {
+        "exists": true,
+        "sha256": "58fe735528e42314519472df9d0d6deb3ecda99d7d02d28f78f3640416aa13f3"
+      },
+      "crates/tastegeo-store-geopackage/src/lib.rs": {
+        "exists": true,
+        "sha256": "896da9e1595bbc3aabcaad167c957cbf9ea76135897c2d947f66b7a3b736dbdf"
+      }
+    }
+  },
+  {
+    "id": "C-REST-GLOBAL-LAYER-MUTATIONS",
+    "declaredStatus": "partial",
+    "sourcePaths": {
+      "crates/tastegeo-server/src/catalog_visibility.rs": {
+        "exists": true,
+        "sha256": "b019f005eb375d0d50bac1daaad1ef5258bec865ab7ccef7f0db7feea9e41b65"
+      },
+      "crates/tastegeo-server/src/catalog_preconditions.rs": {
+        "exists": true,
+        "sha256": "252142b362215765859475ee51cf01e12aa0e32c0739fb9f5dd32e8446434b75"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/postgis-composite-fids-20261102/c-rest-global-layer-mutations-receipt.json",
+      "exists": true,
+      "sha256": "8431dedc274001e4ba487380949fd077a854842062e41a782e694c6c25ba4408",
+      "inputs": {
+        "count": 1390,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/tests/resource_id_profiles.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_composite.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/lib.rs"
+        ]
+      },
+      "outputs": {
+        "count": 149,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "B-WFS-FID-LITERAL-MATCHING",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-server/src/lib.rs": {
+        "exists": true,
+        "sha256": "6f6f711a7f8ce55f76f60fc7974b1b1a39b62be7507151ee38fde180c63afda5"
+      },
+      "crates/tastegeo-wfs/src/fixed_stored_query_tests.rs": {
+        "exists": true,
+        "sha256": "1fc8fb0733dd0a997e02967b8c747f09cfc78504912325e6465d44efe40e909d"
+      },
+      "crates/tastegeo-server/src/fixed_stored_query_tests.rs": {
+        "exists": true,
+        "sha256": "bf5ca7c431cc6c8f10b11c2db4f988e951df6d520ac5b35bb5c56dccce4c4124"
+      }
+    },
+    "receipt": {
+      "path": "resources/verification/postgis-composite-fids-20261102/b-wfs-fid-literal-matching-receipt.json",
+      "exists": true,
+      "sha256": "9ae0a7c57f2d6d22c61052c0967bd793cbf33eb112e0c5c693aafcd39536734b",
+      "inputs": {
+        "count": 1386,
+        "changedOrMissing": [
+          "Cargo.lock",
+          "Cargo.toml",
+          "crates/tastegeo-catalog/src/lib.rs",
+          "crates/tastegeo-datastore-api/src/lib.rs",
+          "crates/tastegeo-filter/src/lib.rs",
+          "crates/tastegeo-rest-api/src/lib.rs",
+          "crates/tastegeo-server/src/catalog_preconditions.rs",
+          "crates/tastegeo-server/src/catalog_visibility.rs",
+          "crates/tastegeo-server/src/edit_operations.rs",
+          "crates/tastegeo-server/src/lib.rs",
+          "crates/tastegeo-server/src/recovery_catalog.rs",
+          "crates/tastegeo-server/tests/resource_id_profiles.rs",
+          "crates/tastegeo-store-geopackage/Cargo.toml",
+          "crates/tastegeo-store-geopackage/src/lib.rs",
+          "crates/tastegeo-store-geotiff/src/http_identity_tests.rs",
+          "crates/tastegeo-store-geotiff/src/http_range.rs",
+          "crates/tastegeo-store-geotiff/src/lib.rs",
+          "crates/tastegeo-store-postgis/src/lib.rs",
+          "crates/tastegeo-store-postgis/tests/isolated_composite.rs",
+          "crates/tastegeo-store-shapefile/Cargo.toml",
+          "crates/tastegeo-store-shapefile/src/lib.rs",
+          "crates/tastegeo-wfs/src/lib.rs",
+          "crates/tastegeo-wms/src/lib.rs"
+        ]
+      },
+      "outputs": {
+        "count": 68,
+        "currentQualification": "not asserted; changed source inputs invalidate whole candidate reuse. Historical evidence is retained, not a missing-feature verdict."
+      }
+    }
+  },
+  {
+    "id": "B-POSTGIS-UNICODE-IDENTIFIERS",
+    "declaredStatus": "implemented-scoped-dev-verified",
+    "sourcePaths": {
+      "crates/tastegeo-store-postgis/src/lib.rs": {
+        "exists": true,
+        "sha256": "ad9a60e2091f1c28240cca7acc7d58c76ebcf26a8ed98369bdc6d4bf63073805"
+      },
+      "crates/tastegeo-store-postgis/src/unicode_identifier_tests.rs": {
+        "exists": true,
+        "sha256": "cdf94b5553faf00a6a671dc46392f6967df66eb344798d630da61375d335b8d2"
+      },
+      "crates/tastegeo-store-postgis/tests/isolated_unicode_identifiers.rs": {
+        "exists": true,
+        "sha256": "cfe0e3ddbd054bb559bc135488855b6d4af8ae5750e30ad30019a6e1e27078f0"
+      },
+      "crates/tastegeo-wfs/src/lib.rs": {
+        "exists": true,
+        "sha256": "cc502167074aa44ffc077479eaaa1c1b588023d1d63a51e62f0c02953c558e5d"
+      },
+      "crates/tastegeo-server/src/edit_operations.rs": {
+        "exists": true,
+        "sha256": "ece6bf130857600c9720e4678d9a65881b57dfea3524d51f3c68b097e4ee2a3f"
+      },
+      "crates/tastegeo-store-postgis/src/scoped_catalog_tests.rs": {
+        "exists": true,
+        "sha256": "dd3c4358326573b91b7160b5f03ebc43c59750e730e293e08d789e0f9ea70439"
+      },
+      "crates/tastegeo-store-postgis/tests/isolated_scoped_catalog.rs": {
+        "exists": true,
+        "sha256": "576e9d8979e9eb85b3964ddd7a5e3789379c43d42a028714eb3d3b5da7fe495b"
+      },
+      "crates/tastegeo-server/src/shared_postgis_schemas_tests.rs": {
+        "exists": true,
+        "sha256": "88b2fa751baaa538546aa13de1c947db27cd87a440f7d8972079ef0cd11e86e2"
+      },
+      "crates/tastegeo-server/tests/shared_postgis_assembly.rs": {
+        "exists": true,
+        "sha256": "1b41baf0af80d648b8397ab04129f4fce4e91035e0d0818a04f821a5528bcc75"
+      }
+    }
+  }
+]

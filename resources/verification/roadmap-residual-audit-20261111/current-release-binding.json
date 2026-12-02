@@ -1,0 +1,12 @@
+{
+  "head": "4d4a46e45d78eb8487b383769b3f01bea1b924c9",
+  "featureImplementationCommit": "dcba5fdc",
+  "releaseMetadataCommit": "4d4a46e4",
+  "featureSourceDeltaFromImplementation": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "apps/admin/package-lock.json",
+    "apps/admin/package.json"
+  ],
+  "meaning": "Version-only release preparation invalidates identical-build claims, not implemented feature presence. No v0.3.0 runtime/installation acceptance asserted by this source audit."
+}

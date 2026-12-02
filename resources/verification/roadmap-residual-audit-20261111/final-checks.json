@@ -1,0 +1,30 @@
+{
+  "scopeIdsUnchanged": true,
+  "originalAcceptanceUnchanged": true,
+  "confirmedImplementationGapFindingIds": [
+    "B-RASTER-METADATA-RESAMPLING-PROFILES",
+    "C-LOCAL-VECTOR-ADMIN-WORKFLOW",
+    "C-I18N-COVERAGE",
+    "D-RASTER-SOURCE-LIFECYCLE"
+  ],
+  "productCodeChanged": false,
+  "roadmapTests": {
+    "command": "python -B tools/test_product_roadmap.py",
+    "exit": 0,
+    "tests": 32,
+    "logSha256": "f7d6ca5f48e976896bbfb153f36e3d399447b8c89ea09fa3d64500cfe6351c22"
+  },
+  "currentVersion": "0.3.0",
+  "versionChangedByThisAudit": false,
+  "applicationTestsBuildsRerun": false,
+  "legacyInventory": {
+    "moduleRows": 221,
+    "declaredVerified": 54,
+    "declaredAnalyzed": 167,
+    "sourceDiscoveries": 65,
+    "discoveryStatus": "unanalyzed; not proof of absence",
+    "legacyFunctionalInventoryRecords": 19,
+    "explicitUnimplementedInLegacyFunctionalRecords": 0
+  },
+  "noImplementationOrDeployment": true
+}

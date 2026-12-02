@@ -1,0 +1,350 @@
+[
+  {
+    "path": "resources/verification/local-vector-write-20261110/shapefile/SHAPEFILE-WORKFLOW-QUALIFICATION-d041d0c3.json",
+    "sha256": "e89ec2a6dd24893ecdd40fcc4c494d30249f6b3f98767b5c93735403d809b86c",
+    "status": "SUPPORTED_POINT_HTTP_RESTART_AND_ADMIN_PREPARATION_ACCEPTED",
+    "wholeFindingClaim": false,
+    "artifactExists": true,
+    "artifactSha256": "d041d0c39f1178b55bfaf90995b6e7875850f1bcc2d9885255b3345cc9f8e892",
+    "artifactHashMatches": true,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/integration-native-build-gate.json",
+        "matches": false
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/http-native/attempt4/result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/http-reference/attempt1/result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/browser-native/attempt2/result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/browser-native/attempt2/browser/admin-browser.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/browser-native/attempt2/browser/driver.mjs",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/ADMIN-BROWSER-BINDING-d041d0c3.json",
+        "matches": true
+      }
+    ]
+  },
+  {
+    "path": "resources/verification/local-vector-write-20261110/shapefile/ADMIN-FEATURE-WORKFLOW-QUALIFICATION-52de837b.json",
+    "sha256": "aa3e181000cb521b27744d6b42708695ecef1e65eea04651dc679efe95f9a69a",
+    "status": "ADMIN_POINT_EDIT_CONFLICT_RESPONSE_LOSS_RECOVERY_ACCEPTED",
+    "wholeFindingClaim": false,
+    "artifactExists": false,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/feature-browser-native/attempt3/result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/feature-browser-native/attempt3/browser/admin-browser.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/feature-recovery-native/attempt1/result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/feature-recovery-native/attempt1/browser/admin-browser.json",
+        "matches": true
+      }
+    ]
+  },
+  {
+    "path": "resources/verification/local-vector-write-20261110/shapefile/ORPHAN-FID-QUALIFICATION-ae0c04f0.json",
+    "sha256": "ebdd5a33a02e7080fae3c8ebe39e9cf7136c776aeb87513f7efbeb4869ed7a22",
+    "status": "DANGLING_FIX_THREE_EXCEPTION_DIFFERENCES_RESOLVED",
+    "wholeFindingClaim": false,
+    "artifactExists": true,
+    "artifactSha256": "ae0c04f025336fd6acc71d98439f4cfec43abb34ac238850d0af13ba020a28ea",
+    "artifactHashMatches": true,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/orphan-fid-debug-store-final-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/orphan-fid-clippy-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/orphan-fid-store-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/orphan-fid-wfs-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/orphan-fid-server-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/integration-native-build-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/orphan-fid-native/attempt1/result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/shapefile/reference-last-result.json",
+        "matches": true
+      }
+    ]
+  },
+  {
+    "path": "resources/verification/local-vector-write-20261110/RECOVERY-QUALIFICATION-41296234.json",
+    "sha256": "e0d740807a4f36040e51794e98c0468e228305363e18248d2aec16d8d1fbea7f",
+    "status": "DEV_VERIFIED",
+    "wholeFindingClaim": false,
+    "artifactExists": true,
+    "artifactSha256": "4129623410272e89ce65122e50b162fde8b7fda848dc9796a4a7ec30a9e5e835",
+    "artifactHashMatches": true,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/local-vector-write-20261110/recovery-clippy-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/recovery-backend-debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/recovery-backend-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/preparation-focused-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/file-server-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/recovery-server-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/native-build-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/recovery-http-result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/crash-http-result.json",
+        "matches": true
+      }
+    ]
+  },
+  {
+    "path": "resources/verification/local-vector-write-20261110/xyz/XYZ-QUALIFICATION-48145441.json",
+    "sha256": "8e21a657a50ac455b383fa36d3ee4cb81873d28d9d67f4fac4251e4ed9591061",
+    "status": "DEV_VERIFIED",
+    "wholeFindingClaim": false,
+    "artifactExists": true,
+    "artifactSha256": "48145441d4b5f666068d181956aa9a64e13fc81cff2595f1a6c966c2ffa08f09",
+    "artifactHashMatches": true,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/debug-dimensions-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/clippy-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/native-build-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/reference-result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/native-result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/xyz/native-attempt2/native-result.json",
+        "matches": true
+      }
+    ]
+  },
+  {
+    "path": "resources/verification/local-vector-write-20261110/wal/WAL-QUALIFICATION-aa021e1a.json",
+    "sha256": "c8c971ccf960eb863a8bd8f74e022b27844850dcbb086ddfcd52718f3ddb76d5",
+    "status": "DEV_VERIFIED",
+    "wholeFindingClaim": false,
+    "artifactExists": true,
+    "artifactSha256": "aa021e1af32603a571ca23da11d64d87f14edbdfd63cf311eac1f13203901942",
+    "artifactHashMatches": true,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/local-vector-write-20261110/wal/clippy-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/wal/debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/wal/release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/wal/native-build-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/wal/reference-result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/wal/native-result.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/local-vector-write-20261110/wal/crash-http-result.json",
+        "matches": true
+      }
+    ]
+  },
+  {
+    "path": "resources/verification/local-vector-query-20261106/DBF-SETTINGS-QUALIFICATION-199be52d.json",
+    "sha256": "f8f28ba800efbd1728b2d06f1647d71efd4b4fdcf4b63934594894662485e176",
+    "status": "DBF charset/timezone REST settings and compiled Admin save/conflict/rebase/reset/readonly workflow",
+    "wholeFindingClaim": false,
+    "artifactExists": true,
+    "artifactSha256": "199be52d615f5e6ef67c3ad00c21b7b9b4a807926264a936fb6e1a67e5bb5511",
+    "artifactHashMatches": true
+  },
+  {
+    "path": "resources/verification/local-vector-query-20261106/GML-NAME-QUALIFICATION-ab810601.json",
+    "sha256": "3a8efe6f6329e4da590a7e29d97af76371d3bf61b62420058f96995eacb04fd8",
+    "status": "Generated string name: inherited schema, ordered property QNames/scalars, null FID and GetPropertyValue; actual Admin schema reads",
+    "wholeFindingClaim": false,
+    "artifactExists": true,
+    "artifactSha256": "ab8106019bcc644c967491d07216f158c02898e55f288d69b34dd2d22e55cb0a",
+    "artifactHashMatches": true
+  },
+  {
+    "path": "resources/verification/postgis-composite-fids-20261102/GLOBAL-LAYER-QUALIFICATION-20261106.json",
+    "sha256": "893a1beb78d32ef7971bc536b69ff127d99bf65dc3cb10b3e74c3114f51af93d",
+    "status": "SCOPED_IMPLEMENTED_DEV_VERIFIED",
+    "wholeFindingClaim": false,
+    "artifactExists": false,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/global-layers-clippy-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/global-layers-debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/global-layers-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/global-layers-preconditions-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/release-build-gate.json",
+        "matches": false
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/native-global-layer-stop-proof-1793916698415884000.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/native-global-layer-stop-proof-1793916819423621400.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/native-global-layer-stop-proof-1793916860701699900.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/reference-binding.json",
+        "matches": true
+      }
+    ]
+  },
+  {
+    "path": "resources/verification/postgis-composite-fids-20261102/SHARED-POSTGIS-SCHEMAS-QUALIFICATION-20261106.json",
+    "sha256": "2e8f427b4f3f0ddde133407e8885e6fe16e25693bae89696af2c49a83655563e",
+    "status": "SCOPED_IMPLEMENTED_DEV_VERIFIED",
+    "wholeFindingClaim": false,
+    "artifactExists": false,
+    "referencedHashChecks": [
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/shared-postgis-clippy-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/shared-postgis-store-debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/identity-live-shared-postgis-debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/shared-postgis-store-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/identity-live-shared-postgis-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/shared-postgis-server-debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/shared-postgis-fixture-clippy-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/identity-live-shared-postgis-server-debug-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/identity-live-shared-postgis-server-release-gate.json",
+        "matches": true
+      },
+      {
+        "path": "resources/verification/postgis-composite-fids-20261102/release-build-gate.json",
+        "matches": true
+      }
+    ]
+  }
+]

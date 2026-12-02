@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "id": "CONNECTION-SECRET-REBIND",
+      "fixed": true,
+      "actualHttp": true,
+      "hiddenSecretRequestsToChangedTarget": 0,
+      "sameTargetAccepted": true,
+      "explicitNewCredentialAccepted": true
+    },
+    {
+      "id": "SESSION-ISSUER",
+      "fixed": true,
+      "actualHttp": true,
+      "oldSessionAfterRestart": 401,
+      "newSessionAfterRestart": 200,
+      "viewerProbe": 403,
+      "liveIdpLoginTested": false
+    }
+  ],
+  "ownedProcessesStopped": true,
+  "ownedFixtureRemoved": true
+}

@@ -1,0 +1,41 @@
+{
+  "command": [
+    "node",
+    "scripts/i18n-check.mjs",
+    "--strict"
+  ],
+  "cwd": "apps/admin",
+  "exit": 1,
+  "capture": "transcribed from already executed tool output in this audit; check not repeated",
+  "sourceKeys": 1953,
+  "translatedCatalogs": 24,
+  "missing": {
+    "cs": 187,
+    "da": 187,
+    "de": 187,
+    "el": 187,
+    "en": 184,
+    "es": 187,
+    "fi": 187,
+    "fr": 187,
+    "hu": 187,
+    "id": 187,
+    "it": 187,
+    "ja": 187,
+    "nb": 187,
+    "nl": 187,
+    "pl": 187,
+    "pt": 187,
+    "ro": 187,
+    "ru": 187,
+    "sv": 187,
+    "tr": 187,
+    "uk": 187,
+    "vi": 187,
+    "zh-hant": 187,
+    "zh": 187
+  },
+  "placeholderMismatches": 0,
+  "unusedPerCatalog": 28,
+  "implementationPerformed": false
+}

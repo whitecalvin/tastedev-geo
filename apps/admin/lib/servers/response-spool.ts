@@ -52,11 +52,11 @@ export async function spoolResponse(response: Response, validate: () => Promise<
   let timer: ReturnType<typeof setTimeout> | undefined;
   let interrupt!: () => void;
   try {
-    await mkdir(root, { recursive: true, mode: 0o700 });
+    await mkdir(/* turbopackIgnore: true */ root, { recursive: true, mode: 0o700 });
     directory = await mkdtemp(join(/* turbopackIgnore: true */ root, 'download-')); path = join(/* turbopackIgnore: true */ directory, 'body');
-    file = await open(path, 'wx+', 0o600);
-    await unlink(path); path = undefined;
-    await rmdir(directory); directory = undefined;
+    file = await open(/* turbopackIgnore: true */ path, 'wx+', 0o600);
+    await unlink(/* turbopackIgnore: true */ path); path = undefined;
+    await rmdir(/* turbopackIgnore: true */ directory); directory = undefined;
     if (options.signal?.aborted) throw interrupted(options.signal);
     reader = response.body!.getReader();
     let total = 0;

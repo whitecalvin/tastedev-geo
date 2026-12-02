@@ -1,0 +1,115 @@
+{
+  "pass": true,
+  "images": [
+    {
+      "case": "all",
+      "nativeVisiblePixels": 26,
+      "referenceVisiblePixels": 26,
+      "differentAlphaPixels": 0,
+      "differentRgbaPixels": 0,
+      "nativePngSha256": "d34b77fbbe18e56bfffcc239a22e3bb6cbe01b2bce346b4f84125757e00418a0",
+      "referencePngSha256": "fd288200cd004bbdd357e82eadb1a2c0e629ceedc485489b7a67557306b1127d"
+    },
+    {
+      "case": "cql-one",
+      "nativeVisiblePixels": 13,
+      "referenceVisiblePixels": 13,
+      "differentAlphaPixels": 0,
+      "differentRgbaPixels": 0,
+      "nativePngSha256": "d1547f1c7d3920a953d1f1e771510bfbffd9d7a57e1240c18d28272a74a8de18",
+      "referencePngSha256": "db546b43fbc0a14e3cd3e4711e5af8f10eb372547f2919b8f92ce39bf6908aed"
+    },
+    {
+      "case": "cql-two",
+      "nativeVisiblePixels": 13,
+      "referenceVisiblePixels": 13,
+      "differentAlphaPixels": 0,
+      "differentRgbaPixels": 0,
+      "nativePngSha256": "569a0dea4efbb5d4ff81a763ada1ef0f5d1543bbb004f77cf556487cb9e94daf",
+      "referencePngSha256": "dcf4404c8c5f3a7fb3487463d6912d1c26936dc083a86a32b1068fd630222a5c"
+    },
+    {
+      "case": "cql-none",
+      "nativeVisiblePixels": 0,
+      "referenceVisiblePixels": 0,
+      "differentAlphaPixels": 0,
+      "differentRgbaPixels": 0,
+      "nativePngSha256": "3c3738f0acd592e1c4a62141b2fdcf055841e2b5b9825c67d121091bf74faba8",
+      "referencePngSha256": "6c5e996857302c43ba2bb2877c55ce36c2a694e5c2d6cb2f068ff3c6438280cc"
+    },
+    {
+      "case": "xml-one",
+      "nativeVisiblePixels": 13,
+      "referenceVisiblePixels": 13,
+      "differentAlphaPixels": 0,
+      "differentRgbaPixels": 0,
+      "nativePngSha256": "d1547f1c7d3920a953d1f1e771510bfbffd9d7a57e1240c18d28272a74a8de18",
+      "referencePngSha256": "db546b43fbc0a14e3cd3e4711e5af8f10eb372547f2919b8f92ce39bf6908aed"
+    },
+    {
+      "case": "literal-injection",
+      "nativeVisiblePixels": 0,
+      "referenceVisiblePixels": 0,
+      "differentAlphaPixels": 0,
+      "differentRgbaPixels": 0,
+      "nativePngSha256": "3c3738f0acd592e1c4a62141b2fdcf055841e2b5b9825c67d121091bf74faba8",
+      "referencePngSha256": "6c5e996857302c43ba2bb2877c55ce36c2a694e5c2d6cb2f068ff3c6438280cc"
+    }
+  ],
+  "featureInfo": [
+    {
+      "case": "cql-one",
+      "equalNamesAndGeometry": true,
+      "featureCount": 1
+    },
+    {
+      "case": "cql-two",
+      "equalNamesAndGeometry": true,
+      "featureCount": 0
+    },
+    {
+      "case": "xml-one",
+      "equalNamesAndGeometry": true,
+      "featureCount": 1
+    }
+  ],
+  "errors": [
+    {
+      "case": "function",
+      "httpStatusBoth": 200,
+      "mediaTypeBoth": "text/xml",
+      "responses": {
+        "native": {
+          "code": "InvalidParameterValue",
+          "locator": "CQL_FILTER",
+          "responseSha256": "f6a305788b7666431ef72dfb118efe85d96b19b6145d06e7db7b6ae9e3e3453b"
+        },
+        "reference": {
+          "code": "internalError",
+          "locator": null,
+          "responseSha256": "34348fd94d5b0d6a2118c79e1197dd764d6b690ee8ae2d510b9e0f1f88552e26"
+        }
+      },
+      "sameExceptionCode": false
+    },
+    {
+      "case": "malformed-xml",
+      "httpStatusBoth": 200,
+      "mediaTypeBoth": "text/xml",
+      "responses": {
+        "native": {
+          "code": "InvalidParameterValue",
+          "locator": "FILTER",
+          "responseSha256": "db670202f16b92963cc8738257ca5750127890e5ef5a1be14bdff31399075a70"
+        },
+        "reference": {
+          "code": null,
+          "locator": null,
+          "responseSha256": "a991b1f19baa95ca4630a32ebf83f1312b4dfb84420a219a0f6b571a596267ba"
+        }
+      },
+      "sameExceptionCode": false
+    }
+  ],
+  "scope": "Same synthetic point values, CRS, BBOX, 64x64 map and request filters; pixel differences are measured, not hidden. Native uses SQL View over audit_rows, reference uses the same physical table contract in an isolated PostGIS fixture. Filter error exception codes differ because Native rejects unsupported expressions before SQL, while the pinned reference reaches PostGIS for jsonArrayContains."
+}

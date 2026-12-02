@@ -1,0 +1,129 @@
+{
+  "pass": true,
+  "source": "GeoServer 3.1.0-SNAPSHOT/43aad8a",
+  "runtime": "fbf8bbc9",
+  "isolated": true,
+  "cases": [
+    {
+      "case": "minimum-db-role",
+      "read": true,
+      "hiddenDenied": true,
+      "writeDenied": true
+    },
+    {
+      "case": "map:all",
+      "status": 200,
+      "mediaType": "image/png",
+      "sha256": "fd288200cd004bbdd357e82eadb1a2c0e629ceedc485489b7a67557306b1127d",
+      "bytes": 323
+    },
+    {
+      "case": "map:cql-one",
+      "status": 200,
+      "mediaType": "image/png",
+      "sha256": "db546b43fbc0a14e3cd3e4711e5af8f10eb372547f2919b8f92ce39bf6908aed",
+      "bytes": 274
+    },
+    {
+      "case": "map:cql-two",
+      "status": 200,
+      "mediaType": "image/png",
+      "sha256": "dcf4404c8c5f3a7fb3487463d6912d1c26936dc083a86a32b1068fd630222a5c",
+      "bytes": 250
+    },
+    {
+      "case": "map:cql-none",
+      "status": 200,
+      "mediaType": "image/png",
+      "sha256": "6c5e996857302c43ba2bb2877c55ce36c2a694e5c2d6cb2f068ff3c6438280cc",
+      "bytes": 198
+    },
+    {
+      "case": "map:xml-one",
+      "status": 200,
+      "mediaType": "image/png",
+      "sha256": "db546b43fbc0a14e3cd3e4711e5af8f10eb372547f2919b8f92ce39bf6908aed",
+      "bytes": 274
+    },
+    {
+      "case": "map:literal-injection",
+      "status": 200,
+      "mediaType": "image/png",
+      "sha256": "6c5e996857302c43ba2bb2877c55ce36c2a694e5c2d6cb2f068ff3c6438280cc",
+      "bytes": 198
+    },
+    {
+      "case": "info:cql-one",
+      "status": 200,
+      "mediaType": "application/json",
+      "bodySha256": "1d8ddf374f0c44390d596d3cc1f2e1dc11878440604fc3a6a60a689436f30a34",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "audit_rows.1",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              1,
+              1
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "name": "one"
+          }
+        }
+      ]
+    },
+    {
+      "case": "info:cql-two",
+      "status": 200,
+      "mediaType": "application/json",
+      "bodySha256": "5b5dc22edf6ecd0f886ef03a243d8ffde2774f6d925d5d3c0c4e1bcdfde07fe6",
+      "features": []
+    },
+    {
+      "case": "info:xml-one",
+      "status": 200,
+      "mediaType": "application/json",
+      "bodySha256": "131a0029b1ee0ab333c3ad07ed88506950da90c5dd29cc8aea2d06566594b9fc",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "audit_rows.1",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              1,
+              1
+            ]
+          },
+          "geometry_name": "geom",
+          "properties": {
+            "name": "one"
+          }
+        }
+      ]
+    },
+    {
+      "case": "error:function",
+      "status": 200,
+      "mediaType": "text/xml",
+      "bodySha256": "34348fd94d5b0d6a2118c79e1197dd764d6b690ee8ae2d510b9e0f1f88552e26",
+      "bodyPrefix": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.op"
+    },
+    {
+      "case": "error:malformed-xml",
+      "status": 200,
+      "mediaType": "text/xml",
+      "bodySha256": "a991b1f19baa95ca4630a32ebf83f1312b4dfb84420a219a0f6b571a596267ba",
+      "bodyPrefix": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.op"
+    },
+    {
+      "case": "anonymous",
+      "status": 401,
+      "mediaType": "text/html",
+      "bodySha256": "c52b9744cc70ccff311efb466f0f07d0983aff34fcba40ef6bf3a0d6b0b1473e"
+    }
+  ]
+}

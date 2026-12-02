@@ -1,0 +1,24 @@
+[
+  {
+    "id": "SESSION-ISSUER",
+    "fixed": true,
+    "oldIssuerSessionAcceptedUnderNewIssuer": false,
+    "proof": "Actual getAdminSession using isolated Next request storage; no IdP contacted"
+  },
+  {
+    "id": "CONNECTION-SECRET-REBIND",
+    "fixed": true,
+    "status": 400,
+    "captured": [
+      {
+        "destination": "https://trusted.invalid",
+        "credentialMatched": true
+      },
+      {
+        "destination": "https://trusted.invalid",
+        "credentialMatched": true
+      }
+    ],
+    "proof": "Actual POST handler plus client, synthetic encrypted store, intercepted fetch; no outbound network"
+  }
+]

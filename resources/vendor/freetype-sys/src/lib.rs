@@ -1,3 +1,5 @@
+// Upstream FFI derives are retained for compatibility. Their callback fields must not be
+// compared as semantic identities; Rust cannot promise stable function pointer equality.
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 #![allow(non_upper_case_globals)]
@@ -126,6 +128,7 @@ pub struct FT_Data {
 
 #[repr(C)]
 #[derive(Debug, Hash, PartialEq, Eq)]
+#[allow(unpredictable_function_pointer_comparisons)]
 #[allow(missing_copy_implementations)]
 pub struct FT_Generic {
     pub data: *mut c_void,
@@ -793,6 +796,7 @@ pub struct FT_SizeRec {
 
 #[repr(C)]
 #[derive(Debug, Hash, PartialEq, Eq)]
+#[allow(unpredictable_function_pointer_comparisons)]
 #[allow(missing_copy_implementations)]
 pub struct FT_StreamRec {
     pub base: *mut c_uchar,
@@ -811,6 +815,7 @@ pub struct FT_StreamRec {
 
 #[repr(C)]
 #[derive(Debug, Hash, PartialEq, Eq)]
+#[allow(unpredictable_function_pointer_comparisons)]
 #[allow(missing_copy_implementations)]
 pub struct FT_MemoryRec {
     pub user: *mut c_void,
@@ -877,6 +882,7 @@ pub struct FT_OutlineGlyphRec {
 
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+#[allow(unpredictable_function_pointer_comparisons)]
 pub struct FT_Outline_Funcs {
     pub move_to: FT_Outline_MoveToFunc,
     pub line_to: FT_Outline_LineToFunc,
@@ -888,6 +894,7 @@ pub struct FT_Outline_Funcs {
 
 #[repr(C)]
 #[derive(Debug, Hash, PartialEq, Eq)]
+#[allow(unpredictable_function_pointer_comparisons)]
 #[allow(missing_copy_implementations)]
 pub struct FT_Raster_Params {
     pub target: *const FT_Bitmap,
