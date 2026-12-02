@@ -24,6 +24,8 @@ const editFeatures = [
 /** 빈 TASTEGEO(/target/geoserver)에 쓴 문서의 경로. */
 const written = new Set(['/rest/styles/line.json']);
 
+let flowText = 'ows.global=100\n';
+
 createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1');
   const target = url.pathname.startsWith('/target/geoserver/');
@@ -50,6 +52,23 @@ createServer((request, response) => {
   if (path.startsWith('/rest/workspaces/migrate') && migrate[path.slice('/rest/workspaces/migrate'.length)]) return json(response, 200, migrate[path.slice('/rest/workspaces/migrate'.length)]);
   if (path === '/wfs' && url.searchParams.get('TYPENAMES') === 'migrate:roads') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="3" numberReturned="0"/>'); }
   if (path === '/rest/layers.json') return json(response, 200, { layers: { layer: [{ name: 'topp:layers-1' }] } });
+  // 요청 제한(TASTEGEO) — fast 가 든 줄을 문제로 본다.
+  if (path === '/admin/control-flow') {
+    const answer = () => json(response, 200, {
+      configurable: true, file: 'controlflow.properties', text: flowText, timeoutSeconds: null, requestTimeoutSeconds: 60, problems: [],
+      rules: flowText.split('\n').filter(Boolean).map((line) => ({ key: line.split('=')[0], kind: 'concurrency', limit: Number(line.split('=')[1]), active: 2, waiting: 1, refused: 0 })),
+    });
+    if (request.method !== 'PUT') return answer();
+    const chunks = []; request.on('data', (chunk) => chunks.push(chunk));
+    request.on('end', () => {
+      const sent = JSON.parse(Buffer.concat(chunks).toString());
+      const at = sent.text.split('\n').findIndex((line) => line.includes('fast'));
+      if (at >= 0) return json(response, 422, { problems: [{ line: at + 1, text: '', code: 'number' }] });
+      if (sent.previous !== flowText) return json(response, 409, 'changed');
+      flowText = sent.text; answer();
+    });
+    return;
+  }
   if (path === '/rest/about/version.json') return json(response, 200, { about: { resource: [{ '@name': 'GeoServer', Version: '2.27.1', 'Git-Revision': 'abc123' }] } });
   // 데이터 폴더 둘러보기(GeoServer 꼴 link.type) · 저장소 만들기(받은 문서를 찍고 201)
   const tree = { '': ['vectors/', 'rasters/', 'readme.txt'], 'vectors': ['roads/', 'demo.gpkg'], 'vectors/roads': ['roads.shp', 'roads.dbf', 'rivers.shp'], 'rasters': ['dem.tif'] };

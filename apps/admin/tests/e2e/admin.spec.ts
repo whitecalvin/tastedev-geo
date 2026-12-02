@@ -646,3 +646,23 @@ test('GeoServer 전환 마법사 — 점검하고 파일과 설정을 옮긴 뒤
   await expect(page.getByText('모든 레이어가 같습니다')).toBeVisible();
   await expect(page.getByText('3 → 3')).toBeVisible();
 });
+
+test('요청 제한 화면은 규칙을 양식으로 더하고, 틀린 줄을 알려 주며 저장한다(모의 서버에만)', async ({ page }) => {
+  await login(page);
+  await chooseTasteGeo(page, '제한용 TASTEGEO');
+  await open(page, '/admin/system/control-flow');
+  const status = page.getByRole('region', { name: '규칙별 현황' }).last();
+  await expect(status.getByRole('row').filter({ hasText: 'ows.global' })).toContainText('100');
+  await page.getByLabel('요청(비우면 모두)').fill('GetMap');
+  await page.getByLabel('동시 요청 수').fill('8');
+  await page.getByRole('button', { name: '규칙 추가' }).click();
+  const text = page.getByRole('textbox', { name: '규칙 본문' });
+  await expect(text).toHaveValue('ows.global=100\nows.wms.getmap=8\n');
+  await text.fill('ows.global=100\nows.wms.getmap=fast\n');
+  await page.getByRole('button', { name: '저장하고 적용' }).click();
+  await expect(page.getByRole('list', { name: '규칙 문제' })).toContainText('2번째 줄');
+  await text.fill('ows.global=100\nows.wms.getmap=8\n');
+  await page.getByRole('button', { name: '저장하고 적용' }).click();
+  await expect(page.getByText('요청 제한을 저장하고 적용했습니다.')).toBeVisible();
+  await expect(status.getByRole('row').filter({ hasText: 'ows.wms.getmap' })).toContainText('8');
+});

@@ -34,7 +34,7 @@ const ADMIN_ONLY: Array<[RegExp, RegExp]> = [
   [/^.*$/, /^\/api\/tastegeo\/system\/(?:security|roles)$/],
   [/^.*$/, /^\/api\/tastegeo\/security(?:\/|$)/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/samples$/],
-  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/cluster$/],
+  [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/tastegeo\/(?:cluster|control-flow)$/],
   [/^(POST|PUT|DELETE|PATCH)$/, /^\/api\/alerts(?:\/test)?$/],
   [/^.*$/, /^\/api\/users(?:\/.*)?$/],
   [/^.*$/, /^\/api\/audit(?:\/.*)?$/],

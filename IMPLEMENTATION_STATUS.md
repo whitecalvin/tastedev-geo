@@ -1,3 +1,8 @@
+<!-- BEGIN CONTROL FLOW 20261203 -->
+> 2026-12-03: 요청 제한(흐름 제어)을 추가했다. 데이터 디렉터리의 `controlflow.properties` 를 GeoServer control-flow 확장과 같은 형식으로 읽고, 서비스 · 요청 · 사용자 · 역할(TASTEGEO 확장) · IP 주소별 동시 요청 수와 기간당 요청 수, 최대 대기 시간, IP 차단 · 허용 목록을 적용한다. 관리 API `GET/PUT /admin/control-flow`, 관리 콘솔 「시스템 → 요청 제한」, Prometheus 지표가 있다. 파일 변경은 5초 안에 반영한다.
+> 한계: 제한은 서버 프로세스마다 따로 센다(클러스터 합산 없음). `ows.priority.http` 는 지원하지 않는다. XML POST 요청에는 출력 형식별 규칙이 적용되지 않는다. 설정 파일은 상태 백업에 들어가지 않는다. 대기 시간은 서버 요청 제한 시간의 90% 를 넘지 않는다. 실제 부하 시험은 하지 않았다.
+<!-- END CONTROL FLOW 20261203 -->
+
 <!-- BEGIN MIGRATION WIZARD 20261202 -->
 > 2026-12-02: 관리 콘솔에 GeoServer 전환 마법사(`/admin/servers/migration`)를 추가했다. 연결 선택 → 점검 → 데이터 파일 이동 → 설정 이동 → 레이어 비교 순서이며 GeoServer 에는 쓰지 않는다. 파일 이동은 Shapefile · GeoPackage · GeoTIFF 이고 한 번에 512 MiB 까지다. ImageMosaic · ArcGrid · WorldImage 와 데이터 디렉터리 밖의 파일은 직접 복사해야 하며, 파일로 만든 저장소는 되돌리기에 들어가지 않는다. 실제 GeoServer 운영 자료로는 확인하지 않았고, 모의 서버 화면 시험과 단위 시험으로 확인했다.
 > 연결 목록을 받기 전에 연결을 고르면 빈 버전이 주소에 들어가 막히던 결함을 고쳤다. 2026-11-11 감사가 미구현으로 남긴 네 항목은 v0.3.0(`b4764186`)에 구현되어 있다.

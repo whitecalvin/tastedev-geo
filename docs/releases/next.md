@@ -8,123 +8,173 @@
 
 - GeoServer 전환 마법사를 추가했습니다. 점검, 데이터 파일 이동, 설정 이동, 레이어 확인을 차례로 안내하며 GeoServer에는 쓰지 않습니다.
 - 연결을 고른 직후 연결 설정 확인 화면이 나타나거나 설정 가져오기·되돌리기가 거부되던 문제를 수정했습니다.
+- 요청 제한 화면을 추가했습니다. 서비스·사용자·역할·IP 주소별로 동시 요청 수와 기간당 요청 수를 제한하고 대기·거부 현황을 확인합니다.
+- GeoServer의 요청 제한 파일(controlflow.properties)을 데이터 디렉터리에 두면 같은 규칙을 적용합니다.
 
 ## What's new [en]
 
 - Added a GeoServer migration wizard that guides you through checking, transferring data files, transferring settings, and verifying layers. Nothing is written to GeoServer.
 - Fixed the connection check screen appearing right after choosing a connection, and importing or undoing settings being rejected.
+- Added a Request limits page. Limit concurrent requests and requests per period by service, user, role, or IP address, and see how many requests are waiting or refused.
+- Place GeoServer's request limit file (controlflow.properties) in the data directory and the same rules are applied.
 
 ## What's new [ja]
 
 - GeoServer 移行ウィザードを追加しました。確認、データファイルの移行、設定の移行、レイヤーの確認を順に案内します。GeoServer には書き込みません。
 - 接続を選んだ直後に接続確認画面が表示される問題と、設定のインポートや元に戻す操作が拒否される問題を修正しました。
+- リクエスト制限画面を追加しました。サービス・ユーザー・ロール・IP アドレスごとに同時リクエスト数と期間あたりのリクエスト数を制限し、待機・拒否の状況を確認できます。
+- GeoServer のリクエスト制限ファイル(controlflow.properties)をデータディレクトリに置くと、同じルールが適用されます。
 
 ## What's new [zh]
 
 - 已添加 GeoServer 转换向导，依次引导检查、数据文件迁移、设置迁移和图层验证。不会向 GeoServer 写入。
 - 修复了选择连接后立即出现连接检查界面，以及导入或还原设置被拒绝的问题。
+- 新增“请求限制”页面。可按服务、用户、角色、IP 地址限制并发请求数和周期请求数,并查看等待和拒绝情况。
+- 将 GeoServer 的请求限制文件(controlflow.properties)放入数据目录,即可应用相同的规则。
 
 ## What's new [zh-hant]
 
 - 已新增 GeoServer 轉換精靈，依序引導檢查、資料檔案遷移、設定遷移與圖層驗證。不會寫入 GeoServer。
 - 修正了選擇連線後立即出現連線檢查畫面，以及匯入或還原設定被拒絕的問題。
+- 新增「請求限制」頁面。可依服務、使用者、角色、IP 位址限制並行請求數與週期請求數，並查看等待與拒絕情況。
+- 將 GeoServer 的請求限制檔案(controlflow.properties)放入資料目錄，即可套用相同的規則。
 
 ## What's new [de]
 
 - Ein Umstellungsassistent für GeoServer wurde hinzugefügt. Er führt durch Prüfung, Übertragung der Datendateien, Übertragung der Einstellungen und Layer-Prüfung; in GeoServer wird nichts geschrieben.
 - Behoben: Die Verbindungsprüfung erschien direkt nach der Verbindungsauswahl, und das Importieren oder Zurücksetzen von Einstellungen wurde abgelehnt.
+- Seite „Anfragelimits“ hinzugefügt. Begrenzen Sie gleichzeitige Anfragen und Anfragen pro Zeitraum nach Dienst, Benutzer, Rolle oder IP-Adresse und sehen Sie, wie viele Anfragen warten oder abgelehnt werden.
+- Legen Sie die Anfragelimit-Datei von GeoServer (controlflow.properties) im Datenverzeichnis ab, dann werden dieselben Regeln angewendet.
 
 ## What's new [fr]
 
 - Ajout d'un assistant de migration GeoServer qui guide la vérification, le transfert des fichiers de données, le transfert des paramètres et la vérification des couches. Rien n'est écrit dans GeoServer.
 - Correction de l'écran de vérification de connexion qui apparaissait juste après le choix d'une connexion, et du rejet de l'import ou du rétablissement des paramètres.
+- Ajout d'une page « Limites de requêtes ». Limitez les requêtes simultanées et les requêtes par période par service, utilisateur, rôle ou adresse IP, et consultez le nombre de requêtes en attente ou refusées.
+- Placez le fichier de limites de requêtes de GeoServer (controlflow.properties) dans le répertoire de données pour que les mêmes règles soient appliquées.
 
 ## What's new [es]
 
 - Se añadió un asistente de migración de GeoServer que guía la comprobación, la transferencia de archivos de datos, la transferencia de ajustes y la verificación de capas. No se escribe nada en GeoServer.
 - Se corrigió que la pantalla de comprobación de conexión aparecía justo después de elegir una conexión y que se rechazaba importar o revertir ajustes.
+- Se añadió la página «Límites de solicitudes». Limite las solicitudes simultáneas y las solicitudes por periodo por servicio, usuario, rol o dirección IP, y consulte cuántas solicitudes están en espera o rechazadas.
+- Coloque el archivo de límites de solicitudes de GeoServer (controlflow.properties) en el directorio de datos y se aplicarán las mismas reglas.
 
 ## What's new [pt]
 
 - Foi adicionado um assistente de migração do GeoServer que orienta a verificação, a transferência dos arquivos de dados, a transferência das configurações e a verificação das camadas. Nada é gravado no GeoServer.
 - Corrigido o aparecimento da tela de verificação de conexão logo após escolher uma conexão e a recusa de importar ou reverter configurações.
+- Adicionada a página “Limites de requisições”. Limite as requisições simultâneas e as requisições por período por serviço, usuário, função ou endereço IP e veja quantas requisições estão em espera ou foram recusadas.
+- Coloque o arquivo de limites de requisições do GeoServer (controlflow.properties) no diretório de dados e as mesmas regras serão aplicadas.
 
 ## What's new [it]
 
 - Aggiunta una procedura guidata di migrazione da GeoServer che accompagna controllo, trasferimento dei file di dati, trasferimento delle impostazioni e verifica dei livelli. Non si scrive nulla su GeoServer.
 - Corretta la schermata di controllo della connessione che compariva subito dopo la scelta di una connessione e il rifiuto di importazione o ripristino delle impostazioni.
+- Aggiunta la pagina «Limiti di richieste». Limita le richieste simultanee e le richieste per periodo per servizio, utente, ruolo o indirizzo IP e controlla quante richieste sono in attesa o rifiutate.
+- Inserisci il file dei limiti di richieste di GeoServer (controlflow.properties) nella directory dei dati e verranno applicate le stesse regole.
 
 ## What's new [ru]
 
 - Добавлен мастер перехода с GeoServer: он проводит через проверку, перенос файлов данных, перенос настроек и проверку слоёв. В GeoServer ничего не записывается.
 - Исправлено появление экрана проверки подключения сразу после выбора подключения, а также отклонение импорта и возврата настроек.
+- Добавлена страница «Ограничения запросов». Ограничивайте число одновременных запросов и запросов за период по службе, пользователю, роли или IP-адресу и смотрите, сколько запросов ожидает или отклонено.
+- Поместите файл ограничений запросов GeoServer (controlflow.properties) в каталог данных, и будут применены те же правила.
 
 ## What's new [uk]
 
 - Додано майстер переходу з GeoServer: він проводить через перевірку, перенесення файлів даних, перенесення налаштувань і перевірку шарів. У GeoServer нічого не записується.
 - Виправлено появу екрана перевірки підключення одразу після вибору підключення, а також відхилення імпорту та повернення налаштувань.
+- Додано сторінку «Обмеження запитів». Обмежуйте кількість одночасних запитів і запитів за період за службою, користувачем, роллю або IP-адресою та переглядайте, скільки запитів очікує чи відхилено.
+- Помістіть файл обмежень запитів GeoServer (controlflow.properties) у каталог даних, і будуть застосовані ті самі правила.
 
 ## What's new [pl]
 
 - Dodano kreator migracji z GeoServera, który prowadzi przez sprawdzanie, przenoszenie plików danych, przenoszenie ustawień i weryfikację warstw. Do GeoServera nic nie jest zapisywane.
 - Naprawiono wyświetlanie ekranu sprawdzania połączenia tuż po wybraniu połączenia oraz odrzucanie importu lub przywracania ustawień.
+- Dodano stronę „Limity żądań”. Ograniczaj równoczesne żądania i żądania na okres według usługi, użytkownika, roli lub adresu IP oraz sprawdzaj, ile żądań oczekuje lub zostało odrzuconych.
+- Umieść plik limitów żądań GeoServera (controlflow.properties) w katalogu danych, a zostaną zastosowane te same reguły.
 
 ## What's new [cs]
 
 - Přidán průvodce převodem z GeoServeru. Provede vás kontrolou, přenosem datových souborů, přenosem nastavení a ověřením vrstev; do GeoServeru se nic nezapisuje.
 - Opraveno zobrazení kontroly připojení hned po výběru připojení a odmítnutí importu nebo vrácení nastavení.
+- Přidána stránka „Limity požadavků“. Omezujte souběžné požadavky a požadavky za období podle služby, uživatele, role nebo IP adresy a sledujte, kolik požadavků čeká nebo bylo odmítnuto.
+- Umístěte soubor limitů požadavků serveru GeoServer (controlflow.properties) do datového adresáře a použijí se stejná pravidla.
 
 ## What's new [hu]
 
 - Új GeoServer-átállási varázsló vezeti végig az ellenőrzésen, az adatfájlok átvitelén, a beállítások átvitelén és a rétegek ellenőrzésén. A GeoServerre nem ír semmit.
 - Javítva: a kapcsolatellenőrző képernyő közvetlenül a kapcsolat kiválasztása után jelent meg, és a beállítások importálása vagy visszaállítása elutasításra került.
+- Új „Kéréskorlátok” oldal. Korlátozhatja az egyidejű kérések és az időszakonkénti kérések számát szolgáltatás, felhasználó, szerepkör vagy IP-cím szerint, és láthatja, hány kérés vár vagy lett elutasítva.
+- Ha a GeoServer kéréskorlát-fájlját (controlflow.properties) az adatkönyvtárba helyezi, ugyanazok a szabályok lépnek érvénybe.
 
 ## What's new [ro]
 
 - A fost adăugat un expert de migrare GeoServer care vă ghidează prin verificare, transferul fișierelor de date, transferul setărilor și verificarea straturilor. Nu se scrie nimic în GeoServer.
 - S-a corectat ecranul de verificare a conexiunii care apărea imediat după alegerea unei conexiuni, precum și respingerea importului sau a restaurării setărilor.
+- Am adăugat pagina „Limite de cereri”. Limitați cererile simultane și cererile pe perioadă după serviciu, utilizator, rol sau adresă IP și vedeți câte cereri sunt în așteptare sau refuzate.
+- Dacă plasați fișierul de limite de cereri al GeoServer (controlflow.properties) în directorul de date, se aplică aceleași reguli.
 
 ## What's new [nl]
 
 - Een GeoServer-migratiewizard toegevoegd die u begeleidt bij controle, overzetten van gegevensbestanden, overzetten van instellingen en laagcontrole. Er wordt niets naar GeoServer geschreven.
 - Opgelost: het verbindingscontrolescherm verscheen direct na het kiezen van een verbinding, en het importeren of terugzetten van instellingen werd geweigerd.
+- Pagina „Verzoeklimieten” toegevoegd. Beperk gelijktijdige verzoeken en verzoeken per periode per service, gebruiker, rol of IP-adres en zie hoeveel verzoeken wachten of zijn geweigerd.
+- Plaats het verzoeklimietbestand van GeoServer (controlflow.properties) in de gegevensmap en dezelfde regels worden toegepast.
 
 ## What's new [sv]
 
 - En migreringsguide för GeoServer har lagts till som leder dig genom kontroll, överföring av datafiler, överföring av inställningar och lagerkontroll. Inget skrivs till GeoServer.
 - Åtgärdat att anslutningskontrollen visades direkt efter val av anslutning och att import eller återställning av inställningar nekades.
+- Sidan ”Begränsningar för begäranden” har lagts till. Begränsa samtidiga begäranden och begäranden per period per tjänst, användare, roll eller IP-adress och se hur många begäranden som väntar eller har nekats.
+- Lägg GeoServers fil för begränsningar av begäranden (controlflow.properties) i datakatalogen så tillämpas samma regler.
 
 ## What's new [da]
 
 - Tilføjet en GeoServer-migreringsguide, der fører dig gennem kontrol, overførsel af datafiler, overførsel af indstillinger og lagkontrol. Der skrives ikke til GeoServer.
 - Rettet, at forbindelseskontrollen dukkede op lige efter valg af forbindelse, og at import eller gendannelse af indstillinger blev afvist.
+- Siden „Forespørgselsgrænser” er tilføjet. Begræns samtidige forespørgsler og forespørgsler pr. periode efter tjeneste, bruger, rolle eller IP-adresse, og se, hvor mange forespørgsler der venter eller er afvist.
+- Læg GeoServers fil med forespørgselsgrænser (controlflow.properties) i datamappen, så anvendes de samme regler.
 
 ## What's new [nb]
 
 - Lagt til en migreringsveiviser for GeoServer som veileder deg gjennom kontroll, overføring av datafiler, overføring av innstillinger og lagkontroll. Det skrives ikke til GeoServer.
 - Rettet at tilkoblingskontrollen dukket opp rett etter valg av tilkobling, og at import eller tilbakestilling av innstillinger ble avvist.
+- Siden «Forespørselsgrenser» er lagt til. Begrens samtidige forespørsler og forespørsler per periode etter tjeneste, bruker, rolle eller IP-adresse, og se hvor mange forespørsler som venter eller er avvist.
+- Legg GeoServers fil for forespørselsgrenser (controlflow.properties) i datakatalogen, så brukes de samme reglene.
 
 ## What's new [fi]
 
 - Lisättiin GeoServer-siirtymän ohjattu toiminto, joka opastaa tarkistuksen, datatiedostojen siirron, asetusten siirron ja tasojen tarkistuksen läpi. GeoServeriin ei kirjoiteta mitään.
 - Korjattiin yhteyden tarkistusnäkymä, joka tuli esiin heti yhteyden valinnan jälkeen, sekä asetusten tuonnin ja palautuksen hylkääminen.
+- Lisättiin Pyyntörajat-sivu. Rajoita samanaikaisia pyyntöjä ja jaksokohtaisia pyyntöjä palvelun, käyttäjän, roolin tai IP-osoitteen mukaan ja seuraa, kuinka monta pyyntöä odottaa tai on hylätty.
+- Kun asetat GeoServerin pyyntörajatiedoston (controlflow.properties) datahakemistoon, samat säännöt otetaan käyttöön.
 
 ## What's new [el]
 
 - Προστέθηκε οδηγός μετάβασης από το GeoServer, που σας καθοδηγεί στον έλεγχο, τη μεταφορά αρχείων δεδομένων, τη μεταφορά ρυθμίσεων και την επαλήθευση επιπέδων. Δεν γράφεται τίποτα στον GeoServer.
 - Διορθώθηκε η εμφάνιση της οθόνης ελέγχου σύνδεσης αμέσως μετά την επιλογή σύνδεσης και η απόρριψη της εισαγωγής ή της επαναφοράς ρυθμίσεων.
+- Προστέθηκε η σελίδα «Όρια αιτημάτων». Περιορίστε τα ταυτόχρονα αιτήματα και τα αιτήματα ανά περίοδο ανά υπηρεσία, χρήστη, ρόλο ή διεύθυνση IP και δείτε πόσα αιτήματα περιμένουν ή απορρίφθηκαν.
+- Τοποθετήστε το αρχείο ορίων αιτημάτων του GeoServer (controlflow.properties) στον κατάλογο δεδομένων και θα εφαρμοστούν οι ίδιοι κανόνες.
 
 ## What's new [tr]
 
 - Kontrol, veri dosyalarını taşıma, ayarları taşıma ve katman doğrulama adımlarında size rehberlik eden bir GeoServer geçiş sihirbazı eklendi. GeoServer'a hiçbir şey yazılmaz.
 - Bağlantı seçildikten hemen sonra bağlantı kontrol ekranının görünmesi ve ayarları içe aktarma veya geri alma işleminin reddedilmesi düzeltildi.
+- “İstek sınırları” sayfası eklendi. Eşzamanlı istekleri ve dönem içi istekleri hizmet, kullanıcı, rol veya IP adresine göre sınırlayın; kaç isteğin beklediğini veya reddedildiğini görün.
+- GeoServer'ın istek sınırı dosyasını (controlflow.properties) veri dizinine koyarsanız aynı kurallar uygulanır.
 
 ## What's new [id]
 
 - Ditambahkan panduan migrasi GeoServer yang memandu pemeriksaan, pemindahan file data, pemindahan pengaturan, dan verifikasi lapisan. Tidak ada yang ditulis ke GeoServer.
 - Memperbaiki layar pemeriksaan koneksi yang muncul tepat setelah memilih koneksi, serta impor atau pengembalian pengaturan yang ditolak.
+- Halaman “Batas permintaan” ditambahkan. Batasi permintaan bersamaan dan permintaan per periode menurut layanan, pengguna, peran, atau alamat IP, dan lihat berapa banyak permintaan yang menunggu atau ditolak.
+- Letakkan file batas permintaan GeoServer (controlflow.properties) di direktori data dan aturan yang sama akan diterapkan.
 
 ## What's new [vi]
 
 - Đã thêm trình hướng dẫn chuyển đổi GeoServer, hướng dẫn lần lượt kiểm tra, chuyển tệp dữ liệu, chuyển cài đặt và xác minh lớp. Không ghi gì vào GeoServer.
 - Đã sửa lỗi màn hình kiểm tra kết nối xuất hiện ngay sau khi chọn kết nối, và việc nhập hoặc hoàn tác cài đặt bị từ chối.
+- Đã thêm trang “Giới hạn yêu cầu”. Giới hạn yêu cầu đồng thời và yêu cầu mỗi chu kỳ theo dịch vụ, người dùng, vai trò hoặc địa chỉ IP, đồng thời xem có bao nhiêu yêu cầu đang chờ hoặc bị từ chối.
+- Đặt tệp giới hạn yêu cầu của GeoServer (controlflow.properties) vào thư mục dữ liệu thì các quy tắc tương tự sẽ được áp dụng.

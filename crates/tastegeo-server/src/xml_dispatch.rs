@@ -152,6 +152,15 @@ fn metadata(body: &[u8], max: usize) -> Result<Metadata, Failure> {
     result.ok_or_else(invalid)
 }
 
+/// The service, when the document names one, and the operation of an XML request.
+pub(super) fn operation(body: &[u8], max: usize) -> Option<(Option<String>, String)> {
+    let found = metadata(body, max).ok()?;
+    let service = found
+        .service
+        .or_else(|| namespace_service(&found.namespace).map(|one| one.to_string()));
+    Some((service, found.operation))
+}
+
 fn namespace_service(namespace: &str) -> Option<Service> {
     match namespace {
         "http://www.opengis.net/wfs" | "http://www.opengis.net/wfs/2.0" => Some(Service::Wfs),

@@ -13342,7 +13342,7 @@ fn extend_administrator_wfs_write_grants(grants: &mut Vec<tastegeo_security::Gra
 fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) {
     // gwc · backup · logs · migration: the tile cache, backup and restore (also samples and
     // cluster status), server log and migration screens of the admin console.
-    const READ_WRITE_COLLECTIONS: [&str; 17] = [
+    const READ_WRITE_COLLECTIONS: [&str; 18] = [
         "workspaces",
         "namespaces",
         "datastores",
@@ -13360,6 +13360,7 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         "wcs-settings",
         GWC_COLLECTION,
         BACKUP_COLLECTION,
+        control_flow::COLLECTION,
     ];
     // print: map printing (`POST /rest/print`) draws with the caller's own map rights.
     const READ_ONLY_COLLECTIONS: [&str; 14] = [
@@ -13417,6 +13418,8 @@ pub struct AppState {
     ready: Arc<AtomicBool>,
     limits: RequestLimits,
     concurrency: Arc<Semaphore>,
+    /// Per service, user and address limits (`controlflow.properties`).
+    control_flow: Arc<control_flow::ControlFlow>,
     request_rate_limiter: Arc<RequestRateLimiter>,
     authenticator: Arc<dyn Authenticator>,
     policy: Arc<Policy>,
@@ -13456,6 +13459,7 @@ impl AppState {
         Self {
             ready: Arc::new(AtomicBool::new(false)),
             concurrency: Arc::new(Semaphore::new(limits.max_concurrency)),
+            control_flow: Arc::default(),
             request_rate_limiter: Arc::new(RequestRateLimiter::default()),
             limits,
             authenticator: Arc::new(AnonymousAuthenticator),
@@ -13611,6 +13615,7 @@ impl AppState {
         if !root.is_dir() {
             return Err(std::io::Error::other("data directory is not a directory"));
         }
+        self.control_flow = Arc::new(control_flow::ControlFlow::in_data_dir(&root));
         self.data_dir_root = Some(Arc::new(root));
         Ok(self)
     }
@@ -14499,6 +14504,10 @@ pub fn router(state: AppState) -> Router {
             "/admin/samples",
             get(admin_samples).post(admin_install_samples),
         )
+        .route(
+            "/admin/control-flow",
+            get(control_flow::show).put(control_flow::update),
+        )
         .route("/admin/cluster", get(admin_cluster))
         .route(
             "/admin/cluster/sync",
@@ -14530,8 +14539,9 @@ pub fn router(state: AppState) -> Router {
             catalog_preconditions::guard,
         ))
         .layer(axum::middleware::from_fn(stale_state_conflict))
-        .layer(axum::middleware::map_request(strip_auth_key))
         .layer(from_fn_with_state(state, global_concurrency))
+        // Outside flow control, which signs the caller in for its per-user limits.
+        .layer(axum::middleware::map_request(strip_auth_key))
         .layer(
             ServiceBuilder::new()
                 .layer(SetRequestIdLayer::new(
@@ -14560,6 +14570,7 @@ async fn global_concurrency(
     ) {
         return (StatusCode::FORBIDDEN, "cross-origin write denied").into_response();
     }
+    let mut client = None;
     if let Some(peer) = request.extensions().get::<ConnectInfo<SocketAddr>>() {
         match state.client_ip_policy.resolve(peer.ip(), request.headers()) {
             Ok(address) => {
@@ -14576,14 +14587,20 @@ async fn global_concurrency(
                         .into_response();
                 }
                 request.extensions_mut().insert(ResolvedClientIp(address));
+                client = Some(address);
             }
             Err(_) => {
                 return (StatusCode::BAD_REQUEST, "invalid forwarding metadata").into_response();
             }
         }
     }
+    // Before the server-wide limit, so requests waiting for their turn do not use it up.
+    let (request, admission) = match control_flow::admit(&state, request, client).await {
+        Ok(admitted) => admitted,
+        Err(response) => return *response,
+    };
     match Arc::clone(&state.concurrency).acquire_owned().await {
-        Ok(permit) => run_with_permit(permit, request, next).await,
+        Ok(permit) => admission.attach(run_with_permit(permit, request, next).await),
         Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "server shutting down").into_response(),
     }
 }
@@ -14681,6 +14698,7 @@ async fn metrics(State(state): State<AppState>) -> impl IntoResponse {
         append_outbound_metrics(&mut output, handler.outbound_metrics());
         append_wfs_release_metrics(&mut output, handler.as_ref());
     }
+    state.control_flow.append_metrics(&mut output);
     if let Some(reload) = state
         .reload_trigger
         .as_ref()
@@ -14925,6 +14943,7 @@ macro_rules! rest_principal {
 }
 
 mod cog;
+mod control_flow;
 mod edit_operations;
 mod file_preparation;
 pub mod publication_operations;
@@ -43686,6 +43705,78 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    /// `/admin/control-flow` checks, saves and applies the request limits at once.
+    #[tokio::test]
+    async fn administration_edits_the_request_limits() {
+        async fn call(app: &Router, request: Request<Body>) -> (StatusCode, serde_json::Value) {
+            let response = app.clone().oneshot(request).await.unwrap();
+            let status = response.status();
+            let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+            (status, serde_json::from_slice(&body).unwrap_or_default())
+        }
+        let directory = tempfile::tempdir().unwrap();
+        let app = |actions: &[Action]| {
+            let grants = actions.iter().map(|action| tastegeo_security::Grant {
+                role: "reader".to_owned(),
+                action: *action,
+                resource: SecuredResource {
+                    service: "REST".to_owned(),
+                    workspace: None,
+                    layer: Some(control_flow::COLLECTION.to_owned()),
+                },
+            });
+            router(
+                AppState::new(RequestLimits::default())
+                    .with_security(
+                        Arc::new(TestAuthenticator),
+                        Arc::new(Policy::new(grants.collect::<Vec<_>>())),
+                    )
+                    .with_data_dir_root(directory.path())
+                    .unwrap(),
+            )
+        };
+        let show = || {
+            Request::get("/admin/control-flow")
+                .body(Body::empty())
+                .unwrap()
+        };
+        let save = |text: &str, previous: &str| {
+            Request::put("/admin/control-flow")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({ "text": text, "previous": previous }).to_string(),
+                ))
+                .unwrap()
+        };
+        let file = directory.path().join("controlflow.properties");
+
+        assert_eq!(call(&app(&[]), show()).await.0, StatusCode::FORBIDDEN);
+        let reader = app(&[Action::Read]);
+        assert_eq!(call(&reader, show()).await.1["text"], "");
+        assert_eq!(
+            call(&reader, save("ip=1\n", "")).await.0,
+            StatusCode::FORBIDDEN
+        );
+        assert!(!file.exists());
+
+        let app = app(&[Action::Read, Action::Write]);
+        let (status, body) = call(&app, save("ip=1\nip.ows=fast\n", "")).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(body["problems"][0]["line"], 2);
+        assert!(!file.exists());
+        let (status, body) = call(&app, save("user=3\n", "")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["rules"][0]["key"], "user");
+        assert_eq!(body["rules"][0]["limit"], 3);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "user=3\n");
+        // The editor still shows the earlier text.
+        assert_eq!(
+            call(&app, save("user=9\n", "")).await.0,
+            StatusCode::CONFLICT
+        );
+        assert_eq!(call(&app, show()).await.1["text"], "user=3\n");
     }
 
     /// Two servers on one shared state file pick up each other's changes.
