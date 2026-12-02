@@ -807,7 +807,7 @@ export function ServerExplorer() {
     'separator',
     { label: t('연결 관리'), icon: Settings2, onSelect: () => router.push('/admin/servers') },
     { label: t('서버 비교'), icon: GitCompare, disabled: servers.servers.length < 2, onSelect: () => router.push('/admin/servers/compare') },
-    { label: t('마이그레이션 점검'), icon: ClipboardCheck, onSelect: () => router.push('/admin/servers/migration') },
+    { label: t('GeoServer 전환'), icon: ClipboardCheck, onSelect: () => router.push('/admin/servers/migration') },
   ];
 
   return (

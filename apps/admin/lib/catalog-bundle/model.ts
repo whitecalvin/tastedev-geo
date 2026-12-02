@@ -110,7 +110,9 @@ export function dataStoreFromRest(workspace: string, document: unknown): BundleD
     if (value && !params[key]) params[key] = value;
   }
   let kind = storeKindOf(type);
-  if (kind === 'other' && type === 'File') kind = /\.gpkg$/i.test(params.url ?? '') ? 'geopackage' : 'shapefile';
+  // GeoServer 의 파일 저장소 문서에는 type 이 빠져 있기도 하다 — 파일 경로로 정한다.
+  const file = params.url ?? params.database ?? '';
+  if (kind === 'other' && (type === 'File' || (type === 'unknown' && /^file:/i.test(file)))) kind = /\.gpkg$/i.test(file) ? 'geopackage' : 'shapefile';
   return { workspace, name, kind, type, params };
 }
 

@@ -10,7 +10,7 @@ import { CATEGORY_LABEL } from '@/lib/catalog-bundle/labels';
 import type { UndoResult } from '@/lib/catalog-bundle/snapshot';
 import { undoSnapshot, UndoResults } from '@/components/catalog-snapshots';
 import { buttonClass, dangerButtonClass, dialogClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
-import { useServers } from '@/components/servers/server-store';
+import { connectionHeaders, useServers } from '@/components/servers/server-store';
 import { k } from '@/lib/i18n/format';
 import { tr, useT } from '@/lib/i18n/client';
 
@@ -106,7 +106,7 @@ export function pickBundleFile(): Promise<CopiedBundle | null> {
 
 // ── 가져오기 창 ───────────────────────────────────────────────────────────
 
-type ImportOpen = { serverId: string; source: CopiedBundle; workspace: string | null; onDone?: () => void } | null;
+type ImportOpen = { serverId: string; source: CopiedBundle; workspace: string | null; stores?: Record<string, StoreSettings>; onDone?: () => void } | null;
 let current: ImportOpen = null;
 const listeners = new Set<() => void>();
 const emit = () => { for (const listen of listeners) listen(); };
@@ -138,7 +138,7 @@ function ImportDialog({ open }: { open: NonNullable<ImportOpen> }) {
   // 워크스페이스 마디에 붙여넣으면 — 워크스페이스 하나짜리 묶음(서버 전체가 아닌)을 그 워크스페이스로 바꾼다.
   const retarget = open.workspace && bundle.root.kind !== 'server' && workspaces.length === 1 && workspaces[0] !== open.workspace ? open.workspace : null;
   const [conflict, setConflict] = useState<'skip' | 'overwrite'>('skip');
-  const [stores, setStores] = useState<Record<string, StoreSettings>>({});
+  const [stores, setStores] = useState<Record<string, StoreSettings>>(open.stores ?? {});
   const [plan, setPlan] = useState<PlanItem[] | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
@@ -166,7 +166,7 @@ function ImportDialog({ open }: { open: NonNullable<ImportOpen> }) {
     const id = ++sequence.current;
     const timer = window.setTimeout(() => {
       setPlanning(true);
-      fetch('/api/bundle/import?dryRun=true', { method: 'POST', headers: { 'content-type': 'application/json' }, body, cache: 'no-store' })
+      fetch('/api/bundle/import?dryRun=true', { method: 'POST', headers: { 'content-type': 'application/json', ...connectionHeaders(open.serverId) }, body, cache: 'no-store' })
         .then(async (response) => {
           if (id !== sequence.current) return;
           if (!response.ok) { setPlanError(await errorOf(response)); setPlan(null); return; }
@@ -207,7 +207,7 @@ function ImportDialog({ open }: { open: NonNullable<ImportOpen> }) {
   const apply = async () => {
     setApplying(true); setApplyError(null);
     try {
-      const response = await fetch('/api/bundle/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body, cache: 'no-store' });
+      const response = await fetch('/api/bundle/import', { method: 'POST', headers: { 'content-type': 'application/json', ...connectionHeaders(open.serverId) }, body, cache: 'no-store' });
       if (!response.ok) { setApplyError(await errorOf(response)); return; }
       const payload = await response.json() as { plan: PlanItem[]; results: ApplyResult[]; snapshotId?: string | null };
       setPlan(payload.plan); setResults(payload.results); setSnapshotId(payload.snapshotId ?? null);
@@ -316,7 +316,7 @@ function ImportDialog({ open }: { open: NonNullable<ImportOpen> }) {
                 disabled={undoState === 'running'}
                 onClick={() => {
                   setUndoState('running'); setUndoError(null);
-                  void undoSnapshot(snapshotId).then((outcome) => {
+                  void undoSnapshot(snapshotId, open.serverId).then((outcome) => {
                     if ('error' in outcome) { setUndoError(outcome.error); setUndoState('idle'); return; }
                     setUndone(outcome.results); open.onDone?.();
                   });

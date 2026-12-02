@@ -5,17 +5,58 @@ import { createServer } from 'node:http';
 const json = (response, status, body) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(body)); };
 const ok = 'Basic ' + Buffer.from('admin:geoserver').toString('base64');
 
+// 전환 마법사의 원본 워크스페이스 migrate — 목록(workspaces.json)에는 없어 다른 시험에 나오지 않는다.
+const migrate = {
+  '.json': { workspace: { name: 'migrate' } },
+  '/styles.json': { styles: '' }, '/coveragestores.json': { coverageStores: '' }, '/layergroups.json': { layerGroups: '' },
+  '/datastores.json': { dataStores: { dataStore: [{ name: 'roads' }] } },
+  '/datastores/roads.json': { dataStore: { name: 'roads', type: 'Shapefile', connectionParameters: { entry: [{ '@key': 'url', $: 'file:vectors/roads/roads.shp' }] } } },
+  '/datastores/roads/featuretypes.json': { featureTypes: { featureType: [{ name: 'roads' }] } },
+  '/layers.json': { layers: { layer: [{ name: 'roads' }] } },
+  '/layers/roads.json': { layer: { name: 'roads', type: 'VECTOR', defaultStyle: { name: 'line' }, resource: { '@class': 'featureType', name: 'migrate:roads' } } },
+};
+migrate['/featuretypes/roads.json'] = migrate['/datastores/roads/featuretypes/roads.json'] = { featureType: { name: 'roads', nativeName: 'roads', srs: 'EPSG:4326', latLonBoundingBox: { minx: 126, maxx: 128, miny: 37, maxy: 38, crs: 'EPSG:4326' } } };
+/** 편집 화면이 읽는 피처(EPSG:3857). */
+const editFeatures = [
+  { type: 'Feature', id: 'layers-1.1', properties: { name: '강변북로', lanes: 4 }, geometry: { type: 'MultiLineString', coordinates: [[[14126443.382, 4516049.501], [14148707.28, 4516049.501]]] } },
+  { type: 'Feature', id: 'layers-1.2', properties: { name: '올림픽대로', lanes: 6, toll: false }, geometry: { type: 'MultiLineString', coordinates: [[[14132009.356, 4509031.393], [14143141.305, 4509031.393]]] } },
+];
+/** 빈 TASTEGEO(/target/geoserver)에 쓴 문서의 경로. */
+const written = new Set(['/rest/styles/line.json']);
+
 createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1');
-  if (!url.pathname.startsWith('/geoserver/')) return json(response, 404, { error: 'not found' });
+  const target = url.pathname.startsWith('/target/geoserver/');
+  if (!target && !url.pathname.startsWith('/geoserver/')) return json(response, 404, { error: 'not found' });
+  // TASTEGEO 연결의 저장 기준(카탈로그 버전) — GeoServer 에는 없는 머리글이지만 같은 모의 서버를 두 종류로 쓴다.
+  response.setHeader('x-tastegeo-catalog-version', 'mock:1');
   if (request.headers.authorization !== ok) { response.writeHead(401, { 'www-authenticate': 'Basic realm="GeoServer"' }); return response.end(); }
-  const path = url.pathname.slice('/geoserver'.length);
+  const path = url.pathname.slice((target ? '/target/geoserver' : '/geoserver').length);
+  if (target && request.method !== 'GET') {
+    const chunks = []; request.on('data', (chunk) => chunks.push(chunk));
+    request.on('end', () => {
+      const body = Buffer.concat(chunks);
+      console.log('TARGET', request.method, path, body.length);
+      if (path === '/rest/workspaces.json') written.add('/rest/workspaces/migrate.json');
+      if (path.endsWith('/file.shp')) { if (body.subarray(0, 2).toString() !== 'PK') return json(response, 400, { message: 'not a zip' }); written.add(path.replace('/file.shp', '.json')); }
+      if (path.endsWith('/featuretypes.json')) for (const one of ['/datastores/roads/featuretypes', '/featuretypes', '/layers']) written.add(`/rest/workspaces/migrate${one}/roads.json`);
+      json(response, 201, { store: 'roads', featureTypes: [] });
+    });
+    return;
+  }
+  if (target && path === '/rest/security/acl/layers.json') return json(response, 200, {});
+  if (target && path.startsWith('/rest/') && !written.has(path)) return json(response, 404, { message: 'missing' });
+  if (path === '/rest/namespaces/migrate.json') return json(response, 200, { namespace: { prefix: 'migrate', uri: 'http://example.com/migrate' } });
+  if (path.startsWith('/rest/workspaces/migrate') && migrate[path.slice('/rest/workspaces/migrate'.length)]) return json(response, 200, migrate[path.slice('/rest/workspaces/migrate'.length)]);
+  if (path === '/wfs' && url.searchParams.get('TYPENAMES') === 'migrate:roads') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="3" numberReturned="0"/>'); }
   if (path === '/rest/layers.json') return json(response, 200, { layers: { layer: [{ name: 'topp:layers-1' }] } });
   if (path === '/rest/about/version.json') return json(response, 200, { about: { resource: [{ '@name': 'GeoServer', Version: '2.27.1', 'Git-Revision': 'abc123' }] } });
   // 데이터 폴더 둘러보기(GeoServer 꼴 link.type) · 저장소 만들기(받은 문서를 찍고 201)
   const tree = { '': ['vectors/', 'rasters/', 'readme.txt'], 'vectors': ['roads/', 'demo.gpkg'], 'vectors/roads': ['roads.shp', 'roads.dbf', 'rivers.shp'], 'rasters': ['dem.tif'] };
   if (path === '/rest/resource' || path.startsWith('/rest/resource/')) {
     const key = decodeURIComponent(path.slice('/rest/resource'.length).replace(/^\//, ''));
+    const at = key.lastIndexOf('/');
+    if (tree[key.slice(0, Math.max(0, at))]?.includes(key.slice(at + 1))) { response.writeHead(200, { 'content-type': 'application/octet-stream' }); return response.end(`mock ${key}`); }
     if (!(key in tree)) return json(response, 404, { error: 'missing' });
     return json(response, 200, { ResourceDirectory: { name: key || '/', children: { child: tree[key].map((name) => name.endsWith('/') ? { name: name.slice(0, -1), link: { type: 'application/json' } } : { name, link: { type: 'application/octet-stream' } }) } } });
   }
@@ -36,6 +77,16 @@ createServer((request, response) => {
   if (request.method === 'POST' && path === '/rest/security/acl/layers.json') {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => { console.log('ACL', body); response.writeHead(200); response.end(); });
+    return;
+  }
+  // 지도 인쇄(TASTEGEO) — 받은 문서의 축척 · 해상도를 머리글로 돌려주는 빈 PDF.
+  if (request.method === 'POST' && path === '/rest/print') {
+    let body = ''; request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      const sent = JSON.parse(body);
+      response.writeHead(200, { 'content-type': 'application/pdf', 'x-print-scale': String(sent.scale ?? 1000), 'x-print-dpi': String(sent.dpi) });
+      response.end(Buffer.from(['%PDF-1.4', '%%EOF'].join(String.fromCharCode(10))));
+    });
     return;
   }
   // OGC API(TASTEGEO) — 화면 시험용 최소 문서.
@@ -107,7 +158,14 @@ createServer((request, response) => {
   if (path === '/wms' && q.REQUEST === 'GetCapabilities') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms"><Capability><Layer><Title>root</Title><Layer queryable="1"><Name>topp:layers-1</Name><Title>도로망</Title><Abstract>시험용 도로 레이어</Abstract><KeywordList><Keyword>roads</Keyword><Keyword>도로</Keyword></KeywordList><CRS>EPSG:4326</CRS><CRS>EPSG:3857</CRS><CRS>EPSG:5186</CRS><EX_GeographicBoundingBox><westBoundLongitude>126.8</westBoundLongitude><eastBoundLongitude>127.2</eastBoundLongitude><southBoundLatitude>37.4</southBoundLatitude><northBoundLatitude>37.7</northBoundLatitude></EX_GeographicBoundingBox><Dimension name="time" units="ISO8601" default="2026-10-02T00:00:00.000Z">2026-10-01T00:00:00.000Z,2026-10-02T00:00:00.000Z</Dimension><Style><Name>line</Name><Title>기본 선</Title></Style></Layer></Layer></Capability></WMS_Capabilities>'); }
   if (path === '/wms' && (q.REQUEST === 'GetMap' || q.REQUEST === 'GetLegendGraphic')) { response.writeHead(200, { 'content-type': 'image/png' }); return response.end(png); }
   // 피처 편집(WFS-T) 확인용: 스키마(XSD) · 지도 좌표계 피처 · Transaction(받은 것을 찍고 개수를 센다).
-  if (path === '/wfs' && request.method === 'POST') {
+  // 저장 복구(TASTEGEO) — 세대 확인과 이전 결과 없음(202)만 답하고, 실행은 아래 Transaction 과 같다.
+  const operation = request.method === 'POST' && path.startsWith('/rest/feature-edit-operations/');
+  if (operation && request.headers['x-tastegeo-edit-mode'] !== 'execute') {
+    request.resume();
+    if (request.headers['x-tastegeo-edit-mode'] === 'lookup') { response.writeHead(202); return response.end(); }
+    return json(response, 200, { generation: '00000000-0000-4000-8000-000000000001', targetNamespace: '0'.repeat(64) });
+  }
+  if (operation || (path === '/wfs' && request.method === 'POST')) {
     let body = ''; request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => {
       // 끊긴 상류 응답에서도 화면이 저장 대기 목록을 보존하는지 확인한다.
@@ -117,6 +175,8 @@ createServer((request, response) => {
         response.end('<wfs:LockFeatureResponse xmlns:wfs="http://www.opengis.net/wfs/2.0" lockId="mock-edit-lease"><wfs:FeaturesLocked/></wfs:LockFeatureResponse>');
         return;
       }
+      // 저장 직전에 잠근 피처를 다시 읽는다.
+      if (body.includes('<wfs:GetFeature')) return json(response, 200, { type: 'FeatureCollection', features: editFeatures.filter((one) => body.includes(`"${one.id}"`)) });
       if (body.includes('__truncated_save__')) {
         response.writeHead(200, { 'content-type': 'application/xml' });
         response.end('<wfs:TransactionResponse><wfs:TransactionSummary><wfs:totalUpdated>1</wfs:totalUpdated>');
@@ -135,12 +195,8 @@ createServer((request, response) => {
     return response.end('<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:topp="http://www.openplans.org/topp" targetNamespace="http://www.openplans.org/topp" elementFormDefault="qualified"><xsd:complexType name="layers-1Type"><xsd:complexContent><xsd:extension base="gml:AbstractFeatureType"><xsd:sequence><xsd:element maxOccurs="1" minOccurs="0" name="the_geom" nillable="true" type="gml:MultiLineStringPropertyType"/><xsd:element maxOccurs="1" minOccurs="0" name="name" nillable="true" type="xsd:string"/><xsd:element maxOccurs="1" minOccurs="0" name="lanes" nillable="true" type="xsd:int"/><xsd:element maxOccurs="1" minOccurs="0" name="toll" nillable="true" type="xsd:boolean"/></xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType><xsd:element name="layers-1" substitutionGroup="gml:AbstractFeature" type="topp:layers-1Type"/></xsd:schema>');
   }
   if (path === '/wfs' && q.REQUEST === 'GetFeature' && q.SRSNAME === 'EPSG:3857') {
-    const features = [
-      { type: 'Feature', id: 'layers-1.1', properties: { name: '강변북로', lanes: 4 }, geometry: { type: 'MultiLineString', coordinates: [[[14126443.382, 4516049.501], [14148707.28, 4516049.501]]] } },
-      { type: 'Feature', id: 'layers-1.2', properties: { name: '올림픽대로', lanes: 6, toll: false }, geometry: { type: 'MultiLineString', coordinates: [[[14132009.356, 4509031.393], [14143141.305, 4509031.393]]] } },
-    ];
     const ids = q.RESOURCEID ? q.RESOURCEID.split(',') : null;
-    return json(response, 200, { type: 'FeatureCollection', features: ids ? features.filter((one) => ids.includes(one.id)) : features });
+    return json(response, 200, { type: 'FeatureCollection', features: ids ? editFeatures.filter((one) => ids.includes(one.id)) : editFeatures });
   }
   if (path === '/wfs' && q.REQUEST === 'GetFeature') {
     if (q.TYPENAMES !== 'topp:layers-1') { response.writeHead(400, { 'content-type': 'application/xml' }); return response.end('<ows:ExceptionReport><ows:Exception><ows:ExceptionText>Unknown type</ows:ExceptionText></ows:Exception></ows:ExceptionReport>'); }

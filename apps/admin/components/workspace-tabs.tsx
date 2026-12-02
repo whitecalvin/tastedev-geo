@@ -70,7 +70,7 @@ export function describeLocation(pathname: string, search: URLSearchParams, t: T
   const workspace = search.get('workspace');
   const special: Record<string, string> = {
     '/admin/catalog/new-store': t('저장소 마법사'), '/admin/catalog/publish': t('레이어 발행 마법사'), '/admin/catalog/layers/view': t('레이어'), '/admin/catalog/styles/edit': t('스타일'),
-    '/admin/servers': t('연결 관리'), '/admin/servers/view': t('서버 연결 요약'), '/admin/servers/compare': t('서버 비교'), '/admin/servers/migration': t('마이그레이션 점검'), '/admin/system/account': t('관리자 계정'), '/admin/system/users': t('운영자 계정'), '/admin/system/audit': t('감사 기록'),
+    '/admin/servers': t('연결 관리'), '/admin/servers/view': t('서버 연결 요약'), '/admin/servers/compare': t('서버 비교'), '/admin/servers/migration': t('GeoServer 전환'), '/admin/system/account': t('관리자 계정'), '/admin/system/users': t('운영자 계정'), '/admin/system/audit': t('감사 기록'),
   };
   const kind = special[pathname] ?? (item ? t(item.label) : t('화면'));
   const section = pathname.startsWith('/admin/catalog/styles/edit') ? 'style'

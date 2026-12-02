@@ -1,19 +1,17 @@
 import { test, expect } from '@playwright/test';
-import { login, chooseConnection } from './fixtures';
+import { login, chooseTasteGeo, open } from './fixtures';
 
 test('0.2.2: interrupted upstream save keeps the pending feature edit', async ({ page }) => {
   await login(page);
-  await chooseConnection(page);
-  await page.goto('/admin/catalog/layers/view?workspace=topp&name=layers-1');
+  await chooseTasteGeo(page, '응답 손상 TASTEGEO');
+  await open(page, '/admin/catalog/layers/view?workspace=topp&name=layers-1');
   await expect(async () => {
     await page.getByRole('button', { name: '피처 편집' }).click();
     await expect(page.getByRole('button', { name: '편집 끝내기' })).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(page.getByText('지도 범위의 피처 2개')).toBeVisible();
-  const box = await page.getByLabel('topp:layers-1 지도').boundingBox();
-  if (!box) throw new Error('map has no box');
   await expect(async () => {
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.getByLabel('topp:layers-1 지도').click({ timeout: 3000 });
     await expect(page.getByRole('heading', { name: '피처 layers-1.1' })).toBeVisible({ timeout: 1000 });
   }).toPass();
   await page.getByLabel(/^name/).fill('__truncated_save__');

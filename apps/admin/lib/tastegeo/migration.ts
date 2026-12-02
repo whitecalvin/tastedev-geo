@@ -1,5 +1,5 @@
 import { k, kf } from '@/lib/i18n/format';
-// 마이그레이션 점검 — GeoServer 에서 TASTEGEO 로 옮길 때 무엇이 그대로 오고, 무엇이 손봐야 하고, 무엇이 안 오는지(components/migration.tsx).
+// GeoServer 전환 점검 — GeoServer 에서 TASTEGEO 로 옮길 때 무엇이 그대로 오고, 무엇이 손봐야 하고, 무엇이 안 오는지(components/migration-report.tsx).
 //   1) GeoServer 연결 점검: REST 로 저장소 · 스타일 · 레이어 그룹의 종류를 읽어 TASTEGEO 가져오기 규칙(tastegeo-catalog)으로 가른다.
 //   2) data_dir 점검: TASTEGEO 서버가 자기 가져오기를 실제로 돌려 낸 보고(/admin/migration/report)를 읽기 쉽게 푼다.
 // 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.

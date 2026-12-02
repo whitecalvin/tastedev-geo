@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { boundTabHref } from '../../lib/servers/tab-binding';
 
 // 화면 시험 공통 — 시험 서버(playwright.config.ts)의 주소 · 계정과 자주 쓰는 흐름.
 export const E2E_PORT = 3197;
@@ -29,4 +30,26 @@ export async function chooseConnection(page: Page, names = { choose: '사용할 
     }).toPass({ timeout: 60_000 });
   }
   await expect(dashboard).toBeVisible();
+}
+
+/** 관리 화면을 주소로 연다 — 고른 연결과 그 버전을 주소에 붙인다(없으면 화면이 연결 확인을 요구한다). */
+export async function open(page: Page, href: string): Promise<void> {
+  const { servers, activeId } = await (await page.request.get('/api/servers')).json() as { servers: Array<{ id: string; targetVersion: string }>; activeId: string | null };
+  const active = servers.find((one) => one.id === activeId);
+  await page.goto(active ? boundTabHref(href, active.id, active.targetVersion) : href);
+}
+
+/** 같은 모의 서버를 TASTEGEO 종류의 연결로 더하고 고른다 — 저장 · 편집 · 인쇄는 TASTEGEO 연결에서만 된다. */
+export async function chooseTasteGeo(page: Page, name: string): Promise<void> {
+  const created = await page.request.post('/api/servers', {
+    headers: { origin: new URL(page.url()).origin },
+    data: { name, kind: 'tastegeo', baseUrl: `http://127.0.0.1:${MOCK_PORT}/geoserver`, authMode: 'basic', username: 'admin', secret: 'geoserver' },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/admin/servers');
+  const selected = page.getByRole('banner').getByRole('button', { name: new RegExp(name) });
+  await expect(async () => {
+    if (!(await selected.isVisible())) await page.getByRole('main').getByRole('button', { name: new RegExp(`${name}.*사용|${name}`) }).first().click({ timeout: 3_000 });
+    await expect(selected).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
 }

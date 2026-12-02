@@ -191,7 +191,7 @@ export function ServerManager() {
       >
         <button type="button" onClick={() => { void refreshServers().then(probeAllServers); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />{t('상태 다시 묻기')}</button>
         <Link href="/admin/servers/compare" className={`${buttonClass} no-underline`} aria-disabled={servers.servers.length < 2}><GitCompare size={14} aria-hidden="true" />{t('서버 비교')}</Link>
-        <Link href="/admin/servers/migration" className={`${buttonClass} no-underline`}><ClipboardCheck size={14} aria-hidden="true" />{t('마이그레이션 점검')}</Link>
+        <Link href="/admin/servers/migration" className={`${buttonClass} no-underline`}><ClipboardCheck size={14} aria-hidden="true" />{t('GeoServer 전환')}</Link>
         <button
           type="button"
           disabled={!servers.copied || !servers.editable}

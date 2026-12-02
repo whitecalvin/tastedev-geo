@@ -1,3 +1,8 @@
+<!-- BEGIN MIGRATION WIZARD 20261202 -->
+> 2026-12-02: 관리 콘솔에 GeoServer 전환 마법사(`/admin/servers/migration`)를 추가했다. 연결 선택 → 점검 → 데이터 파일 이동 → 설정 이동 → 레이어 비교 순서이며 GeoServer 에는 쓰지 않는다. 파일 이동은 Shapefile · GeoPackage · GeoTIFF 이고 한 번에 512 MiB 까지다. ImageMosaic · ArcGrid · WorldImage 와 데이터 디렉터리 밖의 파일은 직접 복사해야 하며, 파일로 만든 저장소는 되돌리기에 들어가지 않는다. 실제 GeoServer 운영 자료로는 확인하지 않았고, 모의 서버 화면 시험과 단위 시험으로 확인했다.
+> 연결 목록을 받기 전에 연결을 고르면 빈 버전이 주소에 들어가 막히던 결함을 고쳤다. 2026-11-11 감사가 미구현으로 남긴 네 항목은 v0.3.0(`b4764186`)에 구현되어 있다.
+<!-- END MIGRATION WIZARD 20261202 -->
+
 <!-- BEGIN RELEASE WARNING CLEANUP 20261202 -->
 > 2026-12-02: v0.3.2 빌드 로그의 Admin Turbopack 추적 경고와 vendored FreeType 콜백 포인터 경고를 소스에서 한정 처리했다. 격리 Admin production build·관련 테스트17건·FreeType Debug/Release check 통과. 제품 로컬 출시 설정은 빈 노트를 자동 게시하지 않도록 `RELEASE_NOTES=required`로 바꿨다. 이미 고정된 출시 입력에는 소급 적용되지 않는다. npm 미승인 설치 스크립트 안내와 기존 검증 폴더 권한은 보존했고 패키지·설치·게시·배포는 수행하지 않았다. 근거: `resources/verification/release-warning-cleanup-20261202/RESULT.ko.md`.
 <!-- END RELEASE WARNING CLEANUP 20261202 -->

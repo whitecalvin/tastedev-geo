@@ -4,7 +4,7 @@
 // 목록은 /api/servers, 상태는 연결마다 /api/servers/test 로 묻는다(탐색기 · 관리 화면이 보일 때, 1분마다).
 
 import { useSearchParams } from 'next/navigation';
-import { boundTabHref, tabBinding, TAB_CONNECTION } from '@/lib/servers/tab-binding';
+import { boundTabHref, CONNECTION_HEADER, connectionPage, tabBinding, TAB_CONNECTION, VERSION_HEADER } from '@/lib/servers/tab-binding';
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { ServerConnectionView } from '@/lib/servers/kinds';
 import { createSelectionQueue } from '@/lib/servers/selection';
@@ -104,6 +104,8 @@ export function currentActiveId(): string | null { return typeof window === 'und
 
 /** 연결의 종류(렌더 밖에서 — 레이어 그룹 문서 꼴을 고를 때). */
 export function connectionVersionOf(id: string): string { return state.servers.find(one => one.id === id)?.targetVersion ?? ''; }
+/** 고른 연결이 아닌 연결에 쓰는 요청의 머리글 — 화면이 본 연결 설정과 서버의 것이 같을 때만 실행된다. */
+export function connectionHeaders(id: string): Record<string, string> { return { [CONNECTION_HEADER]: id, [VERSION_HEADER]: connectionVersionOf(id) }; }
 export function connectionKindOf(id: string): ServerConnectionView['kind'] | undefined { return state.servers.find((one) => one.id === id)?.kind; }
 export function connectionNameOf(id: string): string | undefined { return state.servers.find((one) => one.id === id)?.name; }
 
@@ -187,8 +189,10 @@ const enqueueSelection = createSelectionQueue<SelectionTarget>({
 /** Serialize cookie writes, coalesce pending choices, and commit only the last
  * successful choice. Failures restore the previously confirmed connection. */
 export async function selectServer(id: string, router: Navigator, href?: string, committed?: () => void): Promise<string | null> {
+  // 화면이 그려진 직후에는 목록이 아직 이 저장소에 없다 — 빈 버전을 주소에 넣으면 연결 확인 화면에 막힌다.
+  if (!state.loaded) await refreshServers();
   if (href) { router.push(boundTabHref(href, id, state.servers.find(one => one.id === id)?.targetVersion ?? '')); committed?.(); return null; }
-  const target = href ?? (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has(TAB_CONNECTION) ? window.location.pathname + window.location.search : undefined);
+  const target = href ?? (typeof window !== 'undefined' && (connectionPage(window.location.pathname) || new URLSearchParams(window.location.search).has(TAB_CONNECTION)) ? window.location.pathname + window.location.search : undefined);
   await enqueueSelection(id, { router, href: target ? boundTabHref(target, id, state.servers.find(one => one.id === id)?.targetVersion ?? '') : undefined, committed });
   return state.selectionError;
 }

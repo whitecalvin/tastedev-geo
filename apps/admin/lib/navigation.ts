@@ -65,7 +65,7 @@ export const appItems: NavItem[] = [
   { href: '/admin/system/audit', label: k('감사 기록'), icon: History },
   { href: '/admin/system/alerts', label: k('알림'), icon: BellRing },
   { href: '/admin/servers/compare', label: k('서버 비교'), icon: GitCompare },
-  { href: '/admin/servers/migration', label: k('마이그레이션 점검'), icon: ClipboardCheck },
+  { href: '/admin/servers/migration', label: k('GeoServer 전환'), icon: ClipboardCheck },
 ];
 
 export const navItems = [

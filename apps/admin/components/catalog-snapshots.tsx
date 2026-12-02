@@ -6,7 +6,7 @@ import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import type { SnapshotChanges, SnapshotRecord, SnapshotSummary, UndoResult } from '@/lib/catalog-bundle/snapshot';
 import { CATEGORY_LABEL } from '@/lib/catalog-bundle/labels';
 import { buttonClass, dangerButtonClass, dialogClass } from '@/lib/ui';
-import { useServers } from '@/components/servers/server-store';
+import { connectionHeaders, useServers } from '@/components/servers/server-store';
 import { k } from '@/lib/i18n/format';
 import { currentTag, useT } from '@/lib/i18n/client';
 
@@ -19,9 +19,9 @@ async function errorOf(response: Response): Promise<string> {
 }
 
 /** 가져오기 하나를 되돌린다 — 결과 줄들, 실패면 오류 글. */
-export async function undoSnapshot(id: string): Promise<{ results: UndoResult[] } | { error: string }> {
+export async function undoSnapshot(id: string, serverId: string): Promise<{ results: UndoResult[] } | { error: string }> {
   try {
-    const response = await fetch(`/api/bundle/snapshots/${encodeURIComponent(id)}/undo`, { method: 'POST', cache: 'no-store' });
+    const response = await fetch(`/api/bundle/snapshots/${encodeURIComponent(id)}/undo`, { method: 'POST', headers: connectionHeaders(serverId), cache: 'no-store' });
     if (!response.ok) return { error: await errorOf(response) };
     return { results: ((await response.json()) as { results: UndoResult[] }).results };
   } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }
@@ -93,7 +93,7 @@ function SnapshotsDialog({ serverId }: { serverId: string }) {
 
   const undo = async (id: string) => {
     setBusy(id); setConfirm(null);
-    const outcome = await undoSnapshot(id);
+    const outcome = await undoSnapshot(id, serverId);
     setDetail('error' in outcome ? { id, kind: 'error', message: outcome.error } : { id, kind: 'undo', results: outcome.results });
     setBusy(null); setVersion((one) => one + 1);
   };

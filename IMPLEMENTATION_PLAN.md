@@ -1,4 +1,6 @@
 <!-- BEGIN CURRENT ROADMAP EXECUTION -->
+> 2026-12-02 정정: 아래 2026-11-11 감사가 미구현으로 남긴 네 항목(번역 누락, GeoTIFF 회전 · 사용자 정의 CRS · 팔레트, 로컬 래스터 원본 교체 시 이전 스키마 보호, 빈 레이어 경계 가져오기)은 v0.3.0(`b4764186`)에 구현되어 있다. 당시 기록은 그대로 둔다.
+>
 > 2026-11-11 잔여 기록 감사 종료: 현재0.3.0 소스와 기존43개 finding/검증 근거를 대조했다. 실제 미구현이 남은 기존 항목은 C-I18N-COVERAGE(번역 누락), B-RASTER-METADATA-RESAMPLING-PROFILES(회전/사용자 정의 CRS/팔레트), D-RASTER-SOURCE-LIFECYCLE(로컬 원본 교체 시 이전 schema 보호), C-LOCAL-VECTOR-ADMIN-WORKFLOW(빈 레이어 역전 bounds import)의4개다. 로컬 벡터 쓰기·묶음 복구의 오래된 미구현 설명은 후속 구현/근거로 정정했고, 기존 프로필 검증 부족8개는 미구현으로 세지 않는다. 직전 요청3항목 완료는 유지한다. 제품 코드·원래 ID/완료 조건·데이터·과거 근거 보존, 구현·패키지·설치·운영 배포·버전·태그·커푸 없음. 정본 resources/verification/roadmap-residual-audit-20261111/RESULT.ko.md. 감사만 종료하며 자동으로 다음 작업을 시작하지 않는다.
 <!-- END CURRENT ROADMAP EXECUTION -->
 

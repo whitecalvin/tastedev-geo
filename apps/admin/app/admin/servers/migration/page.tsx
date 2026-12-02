@@ -5,5 +5,5 @@ export default function Page() { return <Migration />; }
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t('마이그레이션 점검') };
+  return { title: t('GeoServer 전환') };
 }
