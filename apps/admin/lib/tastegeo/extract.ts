@@ -11,6 +11,7 @@ export const EXTRACT_FORMATS = [
   { key: 'excel', label: 'Excel (xlsx)', outputFormat: 'excel2007' },
   { key: 'dxf', label: 'DXF', outputFormat: 'application/dxf' },
   { key: 'flatgeobuf', label: 'FlatGeobuf', outputFormat: 'application/flatgeobuf' },
+  { key: 'geoparquet', label: 'GeoParquet', outputFormat: 'application/vnd.apache.parquet' },
   { key: 'kml', label: 'KML', outputFormat: 'application/vnd.google-earth.kml+xml' },
   { key: 'csv', label: 'CSV', outputFormat: 'text/csv' },
 ] as const;

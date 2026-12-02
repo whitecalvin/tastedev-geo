@@ -1,15 +1,16 @@
-// 데이터 올리기 — Shapefile(zip) · GeoPackage · GeoTIFF 파일을 서버에 올려 저장소와 레이어를 만든다.
-// 서버의 GeoServer 호환 REST(PUT …/datastores/{저장소}/file.shp · file.gpkg, …/coveragestores/{저장소}/file.geotiff)로 보낸다. node 모듈 없음.
+// 데이터 올리기 — Shapefile(zip) · GeoPackage · GeoParquet · GeoTIFF 파일을 서버에 올려 저장소와 레이어를 만든다.
+// 서버의 GeoServer 호환 REST(PUT …/datastores/{저장소}/file.shp · file.gpkg · file.parquet, …/coveragestores/{저장소}/file.geotiff)로 보낸다. node 모듈 없음.
 
-export type UploadKind = 'shapefile' | 'geopackage' | 'geotiff';
+export type UploadKind = 'shapefile' | 'geopackage' | 'geoparquet' | 'geotiff';
 
 const NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,159}$/;
 
-/** 파일 이름에서 종류를 정한다 — .zip 은 Shapefile 묶음, .gpkg 는 GeoPackage, .tif · .tiff 는 GeoTIFF. */
+/** 파일 이름에서 종류를 정한다 — .zip 은 Shapefile 묶음, .gpkg 는 GeoPackage, .parquet 은 GeoParquet, .tif · .tiff 는 GeoTIFF. */
 export function uploadKindOf(fileName: string): UploadKind | null {
   const lower = fileName.toLowerCase();
   if (lower.endsWith('.zip')) return 'shapefile';
   if (lower.endsWith('.gpkg')) return 'geopackage';
+  if (lower.endsWith('.parquet') || lower.endsWith('.geoparquet')) return 'geoparquet';
   if (lower.endsWith('.tif') || lower.endsWith('.tiff')) return 'geotiff';
   return null;
 }
@@ -29,7 +30,7 @@ export function uploadPath(workspace: string, store: string, kind: UploadKind): 
   if (!validName(workspace) || !validName(store)) return null;
   const encode = encodeURIComponent;
   if (kind === 'geotiff') return `/rest/workspaces/${encode(workspace)}/coveragestores/${encode(store)}/file.geotiff`;
-  return `/rest/workspaces/${encode(workspace)}/datastores/${encode(store)}/${kind === 'shapefile' ? 'file.shp' : 'file.gpkg'}`;
+  return `/rest/workspaces/${encode(workspace)}/datastores/${encode(store)}/${kind === 'shapefile' ? 'file.shp' : kind === 'geoparquet' ? 'file.parquet' : 'file.gpkg'}`;
 }
 
 /** 화면이 부를 대리 API 주소. */

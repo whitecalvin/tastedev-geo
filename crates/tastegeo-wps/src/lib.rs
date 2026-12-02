@@ -162,6 +162,11 @@ pub const DOWNLOAD_FORMATS: &[(&[&str], &str, &str)] = &[
         "fgb",
     ),
     (
+        &["application/vnd.apache.parquet", "geoparquet", "parquet"],
+        "geoparquet",
+        "parquet",
+    ),
+    (
         &["application/vnd.google-earth.kml+xml", "kml"],
         "application/vnd.google-earth.kml+xml",
         "kml",
@@ -381,7 +386,7 @@ const PROCESSES: &[ProcessDef] = &[
     ProcessDef {
         id: DOWNLOAD_PROCESS,
         title: "Download",
-        abstract_text: "Downloads the features of a layer of this server, filtered by CQL and by a region of interest, optionally reprojected, as a shapefile zip, GeoJSON, GeoPackage, Excel, DXF, FlatGeobuf, KML or CSV file.",
+        abstract_text: "Downloads the features of a layer of this server, filtered by CQL and by a region of interest, optionally reprojected, as a shapefile zip, GeoJSON, GeoPackage, Excel, DXF, FlatGeobuf, GeoParquet, KML or CSV file.",
         inputs: &[
             text("layerName", "Layer to download (workspace:name)", 1),
             FILTER,

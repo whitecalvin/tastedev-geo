@@ -6,6 +6,8 @@ describe('data upload', () => {
   it('picks the REST upload by file kind and names the store after the file', () => {
     assert.equal(uploadKindOf('Roads.ZIP'), 'shapefile');
     assert.equal(uploadKindOf('a.gpkg'), 'geopackage');
+    assert.equal(uploadKindOf('a.parquet'), 'geoparquet');
+    assert.equal(uploadPath('topp', 'roads', 'geoparquet'), '/rest/workspaces/topp/datastores/roads/file.parquet');
     assert.equal(uploadKindOf('dem.tiff'), 'geotiff');
     assert.equal(uploadKindOf('a.txt'), null);
     assert.equal(suggestStoreName('서울 도로 2026.zip'), '2026');

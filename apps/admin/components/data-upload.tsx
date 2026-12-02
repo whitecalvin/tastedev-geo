@@ -13,10 +13,10 @@ import { suggestStoreName, uploadApiUrl, uploadKindOf, validName } from '@/lib/t
 import { useT } from '@/lib/i18n/client';
 import { useTabState } from '@/lib/tab-state';
 
-// 데이터 올리기 — Shapefile(zip) · GeoPackage · GeoTIFF 파일을 끌어 놓거나 골라 올리면, 서버가 데이터 폴더에 저장하고
+// 데이터 올리기 — Shapefile(zip) · GeoPackage · GeoParquet · GeoTIFF 파일을 끌어 놓거나 골라 올리면, 서버가 데이터 폴더에 저장하고
 // 저장소와 레이어를 만든다(GeoServer REST 의 file.shp · file.gpkg · file.geotiff).
 
-const KIND_LABEL = { shapefile: 'Shapefile (zip)', geopackage: 'GeoPackage', geotiff: 'GeoTIFF' } as const;
+const KIND_LABEL = { shapefile: 'Shapefile (zip)', geopackage: 'GeoPackage', geoparquet: 'GeoParquet', geotiff: 'GeoTIFF' } as const;
 
 export function DataUpload() {
   const t = useT();
@@ -48,7 +48,7 @@ export function DataUpload() {
   };
   const drop = (event: DragEvent<HTMLLabelElement>) => { event.preventDefault(); setDragging(false); choose(event.dataTransfer.files[0]); };
 
-  const problem = !file ? null : !kind ? t('.zip(Shapefile) · .gpkg · .tif 파일만 올릴 수 있습니다.') : !validName(store) ? t('저장소 이름은 영문 · 숫자 · _ · - · . 만 씁니다.') : null;
+  const problem = !file ? null : !kind ? t('.zip(Shapefile) · .gpkg · .parquet · .tif 파일만 올릴 수 있습니다.') : !validName(store) ? t('저장소 이름은 영문 · 숫자 · _ · - · . 만 씁니다.') : null;
   const upload = async () => {
     if (!file || !kind || problem) return;
     setBusy(true); setError(null); setResult(null);
@@ -68,7 +68,7 @@ export function DataUpload() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t('카탈로그')} title={t('데이터 올리기')} description={t('Shapefile(zip) · GeoPackage · GeoTIFF 파일을 올리면 서버 데이터 폴더에 저장하고 저장소와 레이어를 만듭니다.')} />
+      <PageHeader eyebrow={t('카탈로그')} title={t('데이터 올리기')} description={t('Shapefile(zip) · GeoPackage · GeoParquet · GeoTIFF 파일을 올리면 서버 데이터 폴더에 저장하고 저장소와 레이어를 만듭니다. GeoParquet은 GeoPackage로 바꿔 저장합니다.')} />
       <Section title={t('파일')}>
         <div className="flex flex-col gap-4">
           <label
@@ -79,7 +79,7 @@ export function DataUpload() {
           >
             <FileUp size={22} aria-hidden="true" className="text-muted" />
             <span>{file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB${kind ? ` · ${KIND_LABEL[kind]}` : ''}` : t('여기에 파일을 끌어 놓거나 눌러서 고릅니다.')}</span>
-            <input type="file" accept=".zip,.gpkg,.tif,.tiff" className="sr-only" aria-label={t('올릴 파일')} onChange={(event) => choose(event.target.files?.[0])} />
+            <input type="file" accept=".zip,.gpkg,.parquet,.geoparquet,.tif,.tiff" className="sr-only" aria-label={t('올릴 파일')} onChange={(event) => choose(event.target.files?.[0])} />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={labelClass}>{t('워크스페이스')}

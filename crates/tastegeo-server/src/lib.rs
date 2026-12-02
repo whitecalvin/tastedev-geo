@@ -28183,6 +28183,7 @@ fn apply_ows_download_headers(context: &RequestContext, response: &mut Response)
         Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") => "xlsx",
         Some("application/dxf") => "dxf",
         Some("application/flatgeobuf") => "fgb",
+        Some("application/vnd.apache.parquet") => "parquet",
         _ => return,
     };
     let filename = format!(
@@ -49491,9 +49492,18 @@ EOF
             ("application/flatgeobuf", "attachment; filename=states.fgb")
         );
         assert_eq!(&fgb[..4], b"fgb");
+        let (kind, disposition, parquet) = download("geoparquet").await;
+        assert_eq!(
+            (kind.as_str(), disposition.as_str()),
+            (
+                "application/vnd.apache.parquet",
+                "attachment; filename=states.parquet"
+            )
+        );
+        assert_eq!(&parquet[..4], b"PAR1");
     }
 
-    /// Data files uploaded over REST (`file.shp` zip, `file.gpkg`, `file.geotiff`) are written under
+    /// Data files uploaded over REST (`file.shp` zip, `file.gpkg`, `file.parquet`, `file.geotiff`) are written under
     /// the data directory and published as stores with their layers; bad files leave nothing.
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
@@ -49525,15 +49535,25 @@ EOF
             .with_security(Arc::new(TestAuthenticator), Arc::new(wfs_policy))
             .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
         source.set_ready(true);
-        let gpkg = router(source)
-            .oneshot(
-                Request::get("/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=topp:states&outputFormat=geopackage")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        let gpkg = to_bytes(gpkg.into_body(), 64 * 1024 * 1024).await.unwrap();
+        let source = router(source);
+        let download = |format: &'static str| {
+            let source = source.clone();
+            async move {
+                let uri = format!(
+                    "/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=topp:states&outputFormat={format}"
+                );
+                let response = source
+                    .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                assert_eq!(response.status(), StatusCode::OK);
+                to_bytes(response.into_body(), 64 * 1024 * 1024)
+                    .await
+                    .unwrap()
+            }
+        };
+        let gpkg = download("geopackage").await;
+        let parquet = download("geoparquet").await;
 
         let data_dir = tempfile::tempdir().unwrap();
         let runtime = Arc::new(ReloadableOwsHandler::new_with_catalog(
@@ -49631,6 +49651,33 @@ EOF
             serde_json::json!([]),
             "configure=none publishes the store only"
         );
+
+        // A GeoParquet file is kept as a GeoPackage named after the store.
+        let (status, body) = put(
+            "/rest/workspaces/demo/datastores/usa_parquet/file.parquet",
+            parquet.to_vec(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&body).unwrap()["featureTypes"],
+            serde_json::json!(["usa_parquet"])
+        );
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.layers.contains_key("demo:usa_parquet"));
+        assert!(
+            data_dir
+                .path()
+                .join("data/demo/usa_parquet/usa_parquet.gpkg")
+                .exists()
+        );
+        let (status, body) = put(
+            "/rest/workspaces/demo/datastores/bad_parquet/file.parquet",
+            b"PAR1 nope".to_vec(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert!(!data_dir.path().join("data/demo/bad_parquet").exists());
 
         let tiff =
             std::fs::read(samples.join("coverages/mosaic_sample/global_mosaic_0.tif")).unwrap();

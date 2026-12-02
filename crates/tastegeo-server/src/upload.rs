@@ -2,6 +2,8 @@
 //!
 //! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.shp` — a zip holding one or more shapefiles,
 //! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.gpkg` — a `GeoPackage`,
+//! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.parquet` — a `GeoParquet` file, kept as a
+//!   `GeoPackage`,
 //! - `PUT /rest/workspaces/{ws}/coveragestores/{store}/file.geotiff` — a `GeoTIFF`.
 //!
 //! The file is written under the data directory (`data/{ws}/{store}/`), checked by opening it,
@@ -227,7 +229,7 @@ async fn vector_types(
     Ok(out)
 }
 
-/// `PUT …/datastores/{store}/file.shp` (zip) and `file.gpkg`.
+/// `PUT …/datastores/{store}/file.shp` (zip), `file.gpkg` and `file.parquet`.
 #[allow(
     clippy::too_many_lines,
     reason = "write, check, publish and clean up read together"
@@ -253,7 +255,10 @@ pub(crate) async fn upload_data_store_file(
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
     let kind = file.to_ascii_lowercase();
-    if !matches!(kind.as_str(), "file.shp" | "file.gpkg" | "file.geopkg") {
+    if !matches!(
+        kind.as_str(),
+        "file.shp" | "file.gpkg" | "file.geopkg" | "file.parquet" | "file.geoparquet"
+    ) {
         return StatusCode::NOT_FOUND.into_response();
     }
     if !safe_name(&store) || !safe_name(&workspace) {
@@ -270,6 +275,19 @@ pub(crate) async fn upload_data_store_file(
             return (StatusCode::CONFLICT, "the store already exists").into_response();
         }
     }
+    let body = if kind.ends_with("parquet") {
+        let (table, limit) = (store.clone(), state.limits.max_upload_bytes);
+        let converted = tokio::task::spawn_blocking(move || {
+            tastegeo_wfs::geoparquet_to_geopackage(body, &table, limit)
+        });
+        match converted.await {
+            Ok(Ok(package)) => package.into(),
+            Ok(Err(message)) => return bad(&message),
+            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        }
+    } else {
+        body
+    };
     let directory = match target_directory(&state, &workspace, &store) {
         Ok(directory) => directory,
         Err(response) => return response,

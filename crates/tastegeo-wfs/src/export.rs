@@ -11,7 +11,7 @@ use std::io::Write as _;
 
 use tastegeo_crs::CrsId;
 use tastegeo_datastore_api::{DataType, Feature, FeatureType, Value};
-use tastegeo_geometry::{Coordinate, Geometry, GeometryLimits, WkbOptions};
+use tastegeo_geometry::{Coordinate, Geometry};
 
 use crate::{WfsError, csv_value, escape_xml};
 
@@ -731,13 +731,9 @@ fn quote(identifier: &str) -> String {
 }
 
 /// A `GeoPackageBinary` geometry: the `GP` header with the SRS id and an XY envelope, then WKB.
-fn geopackage_geometry(geometry: &Geometry, srs_id: i32) -> Result<Vec<u8>, WfsError> {
-    let wkb = tastegeo_geometry::to_wkb_structural(
-        geometry,
-        WkbOptions::default(),
-        GeometryLimits::default(),
-    )
-    .map_err(|_| WfsError::InvalidQuery)?;
+/// Says whether the coordinates have Z.
+fn geopackage_geometry(geometry: &Geometry, srs_id: i32) -> Result<(Vec<u8>, bool), WfsError> {
+    let (wkb, three) = crate::geoparquet::wkb(geometry)?;
     let envelope = geometry.envelope();
     // Flags: little-endian, envelope 1 (XY) — or no envelope and the empty bit for an empty one.
     let mut out = vec![
@@ -762,7 +758,7 @@ fn geopackage_geometry(geometry: &Geometry, srs_id: i32) -> Result<Vec<u8>, WfsE
         }
     }
     out.extend_from_slice(&wkb);
-    Ok(out)
+    Ok((out, three))
 }
 
 fn geometry_type_name(features: &[Feature], schema: &FeatureType) -> &'static str {
@@ -892,6 +888,7 @@ pub(crate) fn geopackage(
             ))
             .map_err(failed)?;
         let mut bounds: Option<tastegeo_geometry::Envelope> = None;
+        let mut heights = false;
         let transaction = connection.unchecked_transaction().map_err(failed)?;
         {
             let names = has_geometry
@@ -923,7 +920,8 @@ pub(crate) fn geopackage(
                                         .expand(envelope.max_x, envelope.max_y)
                                 }));
                             }
-                            let blob = geopackage_geometry(geometry, srs_id)?;
+                            let (blob, three) = geopackage_geometry(geometry, srs_id)?;
+                            heights |= three;
                             written = written.saturating_add(blob.len());
                             rusqlite::types::Value::Blob(blob)
                         }
@@ -967,12 +965,14 @@ pub(crate) fn geopackage(
         if has_geometry {
             transaction
                 .execute(
-                    "INSERT INTO gpkg_geometry_columns VALUES (?1, ?2, ?3, ?4, 0, 0)",
+                    "INSERT INTO gpkg_geometry_columns VALUES (?1, ?2, ?3, ?4, ?5, 0)",
                     rusqlite::params![
                         table,
                         geometry_column,
                         geometry_type_name(features, schema),
-                        srs_id
+                        srs_id,
+                        // 2: Z is optional.
+                        if heights { 2 } else { 0 }
                     ],
                 )
                 .map_err(failed)?;

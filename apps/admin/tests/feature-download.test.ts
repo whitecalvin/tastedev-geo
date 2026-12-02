@@ -10,6 +10,7 @@ describe('feature download', () => {
     assert.equal(shape?.query.get('REQUEST'), 'GetFeature');
     assert.equal(shape?.filename, 'states.zip');
     assert.equal(featureDownload('topp:states', 'geopackage')?.filename, 'states.gpkg');
+    assert.equal(featureDownload('topp:states', 'geoparquet')?.filename, 'states.parquet');
     assert.equal(featureDownload('topp:states', 'kml')?.query.get('OUTPUTFORMAT'), 'application/vnd.google-earth.kml+xml');
     assert.equal(featureDownload('topp:states', 'excel')?.filename, 'states.xlsx');
     assert.equal(featureDownload('topp:states', 'excel')?.query.get('OUTPUTFORMAT'), 'excel2007');

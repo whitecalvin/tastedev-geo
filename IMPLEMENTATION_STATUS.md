@@ -1,3 +1,8 @@
+<!-- BEGIN GEOPARQUET 20261203 -->
+> 2026-12-03: GeoParquet 1.1 을 지원한다. WFS `outputFormat=geoparquet`, `gs:Download`, 관리 콘솔의 내려받기 · 추출 목록에 추가했고, REST `PUT …/datastores/{store}/file.parquet` 와 콘솔 올리기는 GeoPackage 로 바꿔 저장한 뒤 발행한다. pyarrow 로 양방향 읽기(무압축 · Snappy · Zstd · Gzip · LZ4)를 확인했다. GeoPackage 내려받기가 Z 좌표 피처에서 실패하던 결함을 고쳤다.
+> 한계: 올린 파일은 전체를 메모리에서 처리한다(압축 해제 512 MiB 한도). 중첩 열 · 바이너리 열 · 보조 기하 열은 제외한다. 기하 인코딩은 WKB 만 읽는다(GeoArrow · Brotli 미지원). EPSG 코드가 없는 좌표계는 거부한다. 내려받은 파일에는 bbox 덮개 열이 없고, 변환 엔진이 모르는 EPSG 는 좌표계를 비워 둔다. 실제 GDAL · GeoPandas 로는 확인하지 않았다.
+<!-- END GEOPARQUET 20261203 -->
+
 <!-- BEGIN CONTROL FLOW 20261203 -->
 > 2026-12-03: 요청 제한(흐름 제어)을 추가했다. 데이터 디렉터리의 `controlflow.properties` 를 GeoServer control-flow 확장과 같은 형식으로 읽고, 서비스 · 요청 · 사용자 · 역할(TASTEGEO 확장) · IP 주소별 동시 요청 수와 기간당 요청 수, 최대 대기 시간, IP 차단 · 허용 목록을 적용한다. 관리 API `GET/PUT /admin/control-flow`, 관리 콘솔 「시스템 → 요청 제한」, Prometheus 지표가 있다. 파일 변경은 5초 안에 반영한다.
 > 한계: 제한은 서버 프로세스마다 따로 센다(클러스터 합산 없음). `ows.priority.http` 는 지원하지 않는다. XML POST 요청에는 출력 형식별 규칙이 적용되지 않는다. 설정 파일은 상태 백업에 들어가지 않는다. 대기 시간은 서버 요청 제한 시간의 90% 를 넘지 않는다. 실제 부하 시험은 하지 않았다.

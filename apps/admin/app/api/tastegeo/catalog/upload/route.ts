@@ -6,9 +6,9 @@ import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-const KINDS: UploadKind[] = ['shapefile', 'geopackage', 'geotiff'];
+const KINDS: UploadKind[] = ['shapefile', 'geopackage', 'geoparquet', 'geotiff'];
 
-// 데이터 올리기 — 화면이 보낸 파일을 그대로 서버 REST(PUT …/file.shp · file.gpkg · file.geotiff)로 흘려보낸다.
+// 데이터 올리기 — 화면이 보낸 파일을 그대로 서버 REST(PUT …/file.shp · file.gpkg · file.parquet · file.geotiff)로 흘려보낸다.
 // 본문이 크므로 감사 기록에는 내용 대신 종류 · 크기만 남긴다.
 export async function PUT(request: Request) {
   const t = translatorFor(request);

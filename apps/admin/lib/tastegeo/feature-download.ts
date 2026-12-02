@@ -11,6 +11,7 @@ export const FEATURE_FORMATS = [
   { key: 'excel', label: 'Excel (xlsx)', outputFormat: 'excel2007', extension: 'xlsx' },
   { key: 'dxf', label: 'DXF', outputFormat: 'dxf', extension: 'dxf' },
   { key: 'flatgeobuf', label: 'FlatGeobuf', outputFormat: 'application/flatgeobuf', extension: 'fgb' },
+  { key: 'geoparquet', label: 'GeoParquet', outputFormat: 'geoparquet', extension: 'parquet' },
 ] as const;
 
 export type FeatureFormatKey = (typeof FEATURE_FORMATS)[number]['key'];
