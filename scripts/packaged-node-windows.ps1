@@ -2,13 +2,13 @@
 function Resolve-GeoPackagedNode {
     param([Parameter(Mandatory)][string]$CacheRoot)
     $ErrorActionPreference = 'Stop'
-    $name = 'node-v24.22.2-win-x64'
-    $archiveHash = 'ca1bff5d8ead13c9f2ea404a176db46bd430704d5b5113734049fa365e7799e2'
+    $name = 'node-v24.22.3-win-x64'
+    $archiveHash = 'e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f'
     [IO.Directory]::CreateDirectory($CacheRoot) | Out-Null
     $archive = Join-Path $CacheRoot "$name.zip"
     if (-not (Test-Path -LiteralPath $archive)) {
         $partial = Join-Path $CacheRoot "$name.$([guid]::NewGuid().ToString('N')).partial"
-        Invoke-WebRequest "https://nodejs.org/dist/v24.22.2/$name.zip" -OutFile $partial
+        Invoke-WebRequest "https://nodejs.org/dist/v24.22.3/$name.zip" -OutFile $partial
         if ((Get-FileHash $partial -Algorithm SHA256).Hash.ToLowerInvariant() -cne $archiveHash) { throw 'GEO Node archive checksum mismatch; partial preserved.' }
         Move-Item -LiteralPath $partial -Destination $archive -ErrorAction Stop
     }
@@ -21,8 +21,8 @@ function Resolve-GeoPackagedNode {
         [IO.Directory]::Delete($extract)
     }
     $executable = Join-Path $runtimeHome 'node.exe'
-    if ((Get-FileHash $executable -Algorithm SHA256).Hash.ToLowerInvariant() -cne '1c331340fa6cac5e4294725959070a143fa0507195a78ad77eed7943f719aac9') { throw 'GEO Node executable checksum mismatch.' }
-    if ((& $executable --version).Trim() -cne 'v24.22.2') { throw 'GEO package requires exactly Node.js 24.22.2.' }
+    if ((Get-FileHash $executable -Algorithm SHA256).Hash.ToLowerInvariant() -cne '86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6') { throw 'GEO Node executable checksum mismatch.' }
+    if ((& $executable --version).Trim() -cne 'v24.22.3') { throw 'GEO package requires exactly Node.js 24.22.3.' }
     if (-not (Test-Path -LiteralPath (Join-Path $runtimeHome 'LICENSE') -PathType Leaf)) { throw 'GEO Node LICENSE missing.' }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($archive)

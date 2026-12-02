@@ -53,7 +53,7 @@ $nodeStage = Join-Path $payloadRoot 'node'
 New-Item -ItemType Directory -Path $nodeStage -Force | Out-Null
 Copy-Item -LiteralPath $nodeExecutable -Destination (Join-Path $nodeStage 'node.exe') -Force
 Copy-Item -LiteralPath (Join-Path $nodeHome 'LICENSE') -Destination (Join-Path $nodeStage 'LICENSE') -Force
-[IO.File]::WriteAllText((Join-Path $nodeStage 'VERSION'), "v24.22.2`n", [Text.Encoding]::ASCII)
+[IO.File]::WriteAllText((Join-Path $nodeStage 'VERSION'), "v24.22.3`n", [Text.Encoding]::ASCII)
 
 $standaloneRoot = Join-Path $adminRoot '.next\standalone'
 $standaloneServer = Join-Path $standaloneRoot 'server.js'

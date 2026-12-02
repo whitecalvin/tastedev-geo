@@ -8,7 +8,7 @@ DEB (Ubuntu / Debian)
 ---------------------
   sudo apt install ./tastedev-geo-<version>-linux-x86_64.deb
 
-The package bundles Node.js 24.22.2 for the admin console (/usr/lib/tastegeo/node) and starts two
+The package bundles Node.js 24.22.3 for the admin console (/usr/lib/tastegeo/node) and starts two
 systemd services:
 
   tastegeo-server.service  tastegeo-server        http://127.0.0.1:8081/ows
@@ -24,7 +24,7 @@ delete that file to fall back to the first password.
 
 tar.gz
 ------
-Bundles Node.js 24.22.2 (node/bin/node); no system Node installation is required.
+Bundles Node.js 24.22.3 (node/bin/node); no system Node installation is required.
 The installer uses /usr/lib/tastegeo/node and leaves system Node unchanged. Extract, then:
 
   sudo ./install-tastegeo.sh
@@ -32,7 +32,7 @@ The installer uses /usr/lib/tastegeo/node and leaves system Node unchanged. Extr
 
 AppImage
 --------
-A portable copy of the server binary, admin web files and Node.js 24.22.2 runtime. It does not register services;
+A portable copy of the server binary, admin web files and Node.js 24.22.3 runtime. It does not register services;
 use the DEB or tar.gz for a service installation.
 
 Settings and data

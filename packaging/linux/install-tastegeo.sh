@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tar.gz 설치 — 압축을 푼 폴더에서 root 로 실행한다: sudo ./install-tastegeo.sh
-# Uses packaged Node.js 24.22.2 without changing system Node. Settings/data follow DEB paths.
+# Uses packaged Node.js 24.22.3 without changing system Node. Settings/data follow DEB paths.
 #   /usr/local/bin/tastegeo-server · /opt/tastegeo/admin · /usr/local/libexec/tastegeo/*
 #   /etc/systemd/system/tastegeo-server.service · tastegeo-admin.service(이 패키지가 만든 유닛만 덮어쓴다)
 set -Eeuo pipefail
@@ -11,8 +11,8 @@ if [[ "${EUID}" -ne 0 ]]; then
 fi
 package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 node_source="${package_root}/node/bin/node"
-if [[ ! -x "$node_source" ]] || [[ "$("$node_source" --version)" != v24.22.2 ]]; then
-  echo 'The package must include Node.js 24.22.2 in node/bin/node; existing services were not changed.' >&2
+if [[ ! -x "$node_source" ]] || [[ "$("$node_source" --version)" != v24.22.3 ]]; then
+  echo 'The package must include Node.js 24.22.3 in node/bin/node; existing services were not changed.' >&2
   exit 1
 fi
 node_binary=/usr/lib/tastegeo/node/bin/node

@@ -239,9 +239,9 @@ foreach ($requiredPath in @($serverExecutable, $hostExecutable, $adminServer, $h
 # Node.js is embedded with the package; never select a system/user runtime.
 $nodeExecutable = Join-Path $installPath 'node\node.exe'
 if (-not (Test-Path -LiteralPath $nodeExecutable -PathType Leaf)) {
-    throw 'TASTEGEO packaged Node.js 24.22.2 is missing; existing services have not been stopped.'
+    throw 'TASTEGEO packaged Node.js 24.22.3 is missing; existing services have not been stopped.'
 }
-if ((& $nodeExecutable --version).Trim() -cne 'v24.22.2') { throw 'TASTEGEO packaged Node must be exactly 24.22.2; existing services have not been stopped.' }
+if ((& $nodeExecutable --version).Trim() -cne 'v24.22.3') { throw 'TASTEGEO packaged Node must be exactly 24.22.3; existing services have not been stopped.' }
 $runtimeCheck = Join-Path $installPath 'admin/scripts/check-node-runtime.mjs'
 if (-not (Test-Path -LiteralPath $runtimeCheck -PathType Leaf)) { throw 'Node runtime policy is missing.' }
 & $nodeExecutable $runtimeCheck

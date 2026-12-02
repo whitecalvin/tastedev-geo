@@ -26,7 +26,7 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 node_home="$(geo_packaged_node_home)"
 if [[ ! -x "${node_home}/bin/node" || ! -x "${node_home}/bin/npm" ]]; then
-  echo "Pinned Node.js 24.22.2 is incomplete: ${node_home}" >&2
+  echo "Pinned Node.js 24.22.3 is incomplete: ${node_home}" >&2
   exit 1
 fi
 node_version="$("${node_home}/bin/node" --version)"
@@ -43,7 +43,7 @@ fi
 # 같은 커밋의 소스 폴더에서 다시 도는 경우(resume)에는 이미 만든 빌드를 그대로 쓴다.
 marker="${admin_root}/.next/.tastegeo-release-version"
 if [[ -f "$marker" && "$(cat "$marker")" == "$version" &&
-      "$(cat "${marker}.node" 2>/dev/null)" == 'v24.22.2' &&
+      "$(cat "${marker}.node" 2>/dev/null)" == 'v24.22.3' &&
       -f "${admin_root}/.next/BUILD_ID" && -f "${admin_root}/.next/standalone/server.js" ]]; then
   echo "Reusing the Linux admin web standalone build for ${version}."
   exit 0

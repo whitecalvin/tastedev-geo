@@ -241,9 +241,9 @@ impl GeoPackageStore {
             &[sidecar("-wal"), sidecar("-journal")],
         )?;
         let path = source.reader_path(&path)?;
-        let connection = read_only(&path)?;
+        let mut connection = read_only(&path)?;
         validate_container_header(&connection)?;
-        validate_file_integrity(&connection)?;
+        validate_file_integrity(&mut connection)?;
         let (
             schemas,
             geometry_columns,
@@ -363,7 +363,7 @@ fn validate_container_header(connection: &Connection) -> Result<(), StoreError> 
     }
 }
 
-fn validate_file_integrity(connection: &Connection) -> Result<(), StoreError> {
+fn validate_file_integrity(connection: &mut Connection) -> Result<(), StoreError> {
     validate_file_integrity_with_budget(
         connection,
         INTEGRITY_PROGRESS_OPS,
@@ -373,7 +373,7 @@ fn validate_file_integrity(connection: &Connection) -> Result<(), StoreError> {
 }
 
 fn validate_file_integrity_with_budget(
-    connection: &Connection,
+    connection: &mut Connection,
     progress_ops: i32,
     max_progress_calls: usize,
     max_duration: Duration,
@@ -381,13 +381,15 @@ fn validate_file_integrity_with_budget(
     let progress_calls = Arc::new(AtomicUsize::new(0));
     let observed_calls = Arc::clone(&progress_calls);
     let started = Instant::now();
-    connection.progress_handler(
-        progress_ops,
-        Some(move || {
-            observed_calls.fetch_add(1, Ordering::Relaxed) >= max_progress_calls
-                || started.elapsed() >= max_duration
-        }),
-    );
+    connection
+        .progress_handler(
+            progress_ops,
+            Some(move || {
+                observed_calls.fetch_add(1, Ordering::Relaxed) >= max_progress_calls
+                    || started.elapsed() >= max_duration
+            }),
+        )
+        .map_err(|_| StoreError::Backend)?;
     let result = (|| {
         let integrity = connection
             .query_row("PRAGMA integrity_check(1)", [], |row| {
@@ -410,8 +412,10 @@ fn validate_file_integrity_with_budget(
             Ok(())
         }
     })();
-    connection.progress_handler(0, None::<fn() -> bool>);
-    result
+    let cleared = connection
+        .progress_handler(0, None::<fn() -> bool>)
+        .map_err(|_| StoreError::Backend);
+    result.and(cleared)
 }
 
 fn discover(connection: &Connection) -> Result<DiscoveredSchemas, StoreError> {
@@ -10321,13 +10325,15 @@ fn cancellable_read_only(
     cancellation: &tokio_util::sync::CancellationToken,
     sender: &tokio::sync::mpsc::Sender<Result<Feature, StoreError>>,
 ) -> Result<Connection, StoreError> {
-    let connection = read_only(path)?;
+    let mut connection = read_only(path)?;
     let observed_cancel = cancellation.clone();
     let observed_sender = sender.clone();
-    connection.progress_handler(
-        1000,
-        Some(move || observed_cancel.is_cancelled() || observed_sender.is_closed()),
-    );
+    connection
+        .progress_handler(
+            1000,
+            Some(move || observed_cancel.is_cancelled() || observed_sender.is_closed()),
+        )
+        .map_err(|_| StoreError::Backend)?;
     Ok(connection)
 }
 
@@ -15632,10 +15638,10 @@ mod tests {
     #[test]
     fn validates_integrity_and_foreign_keys_with_a_bounded_progress_handler() {
         let (_directory, path) = fixture();
-        let connection = read_only(&path).unwrap();
-        assert_eq!(validate_file_integrity(&connection), Ok(()));
+        let mut connection = read_only(&path).unwrap();
+        assert_eq!(validate_file_integrity(&mut connection), Ok(()));
         assert_eq!(
-            validate_file_integrity_with_budget(&connection, 1, 0, Duration::from_secs(5)),
+            validate_file_integrity_with_budget(&mut connection, 1, 0, Duration::from_secs(5)),
             Err(StoreError::Backend)
         );
 
@@ -15649,9 +15655,9 @@ mod tests {
             )
             .unwrap();
         drop(writer);
-        let connection = read_only(path.as_path()).unwrap();
+        let mut connection = read_only(path.as_path()).unwrap();
         assert_eq!(
-            validate_file_integrity(&connection),
+            validate_file_integrity(&mut connection),
             Err(StoreError::InvalidSchema)
         );
     }
@@ -16864,10 +16870,11 @@ mod tests {
     async fn integration_reads_existing_geopackage_without_writes() {
         use futures_util::TryStreamExt;
         let path = std::env::var_os("GEOPACKAGE_FIXTURE").expect("fixture must be configured");
-        let connection = read_only(Path::new(&path)).expect("deployment fixture read-only open");
+        let mut connection =
+            read_only(Path::new(&path)).expect("deployment fixture read-only open");
         for (stage, result) in [
             ("container header", validate_container_header(&connection)),
-            ("file integrity", validate_file_integrity(&connection)),
+            ("file integrity", validate_file_integrity(&mut connection)),
             ("core tables", validate_core_table_definitions(&connection)),
             ("required SRS", validate_required_srs_records(&connection)),
             ("contents rows", validate_contents_rows(&connection)),

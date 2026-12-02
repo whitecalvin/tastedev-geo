@@ -4,7 +4,7 @@ resolver = "3"
 
 [workspace.package]
 # 출시 판 번호 — 공용 출시 도구(release.desktop.json)가 여기서 읽고 올린다. tastegeo-server · tastegeo-windows-service 가 따른다.
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 rust-version = "1.99.0"
 license = "GPL-2.0-or-later"
@@ -46,7 +46,7 @@ rand_core = { version = "0.6", features = ["getrandom"] }
 sha2 = "0.10"
 reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "rustls", "stream"] }
 regex = "1"
-rusqlite = { version = "0.32", features = ["bundled", "hooks"] }
+rusqlite = { version = "0.43", features = ["bundled", "fallible_uint", "hooks"] }
 rstar = "0.12"
 shapefile = { version = "0.7", features = ["encoding_rs"] }
 serde = { version = "1", features = ["derive"] }

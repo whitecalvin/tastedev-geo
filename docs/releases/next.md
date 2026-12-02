@@ -16,6 +16,7 @@
 - 서비스 메뉴에 CSW 화면을 추가했습니다. 서비스 주소를 확인하고 레코드를 검색합니다.
 - EPSG 데이터베이스 판 번호가 든 좌표계 이름(urn:x-ogc:def:crs:EPSG:6.11:4326 등)을 쓰는 요청을 처리합니다.
 - 관리 콘솔이 사용하는 Next.js와 React를 보안 수정 버전으로 업데이트했습니다.
+- 서버의 TLS · URL · SQLite · 압축 라이브러리와 함께 설치되는 Node.js(24.22.3)를 보안 수정 버전으로 업데이트했습니다.
 
 ## What's new [en]
 
@@ -29,6 +30,7 @@
 - Added a CSW page under Services to see the service address and search records.
 - Requests that name a CRS with an EPSG database version (such as urn:x-ogc:def:crs:EPSG:6.11:4326) are now accepted.
 - Updated Next.js and React in the admin console to versions with security fixes.
+- Updated the server's TLS, URL, SQLite and compression libraries and the bundled Node.js (24.22.3) to versions with security fixes.
 
 ## What's new [ja]
 
@@ -42,6 +44,7 @@
 - サービスメニューに CSW 画面を追加しました。サービスアドレスの確認とレコードの検索ができます。
 - EPSG データベースのバージョン付き座標系名 (urn:x-ogc:def:crs:EPSG:6.11:4326 など) を使うリクエストを処理できるようになりました。
 - 管理コンソールで使用する Next.js と React を、セキュリティ修正を含むバージョンに更新しました。
+- サーバーの TLS・URL・SQLite・圧縮ライブラリと同梱の Node.js(24.22.3)を、セキュリティ修正を含むバージョンに更新しました。
 
 ## What's new [zh]
 
@@ -55,6 +58,7 @@
 - 在服务菜单中新增了 CSW 页面，可查看服务地址并搜索记录。
 - 现在可处理使用带 EPSG 数据库版本号的坐标系名称（如 urn:x-ogc:def:crs:EPSG:6.11:4326）的请求。
 - 已将管理控制台使用的 Next.js 和 React 更新到包含安全修复的版本。
+- 已将服务器的 TLS、URL、SQLite 和压缩库以及随附的 Node.js(24.22.3)更新到包含安全修复的版本。
 
 ## What's new [zh-hant]
 
@@ -68,6 +72,7 @@
 - 在服務選單中新增了 CSW 頁面，可查看服務位址並搜尋記錄。
 - 現在可處理使用含 EPSG 資料庫版本號之座標系統名稱（如 urn:x-ogc:def:crs:EPSG:6.11:4326）的請求。
 - 已將管理主控台使用的 Next.js 和 React 更新至包含安全性修正的版本。
+- 已將伺服器的 TLS、URL、SQLite 和壓縮程式庫以及隨附的 Node.js(24.22.3)更新至包含安全性修正的版本。
 
 ## What's new [de]
 
@@ -81,6 +86,7 @@
 - Im Menü „Dienste“ wurde eine CSW-Seite hinzugefügt, um die Dienstadresse einzusehen und Datensätze zu suchen.
 - Anfragen, die ein Koordinatenreferenzsystem mit EPSG-Datenbankversion angeben (z. B. urn:x-ogc:def:crs:EPSG:6.11:4326), werden jetzt akzeptiert.
 - Next.js und React in der Verwaltungskonsole auf Versionen mit Sicherheitskorrekturen aktualisiert.
+- TLS-, URL-, SQLite- und Komprimierungsbibliotheken des Servers sowie das mitgelieferte Node.js (24.22.3) auf Versionen mit Sicherheitskorrekturen aktualisiert.
 
 ## What's new [fr]
 
@@ -94,6 +100,7 @@
 - Ajout d'une page CSW dans le menu Services pour consulter l'adresse du service et rechercher des enregistrements.
 - Les requêtes qui désignent un système de coordonnées avec une version de la base EPSG (par exemple urn:x-ogc:def:crs:EPSG:6.11:4326) sont désormais acceptées.
 - Mise à jour de Next.js et React dans la console d’administration vers des versions comportant des correctifs de sécurité.
+- Mise à jour des bibliothèques TLS, URL, SQLite et de compression du serveur ainsi que de Node.js fourni (24.22.3) vers des versions comportant des correctifs de sécurité.
 
 ## What's new [es]
 
@@ -107,6 +114,7 @@
 - Se añadió una página CSW en el menú Servicios para ver la dirección del servicio y buscar registros.
 - Ahora se aceptan las solicitudes que indican un sistema de coordenadas con versión de la base de datos EPSG (como urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Se han actualizado Next.js y React en la consola de administración a versiones con correcciones de seguridad.
+- Se han actualizado las bibliotecas TLS, URL, SQLite y de compresión del servidor y el Node.js incluido (24.22.3) a versiones con correcciones de seguridad.
 
 ## What's new [pt]
 
@@ -120,6 +128,7 @@
 - Foi adicionada uma página CSW no menu Serviços para ver o endereço do serviço e pesquisar registros.
 - Agora são aceitas as solicitações que indicam um sistema de coordenadas com versão do banco de dados EPSG (como urn:x-ogc:def:crs:EPSG:6.11:4326).
 - O Next.js e o React da consola de administração foram atualizados para versões com correções de segurança.
+- As bibliotecas TLS, URL, SQLite e de compressão do servidor e o Node.js incluído (24.22.3) foram atualizados para versões com correções de segurança.
 
 ## What's new [it]
 
@@ -133,6 +142,7 @@
 - Aggiunta una pagina CSW nel menu Servizi per vedere l'indirizzo del servizio e cercare i record.
 - Ora sono accettate le richieste che indicano un sistema di coordinate con versione del database EPSG (ad esempio urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Next.js e React nella console di amministrazione sono stati aggiornati a versioni con correzioni di sicurezza.
+- Le librerie TLS, URL, SQLite e di compressione del server e Node.js incluso (24.22.3) sono stati aggiornati a versioni con correzioni di sicurezza.
 
 ## What's new [ru]
 
@@ -146,6 +156,7 @@
 - В меню «Службы» добавлена страница CSW для просмотра адреса службы и поиска записей.
 - Теперь принимаются запросы, в которых система координат указана с версией базы данных EPSG (например, urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Next.js и React в консоли администрирования обновлены до версий с исправлениями безопасности.
+- Библиотеки TLS, URL, SQLite и сжатия на сервере, а также входящий в комплект Node.js (24.22.3) обновлены до версий с исправлениями безопасности.
 
 ## What's new [uk]
 
@@ -159,6 +170,7 @@
 - У меню «Служби» додано сторінку CSW для перегляду адреси служби та пошуку записів.
 - Тепер приймаються запити, у яких систему координат указано з версією бази даних EPSG (наприклад, urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Next.js і React у консолі адміністрування оновлено до версій із виправленнями безпеки.
+- Бібліотеки TLS, URL, SQLite і стиснення на сервері, а також Node.js (24.22.3) з комплекту оновлено до версій із виправленнями безпеки.
 
 ## What's new [pl]
 
@@ -172,6 +184,7 @@
 - W menu Usługi dodano stronę CSW, na której można sprawdzić adres usługi i wyszukiwać rekordy.
 - Akceptowane są teraz żądania, w których układ współrzędnych podano z wersją bazy EPSG (np. urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Zaktualizowano Next.js i React w konsoli administracyjnej do wersji z poprawkami zabezpieczeń.
+- Zaktualizowano biblioteki TLS, URL, SQLite i kompresji serwera oraz dołączony Node.js (24.22.3) do wersji z poprawkami zabezpieczeń.
 
 ## What's new [cs]
 
@@ -185,6 +198,7 @@
 - V nabídce Služby byla přidána stránka CSW pro zobrazení adresy služby a hledání záznamů.
 - Nově se přijímají požadavky, které uvádějí souřadnicový systém s verzí databáze EPSG (např. urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Next.js a React v konzoli pro správu byly aktualizovány na verze s opravami zabezpečení.
+- Knihovny TLS, URL, SQLite a komprese na serveru a přibalený Node.js (24.22.3) byly aktualizovány na verze s opravami zabezpečení.
 
 ## What's new [hu]
 
@@ -198,6 +212,7 @@
 - A Szolgáltatások menübe bekerült egy CSW oldal a szolgáltatás címének megtekintéséhez és a rekordok kereséséhez.
 - Mostantól elfogadja azokat a kéréseket, amelyek EPSG-adatbázisverziót tartalmazó koordináta-rendszernevet használnak (például urn:x-ogc:def:crs:EPSG:6.11:4326).
 - A felügyeleti konzolban használt Next.js és React biztonsági javításokat tartalmazó verzióra frissült.
+- A kiszolgáló TLS-, URL-, SQLite- és tömörítési könyvtárai, valamint a mellékelt Node.js (24.22.3) biztonsági javításokat tartalmazó verzióra frissültek.
 
 ## What's new [ro]
 
@@ -211,6 +226,7 @@
 - În meniul Servicii a fost adăugată o pagină CSW pentru a vedea adresa serviciului și a căuta înregistrări.
 - Sunt acum acceptate cererile care indică un sistem de coordonate cu versiunea bazei de date EPSG (de exemplu urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Next.js și React din consola de administrare au fost actualizate la versiuni cu remedieri de securitate.
+- Bibliotecile TLS, URL, SQLite și de compresie ale serverului și Node.js inclus (24.22.3) au fost actualizate la versiuni cu remedieri de securitate.
 
 ## What's new [nl]
 
@@ -224,6 +240,7 @@
 - Onder Services is een CSW-pagina toegevoegd om het service-adres te bekijken en records te zoeken.
 - Verzoeken die een coördinatensysteem met een EPSG-databaseversie noemen (zoals urn:x-ogc:def:crs:EPSG:6.11:4326) worden nu geaccepteerd.
 - Next.js en React in de beheerconsole zijn bijgewerkt naar versies met beveiligingsoplossingen.
+- De TLS-, URL-, SQLite- en compressiebibliotheken van de server en de meegeleverde Node.js (24.22.3) zijn bijgewerkt naar versies met beveiligingsoplossingen.
 
 ## What's new [sv]
 
@@ -237,6 +254,7 @@
 - En CSW-sida har lagts till under Tjänster för att visa tjänsteadressen och söka poster.
 - Förfrågningar som anger ett koordinatsystem med EPSG-databasversion (t.ex. urn:x-ogc:def:crs:EPSG:6.11:4326) accepteras nu.
 - Next.js och React i administrationskonsolen har uppdaterats till versioner med säkerhetskorrigeringar.
+- Serverns bibliotek för TLS, URL, SQLite och komprimering samt medföljande Node.js (24.22.3) har uppdaterats till versioner med säkerhetskorrigeringar.
 
 ## What's new [da]
 
@@ -250,6 +268,7 @@
 - Der er tilføjet en CSW-side under Tjenester, hvor du kan se tjenesteadressen og søge i poster.
 - Forespørgsler, der angiver et koordinatsystem med EPSG-databaseversion (f.eks. urn:x-ogc:def:crs:EPSG:6.11:4326), accepteres nu.
 - Next.js og React i administrationskonsollen er opdateret til versioner med sikkerhedsrettelser.
+- Serverens biblioteker til TLS, URL, SQLite og komprimering samt den medfølgende Node.js (24.22.3) er opdateret til versioner med sikkerhedsrettelser.
 
 ## What's new [nb]
 
@@ -263,6 +282,7 @@
 - Det er lagt til en CSW-side under Tjenester der du kan se tjenesteadressen og søke i poster.
 - Forespørsler som oppgir et koordinatsystem med EPSG-databaseversjon (f.eks. urn:x-ogc:def:crs:EPSG:6.11:4326), godtas nå.
 - Next.js og React i administrasjonskonsollen er oppdatert til versjoner med sikkerhetsrettelser.
+- Serverens biblioteker for TLS, URL, SQLite og komprimering samt medfølgende Node.js (24.22.3) er oppdatert til versjoner med sikkerhetsrettelser.
 
 ## What's new [fi]
 
@@ -276,6 +296,7 @@
 - Palvelut-valikkoon lisättiin CSW-sivu, jolla näet palvelun osoitteen ja voit hakea tietueita.
 - Pyynnöt, jotka nimeävät koordinaattijärjestelmän EPSG-tietokannan versiolla (esim. urn:x-ogc:def:crs:EPSG:6.11:4326), hyväksytään nyt.
 - Hallintakonsolin Next.js ja React on päivitetty versioihin, joissa on tietoturvakorjauksia.
+- Palvelimen TLS-, URL-, SQLite- ja pakkauskirjastot sekä mukana toimitettava Node.js (24.22.3) on päivitetty versioihin, joissa on tietoturvakorjauksia.
 
 ## What's new [el]
 
@@ -289,6 +310,7 @@
 - Προστέθηκε σελίδα CSW στο μενού Υπηρεσίες για προβολή της διεύθυνσης υπηρεσίας και αναζήτηση εγγραφών.
 - Γίνονται πλέον δεκτά τα αιτήματα που ορίζουν σύστημα συντεταγμένων με έκδοση της βάσης δεδομένων EPSG (π.χ. urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Τα Next.js και React στην κονσόλα διαχείρισης ενημερώθηκαν σε εκδόσεις με διορθώσεις ασφαλείας.
+- Οι βιβλιοθήκες TLS, URL, SQLite και συμπίεσης του διακομιστή και το Node.js που περιλαμβάνεται (24.22.3) ενημερώθηκαν σε εκδόσεις με διορθώσεις ασφαλείας.
 
 ## What's new [tr]
 
@@ -302,6 +324,7 @@
 - Hizmetler menüsüne, hizmet adresini görmek ve kayıt aramak için bir CSW sayfası eklendi.
 - EPSG veritabanı sürümlü koordinat sistemi adı kullanan istekler (örn. urn:x-ogc:def:crs:EPSG:6.11:4326) artık kabul ediliyor.
 - Yönetim konsolundaki Next.js ve React, güvenlik düzeltmeleri içeren sürümlere güncellendi.
+- Sunucunun TLS, URL, SQLite ve sıkıştırma kitaplıkları ile birlikte gelen Node.js (24.22.3), güvenlik düzeltmeleri içeren sürümlere güncellendi.
 
 ## What's new [id]
 
@@ -315,6 +338,7 @@
 - Halaman CSW ditambahkan di menu Layanan untuk melihat alamat layanan dan mencari rekaman.
 - Permintaan yang menyebut sistem koordinat dengan versi basis data EPSG (seperti urn:x-ogc:def:crs:EPSG:6.11:4326) kini diterima.
 - Next.js dan React di konsol admin telah diperbarui ke versi dengan perbaikan keamanan.
+- Pustaka TLS, URL, SQLite, dan kompresi server serta Node.js bawaan (24.22.3) telah diperbarui ke versi dengan perbaikan keamanan.
 
 ## What's new [vi]
 
@@ -328,3 +352,4 @@
 - Đã thêm trang CSW trong menu Dịch vụ để xem địa chỉ dịch vụ và tìm kiếm bản ghi.
 - Hiện chấp nhận các yêu cầu nêu hệ tọa độ kèm số phiên bản cơ sở dữ liệu EPSG (như urn:x-ogc:def:crs:EPSG:6.11:4326).
 - Đã cập nhật Next.js và React trong bảng điều khiển quản trị lên phiên bản có các bản sửa lỗi bảo mật.
+- Đã cập nhật các thư viện TLS, URL, SQLite và nén của máy chủ cùng Node.js đi kèm (24.22.3) lên phiên bản có các bản sửa lỗi bảo mật.

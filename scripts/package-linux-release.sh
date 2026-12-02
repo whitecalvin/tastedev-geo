@@ -86,17 +86,17 @@ fi
 desktop_categories="$(printf '%s' "$desktop_categories_base64" | base64 --decode)"
 binary_path="${payload_dir}/tastegeo-server"
 admin_root="${source_dir}/apps/admin"
-# Every Linux payload embeds the same pinned Node.js 24.22.2 used to build Admin.
+# Every Linux payload embeds the same pinned Node.js 24.22.3 used to build Admin.
 source "${script_dir}/packaged-node-linux.sh"
 node_home="$(geo_packaged_node_home)"
 bundled_node_path=/usr/lib/tastegeo/node/bin/node
 node_source="$(readlink -f -- "${node_home}/bin/node" 2>/dev/null || true)"
 if [[ -z "$node_source" || ! -f "$node_source" || ! -x "$node_source" ]]; then
-  echo "Pinned Node.js 24.22.2 to bundle is missing: ${node_home}/bin/node" >&2
+  echo "Pinned Node.js 24.22.3 to bundle is missing: ${node_home}/bin/node" >&2
   exit 1
 fi
 node_version="$("$node_source" --version)"
-[[ "$node_version" == v24.22.2 ]] || { echo 'GEO bundled Node must be exactly 24.22.2' >&2; exit 1; }
+[[ "$node_version" == v24.22.3 ]] || { echo 'GEO bundled Node must be exactly 24.22.3' >&2; exit 1; }
 "$node_source" "${admin_root}/scripts/check-node-runtime.mjs"
 node_license="${node_home}/LICENSE"
 if [[ ! -f "$node_license" ]]; then

@@ -478,7 +478,7 @@ impl Transaction for ShapeTransaction {
         {
             return Err(StoreError::TransactionFailed);
         }
-        let c = self
+        let mut c = self
             .connection
             .take()
             .ok_or(StoreError::TransactionFailed)?;
@@ -487,8 +487,10 @@ impl Transaction for ShapeTransaction {
         let token = self.context.cancellation.clone();
         let outcome = tokio::task::spawn_blocking(move || {
             let cancel = token.clone();
-            c.progress_handler(1000, Some(move || cancel.is_cancelled()));
-            let result = super::recovery::apply(&c, &path, &command, &token);
+            let result = c
+                .progress_handler(1000, Some(move || cancel.is_cancelled()))
+                .map_err(backend)
+                .and_then(|()| super::recovery::apply(&c, &path, &command, &token));
             (c, result)
         })
         .await

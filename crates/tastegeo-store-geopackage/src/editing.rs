@@ -322,21 +322,23 @@ impl GeoPackageTransaction {
             return Err(StoreError::TransactionFailed);
         }
         cancelled(&self.context)?;
-        let connection = self
+        let mut connection = self
             .connection
             .take()
             .ok_or(StoreError::TransactionFailed)?;
         let token = self.context.cancellation.clone();
         let job = tokio::task::spawn_blocking(move || {
             let cancellation = token.clone();
-            connection.progress_handler(
-                INTEGRITY_PROGRESS_OPS,
-                Some(move || cancellation.is_cancelled()),
-            );
+            let watched = connection
+                .progress_handler(
+                    INTEGRITY_PROGRESS_OPS,
+                    Some(move || cancellation.is_cancelled()),
+                )
+                .map_err(|_| StoreError::Backend);
             let result = if token.is_cancelled() {
                 Err(StoreError::Cancelled)
             } else {
-                action(&connection)
+                watched.and_then(|()| action(&connection))
             };
             (connection, result)
         })
