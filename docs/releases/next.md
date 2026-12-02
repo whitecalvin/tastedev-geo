@@ -15,6 +15,7 @@
 - 카탈로그 서비스(CSW 2.0.2)를 추가했습니다. QGIS MetaSearch 같은 클라이언트에서 레이어를 검색어 · 키워드 · 범위로 찾을 수 있습니다.
 - 서비스 메뉴에 CSW 화면을 추가했습니다. 서비스 주소를 확인하고 레코드를 검색합니다.
 - EPSG 데이터베이스 판 번호가 든 좌표계 이름(urn:x-ogc:def:crs:EPSG:6.11:4326 등)을 쓰는 요청을 처리합니다.
+- 관리 콘솔이 사용하는 Next.js와 React를 보안 수정 버전으로 업데이트했습니다.
 
 ## What's new [en]
 
@@ -27,6 +28,7 @@
 - Added a catalogue service (CSW 2.0.2). Find layers by text, keyword or extent in clients such as QGIS MetaSearch.
 - Added a CSW page under Services to see the service address and search records.
 - Requests that name a CRS with an EPSG database version (such as urn:x-ogc:def:crs:EPSG:6.11:4326) are now accepted.
+- Updated Next.js and React in the admin console to versions with security fixes.
 
 ## What's new [ja]
 
@@ -39,6 +41,7 @@
 - カタログサービス (CSW 2.0.2) を追加しました。QGIS MetaSearch などのクライアントで、検索語・キーワード・範囲からレイヤーを探せます。
 - サービスメニューに CSW 画面を追加しました。サービスアドレスの確認とレコードの検索ができます。
 - EPSG データベースのバージョン付き座標系名 (urn:x-ogc:def:crs:EPSG:6.11:4326 など) を使うリクエストを処理できるようになりました。
+- 管理コンソールで使用する Next.js と React を、セキュリティ修正を含むバージョンに更新しました。
 
 ## What's new [zh]
 
@@ -51,6 +54,7 @@
 - 新增了目录服务 (CSW 2.0.2)。可在 QGIS MetaSearch 等客户端中按检索词、关键字或范围查找图层。
 - 在服务菜单中新增了 CSW 页面，可查看服务地址并搜索记录。
 - 现在可处理使用带 EPSG 数据库版本号的坐标系名称（如 urn:x-ogc:def:crs:EPSG:6.11:4326）的请求。
+- 已将管理控制台使用的 Next.js 和 React 更新到包含安全修复的版本。
 
 ## What's new [zh-hant]
 
@@ -63,6 +67,7 @@
 - 新增了目錄服務 (CSW 2.0.2)。可在 QGIS MetaSearch 等用戶端依搜尋詞、關鍵字或範圍尋找圖層。
 - 在服務選單中新增了 CSW 頁面，可查看服務位址並搜尋記錄。
 - 現在可處理使用含 EPSG 資料庫版本號之座標系統名稱（如 urn:x-ogc:def:crs:EPSG:6.11:4326）的請求。
+- 已將管理主控台使用的 Next.js 和 React 更新至包含安全性修正的版本。
 
 ## What's new [de]
 
@@ -75,6 +80,7 @@
 - Ein Katalogdienst (CSW 2.0.2) wurde hinzugefügt. In Clients wie QGIS MetaSearch lassen sich Layer nach Suchtext, Schlüsselwort oder Ausdehnung finden.
 - Im Menü „Dienste“ wurde eine CSW-Seite hinzugefügt, um die Dienstadresse einzusehen und Datensätze zu suchen.
 - Anfragen, die ein Koordinatenreferenzsystem mit EPSG-Datenbankversion angeben (z. B. urn:x-ogc:def:crs:EPSG:6.11:4326), werden jetzt akzeptiert.
+- Next.js und React in der Verwaltungskonsole auf Versionen mit Sicherheitskorrekturen aktualisiert.
 
 ## What's new [fr]
 
@@ -87,6 +93,7 @@
 - Ajout d'un service de catalogue (CSW 2.0.2). Les clients comme QGIS MetaSearch permettent de trouver des couches par texte, mot-clé ou étendue.
 - Ajout d'une page CSW dans le menu Services pour consulter l'adresse du service et rechercher des enregistrements.
 - Les requêtes qui désignent un système de coordonnées avec une version de la base EPSG (par exemple urn:x-ogc:def:crs:EPSG:6.11:4326) sont désormais acceptées.
+- Mise à jour de Next.js et React dans la console d’administration vers des versions comportant des correctifs de sécurité.
 
 ## What's new [es]
 
@@ -99,6 +106,7 @@
 - Se añadió un servicio de catálogo (CSW 2.0.2). En clientes como QGIS MetaSearch se pueden encontrar capas por texto, palabra clave o extensión.
 - Se añadió una página CSW en el menú Servicios para ver la dirección del servicio y buscar registros.
 - Ahora se aceptan las solicitudes que indican un sistema de coordenadas con versión de la base de datos EPSG (como urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Se han actualizado Next.js y React en la consola de administración a versiones con correcciones de seguridad.
 
 ## What's new [pt]
 
@@ -111,6 +119,7 @@
 - Foi adicionado um serviço de catálogo (CSW 2.0.2). Em clientes como o QGIS MetaSearch, é possível encontrar camadas por texto, palavra-chave ou extensão.
 - Foi adicionada uma página CSW no menu Serviços para ver o endereço do serviço e pesquisar registros.
 - Agora são aceitas as solicitações que indicam um sistema de coordenadas com versão do banco de dados EPSG (como urn:x-ogc:def:crs:EPSG:6.11:4326).
+- O Next.js e o React da consola de administração foram atualizados para versões com correções de segurança.
 
 ## What's new [it]
 
@@ -123,6 +132,7 @@
 - Aggiunto un servizio di catalogo (CSW 2.0.2). Nei client come QGIS MetaSearch è possibile trovare i livelli per testo, parola chiave o estensione.
 - Aggiunta una pagina CSW nel menu Servizi per vedere l'indirizzo del servizio e cercare i record.
 - Ora sono accettate le richieste che indicano un sistema di coordinate con versione del database EPSG (ad esempio urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Next.js e React nella console di amministrazione sono stati aggiornati a versioni con correzioni di sicurezza.
 
 ## What's new [ru]
 
@@ -135,6 +145,7 @@
 - Добавлена служба каталога (CSW 2.0.2). В клиентах, таких как QGIS MetaSearch, слои можно искать по тексту, ключевому слову или охвату.
 - В меню «Службы» добавлена страница CSW для просмотра адреса службы и поиска записей.
 - Теперь принимаются запросы, в которых система координат указана с версией базы данных EPSG (например, urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Next.js и React в консоли администрирования обновлены до версий с исправлениями безопасности.
 
 ## What's new [uk]
 
@@ -147,6 +158,7 @@
 - Додано службу каталогу (CSW 2.0.2). У клієнтах, як-от QGIS MetaSearch, шари можна шукати за текстом, ключовим словом або охопленням.
 - У меню «Служби» додано сторінку CSW для перегляду адреси служби та пошуку записів.
 - Тепер приймаються запити, у яких систему координат указано з версією бази даних EPSG (наприклад, urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Next.js і React у консолі адміністрування оновлено до версій із виправленнями безпеки.
 
 ## What's new [pl]
 
@@ -159,6 +171,7 @@
 - Dodano usługę katalogową (CSW 2.0.2). W klientach takich jak QGIS MetaSearch można wyszukiwać warstwy według tekstu, słowa kluczowego lub zasięgu.
 - W menu Usługi dodano stronę CSW, na której można sprawdzić adres usługi i wyszukiwać rekordy.
 - Akceptowane są teraz żądania, w których układ współrzędnych podano z wersją bazy EPSG (np. urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Zaktualizowano Next.js i React w konsoli administracyjnej do wersji z poprawkami zabezpieczeń.
 
 ## What's new [cs]
 
@@ -171,6 +184,7 @@
 - Byla přidána katalogová služba (CSW 2.0.2). V klientech jako QGIS MetaSearch lze vrstvy hledat podle textu, klíčového slova nebo rozsahu.
 - V nabídce Služby byla přidána stránka CSW pro zobrazení adresy služby a hledání záznamů.
 - Nově se přijímají požadavky, které uvádějí souřadnicový systém s verzí databáze EPSG (např. urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Next.js a React v konzoli pro správu byly aktualizovány na verze s opravami zabezpečení.
 
 ## What's new [hu]
 
@@ -183,6 +197,7 @@
 - Hozzáadtunk egy katalógusszolgáltatást (CSW 2.0.2). Az olyan kliensekben, mint a QGIS MetaSearch, a rétegek szöveg, kulcsszó vagy kiterjedés alapján kereshetők.
 - A Szolgáltatások menübe bekerült egy CSW oldal a szolgáltatás címének megtekintéséhez és a rekordok kereséséhez.
 - Mostantól elfogadja azokat a kéréseket, amelyek EPSG-adatbázisverziót tartalmazó koordináta-rendszernevet használnak (például urn:x-ogc:def:crs:EPSG:6.11:4326).
+- A felügyeleti konzolban használt Next.js és React biztonsági javításokat tartalmazó verzióra frissült.
 
 ## What's new [ro]
 
@@ -195,6 +210,7 @@
 - A fost adăugat un serviciu de catalog (CSW 2.0.2). În clienți precum QGIS MetaSearch, straturile pot fi găsite după text, cuvânt-cheie sau extindere.
 - În meniul Servicii a fost adăugată o pagină CSW pentru a vedea adresa serviciului și a căuta înregistrări.
 - Sunt acum acceptate cererile care indică un sistem de coordonate cu versiunea bazei de date EPSG (de exemplu urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Next.js și React din consola de administrare au fost actualizate la versiuni cu remedieri de securitate.
 
 ## What's new [nl]
 
@@ -207,6 +223,7 @@
 - Er is een catalogusservice (CSW 2.0.2) toegevoegd. In clients zoals QGIS MetaSearch vindt u lagen op zoektekst, trefwoord of extent.
 - Onder Services is een CSW-pagina toegevoegd om het service-adres te bekijken en records te zoeken.
 - Verzoeken die een coördinatensysteem met een EPSG-databaseversie noemen (zoals urn:x-ogc:def:crs:EPSG:6.11:4326) worden nu geaccepteerd.
+- Next.js en React in de beheerconsole zijn bijgewerkt naar versies met beveiligingsoplossingen.
 
 ## What's new [sv]
 
@@ -219,6 +236,7 @@
 - En katalogtjänst (CSW 2.0.2) har lagts till. I klienter som QGIS MetaSearch kan lager hittas med söktext, nyckelord eller utbredning.
 - En CSW-sida har lagts till under Tjänster för att visa tjänsteadressen och söka poster.
 - Förfrågningar som anger ett koordinatsystem med EPSG-databasversion (t.ex. urn:x-ogc:def:crs:EPSG:6.11:4326) accepteras nu.
+- Next.js och React i administrationskonsolen har uppdaterats till versioner med säkerhetskorrigeringar.
 
 ## What's new [da]
 
@@ -231,6 +249,7 @@
 - Der er tilføjet en katalogtjeneste (CSW 2.0.2). I klienter som QGIS MetaSearch kan lag findes via søgetekst, nøgleord eller udstrækning.
 - Der er tilføjet en CSW-side under Tjenester, hvor du kan se tjenesteadressen og søge i poster.
 - Forespørgsler, der angiver et koordinatsystem med EPSG-databaseversion (f.eks. urn:x-ogc:def:crs:EPSG:6.11:4326), accepteres nu.
+- Next.js og React i administrationskonsollen er opdateret til versioner med sikkerhedsrettelser.
 
 ## What's new [nb]
 
@@ -243,6 +262,7 @@
 - En katalogtjeneste (CSW 2.0.2) er lagt til. I klienter som QGIS MetaSearch kan lag finnes med søketekst, nøkkelord eller utstrekning.
 - Det er lagt til en CSW-side under Tjenester der du kan se tjenesteadressen og søke i poster.
 - Forespørsler som oppgir et koordinatsystem med EPSG-databaseversjon (f.eks. urn:x-ogc:def:crs:EPSG:6.11:4326), godtas nå.
+- Next.js og React i administrasjonskonsollen er oppdatert til versjoner med sikkerhetsrettelser.
 
 ## What's new [fi]
 
@@ -255,6 +275,7 @@
 - Lisättiin hakemistopalvelu (CSW 2.0.2). Asiakkaissa, kuten QGIS MetaSearchissa, tasoja voi hakea hakutekstillä, avainsanalla tai laajuudella.
 - Palvelut-valikkoon lisättiin CSW-sivu, jolla näet palvelun osoitteen ja voit hakea tietueita.
 - Pyynnöt, jotka nimeävät koordinaattijärjestelmän EPSG-tietokannan versiolla (esim. urn:x-ogc:def:crs:EPSG:6.11:4326), hyväksytään nyt.
+- Hallintakonsolin Next.js ja React on päivitetty versioihin, joissa on tietoturvakorjauksia.
 
 ## What's new [el]
 
@@ -267,6 +288,7 @@
 - Προστέθηκε υπηρεσία καταλόγου (CSW 2.0.2). Σε πελάτες όπως το QGIS MetaSearch μπορείτε να βρείτε επίπεδα με κείμενο, λέξη-κλειδί ή έκταση.
 - Προστέθηκε σελίδα CSW στο μενού Υπηρεσίες για προβολή της διεύθυνσης υπηρεσίας και αναζήτηση εγγραφών.
 - Γίνονται πλέον δεκτά τα αιτήματα που ορίζουν σύστημα συντεταγμένων με έκδοση της βάσης δεδομένων EPSG (π.χ. urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Τα Next.js και React στην κονσόλα διαχείρισης ενημερώθηκαν σε εκδόσεις με διορθώσεις ασφαλείας.
 
 ## What's new [tr]
 
@@ -279,6 +301,7 @@
 - Bir katalog hizmeti (CSW 2.0.2) eklendi. QGIS MetaSearch gibi istemcilerde katmanlar arama metni, anahtar sözcük veya kapsama göre bulunabilir.
 - Hizmetler menüsüne, hizmet adresini görmek ve kayıt aramak için bir CSW sayfası eklendi.
 - EPSG veritabanı sürümlü koordinat sistemi adı kullanan istekler (örn. urn:x-ogc:def:crs:EPSG:6.11:4326) artık kabul ediliyor.
+- Yönetim konsolundaki Next.js ve React, güvenlik düzeltmeleri içeren sürümlere güncellendi.
 
 ## What's new [id]
 
@@ -291,6 +314,7 @@
 - Layanan katalog (CSW 2.0.2) ditambahkan. Di klien seperti QGIS MetaSearch, layer dapat dicari berdasarkan teks, kata kunci, atau cakupan.
 - Halaman CSW ditambahkan di menu Layanan untuk melihat alamat layanan dan mencari rekaman.
 - Permintaan yang menyebut sistem koordinat dengan versi basis data EPSG (seperti urn:x-ogc:def:crs:EPSG:6.11:4326) kini diterima.
+- Next.js dan React di konsol admin telah diperbarui ke versi dengan perbaikan keamanan.
 
 ## What's new [vi]
 
@@ -303,3 +327,4 @@
 - Đã thêm dịch vụ danh mục (CSW 2.0.2). Trong các ứng dụng khách như QGIS MetaSearch, bạn có thể tìm lớp theo văn bản, từ khóa hoặc phạm vi.
 - Đã thêm trang CSW trong menu Dịch vụ để xem địa chỉ dịch vụ và tìm kiếm bản ghi.
 - Hiện chấp nhận các yêu cầu nêu hệ tọa độ kèm số phiên bản cơ sở dữ liệu EPSG (như urn:x-ogc:def:crs:EPSG:6.11:4326).
+- Đã cập nhật Next.js và React trong bảng điều khiển quản trị lên phiên bản có các bản sửa lỗi bảo mật.

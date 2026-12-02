@@ -3996,3 +3996,5 @@ Linux 실런타임 실행·앱 빌드·패키징·서비스 설치·설치본 �
 > 2026-11-23 SQL View의 `VIEWPARAMS`가 검증식 통과 후 SQL 문장에 직접 치환되는 취약점을 격리 PostGIS에서 재현했다. 기본 검증식이 허용한 조건식으로 정상 1행이 2행이 되었고 다른 시험 테이블 행이 조회되었다. 현재 소스는 문자열 리터럴 안의 값만 안전하게 치환하고 리터럴 밖의 값은 숫자 스칼라로 제한한다. 관련 Rust 검사와 검증 근거는 `resources/verification/sql-injection-audit-20261117/`에 보관한다. 이전의 GeoTools `jsonArrayContains` 함수는 이 Rust 필터 파서에서 지원하지 않는다. 이번 결과는 SQL View 범위에 한정한다.
 
 > 2026-11-23 SQL 주입 경계 후속 검증: 현재 소스로 빌드한 Server와 격리 PostGIS의 실제 HTTP/DB 21조건을 통과했다. WFS의 정상·악성 VIEWPARAMS, CQL·XML 리터럴, 익명 거부와 WMS의 정상 지도·악성 VIEWPARAMS·익명 거부를 확인했다. WMS가 CQL_FILTER/FILTER를 무시하고 무필터 지도를 반환하던 결함은 명시적 예외 XML 반환으로 수정했다. 읽기 전용 DB 역할은 다른 테이블 조회와 쓰기를 거부했다. 현재 설정 GeoServer data_dir의 featuretype.xml 20개에는 SQL View가 없었다. 기존 성공 근거와 운영 데이터는 보존했다. 이 검증은 현재 Native의 격리 환경 범위이며 GeoServer 차등 비교나 운영 배포·설치 인수가 아니다. 결과는 resources/verification/sql-injection-audit-20261117/http-postgis-results.json 및 RESULT.ko.md.
+
+> 2026-12-03 관리 콘솔 보안 업데이트: Next.js 16.2.6 → 16.4.6(16.4.4 이하의 치명적 취약점), React 19.2.6 → 19.2.9, 간접 의존성 zod · source-map-js · sharp · postcss. `npm audit` 0건, 형식 · 린트 · 단위 시험 420개 · 화면 시험 36개 · 격리 운영 빌드 통과(Windows). Linux · macOS 빌드와 설치본은 확인하지 않았다.

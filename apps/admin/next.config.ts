@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // standalone 의 server.js 가 .next/standalone 바로 아래에 오게 한다.
   outputFileTracingRoot: appRoot,
   turbopack: { root: appRoot },
+  // 개발 서버가 앱 폴더에 AGENTS.md 를 만들지 않게 한다 — 지침은 저장소 꼭대기 AGENTS.md 하나다.
+  agentRules: false,
 };
 
 export default nextConfig;
