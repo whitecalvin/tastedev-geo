@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { applyImport, planImport, storeKeyOf, type ImportOptions, type RestTarget } from '@/lib/catalog-bundle/import';
-import { emptyBundle, type CatalogBundle } from '@/lib/catalog-bundle/model';
+import { coverageFromRest, emptyBundle, featureTypeFromRest, type CatalogBundle } from '@/lib/catalog-bundle/model';
 
 type Sent = { method: string; path: string; body: string; contentType: string };
 const target = (existing: string[] = [], fail: string[] = []) => {
@@ -44,6 +44,28 @@ describe('catalog bundle import', () => {
 
     const bad = await planImport(geoserverBundle(), 'tastegeo', skip({ [storeKeyOf('datastore', 'topp', 'pg')]: { secretReference: 'lower-case' } }), rest);
     assert.equal(bad.find((one) => one.category === 'datastore')?.action, 'blocked', 'only environment variable names');
+  });
+
+  it('carries the description, bounds and transparent color of a resource to TASTEGEO', async () => {
+    const box = { minx: 1, maxx: 2, miny: 3, maxy: 4 };
+    const common = { srs: 'EPSG:5186', title: '제목', abstract: '설명', keywords: { string: ['a', 'b'] }, nativeBoundingBox: { ...box, crs: { '@class': 'projected', $: 'EPSG:5186' } } };
+    const bundle: CatalogBundle = {
+      ...emptyBundle({ name: 'gs', kind: 'geoserver' }, { kind: 'workspace', workspace: 'topp' }, '2026-12-03T00:00:00Z'),
+      // 자료가 없는 레이어의 범위(0 … -1)는 보내지 않는다.
+      featureTypes: [featureTypeFromRest('topp', 'pg', { featureType: { name: 'roads', ...common, latLonBoundingBox: { minx: 0, maxx: -1, miny: 0, maxy: -1, crs: 'EPSG:4326' } } })!],
+      coverages: [coverageFromRest('topp', 'ortho', { coverage: { name: 'ortho', ...common, parameters: { entry: [{ string: 'Filter', null: '' }, { string: ['OutputTransparentColor', ''] }, { string: ['InputTransparentColor', '#000000'] }] } } })!],
+    };
+    for (const kind of ['tastegeo', 'geoserver'] as const) {
+      const { rest, sent } = target(['/rest/workspaces/topp/datastores/pg.json', '/rest/workspaces/topp/coveragestores/ortho.json']);
+      await applyImport(bundle, kind, skip(), await planImport(bundle, kind, skip(), rest), rest);
+      const [vector, raster] = sent.map((one) => JSON.parse(one.body)).map((one) => one.featureType ?? one.coverage);
+      for (const one of [vector, raster]) {
+        assert.deepEqual([one.title, one.abstract, one.keywords, one.latLonBoundingBox], ['제목', '설명', { string: ['a', 'b'] }, undefined]);
+        // GeoServer 는 범위를 자료에서 계산한다.
+        assert.deepEqual(one.nativeBoundingBox, kind === 'tastegeo' ? { ...box, crs: 'EPSG:5186' } : undefined);
+      }
+      assert.deepEqual(raster.parameters.entry.at(-1), { string: ['OutputTransparentColor', '#000000'] });
+    }
   });
 
   it('writes a GeoServer bundle into TASTEGEO in dependency order', async () => {

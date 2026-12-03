@@ -27,13 +27,13 @@ use std::collections::{BTreeMap, BinaryHeap};
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use async_trait::async_trait;
 use rstar::{AABB, RTree, RTreeObject};
 use shapefile::dbase::{FieldType, FieldValue};
 use shapefile::{PolygonRing, Shape, ShapeType};
-use tastegeo_datastore_api::local_source::LocalSourceSnapshot;
+use tastegeo_datastore_api::local_source::{LocalSourceFingerprint, LocalSourceSnapshot};
 use tastegeo_datastore_api::{
     AttributeDescriptor, Capabilities, Capability, DataType, Feature, FeatureStream, FeatureType,
     Predicate, Query, QueryContext, SchemaTypeHint, SchemaTypeHints, SortBy, StoreError,
@@ -314,7 +314,7 @@ impl ShapefileStore {
             return Err(StoreError::InvalidSchema);
         }
         let control = editing::Guard::capture(&path)?;
-        let source = pin_shapefile(&path)?;
+        let source = pin_shapefile(&path, control.is_editable())?;
         let path = source.reader_path(&path)?;
         let dbf = sidecar(&path, "dbf")?;
         let prj = sidecar(&path, "prj")?;
@@ -373,7 +373,7 @@ impl ShapefileStore {
         };
         schema.validate()?;
         encoded_reader(&path, encoding)?;
-        let spatial_index = build_spatial_index(&path, encoding)?.map(Arc::new);
+        let spatial_index = shared_spatial_index(&source, &path, encoding)?;
         let (bounds, physical_records) = physical_shape_metadata(&path)?;
         let feature_ids = fid_index::FidIndex::load(&path, physical_records)?;
         control.validate_bundle(&path, &tokio_util::sync::CancellationToken::new())?;
@@ -409,7 +409,7 @@ fn physical_shape_metadata(path: &Path) -> Result<(tastegeo_geometry::Envelope, 
     Ok((bounds, physical_records))
 }
 
-fn pin_shapefile(path: &Path) -> Result<LocalSourceSnapshot, StoreError> {
+fn pin_shapefile(path: &Path, editable: bool) -> Result<LocalSourceSnapshot, StoreError> {
     // Preserve small metadata limits before copying any potentially hostile sidecar.
     cpg_path(path)?;
     fid_index::validate_size(path)?;
@@ -417,15 +417,19 @@ fn pin_shapefile(path: &Path) -> Result<LocalSourceSnapshot, StoreError> {
     if prj.metadata().map_err(|_| StoreError::Backend)?.len() > 64 * 1024 {
         return Err(StoreError::InvalidSchema);
     }
-    LocalSourceSnapshot::capture(
-        &[
-            path.to_owned(),
-            path.with_extension("dbf"),
-            path.with_extension("shx"),
-            path.with_extension("prj"),
-        ],
-        &[path.with_extension("cpg"), path.with_extension("fix")],
-    )
+    let required = [
+        path.to_owned(),
+        path.with_extension("dbf"),
+        path.with_extension("shx"),
+        path.with_extension("prj"),
+    ];
+    let optional = [path.with_extension("cpg"), path.with_extension("fix")];
+    // An editable source is replaced while it is served, so its readers need a private copy.
+    if editable {
+        LocalSourceSnapshot::capture(&required, &optional)
+    } else {
+        LocalSourceSnapshot::for_reading(&required, &optional)
+    }
 }
 
 fn read_schema_type_hints(
@@ -491,6 +495,34 @@ fn read_schema_type_hints(
         return Err(StoreError::InvalidSchema);
     }
     Ok(hints)
+}
+
+type SharedIndexes = Vec<(LocalSourceFingerprint, Weak<RTree<SpatialIndexEntry>>)>;
+
+/// Every catalog change reopens every store: an unchanged file keeps the index the running store
+/// already built instead of decoding every shape again.
+fn shared_spatial_index(
+    source: &LocalSourceSnapshot,
+    path: &Path,
+    encoding: ShapefileEncoding,
+) -> Result<Option<Arc<RTree<SpatialIndexEntry>>>, StoreError> {
+    static INDEXES: Mutex<SharedIndexes> = Mutex::new(Vec::new());
+    let indexes = || INDEXES.lock().unwrap_or_else(PoisonError::into_inner);
+    let fingerprint = source.fingerprint();
+    let known = indexes()
+        .iter()
+        .find(|(key, _)| *key == fingerprint)
+        .and_then(|(_, index)| index.upgrade());
+    if known.is_some() {
+        return Ok(known);
+    }
+    let index = build_spatial_index(path, encoding)?.map(Arc::new);
+    let mut indexes = indexes();
+    indexes.retain(|(_, index)| index.strong_count() > 0);
+    if let Some(index) = &index {
+        indexes.push((fingerprint, Arc::downgrade(index)));
+    }
+    Ok(index)
 }
 
 fn build_spatial_index(

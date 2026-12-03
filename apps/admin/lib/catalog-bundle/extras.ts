@@ -51,6 +51,12 @@ const TILE = 256;
 /** GeoServer · GWC 에 처음부터 있는 격자 — 옮기지 않는다. */
 export const BUILTIN_GRIDSETS = new Set(['EPSG:4326', 'EPSG:900913', 'EPSG:3857', 'GoogleCRS84Quad', 'GlobalCRS84Pixel', 'GlobalCRS84Scale', 'GoogleMapsCompatible']);
 
+/** GeoServer 3(GWC 2)이 처음부터 갖고 있는 격자 — 레이어가 쓸 때만 담는다. */
+export const GEOSERVER_STOCK_GRIDSET = /^(?:EPSG:(?:4326|900913)x2|CanadianNAD83_LCC(?:x2)?|(?:UTM\d\dWGS84|UPS(?:Arctic|Antarctic)WGS84|WorldCRS84|WorldMercatorWGS84|WebMercator|EuropeanETRS89_LAEA)Quad(?:x2)?)$/;
+
+/** GWC 레이어 XML 이 쓰는 격자 이름들. */
+export const gridSetsOfTileLayer = (xml: string): string[] => [...xml.matchAll(/<gridSetName>([^<]+)<\/gridSetName>/g)].map((one) => one[1].trim());
+
 export function gridSetFromTasteGeo(document: unknown): BundleGridSet | null {
   const grid = (document as { gridSet?: Record<string, unknown> } | null)?.gridSet;
   if (!grid || grid.builtin === true) return null;

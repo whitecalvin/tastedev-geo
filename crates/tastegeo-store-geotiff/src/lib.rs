@@ -37,6 +37,11 @@ use tiff::{
 
 pub const COMPONENT: &str = "store_geotiff";
 
+pub use tastegeo_datastore_api::local_source::MAX_PINNED_BYTES;
+
+/// More than any TIFF compression reaches (deflate stops near 1 032:1).
+const MAX_COMPRESSION_RATIO: u64 = 2_000;
+
 #[derive(Clone, Debug)]
 pub struct GeoTiffStore {
     source: Source,
@@ -411,20 +416,15 @@ impl GeoTiffStore {
         coverage_name: impl Into<String>,
         max_source_bytes: usize,
     ) -> Result<Self, StoreError> {
+        use tastegeo_datastore_api::local_source::LocalSourceSnapshot;
         let path = path.into();
-        if fs::metadata(&path).map_err(|_| StoreError::Backend)?.len()
-            > u64::try_from(max_source_bytes).map_err(|_| StoreError::RasterLimitExceeded)?
-        {
-            return Err(StoreError::RasterLimitExceeded);
-        }
-        let snapshot = tastegeo_datastore_api::local_source::LocalSourceSnapshot::capture(
-            std::slice::from_ref(&path),
-            &[],
-        )?;
+        let length = fs::metadata(&path).map_err(|_| StoreError::Backend)?.len();
+        let snapshot = LocalSourceSnapshot::for_reading(std::slice::from_ref(&path), &[])?;
         let mut store = Self::open_source(
             Source::Local(snapshot.reader_path(&path)?),
             coverage_name.into(),
             max_source_bytes,
+            length.saturating_mul(MAX_COMPRESSION_RATIO),
         )?;
         store.local_source = Some(snapshot);
         Ok(store)
@@ -447,6 +447,7 @@ impl GeoTiffStore {
             Source::Memory(Arc::from(bytes)),
             coverage_name.into(),
             max_source_bytes,
+            0,
         )
     }
 
@@ -480,6 +481,7 @@ impl GeoTiffStore {
             },
             coverage_name.into(),
             max_source_bytes,
+            0,
         )
     }
 
@@ -504,6 +506,7 @@ impl GeoTiffStore {
             },
             coverage_name,
             max_source_bytes,
+            0,
         )
     }
 
@@ -512,6 +515,7 @@ impl GeoTiffStore {
         source: Source,
         coverage_name: String,
         max_source_bytes: usize,
+        max_local_pixels: u64,
     ) -> Result<Self, StoreError> {
         let mut decoder = Decoder::new(source.open(None)?)
             .map_err(|_| StoreError::Backend)?
@@ -617,15 +621,16 @@ impl GeoTiffStore {
                 .collect(),
         };
         schema.validate()?;
-        let source_bytes = u64::from(width)
-            .checked_mul(u64::from(height))
-            .and_then(|pixels| pixels.checked_mul(u64::try_from(band_count).ok()?))
-            .and_then(|samples| {
-                samples.checked_mul(u64::try_from(data_type.bytes_per_sample()).ok()?)
-            })
-            .ok_or(StoreError::RasterLimitExceeded)?;
-        if source_bytes
-            > u64::try_from(max_source_bytes).map_err(|_| StoreError::RasterLimitExceeded)?
+        // Only the pixels a request needs are decoded, so a local image may be larger than the
+        // decoding budget; one its file could never hold is a forged header.
+        let pixel_bytes = u64::try_from(band_count * data_type.bytes_per_sample())
+            .map_err(|_| StoreError::RasterLimitExceeded)?;
+        let allowed = u64::try_from(max_source_bytes)
+            .map_err(|_| StoreError::RasterLimitExceeded)?
+            .max(max_local_pixels);
+        if (u64::from(width) * u64::from(height))
+            .checked_mul(pixel_bytes)
+            .is_none_or(|bytes| bytes > allowed)
         {
             return Err(StoreError::RasterLimitExceeded);
         }
@@ -703,7 +708,10 @@ impl GeoTiffStore {
         } else {
             (overview.width, overview.height)
         };
-        let region = window::Region::for_query(&self.schema, query, overview, grid);
+        let region = window::Region::for_query(&self.schema, query, overview, grid)
+            .fitting(self.pixel_bytes(), self.max_source_bytes);
+        let (columns, rows) = region.kept();
+        let step = f64::from(region.step);
         let decoded = self.decode(overview.image_index, context, region, &query.bands)?;
         let mut chunks = Vec::with_capacity(query.bands.len());
         for &band in &query.bands {
@@ -742,12 +750,12 @@ impl GeoTiffStore {
                     ) {
                         append_interpolated_sample(
                             &decoded,
-                            region.width,
-                            region.height,
+                            columns,
+                            rows,
                             self.band_count,
                             band,
-                            grid_x - f64::from(region.x) - 0.5,
-                            grid_y - f64::from(region.y) - 0.5,
+                            (grid_x - f64::from(region.x) - 0.5) / step,
+                            (grid_y - f64::from(region.y) - 0.5) / step,
                             self.schema.bands[band].no_data,
                             query.resampling,
                             &mut data,
@@ -764,19 +772,11 @@ impl GeoTiffStore {
                     } else {
                         source_index(grid_y, overview.height)?
                     };
-                    let pixel = usize::try_from(source_y - region.y)
-                        .ok()
-                        .and_then(|y| {
-                            usize::try_from(region.width)
-                                .ok()
-                                .and_then(|width| y.checked_mul(width))
-                        })
-                        .and_then(|offset| {
-                            usize::try_from(source_x - region.x)
-                                .ok()
-                                .and_then(|x| offset.checked_add(x))
-                        })
-                        .ok_or(StoreError::RasterLimitExceeded)?;
+                    let pixel = usize::try_from(
+                        u64::from((source_y - region.y) / region.step) * u64::from(columns)
+                            + u64::from((source_x - region.x) / region.step),
+                    )
+                    .map_err(|_| StoreError::RasterLimitExceeded)?;
                     let sample = pixel
                         .checked_mul(self.band_count)
                         .and_then(|offset| offset.checked_add(band))
@@ -855,7 +855,11 @@ impl GeoTiffStore {
             y: y0,
             width: x1 - x0,
             height: y1 - y0,
-        };
+            step: 1,
+        }
+        .fitting(self.pixel_bytes(), self.max_source_bytes);
+        let (columns, rows) = region.kept();
+        let step = f64::from(region.step);
         let decoded = self.decode(overview.image_index, context, region, &query.bands)?;
         let mut chunks = Vec::new();
         for &band in &query.bands {
@@ -894,20 +898,21 @@ impl GeoTiffStore {
                         ) {
                             append_interpolated_sample(
                                 &decoded,
-                                region.width,
-                                region.height,
+                                columns,
+                                rows,
                                 self.band_count,
                                 band,
-                                gx - f64::from(region.x) - 0.5,
-                                gy - f64::from(region.y) - 0.5,
+                                (gx - f64::from(region.x) - 0.5) / step,
+                                (gy - f64::from(region.y) - 0.5) / step,
                                 self.schema.bands[band].no_data,
                                 query.resampling,
                                 &mut data,
                             )?;
                         } else {
                             let pixel = usize::try_from(
-                                u64::from(gy.floor() as u32 - region.y) * u64::from(region.width)
-                                    + u64::from(gx.floor() as u32 - region.x),
+                                u64::from((gy.floor() as u32 - region.y) / region.step)
+                                    * u64::from(columns)
+                                    + u64::from((gx.floor() as u32 - region.x) / region.step),
                             )
                             .map_err(|_| StoreError::RasterLimitExceeded)?;
                             append_sample(&decoded, pixel * self.band_count + band, &mut data)?;
@@ -935,6 +940,10 @@ impl GeoTiffStore {
             }
         }
         Ok(chunks)
+    }
+
+    fn pixel_bytes(&self) -> usize {
+        self.band_count * self.schema.bands[0].data_type.bytes_per_sample()
     }
 
     fn select_overview(&self, query: &RasterQuery) -> Result<Overview, StoreError> {
@@ -1142,9 +1151,10 @@ impl RasterStore for GeoTiffStore {
         {
             return Err(StoreError::InvalidQuery);
         }
-        let chunks = if matches!(self.source, Source::Http { .. }) {
-            let store = self.clone();
-            let owned_context = context.clone();
+        // Reading and decoding block; they must not hold a thread that serves other requests.
+        let store = self.clone();
+        let owned_context = context.clone();
+        let chunks =
             tokio::task::spawn_blocking(move || store.window_chunks(&owned_context, &query))
                 .await
                 .map_err(|_| StoreError::Backend)?
@@ -1154,10 +1164,7 @@ impl RasterStore for GeoTiffStore {
                     } else {
                         error
                     }
-                })?
-        } else {
-            self.window_chunks(context, &query)?
-        };
+                })?;
         cancelled(context)?;
         if let Some(source) = &self.local_source {
             source.verify_fast(&context.cancellation)?;
@@ -2129,6 +2136,75 @@ mod tests {
         let mut output = Vec::new();
         append_cubic_sample(&decoded, 4, 4, 1, 0, 1.5, 1.5, None, &mut output).unwrap();
         assert_eq!(output, vec![100]);
+    }
+
+    /// An image larger than the decoding budget and without overviews is drawn from sampled pixels
+    /// at full extent and from its own pixels close up.
+    #[tokio::test]
+    async fn an_image_beyond_the_decoding_budget_is_sampled() {
+        const LIMIT: usize = 1024;
+        let value = |x: u32, y: u32| u8::try_from((x * 3 + y * 7) % 251).unwrap();
+        let directory = tempdir().unwrap();
+        let path = directory.path().join("large.tif");
+        let mut encoder = TiffEncoder::new(File::create(&path).unwrap()).unwrap();
+        let mut image = encoder
+            .new_image::<tiff::encoder::colortype::Gray8>(64, 64)
+            .unwrap();
+        image
+            .encoder()
+            .write_tag(Tag::ModelPixelScaleTag, &[1.0_f64, 1.0, 0.0][..])
+            .unwrap();
+        image
+            .encoder()
+            .write_tag(
+                Tag::ModelTiepointTag,
+                &[0.0_f64, 0.0, 0.0, 0.0, 64.0, 0.0][..],
+            )
+            .unwrap();
+        image
+            .encoder()
+            .write_tag(
+                Tag::GeoKeyDirectoryTag,
+                &[1_u16, 1, 0, 1, 2048, 0, 1, 4326][..],
+            )
+            .unwrap();
+        image.rows_per_strip(8).unwrap();
+        image
+            .write_data(
+                &(0..64 * 64)
+                    .map(|at| value(at % 64, at / 64))
+                    .collect::<Vec<_>>(),
+            )
+            .unwrap();
+        drop(encoder);
+        let store = GeoTiffStore::open(&path, "large", LIMIT).unwrap();
+        for (envelope, size, scale) in [
+            (Envelope::new(0.0, 0.0, 64.0, 64.0), 8_u32, 8_u32),
+            (Envelope::new(0.0, 48.0, 16.0, 64.0), 16, 1),
+        ] {
+            let chunks = store
+                .query_raster(
+                    &QueryContext::new("large", 0),
+                    RasterQuery {
+                        coverage_name: "large".into(),
+                        envelope,
+                        crs: store.schema.crs,
+                        width: size,
+                        height: size,
+                        bands: vec![0],
+                        resampling: ResamplingMethod::Nearest,
+                    },
+                )
+                .await
+                .unwrap()
+                .try_collect::<Vec<_>>()
+                .await
+                .unwrap();
+            let expected = (0..size * size)
+                .map(|at| value(at % size * scale + scale / 2, at / size * scale + scale / 2))
+                .collect::<Vec<_>>();
+            assert_eq!(chunks[0].data, expected, "scale {scale}");
+        }
     }
 
     #[test]

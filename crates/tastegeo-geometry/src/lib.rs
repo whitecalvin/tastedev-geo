@@ -8,7 +8,8 @@ use thiserror::Error;
 
 mod wkb;
 pub use wkb::{
-    DecodedWkb, OutputDimension, WkbByteOrder, WkbOptions, from_wkb, to_wkb, to_wkb_structural,
+    DecodedWkb, OutputDimension, WkbByteOrder, WkbOptions, from_wkb, from_wkb_structural, to_wkb,
+    to_wkb_structural,
 };
 mod wkt;
 pub use wkt::{DecodedWkt, WktOptions, from_wkt, from_wkt_structure, to_wkt};

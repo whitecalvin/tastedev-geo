@@ -35,9 +35,12 @@ export type BundleDataStore = {
   /** 비밀이 아닌 연결 정보 — host · port · database · schema · user · url(파일). 모르는 것은 빠진다. */
   params: Record<string, string>;
 };
-export type BundleFeatureType = { workspace: string; store: string; name: string; nativeName: string | null; srs: string | null; title: string | null; abstract: string | null; keywords: string[] };
+/** GeoServer 의 범위 문서를 그대로 옮긴다(범위가 없는 묶음도 있다). */
+export type BundleBounds = { minx: number; maxx: number; miny: number; maxy: number; crs?: string };
+type WithBounds = { nativeBounds?: BundleBounds; latLonBounds?: BundleBounds };
+export type BundleFeatureType = WithBounds & { workspace: string; store: string; name: string; nativeName: string | null; srs: string | null; title: string | null; abstract: string | null; keywords: string[] };
 export type BundleCoverageStore = { workspace: string; name: string; type: string; url: string | null };
-export type BundleCoverage = { workspace: string; store: string; name: string; nativeName: string | null; srs: string | null; title: string | null };
+export type BundleCoverage = WithBounds & { workspace: string; store: string; name: string; nativeName: string | null; srs: string | null; title: string | null; abstract?: string | null; keywords?: string[]; transparentColor?: string };
 export type BundleLayer = { workspace: string; name: string; defaultStyle: string | null; styles: string[]; queryable: boolean | null };
 export type BundleLayerGroup = { workspace: string | null; name: string; title: string | null; members: Array<{ layer: string; style: string | null }> };
 
@@ -116,12 +119,29 @@ export function dataStoreFromRest(workspace: string, document: unknown): BundleD
   return { workspace, name, kind, type, params };
 }
 
+function boundsFromRest(item: Record<string, unknown>): WithBounds {
+  const read = (key: string): BundleBounds | undefined => {
+    const box = inner(item, key);
+    const [minx, maxx, miny, maxy] = ['minx', 'maxx', 'miny', 'maxy'].map((side) => Number(box?.[side] ?? NaN));
+    // 자료가 없는 레이어는 GeoServer 가 0 … -1 로 적는다.
+    if (![minx, maxx, miny, maxy].every(Number.isFinite) || minx > maxx || miny > maxy) return undefined;
+    const crs = text(box?.crs) ?? text(inner(box, 'crs')?.$);
+    return { minx, maxx, miny, maxy, ...(crs ? { crs } : {}) };
+  };
+  const nativeBounds = read('nativeBoundingBox');
+  const latLonBounds = read('latLonBoundingBox');
+  return { ...(nativeBounds ? { nativeBounds } : {}), ...(latLonBounds ? { latLonBounds } : {}) };
+}
+
+function keywordsOf(item: Record<string, unknown>): string[] {
+  return list(inner(item, 'keywords')?.string).map(text).filter((one): one is string => one !== null);
+}
+
 export function featureTypeFromRest(workspace: string, store: string, document: unknown): BundleFeatureType | null {
   const item = inner(document, 'featureType');
   const name = nameOf(item?.name);
   if (!item || !name) return null;
-  const keywords = list(inner(item, 'keywords')?.string).map(text).filter((one): one is string => one !== null);
-  return { workspace, store, name, nativeName: text(item.nativeName), srs: text(item.srs), title: text(item.title), abstract: text(item.abstract), keywords };
+  return { workspace, store, name, nativeName: text(item.nativeName), srs: text(item.srs), title: text(item.title), abstract: text(item.abstract), keywords: keywordsOf(item), ...boundsFromRest(item) };
 }
 
 export function coverageStoreFromRest(workspace: string, document: unknown): BundleCoverageStore | null {
@@ -136,7 +156,10 @@ export function coverageFromRest(workspace: string, store: string, document: unk
   const item = inner(document, 'coverage');
   const name = nameOf(item?.name);
   if (!item || !name) return null;
-  return { workspace, store, name, nativeName: text(item.nativeName), srs: text(item.srs), title: text(item.title) };
+  // 투명으로 처리할 색 — 모자이크는 출력 색, GeoTIFF 는 입력 색만 갖는다.
+  const parameter = (key: string) => list(inner(item, 'parameters')?.entry).map((one) => list((one as Record<string, unknown>)?.string)).find((pair) => pair[0] === key)?.[1];
+  const transparentColor = text(parameter('OutputTransparentColor')) ?? text(parameter('InputTransparentColor'));
+  return { workspace, store, name, nativeName: text(item.nativeName), srs: text(item.srs), title: text(item.title), abstract: text(item.abstract), keywords: keywordsOf(item), ...boundsFromRest(item), ...(transparentColor ? { transparentColor } : {}) };
 }
 
 export function layerFromRest(workspace: string, document: unknown): BundleLayer | null {

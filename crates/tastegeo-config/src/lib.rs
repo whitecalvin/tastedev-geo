@@ -55,6 +55,9 @@ pub struct DataDirEntry {
     pub sha256: Option<String>,
     pub classification: CompatibilityClass,
     pub reason: String,
+    /// Stands in for the checksum of a file [`observe_data_dir`] does not read.
+    #[serde(skip)]
+    modified: Option<std::time::SystemTime>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,6 +80,28 @@ pub struct DataDirAnalysis {
 pub fn analyze_data_dir(
     root: &Path,
     limits: DataDirAnalysisLimits,
+) -> Result<DataDirAnalysis, DataDirError> {
+    inspect_data_dir(root, limits, true)
+}
+
+/// [`analyze_data_dir`] for a running server: only configuration files are read. Data files, which
+/// may be many gigabytes, are told apart by size and modification time and are not limited in size.
+///
+/// # Errors
+///
+/// As [`analyze_data_dir`].
+pub fn observe_data_dir(root: &Path) -> Result<DataDirAnalysis, DataDirError> {
+    let limits = DataDirAnalysisLimits {
+        max_files: 1_000_000,
+        ..DataDirAnalysisLimits::default()
+    };
+    inspect_data_dir(root, limits, false)
+}
+
+fn inspect_data_dir(
+    root: &Path,
+    limits: DataDirAnalysisLimits,
+    read_data: bool,
 ) -> Result<DataDirAnalysis, DataDirError> {
     if limits.max_files == 0
         || limits.max_file_bytes == 0
@@ -119,29 +144,40 @@ pub fn analyze_data_dir(
                     sha256: None,
                     classification: CompatibilityClass::Corrupt,
                     reason: "symbolic-link-not-followed".into(),
+                    modified: None,
                 });
             } else if metadata.is_dir() {
                 pending.push((path, depth + 1));
             } else if metadata.is_file() {
-                if entries.len() >= limits.max_files || metadata.len() > limits.max_file_bytes {
+                let (classification, reason) = classify_data_dir_entry(&relative_path);
+                let read = read_data
+                    || (reason != OPAQUE_RESOURCE && metadata.len() <= limits.max_file_bytes);
+                if entries.len() >= limits.max_files
+                    || (read && metadata.len() > limits.max_file_bytes)
+                {
                     return Err(DataDirError::LimitExceeded);
                 }
                 total_bytes = total_bytes
                     .checked_add(metadata.len())
-                    .filter(|total| *total <= limits.max_total_bytes)
+                    .filter(|total| !read_data || *total <= limits.max_total_bytes)
                     .ok_or(DataDirError::LimitExceeded)?;
-                let bytes = fs::read(&path).map_err(|_| DataDirError::ReadFailed)?;
-                if u64::try_from(bytes.len()).ok() != Some(metadata.len()) {
-                    return Err(DataDirError::ReadFailed);
-                }
-                let (classification, reason) = classify_data_dir_entry(&relative_path);
+                let sha256 = if read {
+                    let bytes = fs::read(&path).map_err(|_| DataDirError::ReadFailed)?;
+                    if u64::try_from(bytes.len()).ok() != Some(metadata.len()) {
+                        return Err(DataDirError::ReadFailed);
+                    }
+                    Some(format!("{:x}", Sha256::digest(bytes)))
+                } else {
+                    None
+                };
                 detect_external_dependency(&relative_path, &mut dependencies);
                 entries.push(DataDirEntry {
                     relative_path,
                     size_bytes: metadata.len(),
-                    sha256: Some(format!("{:x}", Sha256::digest(bytes))),
+                    sha256,
                     classification,
                     reason: reason.into(),
+                    modified: if read { None } else { metadata.modified().ok() },
                 });
             }
         }
@@ -167,6 +203,8 @@ fn portable_relative_path(path: &Path) -> Result<String, DataDirError> {
     Ok(parts.join("/"))
 }
 
+const OPAQUE_RESOURCE: &str = "opaque-resource-preserved";
+
 fn classify_data_dir_entry(path: &str) -> (CompatibilityClass, &'static str) {
     let lowercase = path.to_ascii_lowercase();
     let extension = Path::new(&lowercase)
@@ -190,7 +228,7 @@ fn classify_data_dir_entry(path: &str) -> (CompatibilityClass, &'static str) {
             "runtime-or-extension-artifact",
         )
     } else {
-        (CompatibilityClass::Partial, "opaque-resource-preserved")
+        (CompatibilityClass::Partial, OPAQUE_RESOURCE)
     }
 }
 
@@ -915,6 +953,33 @@ mod tests {
             ),
             Err(DataDirError::LimitExceeded)
         );
+    }
+
+    #[test]
+    fn a_running_server_does_not_read_or_limit_data_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let (data, xml) = (
+            directory.path().join("big.tif"),
+            directory.path().join("global.xml"),
+        );
+        fs::write(&xml, b"<global/>").unwrap();
+        let file = fs::File::create(&data).unwrap();
+        file.set_len(DataDirAnalysisLimits::default().max_file_bytes + 1)
+            .unwrap();
+        assert_eq!(
+            analyze_data_dir(directory.path(), DataDirAnalysisLimits::default()),
+            Err(DataDirError::LimitExceeded)
+        );
+        let first = observe_data_dir(directory.path()).unwrap();
+        assert_eq!(first, observe_data_dir(directory.path()).unwrap());
+        assert_eq!(first.entries[0].sha256, None);
+        assert!(first.entries[1].sha256.is_some());
+        file.set_modified(std::time::SystemTime::UNIX_EPOCH)
+            .unwrap();
+        let touched = observe_data_dir(directory.path()).unwrap();
+        assert_ne!(first, touched, "a data file was replaced");
+        fs::write(&xml, b"<other_/>").unwrap();
+        assert_ne!(touched, observe_data_dir(directory.path()).unwrap());
     }
 
     #[test]

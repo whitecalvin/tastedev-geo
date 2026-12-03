@@ -1,5 +1,6 @@
 import { revalidateResponse, ResponseReadError, type ResponsePolicy } from '@/lib/servers/server-response-version';
 import { assertConnectionVersion, assertTargetUnchanged } from '@/lib/servers/request-version';
+import { CONNECTION_HEADER, VERSION_HEADER } from '@/lib/servers/tab-binding';
 import { connectionLease } from '@/lib/servers/lease';
 import { ConnectionConflict } from '@/lib/servers/connections';
 import { activeConnection } from '@/lib/servers/active';
@@ -13,6 +14,10 @@ import { BodyReadError, readBodyText } from '@/lib/http/bounded-body';
 // 인증 머리글은 이 앱 서버에서만 붙이고 브라우저로는 보내지 않는다.
 
 const MAX_ERROR_BODY = 4_096;
+/** 데이터 파일을 주고받는 요청의 제한 시간 — 서버의 올리기 제한 시간(1시간)과 같다. */
+const TRANSFER_TIMEOUT_MS = 60 * 60 * 1_000;
+/** 데이터 파일 전송 — version 은 두 연결을 쓰는 요청이 이 연결에 대해 확인한 버전(요청 머리글에는 연결 하나만 담을 수 있다). */
+export type Transfer = { version?: string };
 
 export class TasteGeoClientError extends Error {
   constructor(public readonly body: ApiErrorBody) {
@@ -52,6 +57,7 @@ async function dispatchTasteGeoRequest(
   query?: URLSearchParams,
   connection?: ServerConnection,
   responsePolicy: ResponsePolicy = 'document',
+  transfer?: Transfer,
 ): Promise<Response> {
   const target = connection ?? await activeConnection();
   if (!target) {
@@ -65,14 +71,15 @@ async function dispatchTasteGeoRequest(
   if (expectedConnection !== null && expectedConnection !== target.id) {
     throw new TasteGeoClientError({ status: 409, code: 'CONNECTION_CHANGED', message: k('사용할 연결을 먼저 고르세요(왼쪽 트리 또는 연결 관리).'), details: [] });
   }
-  if (incoming) assertConnectionVersion(target, incoming, !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase()));
+  if (incoming) assertConnectionVersion(target, transfer?.version === undefined ? incoming : new Headers({ [CONNECTION_HEADER]: target.id, [VERSION_HEADER]: transfer.version }), !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase()));
   const headers = new Headers(init.headers);
   const authorization = authorizationHeader(target);
   if (authorization) headers.set('authorization', authorization);
   if (!headers.has('accept')) headers.set('accept', 'application/json');
-  if (responsePolicy === 'download') headers.set('accept-encoding', 'identity');
+  if (responsePolicy !== 'document') headers.set('accept-encoding', 'identity');
 
-  const timeoutSignal = AbortSignal.timeout(target.timeoutMs);
+  const limit = transfer ? TRANSFER_TIMEOUT_MS : target.timeoutMs;
+  const timeoutSignal = AbortSignal.timeout(limit);
   const signal = init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
   let response: Response;
   try {
@@ -83,7 +90,7 @@ async function dispatchTasteGeoRequest(
       cache: 'no-store',
       redirect: 'manual',
     });
-    response = await revalidateResponse(response, async () => { if (incoming) assertTargetUnchanged(target); return null; }, { policy: responsePolicy, signal, consumerSignal: init.signal ?? null, timeoutMs: target.timeoutMs });
+    response = await revalidateResponse(response, async () => { if (incoming) assertTargetUnchanged(target); return null; }, { policy: responsePolicy, signal, consumerSignal: init.signal ?? null, timeoutMs: limit });
   } catch (error) {
     if (error instanceof ConnectionConflict) throw error;
     if (error instanceof ResponseReadError) throw new TasteGeoClientError({ status: error.status, code: error.code, message: k('요청을 처리하지 못했습니다.'), details: [] });
@@ -114,14 +121,15 @@ async function dispatchTasteGeoRequest(
   return response;
 }
 
-export async function tasteGeoRequest(path: string, init: RequestInit = {}, query?: URLSearchParams, connection?: ServerConnection, responsePolicy: ResponsePolicy = 'document'): Promise<Response> {
+export async function tasteGeoRequest(path: string, init: RequestInit = {}, query?: URLSearchParams, connection?: ServerConnection, responsePolicy: ResponsePolicy = 'document', transfer?: Transfer): Promise<Response> {
   let incoming = false; try { await requestHeaders(); incoming = true; } catch { /* Internal/unit calls have no request context. */ }
   const target = connection ?? await activeConnection();
   try {
-    if (incoming && target && !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase())) {
+    // 오래 걸리는 전송은 연결을 잠그지 않는다 — 잠그면 끝날 때까지 다른 변경이 모두 거절된다. 연결이 바뀌었는지는 응답 뒤에 확인한다.
+    if (incoming && target && !transfer && !['GET', 'HEAD', 'OPTIONS'].includes((init.method ?? 'GET').toUpperCase())) {
       return await connectionLease(target.id, () => dispatchTasteGeoRequest(path, init, query, target, responsePolicy));
     }
-    return await dispatchTasteGeoRequest(path, init, query, target ?? undefined, responsePolicy);
+    return await dispatchTasteGeoRequest(path, init, query, target ?? undefined, responsePolicy, transfer);
   } catch (error) {
     if (error instanceof ConnectionConflict) throw new TasteGeoClientError({ status: error.status, code: error.code, message: error.message, details: [] });
     throw error;

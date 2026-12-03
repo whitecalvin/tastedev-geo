@@ -2,40 +2,57 @@ import { k } from '@/lib/i18n/format';
 import { storeKeyOf, type StoreSettings } from '@/lib/catalog-bundle/import';
 import type { BundleCoverageStore, BundleDataStore } from '@/lib/catalog-bundle/model';
 import type { CompareSide } from './compare';
-import type { UploadKind } from './data-upload';
+import type { TransferKind } from './data-upload';
 import { insideDataDir } from './migration';
 import type { DirectoryEntry } from './store-wizard';
 
 // GeoServer 전환 마법사의 판정 — 저장소의 데이터 파일을 REST 로 옮길 수 있는지, PostGIS 비밀 참조 제안, 옮긴 레이어 확인.
 // 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
-export type TransferFile = { kind: UploadKind; path: string };
+export type TransferFile = { kind: TransferKind; path: string };
 
 /** 저장소의 파일을 GeoServer 의 /rest/resource 에서 받아 올릴 수 있으면 종류와 data_dir 기준 경로, 아니면 이유. */
 export function transferFile(store: BundleDataStore | BundleCoverageStore): TransferFile | { reason: string } {
   const url = 'params' in store ? store.params.url ?? (store.kind === 'geopackage' ? store.params.database : undefined) : store.url;
-  const kind: UploadKind | null = 'params' in store
+  const kind: TransferKind | null = 'params' in store
     ? store.kind === 'shapefile' ? 'shapefile' : store.kind === 'geopackage' ? 'geopackage' : null
-    : store.type.toLowerCase() === 'geotiff' ? 'geotiff' : null;
+    : (['geotiff', 'arcgrid', 'worldimage', 'imagemosaic'] as const).find((one) => one === store.type.toLowerCase()) ?? null;
   if (!kind) return { reason: k('이 종류는 파일을 자동으로 옮기지 않습니다.') };
   if (!url || !insideDataDir(url)) return { reason: k('파일이 GeoServer 의 data_dir 밖에 있어 REST 로 받을 수 없습니다. 직접 복사하세요.') };
   const path = url.replace(/^file:/i, '').split(/[\\/]/).filter((part) => part && part !== '.').join('/');
   return path ? { kind, path } : { reason: k('파일 경로가 없습니다.') };
 }
 
-const PARTS = new Set(['shp', 'shx', 'dbf', 'prj', 'cpg']);
+/** 여러 파일로 된 저장소 — 꼭 있어야 하는 파일과 함께 받을 파일의 확장자. 나머지 종류는 파일 하나다. */
+const PARTS: Partial<Record<TransferKind, { main: string[]; extra: string[] }>> = {
+  shapefile: { main: ['shp'], extra: ['shx', 'dbf', 'prj', 'cpg'] },
+  arcgrid: { main: ['asc', 'arc', 'grd'], extra: ['prj'] },
+  worldimage: { main: ['png', 'jpg', 'jpeg', 'tif', 'tiff'], extra: ['prj', 'wld', 'pgw', 'pngw', 'jgw', 'jpgw', 'jpegw', 'tfw', 'tifw', 'tiffw'] },
+  imagemosaic: { main: ['tif', 'tiff'], extra: ['dbf', 'properties'] },
+};
 
-/** Shapefile 저장소의 폴더 목록에서 받을 파일 — path 가 .shp 면 그 파일의 짝만, 폴더면 모든 Shapefile. */
-export function shapefileParts(path: string, entries: DirectoryEntry[]): { directory: string; names: string[] } {
-  const single = /\.shp$/i.test(path);
+/**
+ * 저장소의 폴더 목록에서 받을 파일. 파일 하나로 된 종류면 null.
+ * Shapefile · ImageMosaic 의 경로가 폴더면 그 안의 모든 파일, 파일이면 이름이 같은 짝만(ImageMosaic 는 색인 파일이므로 폴더 전체).
+ * 색인 DB 의 비밀번호가 든 datastore.properties 는 받지 않는다.
+ */
+export function transferParts({ kind, path }: TransferFile, entries: DirectoryEntry[]): { directory: string; names: string[] } | null {
+  const parts = PARTS[kind];
+  if (!parts) return null;
   const at = path.lastIndexOf('/');
+  const dot = path.lastIndexOf('.');
+  const extension = dot > at ? path.slice(dot + 1).toLowerCase() : '';
+  const single = kind === 'imagemosaic' ? ['shp', 'properties', 'xml', 'tif', 'tiff'].includes(extension) : parts.main.includes(extension);
   const directory = single ? path.slice(0, Math.max(0, at)) : path;
-  const stem = single ? path.slice(at + 1).replace(/\.shp$/i, '').toLowerCase() : null;
-  const names = entries.filter((one) => {
-    const dot = one.name.lastIndexOf('.');
-    return !one.directory && dot > 0 && PARTS.has(one.name.slice(dot + 1).toLowerCase()) && (stem === null || one.name.slice(0, dot).toLowerCase() === stem);
+  const stem = single && kind !== 'imagemosaic' ? path.slice(at + 1, dot).toLowerCase() : null;
+  const wanted = (list: string[]) => entries.filter((one) => {
+    const end = one.name.lastIndexOf('.');
+    return !one.directory && end > 0 && list.includes(one.name.slice(end + 1).toLowerCase())
+      && (stem === null || one.name.slice(0, end).toLowerCase() === stem) && one.name.toLowerCase() !== 'datastore.properties';
   }).map((one) => one.name);
-  return { directory, names };
+  // 이미지는 이름이 같은 다른 형식(dem.png · dem.tif)이 있을 수 있어 저장소가 가리키는 파일만 받는다.
+  const main = single && kind !== 'imagemosaic' ? wanted([extension]) : wanted(parts.main);
+  return { directory, names: main.length ? [...main, ...wanted(parts.extra)] : [] };
 }
 
 export type SecretSuggestion = { name: string; example: string; stores: string[] };

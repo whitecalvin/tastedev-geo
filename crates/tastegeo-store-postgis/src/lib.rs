@@ -21,7 +21,7 @@ use tastegeo_datastore_api::{
     QueryContext, SchemaTypeHint, SchemaTypeHints, SortDirection, SpatialRelation, StoreError,
     TemporalRelation, Transaction, TransactionMode, Value, VectorStore,
 };
-use tastegeo_geometry::{GeometryLimits, from_wkb};
+use tastegeo_geometry::{GeometryLimits, from_wkb_structural};
 use tastegeo_postgis_transport::TransportPolicy;
 use tokio_postgres::error::SqlState;
 use tokio_postgres::types::ToSql;
@@ -2356,6 +2356,37 @@ impl VectorStore for PostgisStore {
         }
     }
 
+    async fn metadata_feature_count(
+        &self,
+        context: &QueryContext,
+        query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        if self.dedicated_read_connections {
+            let (client, transport_policy) =
+                connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
+                    .await?;
+            execute_count(
+                &client,
+                transport_policy,
+                &self.relation,
+                &self.schema,
+                context,
+                query,
+            )
+            .await
+        } else {
+            execute_count(
+                &self.client,
+                self.transport_policy,
+                &self.relation,
+                &self.schema,
+                context,
+                query,
+            )
+            .await
+        }
+    }
+
     async fn begin(
         &self,
         context: &QueryContext,
@@ -2471,6 +2502,21 @@ impl VectorStore for PostgisCatalogStore {
             connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                 .await?;
         execute_query(&client, transport_policy, relation, schema, context, query).await
+    }
+
+    async fn metadata_feature_count(
+        &self,
+        context: &QueryContext,
+        query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        let (relation, schema) = self
+            .relations
+            .get(&query.type_name)
+            .ok_or(StoreError::TypeNotFound)?;
+        let (client, transport_policy) =
+            connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
+                .await?;
+        execute_count(&client, transport_policy, relation, schema, context, query).await
     }
 
     async fn join(
@@ -2633,6 +2679,52 @@ async fn execute_query(
         cancel_future: None,
         pending_error: None,
     }))
+}
+
+/// Every predicate is planned in SQL, so the database counts what `execute_query` would stream.
+async fn execute_count(
+    client: &Client,
+    transport_policy: TransportPolicy,
+    relation: &Relation,
+    schema: &FeatureType,
+    context: &QueryContext,
+    query: Query,
+) -> Result<Option<u64>, StoreError> {
+    check_cancelled(context)?;
+    let plan = plan_query_with_view_parameters(
+        relation,
+        schema,
+        &Query {
+            sort: Vec::new(),
+            offset: 0,
+            limit: None,
+            ..query
+        },
+        &context.view_parameters,
+    )?;
+    let sql = format!("SELECT count(*) FROM ({}) AS counted", plan.sql);
+    let parameters = plan
+        .parameters
+        .iter()
+        .map(|parameter| parameter.as_sql() as &(dyn ToSql + Sync))
+        .collect::<Vec<_>>();
+    let mut pending_cancellation =
+        PendingQueryCancellation::new(client.cancel_token(), transport_policy);
+    let counted = client.query_one(&sql, &parameters);
+    tokio::pin!(counted);
+    let row = tokio::select! {
+        result = &mut counted => {
+            pending_cancellation.disarm();
+            result.map_err(|_| StoreError::Backend)?
+        }
+        () = context.cancellation.cancelled() => {
+            pending_cancellation.cancel().await;
+            let _ = counted.await;
+            return Err(StoreError::Cancelled);
+        }
+    };
+    let count: i64 = row.try_get(0).map_err(|_| StoreError::Backend)?;
+    Ok(Some(u64::try_from(count).map_err(|_| StoreError::Backend)?))
 }
 
 async fn execute_join_query(
@@ -3571,7 +3663,7 @@ fn decode_value_at(row: &Row, index: usize, data_type: DataType) -> Result<Value
             else {
                 return Ok(Value::Null);
             };
-            let geometry = from_wkb(&bytes, GeometryLimits::default())
+            let geometry = from_wkb_structural(&bytes, GeometryLimits::default())
                 .map_err(|_| StoreError::Backend)?
                 .geometry;
             Ok(Value::Geometry(geometry))
@@ -4391,7 +4483,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            from_wkb(&bytes, GeometryLimits::default())
+            from_wkb_structural(&bytes, GeometryLimits::default())
                 .unwrap()
                 .geometry,
             geometry
@@ -4436,6 +4528,26 @@ mod tests {
             offset: 0,
             limit: Some(1),
         };
+        // The total ignores paging and the output row cap (1 here).
+        let total: i64 = store
+            .client
+            .query_one(
+                &format!(
+                    "SELECT count(*) FROM {}",
+                    store.relation.source(&BTreeMap::new()).unwrap()
+                ),
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(
+            store
+                .metadata_feature_count(&context, base_query.clone())
+                .await
+                .unwrap(),
+            Some(u64::try_from(total).unwrap())
+        );
         let features = store
             .query(&context, base_query.clone())
             .await

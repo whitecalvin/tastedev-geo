@@ -98,6 +98,21 @@ fn encode_wkb(
 ///
 /// Returns an error for malformed, unsupported, invalid, or resource-limit-exceeding input.
 pub fn from_wkb(input: &[u8], limits: GeometryLimits) -> Result<DecodedWkb, GeometryError> {
+    let decoded = from_wkb_structural(input, limits)?;
+    decoded.geometry.validate(limits)?;
+    Ok(decoded)
+}
+
+/// Decodes `WKB` read back from a data store without requiring valid OGC topology: real layers hold
+/// self-touching polygons, and one of them must not fail (or slow down) every request.
+///
+/// # Errors
+///
+/// Returns an error for malformed, unsupported, or resource-limit-exceeding input.
+pub fn from_wkb_structural(
+    input: &[u8],
+    limits: GeometryLimits,
+) -> Result<DecodedWkb, GeometryError> {
     if input.len() > limits.max_input_bytes {
         return Err(GeometryError::InputLimitExceeded);
     }
@@ -118,7 +133,7 @@ pub fn from_wkb(input: &[u8], limits: GeometryLimits) -> Result<DecodedWkb, Geom
         return Err(GeometryError::MalformedWkb);
     }
     verify_dimension(&geometry, dimension)?;
-    geometry.validate(limits)?;
+    geometry.validate_structure(limits)?;
     Ok(DecodedWkb {
         geometry,
         srid,
@@ -603,9 +618,17 @@ mod tests {
             to_wkb(&bow_tie, WkbOptions::default(), GeometryLimits::default()),
             Err(GeometryError::InvalidTopology)
         );
-        assert_ne!(
-            to_wkb_structural(&bow_tie, WkbOptions::default(), GeometryLimits::default()).unwrap(),
-            [] as [u8; 0]
+        let bytes =
+            to_wkb_structural(&bow_tie, WkbOptions::default(), GeometryLimits::default()).unwrap();
+        assert_eq!(
+            from_wkb_structural(&bytes, GeometryLimits::default())
+                .unwrap()
+                .geometry,
+            bow_tie
+        );
+        assert_eq!(
+            from_wkb(&bytes, GeometryLimits::default()),
+            Err(GeometryError::InvalidTopology)
         );
     }
 

@@ -14,6 +14,13 @@ use crate::StoreError;
 /// Maximum aggregate bytes pinned by one read-only vector adapter (2 GiB).
 pub const MAX_LOCAL_SOURCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
+/// Largest bundle copied and hashed to pin its content; larger ones are read in place, because
+/// every request re-reads a pinned source to check it.
+pub const MAX_PINNED_BYTES: u64 = 16 * 1024 * 1024;
+
+/// Path, size, modification time and (when pinned) content hash of every file of a bundle.
+pub type LocalSourceFingerprint = Vec<(PathBuf, Option<(u64, SystemTime)>, Option<[u8; 32]>)>;
+
 #[derive(Debug)]
 struct Entry {
     path: PathBuf,
@@ -27,7 +34,8 @@ struct Entry {
 /// Source changes never mutate the bundle or silently refresh cached schema/index data.
 #[derive(Debug, Clone)]
 pub struct LocalSourceSnapshot {
-    directory: Arc<tempfile::TempDir>,
+    /// The private copies; `None` when the source itself is read ([`Self::reference`]).
+    directory: Option<Arc<tempfile::TempDir>>,
     entries: Arc<Vec<Entry>>,
 }
 
@@ -131,11 +139,68 @@ impl LocalSourceSnapshot {
             entries.push(entry);
         }
         let snapshot = Self {
-            directory,
+            directory: Some(directory),
             entries: Arc::new(entries),
         };
         snapshot.verify(&token)?;
         Ok(snapshot)
+    }
+
+    /// Pins a small bundle like [`Self::capture`] and fences a larger one ([`MAX_PINNED_BYTES`]):
+    /// its readers open the source itself, and [`Self::verify`] checks identity, size and
+    /// modification time, not content.
+    ///
+    /// # Errors
+    /// Rejects unsafe paths and missing required files.
+    pub fn for_reading(required: &[PathBuf], optional: &[PathBuf]) -> Result<Self, StoreError> {
+        let size = |path: &PathBuf| path.metadata().map_or(0, |metadata| metadata.len());
+        if required.iter().chain(optional).map(size).sum::<u64>() <= MAX_PINNED_BYTES {
+            return Self::capture(required, optional);
+        }
+        let root = required
+            .first()
+            .and_then(|path| path.parent()?.canonicalize().ok())
+            .ok_or(StoreError::Backend)?;
+        let entry = |path: &PathBuf, required: bool| {
+            if path.parent().and_then(|p| p.canonicalize().ok()).as_deref() != Some(root.as_path())
+            {
+                return Err(StoreError::InvalidSchema);
+            }
+            let path = root.join(path.file_name().ok_or(StoreError::InvalidSchema)?);
+            let canonical = match absent_or_canonical(&path, required)? {
+                Some(canonical) if canonical.parent() == Some(root.as_path()) => canonical,
+                Some(_) => return Err(StoreError::Backend),
+                None => return Ok(Entry::absent(path)),
+            };
+            Ok(Entry {
+                handle: Some(Handle::from_path(&path).map_err(|_| StoreError::Backend)?),
+                stamp: Some(stamp(&path.metadata().map_err(|_| StoreError::Backend)?)?),
+                canonical: Some(canonical),
+                path,
+                digest: None,
+            })
+        };
+        let required = required.iter().map(|path| entry(path, true));
+        let optional = optional.iter().map(|path| entry(path, false));
+        Ok(Self {
+            directory: None,
+            entries: Arc::new(required.chain(optional).collect::<Result<_, _>>()?),
+        })
+    }
+
+    /// Whether readers open the source itself instead of a private copy.
+    #[must_use]
+    pub fn reads_in_place(&self) -> bool {
+        self.directory.is_none()
+    }
+
+    /// Identifies the files this bundle was opened from.
+    #[must_use]
+    pub fn fingerprint(&self) -> LocalSourceFingerprint {
+        self.entries
+            .iter()
+            .map(|entry| (entry.path.clone(), entry.stamp, entry.digest))
+            .collect()
     }
 
     /// Returns the immutable reader path; the bundle must outlive all readers of it.
@@ -149,14 +214,15 @@ impl LocalSourceSnapshot {
             .canonicalize()
             .map_err(|_| StoreError::Backend)?
             .join(original.file_name().ok_or(StoreError::Backend)?);
-        if !self
+        let entry = self
             .entries
             .iter()
-            .any(|e| e.path == normalized && e.handle.is_some())
-        {
-            return Err(StoreError::Backend);
-        }
-        self.directory
+            .find(|e| e.path == normalized && e.handle.is_some())
+            .ok_or(StoreError::Backend)?;
+        let Some(directory) = &self.directory else {
+            return entry.canonical.clone().ok_or(StoreError::Backend);
+        };
+        directory
             .path()
             .join(original.file_name().ok_or(StoreError::Backend)?)
             .canonicalize()
@@ -198,7 +264,7 @@ impl LocalSourceSnapshot {
     pub fn verify(&self, token: &CancellationToken) -> Result<(), StoreError> {
         self.verify_fast(token)?;
         let mut remaining = MAX_LOCAL_SOURCE_BYTES;
-        for entry in self.entries.iter().filter(|e| e.handle.is_some()) {
+        for entry in self.entries.iter().filter(|e| e.digest.is_some()) {
             let mut file = File::open(&entry.path).map_err(|_| StoreError::Backend)?;
             if Some(
                 Handle::from_file(file.try_clone().map_err(|_| StoreError::Backend)?)
@@ -215,6 +281,33 @@ impl LocalSourceSnapshot {
     }
 }
 
+impl Entry {
+    fn absent(path: PathBuf) -> Self {
+        Self {
+            path,
+            canonical: None,
+            handle: None,
+            stamp: None,
+            digest: None,
+        }
+    }
+}
+
+/// The canonical path, or `None` for an optional file that does not exist.
+fn absent_or_canonical(path: &Path, required: bool) -> Result<Option<PathBuf>, StoreError> {
+    match path.canonicalize() {
+        Ok(canonical) => Ok(Some(canonical)),
+        Err(error)
+            if !required
+                && error.kind() == std::io::ErrorKind::NotFound
+                && path.symlink_metadata().is_err() =>
+        {
+            Ok(None)
+        }
+        Err(_) => Err(StoreError::Backend),
+    }
+}
+
 fn pin_entry(
     path: &Path,
     root: &Path,
@@ -227,21 +320,8 @@ fn pin_entry(
         return Err(StoreError::InvalidSchema);
     }
     let path = root.join(path.file_name().ok_or(StoreError::InvalidSchema)?);
-    let canonical = match path.canonicalize() {
-        Ok(canonical) => canonical,
-        Err(error) if !required && error.kind() == std::io::ErrorKind::NotFound => {
-            if path.symlink_metadata().is_ok() {
-                return Err(StoreError::Backend);
-            }
-            return Ok(Entry {
-                path,
-                canonical: None,
-                handle: None,
-                stamp: None,
-                digest: None,
-            });
-        }
-        Err(_) => return Err(StoreError::Backend),
+    let Some(canonical) = absent_or_canonical(&path, required)? else {
+        return Ok(Entry::absent(path));
     };
     if canonical.parent() != Some(root) {
         return Err(StoreError::Backend);
@@ -292,6 +372,41 @@ mod tests {
             .set_len(MAX_LOCAL_SOURCE_BYTES + 1)
             .unwrap();
         assert!(LocalSourceSnapshot::capture(&[other], &[]).is_err());
+    }
+
+    #[test]
+    fn a_referenced_source_is_read_in_place_and_fails_after_a_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("large.shp");
+        let sidecar = path.with_extension("cpg");
+        let open = || {
+            LocalSourceSnapshot::for_reading(
+                std::slice::from_ref(&path),
+                std::slice::from_ref(&sidecar),
+            )
+        };
+        assert!(open().is_err());
+        std::fs::write(&path, b"original").unwrap();
+        assert!(!open().unwrap().reads_in_place());
+        File::create(&path)
+            .unwrap()
+            .set_len(MAX_PINNED_BYTES + 1)
+            .unwrap();
+        let source = open().unwrap();
+        assert!(source.reads_in_place());
+        assert_eq!(
+            source.reader_path(&path).unwrap(),
+            path.canonicalize().unwrap()
+        );
+        source.verify(&CancellationToken::new()).unwrap();
+        assert_eq!(source.fingerprint(), open().unwrap().fingerprint());
+        std::fs::write(&sidecar, b"UTF-8").unwrap();
+        assert!(source.verify(&CancellationToken::new()).is_err());
+        assert_ne!(source.fingerprint(), open().unwrap().fingerprint());
+        std::fs::remove_file(&sidecar).unwrap();
+        source.verify(&CancellationToken::new()).unwrap();
+        std::fs::write(&path, b"shorter content").unwrap();
+        assert!(source.verify(&CancellationToken::new()).is_err());
     }
 
     #[test]

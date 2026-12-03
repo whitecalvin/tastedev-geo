@@ -66,7 +66,7 @@ export function storeNeeds(store: BundleDataStore, target: ServerKindName, setti
 }
 
 export function coverageStoreNeeds(store: BundleCoverageStore, target: ServerKindName, settings: StoreSettings): Array<keyof StoreSettings> | null {
-  if (target === 'tastegeo' && !['geotiff', 'arcgrid', 'worldimage'].includes(store.type.toLowerCase())) return null;
+  if (target === 'tastegeo' && !['geotiff', 'arcgrid', 'worldimage', 'imagemosaic'].includes(store.type.toLowerCase())) return null;
   const url = settings.url ?? store.url ?? undefined;
   if (target === 'tastegeo') return relativeFile(url) ? [] : ['url'];
   return url ? [] : ['url'];
@@ -126,7 +126,7 @@ export async function planImport(bundle: CatalogBundle, target: ServerKindName, 
     let action = decide(exists, true);
     const needs = action === 'skip' ? [] : coverageStoreNeeds(one, target, settings);
     let reason: string | undefined = action === 'skip' ? k('대상에 이미 있습니다.') : undefined;
-    if (needs === null) { action = exists ? 'skip' : 'blocked'; reason = k('TASTEGEO 는 GeoTIFF · ArcGrid · WorldImage 커버리지 저장소만 받습니다.'); }
+    if (needs === null) { action = exists ? 'skip' : 'blocked'; reason = k('TASTEGEO 는 GeoTIFF · ArcGrid · WorldImage · ImageMosaic 커버리지 저장소만 받습니다.'); }
     else if (needs.length) { action = exists ? 'skip' : 'blocked'; reason = k('대상 서버에 맞는 연결 정보를 넣으세요.'); }
     storeState.set(`cov|${one.workspace}:${one.name}`, exists ? 'present' : action);
     plan.push({ category: 'coveragestore', key: `${one.workspace}:${one.name}`, action, reason, storeKey, ...(needs?.length && action === 'blocked' ? { needs } : {}) });
@@ -280,17 +280,25 @@ export async function applyImport(bundle: CatalogBundle, target: ServerKindName,
     if (item?.action === 'create') await run(item, 'POST', `${ws(one.workspace)}/coveragestores.json`, document);
     else await run(item, 'PUT', paths.coveragestore(one.workspace, one.name), document);
   }
+  // GeoServer 는 범위를 자료에서 스스로 계산한다. TASTEGEO 에는 원본의 범위를 전달해야 한다.
+  const describe = (one: CatalogBundle['featureTypes'][number] | CatalogBundle['coverages'][number]) => ({
+    ...(one.title ? { title: one.title } : {}),
+    ...(one.abstract ? { abstract: one.abstract } : {}),
+    ...(one.keywords?.length ? { keywords: { string: one.keywords } } : {}),
+    ...(target === 'tastegeo' && one.nativeBounds ? { nativeBoundingBox: one.nativeBounds } : {}),
+    ...(target === 'tastegeo' && one.latLonBounds ? { latLonBoundingBox: one.latLonBounds } : {}),
+  });
   for (const one of bundle.featureTypes) {
     const item = actionOf('featuretype', `${one.workspace}:${one.name}`);
     if (item && failed('datastore', `${one.workspace}:${one.store}`)) { results.push({ ...item, ok: false, message: k('저장소를 만들지 못해 건너뛰었습니다.') }); continue; }
-    const document = json({ featureType: { name: one.name, nativeName: one.nativeName ?? one.name, ...(one.srs ? { srs: one.srs } : {}), ...(one.title ? { title: one.title } : {}), ...(one.abstract ? { abstract: one.abstract } : {}), ...(one.keywords.length ? { keywords: { string: one.keywords } } : {}) } });
+    const document = json({ featureType: { name: one.name, nativeName: one.nativeName ?? one.name, ...(one.srs ? { srs: one.srs } : {}), ...describe(one) } });
     if (item?.action === 'create') await run(item, 'POST', `${ws(one.workspace)}/datastores/${enc(one.store)}/featuretypes.json`, document);
     else await run(item, 'PUT', paths.featuretype(one.workspace, one.store, one.name), document);
   }
   for (const one of bundle.coverages) {
     const item = actionOf('coverage', `${one.workspace}:${one.name}`);
     if (item && failed('coveragestore', `${one.workspace}:${one.store}`)) { results.push({ ...item, ok: false, message: k('저장소를 만들지 못해 건너뛰었습니다.') }); continue; }
-    const document = json({ coverage: { name: one.name, nativeName: one.nativeName ?? one.name, ...(one.nativeName ? { nativeCoverageName: one.nativeName } : {}), ...(one.srs ? { srs: one.srs } : {}), ...(one.title ? { title: one.title } : {}) } });
+    const document = json({ coverage: { name: one.name, nativeName: one.nativeName ?? one.name, ...(one.nativeName ? { nativeCoverageName: one.nativeName } : {}), ...(one.srs ? { srs: one.srs } : {}), ...describe(one), ...(one.transparentColor ? { parameters: { entry: ['InputTransparentColor', 'OutputTransparentColor'].map((key) => ({ string: [key, one.transparentColor] })) } } : {}) } });
     if (item?.action === 'create') await run(item, 'POST', `${ws(one.workspace)}/coveragestores/${enc(one.store)}/coverages.json`, document);
     else await run(item, 'PUT', paths.coverage(one.workspace, one.store, one.name), document);
   }

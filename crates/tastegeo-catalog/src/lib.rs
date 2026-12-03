@@ -1054,10 +1054,7 @@ pub fn import_geoserver_data_dir(
     if !root.is_dir() {
         return Err(CatalogImportError::InvalidRoot);
     }
-    let analysis = tastegeo_config::analyze_data_dir(
-        &root,
-        tastegeo_config::DataDirAnalysisLimits::default(),
-    )?;
+    let analysis = tastegeo_config::observe_data_dir(&root)?;
     let mut catalog = Catalog::default();
     let mut issues = Vec::new();
     let service_metadata = import_service_metadata(&root, &analysis, max_xml_bytes, &mut issues)?;
@@ -4236,28 +4233,31 @@ pub enum CatalogError {
     InvalidUrlCheckRegex,
 }
 
+/// Reads `#RRGGBB` (or `0xRRGGBB`), the form `GeoServer` writes colours in.
+#[must_use]
+pub fn parse_hex_color(value: &str) -> Option<[u8; 3]> {
+    let hex = value
+        .strip_prefix('#')
+        .or_else(|| value.strip_prefix("0x"))?;
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let packed = u32::from_str_radix(hex, 16).ok()?.to_be_bytes();
+    Some([packed[1], packed[2], packed[3]])
+}
+
 fn store_coverage_parameter(
     parsed: &mut ParsedResourceMetadata,
     value: &str,
 ) -> Result<(), CatalogImportError> {
     if let Some(key) = parsed.coverage_parameter.take() {
-        if key == "OutputTransparentColor" {
-            let hex = value
-                .strip_prefix('#')
-                .or_else(|| value.strip_prefix("0x"))
-                .ok_or(CatalogImportError::MalformedXml)?;
-            if hex.len() != 6 || !hex.is_ascii() {
-                return Err(CatalogImportError::MalformedXml);
+        // A `GeoTIFF` only has the input colour; a mosaic's output colour wins. Empty is unset.
+        let output = key == "OutputTransparentColor";
+        if (output || key == "InputTransparentColor") && !value.is_empty() {
+            let color = parse_hex_color(value).ok_or(CatalogImportError::MalformedXml)?;
+            if output || parsed.coverage_output_transparent_color.is_none() {
+                parsed.coverage_output_transparent_color = Some(color);
             }
-            let mut color = [0u8; 3];
-            for (target, part) in color.iter_mut().zip(hex.as_bytes().as_chunks::<2>().0) {
-                *target = u8::from_str_radix(
-                    std::str::from_utf8(part).map_err(|_| CatalogImportError::MalformedXml)?,
-                    16,
-                )
-                .map_err(|_| CatalogImportError::MalformedXml)?;
-            }
-            parsed.coverage_output_transparent_color = Some(color);
         }
     } else {
         parsed.coverage_parameter = Some(value.to_owned());
@@ -4268,6 +4268,29 @@ fn store_coverage_parameter(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_coverage_takes_its_transparent_color_from_either_parameter() {
+        let color = |entries: &[(&str, &str)]| {
+            let mut parsed = ParsedResourceMetadata::default();
+            for (key, value) in entries {
+                store_coverage_parameter(&mut parsed, key)?;
+                store_coverage_parameter(&mut parsed, value)?;
+            }
+            Ok::<_, CatalogImportError>(parsed.coverage_output_transparent_color)
+        };
+        let (input, output) = ("InputTransparentColor", "OutputTransparentColor");
+        assert_eq!(
+            color(&[(input, "#0a0B0c"), (output, "")]).unwrap(),
+            Some([10, 11, 12])
+        );
+        assert_eq!(
+            color(&[(output, "0xffffff"), (input, "#000000")]).unwrap(),
+            Some([255; 3])
+        );
+        assert_eq!(color(&[(output, ""), ("Filter", "#000000")]).unwrap(), None);
+        assert!(color(&[(input, "#+00000")]).is_err());
+    }
 
     #[test]
     fn tile_gridsets_validate_and_round_trip() {

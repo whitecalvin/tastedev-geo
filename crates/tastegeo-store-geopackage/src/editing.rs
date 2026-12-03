@@ -25,7 +25,7 @@ use tastegeo_datastore_api::{
     FeatureType, InsertIdentity, Query, QueryContext, SchemaTypeHints, StoreError, Transaction,
     TransactionMode, Value, VectorStore,
 };
-use tastegeo_geometry::{Geometry, GeometryLimits, from_wkb};
+use tastegeo_geometry::{Geometry, GeometryLimits, from_wkb_structural};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
 const RESULT_LIMIT: usize = 1_048_576;
@@ -46,7 +46,7 @@ impl EditableGeoPackageStore {
     /// Rejects invalid containers, existing fences, unsafe generations and busy files.
     pub fn initialize(path: impl AsRef<Path>, generation: &str) -> Result<(), StoreError> {
         valid_token(generation)?;
-        let original = GeoPackageStore::open(path.as_ref())?;
+        let original = GeoPackageStore::open_copy(path.as_ref())?;
         let existing: bool = read_only(&original.path)?
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='tastegeo_edit_control')",
@@ -99,7 +99,7 @@ impl EditableGeoPackageStore {
             .canonicalize()
             .map_err(|_| StoreError::Backend)?;
         crash_recovery::recover(&path, generation)?;
-        let current = GeoPackageStore::open(&path)?;
+        let current = GeoPackageStore::open_copy(&path)?;
         let connection = read_only(&current.path)?;
         generation_matches(&connection, generation, false)?;
         Ok(Self {
@@ -175,6 +175,15 @@ impl VectorStore for EditableGeoPackageStore {
         query: Query,
     ) -> Result<FeatureStream, StoreError> {
         self.snapshot()?.query(context, query).await
+    }
+    async fn metadata_feature_count(
+        &self,
+        context: &QueryContext,
+        query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        self.snapshot()?
+            .metadata_feature_count(context, query)
+            .await
     }
     async fn begin(
         &self,
@@ -539,7 +548,8 @@ impl Transaction for GeoPackageTransaction {
             let connection = self.connection.take();
             tokio::task::spawn_blocking(move || {
                 drop(connection);
-                let fresh = GeoPackageStore::open(&owner.path)?.with_primary_keys_exposed(exposed);
+                let fresh =
+                    GeoPackageStore::open_copy(&owner.path)?.with_primary_keys_exposed(exposed);
                 *owner.current.write().map_err(|_| StoreError::Backend)? = fresh;
                 Ok::<_, StoreError>(())
             })
@@ -572,8 +582,8 @@ fn refresh_rollback(
     identity: &same_file::Handle,
 ) -> Result<(), StoreError> {
     verify_identity(&owner.path, identity)?;
-    let fresh =
-        GeoPackageStore::open(&owner.path)?.with_primary_keys_exposed(before.expose_primary_keys);
+    let fresh = GeoPackageStore::open_copy(&owner.path)?
+        .with_primary_keys_exposed(before.expose_primary_keys);
     committed_snapshot::equal(before, &fresh)?;
     *owner.current.write().map_err(|_| StoreError::Backend)? = fresh;
     Ok(())
@@ -1124,7 +1134,7 @@ fn function_geometry(value: ValueRef<'_>) -> rusqlite::Result<Geometry> {
         u32::from_le_bytes(bytes[4..8].try_into().map_err(|_| fail())?)
     };
     let binary = geopackage_binary(bytes, srid).map_err(|_| fail())?;
-    let decoded = from_wkb(binary.wkb, GeometryLimits::default()).map_err(|_| fail())?;
+    let decoded = from_wkb_structural(binary.wkb, GeometryLimits::default()).map_err(|_| fail())?;
     if decoded.ewkb || decoded.srid.is_some() {
         return Err(fail());
     }

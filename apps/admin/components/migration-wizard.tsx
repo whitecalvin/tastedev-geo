@@ -8,11 +8,10 @@ import type { RestMigrationReport } from '@/lib/tastegeo/migration';
 import type { CompareSide } from '@/lib/tastegeo/compare';
 import { storeKeyOf, type ApplyResult, type PlanItem } from '@/lib/catalog-bundle/import';
 import { bundleSize, emptyBundle, type BundleCoverageStore, type BundleDataStore, type CatalogBundle } from '@/lib/catalog-bundle/model';
-import { uploadApiUrl } from '@/lib/tastegeo/data-upload';
 import { suggestSecrets, transferFile, verifyLayer, type VerifyState } from '@/lib/tastegeo/migration-files';
 import { fetchBundle, openBundleImport } from '@/components/catalog-bundle';
 import { MigrationReport } from '@/components/migration-report';
-import { connectionHeaders, useServers } from '@/components/servers/server-store';
+import { connectionHeaders, connectionVersionOf, useServers } from '@/components/servers/server-store';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { EmptyState, Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
@@ -24,7 +23,7 @@ import { useTabState } from '@/lib/tab-state';
 
 // GeoServer 전환 마법사 — 연결 선택 → 점검 → 데이터 → 설정 → 확인을 차례로 안내한다.
 // 점검(/api/migration/rest) · 설정 이동(/api/bundle) · 레이어 비교(/api/compare)는 기존 기능을 그대로 쓰고, 데이터 파일만
-// GeoServer 의 /rest/resource 에서 받아(/api/migration/files) TASTEGEO 올리기(configure=none)로 보낸다. GeoServer 에는 쓰지 않는다.
+// GeoServer 에서 TASTEGEO 로 바로 보낸다(/api/migration/files). GeoServer 에는 쓰지 않는다.
 
 const STEPS = [k('연결 선택'), k('점검'), k('데이터'), k('설정'), k('확인')];
 const WORKSPACE = /^[^/\\?#:]{1,160}$/;
@@ -146,14 +145,14 @@ export function MigrationWizard() {
             <p className="text-sm text-muted">{t('옮길 설정은 {0}개입니다.', bundleSize(bundle))}</p>
           </>
         ) : null}
-        {step === 2 && bundle ? <DataStep source={source} target={target} bundle={bundle} /> : null}
+        {step === 2 && bundle ? <DataStep source={source} target={target} bundle={bundle} running={busy} setRunning={setBusy} /> : null}
         {step === 3 && bundle ? <SettingsStep target={target} bundle={bundle} label={name(source)} onDone={() => setStep(4)} /> : null}
         {step === 4 && bundle ? <VerifyStep source={source} target={target} layers={bundle.layers.map((one) => `${one.workspace}:${one.name}`)} /> : null}
 
         {step > 0 ? (
           <div className="flex justify-between border-t border-line pt-3">
-            <button type="button" onClick={() => setStep(step - 1)} className={buttonClass}><ArrowLeft size={14} aria-hidden="true" />{t('이전')}</button>
-            {step < STEPS.length - 1 ? <button type="button" onClick={() => setStep(step + 1)} className={primaryButtonClass}>{t('다음')}<ArrowRight size={14} aria-hidden="true" /></button> : null}
+            <button type="button" onClick={() => setStep(step - 1)} disabled={busy} className={buttonClass}><ArrowLeft size={14} aria-hidden="true" />{t('이전')}</button>
+            {step < STEPS.length - 1 ? <button type="button" onClick={() => setStep(step + 1)} disabled={busy} className={primaryButtonClass}>{t('다음')}<ArrowRight size={14} aria-hidden="true" /></button> : null}
           </div>
         ) : null}
       </div>
@@ -161,15 +160,34 @@ export function MigrationWizard() {
   );
 }
 
-type Progress = { state: 'running' | 'done' | 'failed'; message?: string };
+type Progress = { state: 'running' | 'done' | 'failed'; message?: string; bytes?: number };
+
+/** 저장소 하나의 파일을 옮긴다 — 답의 줄마다 진행량, 마지막 줄에 결과. */
+async function transferStore(request: { server: string; target: string; category: string; workspace: string; store: string }, onBytes: (bytes: number) => void): Promise<void> {
+  const response = await fetch('/api/migration/files', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...request, targetVersion: connectionVersionOf(request.target) }) });
+  if (!response.ok) throw new Error(await errorOf(response));
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) throw new Error(k('파일을 옮기는 중에 연결이 끊겼습니다.'));
+    const lines = (rest + value).split('\n');
+    rest = lines.pop() ?? '';
+    for (const line of lines) {
+      const message = JSON.parse(line) as { bytes?: number; done?: true; error?: string };
+      if (message.error !== undefined) throw new Error(message.error);
+      if (message.done) return;
+      if (message.bytes !== undefined) onBytes(message.bytes);
+    }
+  }
+}
 
 /** 데이터 — 파일 저장소를 옮기고, PostGIS 는 서버 환경 변수를 안내한다. */
-function DataStep({ source, target, bundle }: { source: string; target: string; bundle: CatalogBundle }) {
+function DataStep({ source, target, bundle, running, setRunning }: { source: string; target: string; bundle: CatalogBundle; running: boolean; setRunning: (running: boolean) => void }) {
   const t = useT();
   const [present, setPresent] = useState<Set<string> | null>(null);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<Record<string, Progress>>({});
-  const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const rows = storeRows(bundle);
   const { secrets } = suggestSecrets(bundle.dataStores, `<${t('비밀번호')}>`);
@@ -195,15 +213,9 @@ function DataStep({ source, target, bundle }: { source: string; target: string; 
       const failed = results.find((one) => !one.ok);
       if (failed) throw new Error(`${failed.key}: ${failed.message ?? failed.status}`);
       for (const { key, category, store } of chosen) {
-        const file = transferFile(store);
-        if ('reason' in file) continue;
         setProgress((before) => ({ ...before, [key]: { state: 'running' } }));
         try {
-          const download = await fetch('/api/migration/files', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ server: source, category, workspace: store.workspace, store: store.name }) });
-          if (!download.ok) throw new Error(await errorOf(download));
-          const data = await download.blob();
-          const upload = await fetch(uploadApiUrl(store.workspace, store.name, file.kind, false), { method: 'PUT', headers: { 'content-type': 'application/octet-stream', ...connectionHeaders(target) }, body: data });
-          if (!upload.ok) throw new Error(await errorOf(upload));
+          await transferStore({ server: source, target, category, workspace: store.workspace, store: store.name }, (bytes) => setProgress((before) => ({ ...before, [key]: { state: 'running', bytes } })));
           setProgress((before) => ({ ...before, [key]: { state: 'done' } }));
         } catch (caught) { setProgress((before) => ({ ...before, [key]: { state: 'failed', message: textOf(caught) } })); }
       }
@@ -214,7 +226,7 @@ function DataStep({ source, target, bundle }: { source: string; target: string; 
   const toggle = (key: string) => setSkipped((before) => { const next = new Set(before); if (!next.delete(key)) next.add(key); return next; });
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm leading-relaxed text-muted">{t('GeoServer 의 data_dir 안에 있는 Shapefile · GeoPackage · GeoTIFF 를 받아 TASTEGEO 에 저장소로 만듭니다. 파일을 이미 직접 복사했다면 건너뛰고 다음 단계로 가세요.')}</p>
+      <p className="text-sm leading-relaxed text-muted">{t('GeoServer 의 data_dir 안에 있는 Shapefile · GeoPackage · GeoTIFF · ArcGrid · WorldImage · ImageMosaic 파일을 TASTEGEO 로 보내 저장소로 만듭니다. 파일을 이미 직접 복사했다면 건너뛰고 다음 단계로 가세요.')}</p>
       {error ? <Notice tone="danger" onClose={() => setError(null)}>{t(error)}</Notice> : null}
       {rows.length === 0 ? <EmptyState>{t('옮길 저장소가 없습니다.')}</EmptyState> : (
         <TableWrap label={t('데이터 저장소')}>
@@ -230,7 +242,7 @@ function DataStep({ source, target, bundle }: { source: string; target: string; 
                   <Td label={t('이름')} className="break-all font-mono text-xs">{store.workspace}:{store.name}</Td>
                   <Td label={t('형식')} className="font-mono text-xs">{store.type}</Td>
                   <Td label={t('상태')} className="text-xs leading-relaxed">
-                    {state?.state === 'running' ? <span className="inline-flex items-center gap-1 text-accent"><LoaderCircle size={13} className="animate-spin" aria-hidden="true" />{t('옮기는 중…')}</span>
+                    {state?.state === 'running' ? <span className="inline-flex items-center gap-1 text-accent"><LoaderCircle size={13} className="animate-spin" aria-hidden="true" />{state.bytes ? t('옮기는 중… {0} MB', (state.bytes / 1024 / 1024).toFixed(1)) : t('옮기는 중…')}</span>
                       : state?.state === 'done' ? <span className="inline-flex items-center gap-1 text-[var(--ok)]"><Check size={13} aria-hidden="true" />{t('옮겼습니다.')}</span>
                         : state?.state === 'failed' ? <span className="text-danger">{t(state.message ?? '')}</span>
                           : present?.has(key) ? t('대상에 이미 있습니다.')

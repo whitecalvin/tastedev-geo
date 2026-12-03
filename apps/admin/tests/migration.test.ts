@@ -34,7 +34,8 @@ describe('migration check', () => {
     assert.equal(classifyCoverageStore('a:nc', { coverageStore: { type: 'NetCDF', url: 'file:data/a.nc' } }).verdict, 'unsupported');
     assert.equal(classifyCoverageStore('a:grid', { coverageStore: { type: 'ArcGrid', url: 'file:data/dem.asc' } }).verdict, 'supported');
     assert.equal(classifyCoverageStore('a:photo', { coverageStore: { type: 'WorldImage', url: 'file:data/photo.png' } }).verdict, 'supported');
-    assert.equal(classifyCoverageStore('a:jpeg', { coverageStore: { type: 'WorldImage', url: 'file:data/photo.jpg' } }).verdict, 'unsupported');
+    assert.equal(classifyCoverageStore('a:jpeg', { coverageStore: { type: 'WorldImage', url: 'file:data/photo.jpg' } }).verdict, 'supported');
+    assert.equal(classifyCoverageStore('a:gif', { coverageStore: { type: 'WorldImage', url: 'file:data/photo.gif' } }).verdict, 'unsupported');
     assert.equal(classifyLayerGroup('base', { layerGroup: { mode: 'NAMED' } }).verdict, 'supported');
     assert.equal(classifyLayerGroup('tree', { layerGroup: { mode: 'CONTAINER' } }).verdict, 'unsupported');
     assert.equal(classifyStyle('line', { style: { format: 'sld' } }).verdict, 'supported');

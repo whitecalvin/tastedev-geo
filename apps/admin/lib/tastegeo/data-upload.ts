@@ -2,6 +2,13 @@
 // 서버의 GeoServer 호환 REST(PUT …/datastores/{저장소}/file.shp · file.gpkg · file.parquet, …/coveragestores/{저장소}/file.geotiff)로 보낸다. node 모듈 없음.
 
 export type UploadKind = 'shapefile' | 'geopackage' | 'geoparquet' | 'geotiff';
+/** 전환 마법사가 여러 파일을 zip 으로 묶어 보내는 래스터 저장소까지. */
+export type TransferKind = UploadKind | 'arcgrid' | 'worldimage' | 'imagemosaic';
+
+const REST_FILE: Record<TransferKind, string> = {
+  shapefile: 'datastores/*/file.shp', geopackage: 'datastores/*/file.gpkg', geoparquet: 'datastores/*/file.parquet',
+  geotiff: 'coveragestores/*/file.geotiff', arcgrid: 'coveragestores/*/file.arcgrid', worldimage: 'coveragestores/*/file.worldimage', imagemosaic: 'coveragestores/*/file.imagemosaic',
+};
 
 const NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,159}$/;
 
@@ -26,11 +33,9 @@ export function validName(name: string): boolean {
 }
 
 /** 서버 REST 경로 — 이름이 틀리면 null. */
-export function uploadPath(workspace: string, store: string, kind: UploadKind): string | null {
+export function uploadPath(workspace: string, store: string, kind: TransferKind): string | null {
   if (!validName(workspace) || !validName(store)) return null;
-  const encode = encodeURIComponent;
-  if (kind === 'geotiff') return `/rest/workspaces/${encode(workspace)}/coveragestores/${encode(store)}/file.geotiff`;
-  return `/rest/workspaces/${encode(workspace)}/datastores/${encode(store)}/${kind === 'shapefile' ? 'file.shp' : kind === 'geoparquet' ? 'file.parquet' : 'file.gpkg'}`;
+  return `/rest/workspaces/${encodeURIComponent(workspace)}/${REST_FILE[kind].replace('*', encodeURIComponent(store))}`;
 }
 
 /** 화면이 부를 대리 API 주소. */

@@ -1,7 +1,7 @@
 #![doc = "Read-only `GeoPackage` vector data-store adapter."]
 #![forbid(unsafe_code)]
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{
@@ -19,13 +19,16 @@ use rusqlite::{
 };
 use serde::{Deserialize, de::IgnoredAny};
 use tastegeo_crs::CrsId;
+use tastegeo_datastore_api::local_source::{
+    LocalSourceFingerprint, LocalSourceSnapshot, MAX_PINNED_BYTES,
+};
 use tastegeo_datastore_api::{
     AttributeDescriptor, Capabilities, Capability, Comparison, DataType, Feature, FeatureStream,
     FeatureType, Literal, Predicate, Query, QueryContext, SchemaTypeHint, SchemaTypeHints,
     SortDirection, StoreError, Transaction, TransactionMode, Value, VectorStore,
     is_valid_date_literal, is_valid_datetime_literal,
 };
-use tastegeo_geometry::{Geometry, GeometryLimits, OutputDimension, from_wkb};
+use tastegeo_geometry::{Geometry, GeometryLimits, OutputDimension, from_wkb_structural};
 use tokio_stream::wrappers::ReceiverStream;
 
 pub const COMPONENT: &str = "store_geopackage";
@@ -71,6 +74,20 @@ type DiscoveredSchemas = (
     BTreeMap<String, BTreeMap<String, GeoPackageValueConstraint>>,
     BTreeSet<String>,
 );
+type Inspected = (DiscoveredSchemas, BTreeSet<String>);
+type ValidatedFiles = VecDeque<(LocalSourceFingerprint, Inspected)>;
+
+const MAX_VALIDATED_FILES: usize = 256;
+
+/// What validation found in recently opened files: every catalog change reopens every store, and
+/// an unchanged file need not be validated again.
+fn validated_files() -> std::sync::MutexGuard<'static, ValidatedFiles> {
+    static FILES: std::sync::Mutex<ValidatedFiles> = std::sync::Mutex::new(VecDeque::new());
+    FILES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 type ColumnMetadata = (String, String, bool, i64);
 type CoreColumnMetadata = (String, String, bool, Option<String>, i64);
 type RTreeRow = (
@@ -222,7 +239,15 @@ impl GeoPackageStore {
     /// # Errors
     /// Returns a stable schema/backend error for invalid paths or containers.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
-        let path = path.as_ref();
+        Self::open_with(path.as_ref(), false)
+    }
+
+    /// Like [`Self::open`], always reading a private copy: the source is edited while it is served.
+    fn open_copy(path: &Path) -> Result<Self, StoreError> {
+        Self::open_with(path, true)
+    }
+
+    fn open_with(path: &Path, copy: bool) -> Result<Self, StoreError> {
         if !path.is_file()
             || !path
                 .extension()
@@ -231,45 +256,41 @@ impl GeoPackageStore {
             return Err(StoreError::InvalidSchema);
         }
         let path = path.canonicalize().map_err(|_| StoreError::Backend)?;
-        let sidecar = |suffix: &str| {
-            let mut name = path.as_os_str().to_os_string();
-            name.push(suffix);
-            PathBuf::from(name)
+        let required = std::slice::from_ref(&path);
+        let sidecars = side_files(&path);
+        let large = path.metadata().map_err(|_| StoreError::Backend)?.len() > MAX_PINNED_BYTES;
+        let source = if copy || has_pending_pages(&path) {
+            LocalSourceSnapshot::capture(required, &sidecars)?
+        } else {
+            LocalSourceSnapshot::for_reading(required, &sidecars)?
         };
-        let source = tastegeo_datastore_api::local_source::LocalSourceSnapshot::capture(
-            std::slice::from_ref(&path),
-            &[sidecar("-wal"), sidecar("-journal")],
-        )?;
         let path = source.reader_path(&path)?;
-        let mut connection = read_only(&path)?;
-        validate_container_header(&connection)?;
-        validate_file_integrity(&mut connection)?;
+        let fingerprint = source.fingerprint();
+        let known = validated_files()
+            .iter()
+            .find(|(key, _)| *key == fingerprint)
+            .map(|(_, value)| value.clone());
         let (
-            schemas,
-            geometry_columns,
-            geometry_metadata,
-            id_columns,
-            value_constraints,
-            rtree_hints,
-        ) = discover(&connection)?;
-        if schemas.is_empty() {
-            return Err(StoreError::InvalidSchema);
-        }
-        // JDBC reports the declared NOT NULL bit, independently of the
-        // implicit non-null rowid/primary-key constraint used for feature IDs.
-        let mut optional_public_primary_keys = BTreeSet::new();
-        for (table, identifier) in &id_columns {
-            let optional = connection
-                .query_row(
-                    r#"SELECT "notnull" = 0 FROM pragma_table_info(?1) WHERE name = ?2"#,
-                    params![table, identifier],
-                    |row| row.get::<_, bool>(0),
-                )
-                .map_err(|_| StoreError::InvalidSchema)?;
-            if optional || has_auto_increment_key(&connection, table)? {
-                optional_public_primary_keys.insert(table.clone());
+            (
+                schemas,
+                geometry_columns,
+                geometry_metadata,
+                id_columns,
+                value_constraints,
+                rtree_hints,
+            ),
+            optional_public_primary_keys,
+        ) = if let Some(known) = known {
+            known
+        } else {
+            let found = Self::inspect(&path, large)?;
+            let mut files = validated_files();
+            if files.len() == MAX_VALIDATED_FILES {
+                files.pop_front();
             }
-        }
+            files.push_back((fingerprint, found.clone()));
+            found
+        };
         Ok(Self {
             path,
             source,
@@ -282,6 +303,36 @@ impl GeoPackageStore {
             value_constraints,
             rtree_hints,
         })
+    }
+
+    /// Validates the container. Large files skip the checks that read every page or
+    /// decode every row: they take minutes, and `SQLite` reports damage when it meets it.
+    fn inspect(path: &Path, large: bool) -> Result<Inspected, StoreError> {
+        let mut connection = read_only(path)?;
+        validate_container_header(&connection)?;
+        if !large {
+            validate_file_integrity(&mut connection)?;
+        }
+        let discovered = discover(&connection, large)?;
+        if discovered.0.is_empty() {
+            return Err(StoreError::InvalidSchema);
+        }
+        // JDBC reports the declared NOT NULL bit, independently of the
+        // implicit non-null rowid/primary-key constraint used for feature IDs.
+        let mut optional_public_primary_keys = BTreeSet::new();
+        for (table, identifier) in &discovered.3 {
+            let optional = connection
+                .query_row(
+                    r#"SELECT "notnull" = 0 FROM pragma_table_info(?1) WHERE name = ?2"#,
+                    params![table, identifier],
+                    |row| row.get::<_, bool>(0),
+                )
+                .map_err(|_| StoreError::InvalidSchema)?;
+            if optional || has_auto_increment_key(&connection, table)? {
+                optional_public_primary_keys.insert(table.clone());
+            }
+        }
+        Ok((discovered, optional_public_primary_keys))
     }
 
     /// Selects whether the storage identifier is also a public feature attribute.
@@ -335,11 +386,36 @@ impl GeoPackageStore {
     }
 }
 
+/// The `SQLite` side files of a container (`-wal`, `-journal`).
+fn side_files(path: &Path) -> [PathBuf; 2] {
+    ["-wal", "-journal"].map(|suffix| {
+        let mut name = path.as_os_str().to_os_string();
+        name.push(suffix);
+        PathBuf::from(name)
+    })
+}
+
+/// Whether a side file holds pages that belong to the container.
+fn has_pending_pages(path: &Path) -> bool {
+    side_files(path)
+        .iter()
+        .any(|file| file.metadata().is_ok_and(|metadata| metadata.len() > 0))
+}
+
+/// Opens a container that does not change while it is read. `immutable` keeps `SQLite` from
+/// creating `-wal` and `-shm` files next to a source that is read in place.
 fn read_only(path: &Path) -> Result<Connection, StoreError> {
-    let connection = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let uri = url::Url::from_file_path(path)
+        .ok()
+        .filter(|uri| uri.host().is_none() && !has_pending_pages(path));
+    let connection = match uri {
+        Some(uri) => Connection::open_with_flags(
+            format!("{uri}?immutable=1"),
+            flags | OpenFlags::SQLITE_OPEN_URI,
+        ),
+        None => Connection::open_with_flags(path, flags),
+    }
     .map_err(|_| StoreError::Backend)?;
     connection
         .pragma_update(None, "query_only", true)
@@ -418,12 +494,17 @@ fn validate_file_integrity_with_budget(
     result.and(cleared)
 }
 
-fn discover(connection: &Connection) -> Result<DiscoveredSchemas, StoreError> {
+fn discover(connection: &Connection, large: bool) -> Result<DiscoveredSchemas, StoreError> {
     validate_metadata_contracts(connection)?;
     let mut discovered = discover_feature_schemas(connection)?;
     discover_attribute_schemas(connection, &mut discovered)?;
-    discovered.5 =
-        discover_validated_rtree_hints(connection, &discovered.1, &discovered.2, &discovered.3)?;
+    discovered.5 = discover_validated_rtree_hints(
+        connection,
+        &discovered.1,
+        &discovered.2,
+        &discovered.3,
+        large,
+    )?;
     Ok(discovered)
 }
 
@@ -7874,6 +7955,7 @@ fn discover_validated_rtree_hints(
     geometry_columns: &BTreeMap<String, String>,
     geometry_metadata: &BTreeMap<String, GeoPackageGeometryMetadata>,
     id_columns: &BTreeMap<String, String>,
+    large: bool,
 ) -> Result<BTreeSet<String>, StoreError> {
     let extension_table_exists = connection
         .query_row(
@@ -7904,11 +7986,36 @@ fn discover_validated_rtree_hints(
             .get(table)
             .ok_or(StoreError::InvalidSchema)?;
         let id_column = id_columns.get(table).ok_or(StoreError::InvalidSchema)?;
-        if rtree_rows_are_complete(connection, table, geometry_column, id_column, metadata)? {
+        let complete = if large {
+            rtree_covers_every_geometry(connection, table, geometry_column)?
+        } else {
+            rtree_rows_are_complete(connection, table, geometry_column, id_column, metadata)?
+        };
+        if complete {
             validated.insert(table.clone());
         }
     }
     Ok(validated)
+}
+
+/// The large-file check: as many index rows as geometries, kept in step by the standard triggers.
+fn rtree_covers_every_geometry(
+    connection: &Connection,
+    table: &str,
+    geometry_column: &str,
+) -> Result<bool, StoreError> {
+    connection
+        .query_row(
+            &format!(
+                "SELECT (SELECT count({}) FROM {}) = (SELECT count(*) FROM {})",
+                quote(geometry_column),
+                quote(table),
+                quote(&format!("rtree_{table}_{geometry_column}_rowid"))
+            ),
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|_| StoreError::InvalidSchema)
 }
 
 fn rtree_rows_are_complete(
@@ -9776,6 +9883,71 @@ impl VectorStore for GeoPackageStore {
         Ok(hints)
     }
 
+    async fn metadata_feature_count(
+        &self,
+        context: &QueryContext,
+        query: Query,
+    ) -> Result<Option<u64>, StoreError> {
+        cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
+        let schema = self
+            .schemas
+            .get(&query.type_name)
+            .ok_or(StoreError::TypeNotFound)?;
+        let schema = self.public_schema(schema);
+        query.validate(&schema)?;
+        // Spatial conditions are decided on decoded geometries, not in SQL.
+        if query.bbox.is_some()
+            || query
+                .predicate
+                .as_ref()
+                .is_some_and(predicate_contains_spatial)
+        {
+            return Ok(None);
+        }
+        let (geometry, id_column) = self.query_type_metadata(&query.type_name)?;
+        let (sql, parameters) = plan_sql(
+            &Query {
+                sort: Vec::new(),
+                offset: 0,
+                ..query
+            },
+            &schema,
+            std::slice::from_ref(&id_column),
+            geometry.as_ref().map(|(column, _)| column.as_str()),
+            &id_column,
+            i64::MAX.unsigned_abs(),
+        )?;
+        let (path, cancellation) = (self.path.clone(), context.cancellation.clone());
+        tokio::task::spawn_blocking(move || {
+            let mut connection = read_only(&path)?;
+            let observed = cancellation.clone();
+            connection
+                .progress_handler(1000, Some(move || observed.is_cancelled()))
+                .map_err(|_| StoreError::Backend)?;
+            connection
+                .query_row(
+                    &format!("SELECT count(*) FROM ({sql})"),
+                    params_from_iter(parameters.iter()),
+                    |row| row.get::<_, u64>(0),
+                )
+                .map(Some)
+                .map_err(|_| {
+                    if cancellation.is_cancelled() {
+                        StoreError::Cancelled
+                    } else {
+                        StoreError::Backend
+                    }
+                })
+        })
+        .await
+        .map_err(|_| StoreError::Backend)?
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the plan and the rows it streams are set up together"
+    )]
     async fn query(
         &self,
         context: &QueryContext,
@@ -9841,6 +10013,7 @@ impl VectorStore for GeoPackageStore {
             &id_column,
             fetch,
         )?;
+        let dense = dense_plan(&sql_query, geometry.as_ref(), &id_column, &sql);
         let path = self.path.clone();
         let schema = schema.clone();
         let cancellation = context.cancellation.clone();
@@ -9855,6 +10028,10 @@ impl VectorStore for GeoPackageStore {
         let (sender, receiver) = tokio::sync::mpsc::channel(8);
         let source = self.source.clone();
         tokio::task::spawn_blocking(move || {
+            let sql = match dense {
+                Some((probe, envelope, checking)) if is_dense(&path, &probe, envelope) => checking,
+                _ => sql,
+            };
             let result = stream_rows(
                 &path,
                 &sql,
@@ -10208,11 +10385,57 @@ fn rtree_sql(
     let min_x = push_sql_value(parameters, SqlValue::Real(envelope.min_x));
     let max_y = push_sql_value(parameters, SqlValue::Real(envelope.max_y));
     let min_y = push_sql_value(parameters, SqlValue::Real(envelope.min_y));
+    let (driving, _) = rtree_conditions(table, geometry_column, id_column);
     Ok(format!(
-        "EXISTS (SELECT 1 FROM {} r WHERE r.id=t.{} AND r.minx<=?{max_x} AND r.maxx>=?{min_x} AND r.miny<=?{max_y} AND r.maxy>=?{min_y})",
-        quote(&format!("rtree_{table}_{geometry_column}")),
-        quote(id_column)
+        "{driving}r.minx<=?{max_x} AND r.maxx>=?{min_x} AND r.miny<=?{max_y} AND r.maxy>=?{min_y})"
     ))
+}
+
+/// From this many matches on, rows are walked in order and checked against the index: the page is
+/// filled long before every matching identifier could be collected.
+const DENSE_MATCHES: u32 = 100_000;
+
+/// The probe for [`DENSE_MATCHES`], the box it counts in, and the statement to use if it is reached.
+fn dense_plan(
+    query: &Query,
+    geometry: Option<&(String, GeoPackageGeometryMetadata)>,
+    id_column: &str,
+    sql: &str,
+) -> Option<(String, tastegeo_geometry::Envelope, String)> {
+    let ((column, _), (envelope, _)) = (geometry?, query.bbox?);
+    if !query.sort.is_empty() {
+        return None;
+    }
+    let (driving, checking) = rtree_conditions(&query.type_name, column, id_column);
+    let probe = format!(
+        "SELECT count(*) FROM (SELECT 1 FROM {} WHERE minx<=?1 AND maxx>=?2 AND miny<=?3 AND maxy>=?4 LIMIT {DENSE_MATCHES})",
+        quote(&format!("rtree_{}_{column}", query.type_name))
+    );
+    Some((probe, envelope, sql.replacen(&driving, &checking, 1)))
+}
+
+/// How a box condition starts: finding rows from the index, or checking each row against it.
+fn rtree_conditions(table: &str, geometry_column: &str, id_column: &str) -> (String, String) {
+    let rtree = quote(&format!("rtree_{table}_{geometry_column}"));
+    let id = quote(id_column);
+    (
+        format!("t.{id} IN (SELECT r.id FROM {rtree} r WHERE "),
+        format!("EXISTS (SELECT 1 FROM {rtree} r WHERE r.id=t.{id} AND "),
+    )
+}
+
+/// A failed probe only costs the faster plan; the query itself reports the error.
+fn is_dense(path: &Path, probe: &str, envelope: tastegeo_geometry::Envelope) -> bool {
+    let bounds = [
+        envelope.max_x,
+        envelope.min_x,
+        envelope.max_y,
+        envelope.min_y,
+    ];
+    read_only(path)
+        .ok()
+        .and_then(|connection| connection.query_row(probe, bounds, |row| row.get(0)).ok())
+        .is_some_and(|count: u32| count >= DENSE_MATCHES)
 }
 
 fn literal_value(literal: &Literal) -> SqlValue {
@@ -10544,8 +10767,8 @@ fn decode(
     if let Some(metadata) = geometry_metadata {
         let bytes = value.as_blob().map_err(|_| StoreError::Backend)?;
         let binary = geopackage_binary(bytes, metadata.srid)?;
-        let decoded =
-            from_wkb(binary.wkb, GeometryLimits::default()).map_err(|_| StoreError::Backend)?;
+        let decoded = from_wkb_structural(binary.wkb, GeometryLimits::default())
+            .map_err(|_| StoreError::Backend)?;
         if decoded.ewkb || decoded.srid.is_some() {
             return Err(StoreError::Backend);
         }
@@ -16667,6 +16890,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn complete_rtree_is_a_bounded_hint_and_incomplete_rows_fall_back() {
         use futures_util::TryStreamExt;
 
@@ -16675,6 +16899,58 @@ mod tests {
         let (_directory, path) = complete_rtree_fixture(false);
         let store = GeoPackageStore::open(path).unwrap();
         assert!(store.rtree_hints.contains("roads"));
+        // Both plans for a box find the same rows.
+        let mut boxed = query.clone();
+        boxed.predicate = None;
+        let (geometry, id) = store.query_type_metadata("roads").unwrap();
+        let (driving, parameters) = plan_sql(
+            &boxed,
+            &store.schemas["roads"],
+            std::slice::from_ref(&id),
+            geometry.as_ref().map(|(column, _)| column.as_str()),
+            &id,
+            100,
+        )
+        .unwrap();
+        let (probe, envelope, checking) =
+            dense_plan(&boxed, geometry.as_ref(), &id, &driving).unwrap();
+        assert_ne!(driving, checking);
+        assert!(!is_dense(&store.path, &probe, envelope));
+        let connection = read_only(&store.path).unwrap();
+        for sql in [driving, checking] {
+            let found: i64 = connection
+                .query_row(&sql, params_from_iter(parameters.iter()), |row| row.get(0))
+                .unwrap();
+            assert_eq!(found, 32);
+        }
+        // The total is not cut at the scan limit; a spatial condition needs the rows.
+        let context = QueryContext::new("gpkg-count", 1).with_max_scan_features(1);
+        let mut unfiltered = query.clone();
+        (unfiltered.bbox, unfiltered.predicate) = (None, None);
+        for (predicate, expected) in [
+            (None, 32),
+            (
+                Some(Predicate::Compare {
+                    property: "name".to_owned(),
+                    operator: Comparison::Equal,
+                    literal: Literal::String("main-31".to_owned()),
+                }),
+                1,
+            ),
+        ] {
+            unfiltered.predicate = predicate;
+            assert_eq!(
+                store
+                    .metadata_feature_count(&context, unfiltered.clone())
+                    .await
+                    .unwrap(),
+                Some(expected)
+            );
+        }
+        assert_eq!(
+            store.metadata_feature_count(&context, query.clone()).await,
+            Ok(None)
+        );
         let features = store
             .query(
                 &QueryContext::new("gpkg-complete-rtree", 1).with_max_scan_features(1),
@@ -16737,6 +17013,35 @@ mod tests {
                 .rtree_hints
                 .contains("roads")
         );
+    }
+
+    #[test]
+    fn reading_a_write_ahead_container_in_place_leaves_no_side_files() {
+        let (_directory, path) = complete_rtree_fixture(false);
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .pragma_update(None, "journal_mode", "wal")
+            .unwrap();
+        drop(connection);
+        let opened = read_only(&path.canonicalize().unwrap()).unwrap();
+        assert!(discover(&opened, true).unwrap().5.contains("roads"));
+        assert!(side_files(&path).iter().all(|file| !file.exists()));
+    }
+
+    #[test]
+    fn a_large_file_keeps_its_rtree_only_when_it_covers_every_geometry() {
+        let hinted = |missing: bool, sql: &str| {
+            let (_directory, path) = complete_rtree_fixture(missing);
+            let connection = Connection::open(&path).unwrap();
+            connection.execute_batch(sql).unwrap();
+            discover(&connection, true).unwrap().5.contains("roads")
+        };
+        assert!(hinted(false, ""));
+        assert!(!hinted(true, ""));
+        assert!(!hinted(
+            false,
+            "INSERT INTO rtree_roads_geom VALUES (999, 0, 0, 0, 0)"
+        ));
     }
 
     #[tokio::test]

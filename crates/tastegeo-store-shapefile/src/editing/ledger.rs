@@ -484,6 +484,9 @@ impl Guard {
             identity: Some(identity),
         })
     }
+    pub(crate) fn is_editable(&self) -> bool {
+        self.expected.is_some()
+    }
     pub(crate) async fn verify_async(&self, token: &CancellationToken) -> Result<(), StoreError> {
         let guard = self.clone();
         let token = token.child_token();

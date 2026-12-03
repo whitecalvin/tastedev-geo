@@ -34,7 +34,7 @@ fn z_column_contract_preserves_all_geometry_families_and_empty_type_codes() {
         for geometry in &geometries {
             let bytes = encode_geometry(geometry, metadata).unwrap();
             let binary = geopackage_binary(&bytes, metadata.srid).unwrap();
-            let decoded = from_wkb(binary.wkb, GeometryLimits::default()).unwrap();
+            let decoded = from_wkb_structural(binary.wkb, GeometryLimits::default()).unwrap();
             assert_eq!(decoded.dimension, OutputDimension::Three);
             assert_eq!(&decoded.geometry, geometry);
         }
@@ -45,7 +45,7 @@ fn z_column_contract_preserves_all_geometry_families_and_empty_type_codes() {
         ] {
             let bytes = encode_geometry(&empty, metadata).unwrap();
             let binary = geopackage_binary(&bytes, metadata.srid).unwrap();
-            let decoded = from_wkb(binary.wkb, GeometryLimits::default()).unwrap();
+            let decoded = from_wkb_structural(binary.wkb, GeometryLimits::default()).unwrap();
             assert_eq!(decoded.geometry, empty);
             assert_eq!(
                 decoded.dimension,
@@ -177,7 +177,7 @@ async fn xyz_crud_receipt_reopen_and_failed_batch_rollback_keep_ordinates_and_ke
         .query_row("SELECT geom FROM roads", [], |r| r.get(0))
         .unwrap();
     assert_eq!(
-        from_wkb(
+        from_wkb_structural(
             geopackage_binary(&bytes, 4326).unwrap().wkb,
             GeometryLimits::default()
         )

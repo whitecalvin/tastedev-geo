@@ -4,31 +4,50 @@
 //! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.gpkg` — a `GeoPackage`,
 //! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.parquet` — a `GeoParquet` file, kept as a
 //!   `GeoPackage`,
-//! - `PUT /rest/workspaces/{ws}/coveragestores/{store}/file.geotiff` — a `GeoTIFF`.
+//! - `PUT /rest/workspaces/{ws}/coveragestores/{store}/file.geotiff` — a `GeoTIFF`,
+//! - `PUT …/file.arcgrid`, `file.worldimage` — a zip holding one grid or image with its `.prj` and
+//!   world file,
+//! - `PUT …/file.imagemosaic` — a zip holding the `GeoTIFF` granules of a mosaic, its index
+//!   (`.dbf`) and its `*.properties`.
 //!
-//! The file is written under the data directory (`data/{ws}/{store}/`), checked by opening it,
-//! then the store is created and — unless `configure=none` — every feature type (or the coverage)
-//! is published with a layer. A store that already exists is refused (409); nothing is left
-//! behind when a step fails.
+//! The body goes straight to disk under the data directory (`data/{ws}/{store}/`), is checked by
+//! opening it, then the store is created and — unless `configure=none` — every feature type (or the
+//! coverage) is published with a layer. A store that already exists is refused (409); nothing is
+//! left behind when a step fails or the client goes away.
 
 // Handlers answer early with a ready response, as the rest of the server does.
 #![allow(clippy::result_large_err)]
 
-use std::io::Read as _;
+use std::io::{Read as _, Seek as _, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
 
 use axum::extract::{Path as AxumPath, RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
+use futures_util::StreamExt as _;
+use tokio::io::AsyncWriteExt as _;
 
 use super::{
-    Action, AppState, StoreMutationError, apply_catalog_mutation,
-    authorize_rest_workspace_collection, emit_rest_success, rest_denial,
+    Action, AppState, MAX_RASTER_DECODE_BYTES, ReloadableOwsHandler, StoreMutationError,
+    apply_catalog_mutation, authorize_rest_workspace_collection, emit_rest_success, rest_denial,
 };
 
-/// Most entries a shapefile zip may hold.
-const MAX_ENTRIES: usize = 256;
+/// Most entries a zip may hold.
+const MAX_ENTRIES: usize = 1_024;
+/// A `GeoParquet` file is converted in memory.
+const MAX_PARQUET_BYTES: usize = 512 * 1024 * 1024;
+/// How long one upload may take; other requests keep the server's own time limit.
+pub(crate) const UPLOAD_TIMEOUT: Duration = Duration::from_hours(1);
 /// Shapefile parts kept from a zip; anything else is skipped.
 const SHAPEFILE_PARTS: &[&str] = &["shp", "shx", "dbf", "prj", "cpg"];
+const GRID_PARTS: &[&str] = &["asc", "arc", "grd"];
+const IMAGE_PARTS: &[&str] = &["png", "jpg", "jpeg", "tif", "tiff"];
+const WORLD_PARTS: &[&str] = &[
+    "prj", "wld", "pgw", "pngw", "jgw", "jpgw", "jpegw", "tfw", "tifw", "tiffw",
+];
+const MOSAIC_PARTS: &[&str] = &["tif", "tiff", "dbf", "properties"];
 
 fn bad(message: &str) -> Response {
     (StatusCode::BAD_REQUEST, message.to_owned()).into_response()
@@ -48,93 +67,150 @@ fn safe_name(name: &str) -> bool {
         && !name.contains("..")
 }
 
-/// The entries of a zip (stored or deflated), read through its central directory. Folder parts of
-/// names are dropped; the total size is bounded by `limit`.
-fn unzip(bytes: &[u8], limit: usize) -> Result<Vec<(String, Vec<u8>)>, &'static str> {
-    let word = |at: usize| -> Option<u16> {
+/// A file name inside a zip: letters and digits of any script, spaces and `_ - . ( )`.
+fn safe_file_name(name: &str) -> bool {
+    name.len() <= 200
+        && name
+            .chars()
+            .next()
+            .is_some_and(|character| character.is_alphanumeric() || character == '_')
+        && name.chars().all(|character| {
+            character.is_alphanumeric() || matches!(character, '_' | '-' | '.' | ' ' | '(' | ')')
+        })
+        && !name.contains("..")
+        && !name.ends_with(['.', ' '])
+}
+
+fn extension_of(name: &str) -> String {
+    name.rsplit_once('.')
+        .map(|(_, extension)| extension.to_ascii_lowercase())
+        .unwrap_or_default()
+}
+
+/// Whether a request uploads a data file, which takes longer than any other request.
+pub(crate) fn is_upload(method: &axum::http::Method, path: &str) -> bool {
+    let mut parts = path.split('/').skip(1);
+    method == axum::http::Method::PUT
+        && parts.next() == Some("rest")
+        && parts.next() == Some("workspaces")
+        && parts.next().is_some()
+        && matches!(parts.next(), Some("datastores" | "coveragestores"))
+        && parts.next().is_some()
+        && parts.next().is_some_and(|file| file.starts_with("file."))
+        && parts.next().is_none()
+}
+
+/// Writes the wanted entries of a zip (stored or deflated), read through its central directory, to
+/// `directory` without their folders and returns their names. Their total size is bounded by
+/// `limit`.
+fn extract(
+    archive: &Path,
+    directory: &Path,
+    limit: u64,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<Vec<String>, &'static str> {
+    const DAMAGED: &str = "the zip is damaged";
+    let io = |_: std::io::Error| DAMAGED;
+    let word = |bytes: &[u8], at: usize| -> Option<u16> {
         Some(u16::from_le_bytes(bytes.get(at..at + 2)?.try_into().ok()?))
     };
-    let long = |at: usize| -> Option<u32> {
+    let long = |bytes: &[u8], at: usize| -> Option<u32> {
         Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
     };
-    let size = |value: u32| usize::try_from(value).ok();
+    let mut file = std::fs::File::open(archive).map_err(io)?;
+    let length = file.metadata().map_err(io)?.len();
     // The end-of-central-directory record is in the last 64 KiB + 22 bytes.
-    let from = bytes.len().saturating_sub(65_557);
-    let end = (from..bytes.len().saturating_sub(21))
+    let mut tail = Vec::new();
+    file.seek(SeekFrom::Start(length.saturating_sub(65_557)))
+        .map_err(io)?;
+    file.read_to_end(&mut tail).map_err(io)?;
+    let end = (0..tail.len().saturating_sub(21))
         .rev()
-        .find(|at| long(*at) == Some(0x0605_4b50))
+        .find(|at| long(&tail, *at) == Some(0x0605_4b50))
         .ok_or("the file is not a zip")?;
-    let count = usize::from(word(end + 10).ok_or("the zip is damaged")?);
-    if count > MAX_ENTRIES {
+    let count = word(&tail, end + 10).ok_or(DAMAGED)?;
+    let size = long(&tail, end + 12).ok_or(DAMAGED)?;
+    let offset = long(&tail, end + 16).ok_or(DAMAGED)?;
+    if count == u16::MAX || offset == u32::MAX {
+        return Err("zips of 4 GiB and more are not accepted");
+    }
+    if usize::from(count) > MAX_ENTRIES {
         return Err("the zip holds too many files");
     }
-    let mut at = long(end + 16).and_then(size).ok_or("the zip is damaged")?;
-    let mut entries = Vec::with_capacity(count);
-    let mut total = 0_usize;
+    if u64::from(offset) + u64::from(size) > length || size > 16 * 1024 * 1024 {
+        return Err(DAMAGED);
+    }
+    let mut central = vec![0; usize::try_from(size).map_err(|_| DAMAGED)?];
+    file.seek(SeekFrom::Start(u64::from(offset))).map_err(io)?;
+    file.read_exact(&mut central).map_err(io)?;
+
+    let mut at = 0;
+    let mut total = 0_u64;
+    let mut written = Vec::new();
     for _ in 0..count {
-        if long(at) != Some(0x0201_4b50) {
-            return Err("the zip is damaged");
+        if long(&central, at) != Some(0x0201_4b50) {
+            return Err(DAMAGED);
         }
-        let flags = word(at + 8).ok_or("the zip is damaged")?;
-        let method = word(at + 10).ok_or("the zip is damaged")?;
-        let packed = long(at + 20).and_then(size).ok_or("the zip is damaged")?;
-        let plain = long(at + 24).and_then(size).ok_or("the zip is damaged")?;
-        let (name_length, extra, comment) = (
-            usize::from(word(at + 28).ok_or("the zip is damaged")?),
-            usize::from(word(at + 30).ok_or("the zip is damaged")?),
-            usize::from(word(at + 32).ok_or("the zip is damaged")?),
-        );
-        let local = long(at + 42).and_then(size).ok_or("the zip is damaged")?;
-        let name = String::from_utf8_lossy(
-            bytes
-                .get(at + 46..at + 46 + name_length)
-                .ok_or("the zip is damaged")?,
-        )
-        .into_owned();
+        let flags = word(&central, at + 8).ok_or(DAMAGED)?;
+        let method = word(&central, at + 10).ok_or(DAMAGED)?;
+        let packed = long(&central, at + 20).ok_or(DAMAGED)?;
+        let plain = u64::from(long(&central, at + 24).ok_or(DAMAGED)?);
+        let lengths = [28, 30, 32].map(|field| word(&central, at + field).map(usize::from));
+        let [Some(name_length), Some(extra), Some(comment)] = lengths else {
+            return Err(DAMAGED);
+        };
+        let local = long(&central, at + 42).ok_or(DAMAGED)?;
+        let name =
+            String::from_utf8_lossy(central.get(at + 46..at + 46 + name_length).ok_or(DAMAGED)?)
+                .into_owned();
         at += 46 + name_length + extra + comment;
-        if name.ends_with('/') {
+        let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
+        if name.is_empty() || !wanted(name) {
             continue;
         }
         if flags & 1 != 0 {
             return Err("encrypted zips are not accepted");
         }
+        if !safe_file_name(name) {
+            return Err(
+                "a file name in the zip uses characters other than letters, digits, spaces, _, -, . and ()",
+            );
+        }
         total = total.saturating_add(plain);
         if total > limit {
             return Err("the zip is larger than this server accepts");
         }
-        if long(local) != Some(0x0403_4b50) {
-            return Err("the zip is damaged");
+        let mut header = [0; 30];
+        file.seek(SeekFrom::Start(u64::from(local))).map_err(io)?;
+        file.read_exact(&mut header).map_err(io)?;
+        if long(&header, 0) != Some(0x0403_4b50) {
+            return Err(DAMAGED);
         }
-        let start = local
-            + 30
-            + usize::from(word(local + 26).ok_or("the zip is damaged")?)
-            + usize::from(word(local + 28).ok_or("the zip is damaged")?);
-        let data = bytes
-            .get(start..start + packed)
-            .ok_or("the zip is damaged")?;
-        let content = match method {
-            0 => data.to_vec(),
-            8 => {
-                let mut out = Vec::with_capacity(plain.min(limit));
-                flate2::read::DeflateDecoder::new(data)
-                    .take(u64::try_from(plain).unwrap_or(u64::MAX).saturating_add(1))
-                    .read_to_end(&mut out)
-                    .map_err(|_| "the zip is damaged")?;
-                out
+        let skip = i64::from(word(&header, 26).ok_or(DAMAGED)?)
+            + i64::from(word(&header, 28).ok_or(DAMAGED)?);
+        file.seek(SeekFrom::Current(skip)).map_err(io)?;
+        let mut output = std::fs::File::create_new(directory.join(name)).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::AlreadyExists {
+                "the zip holds two files of the same name"
+            } else {
+                "the files could not be written"
             }
+        })?;
+        let data = std::io::BufReader::new((&mut file).take(u64::from(packed)));
+        let copied = match method {
+            0 => std::io::copy(&mut data.take(plain + 1), &mut output),
+            8 => std::io::copy(
+                &mut flate2::bufread::DeflateDecoder::new(data).take(plain + 1),
+                &mut output,
+            ),
             _ => return Err("the zip uses a compression this server does not read"),
         };
-        if content.len() != plain {
-            return Err("the zip is damaged");
+        if copied.map_err(io)? != plain {
+            return Err(DAMAGED);
         }
-        let base = name
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or_default()
-            .to_owned();
-        entries.push((base, content));
+        written.push(name.to_owned());
     }
-    Ok(entries)
+    Ok(written)
 }
 
 /// Whether `configure=none` asks to create only the store.
@@ -144,30 +220,134 @@ fn store_only(raw: Option<&str>) -> bool {
     })
 }
 
-/// Where uploads of a store go; it must not hold files already.
-fn target_directory(
-    state: &AppState,
-    workspace: &str,
-    store: &str,
-) -> Result<std::path::PathBuf, Response> {
-    let Some(root) = state.data_dir_root.as_deref() else {
-        return Err((StatusCode::SERVICE_UNAVAILABLE, "no data directory").into_response());
-    };
-    let directory = root.join("data").join(workspace).join(store);
-    if directory
-        .read_dir()
-        .is_ok_and(|mut entries| entries.next().is_some())
-    {
-        return Err((StatusCode::CONFLICT, "files for this store already exist").into_response());
+/// The folder an upload is written to. Unless the store made of it is in the catalog, it is removed
+/// when the request ends — by an error, the time limit or a client that went away.
+struct Upload {
+    directory: PathBuf,
+    store: String,
+    runtime: Arc<ReloadableOwsHandler>,
+}
+
+impl Drop for Upload {
+    fn drop(&mut self) {
+        let kept = self
+            .runtime
+            .catalog_snapshot()
+            .is_some_and(|(_, catalog)| catalog.stores.contains_key(&self.store));
+        if !kept {
+            let _ = std::fs::remove_dir_all(&self.directory);
+        }
     }
-    std::fs::create_dir_all(&directory).map_err(|_| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "the directory could not be made",
-        )
-            .into_response()
-    })?;
-    Ok(directory)
+}
+
+impl Upload {
+    /// Claims the folder of a store; it must not hold files already.
+    fn claim(
+        state: &AppState,
+        runtime: &Arc<ReloadableOwsHandler>,
+        workspace: &str,
+        store: &str,
+    ) -> Result<Self, Response> {
+        if !safe_name(store) || !safe_name(workspace) {
+            return Err(bad("the store name uses letters, digits, _, - and . only"));
+        }
+        if let Some((_, catalog)) = runtime.catalog_snapshot() {
+            if !catalog.workspaces.contains_key(workspace) {
+                return Err(StatusCode::NOT_FOUND.into_response());
+            }
+            if catalog.stores.contains_key(&format!("{workspace}:{store}")) {
+                return Err((StatusCode::CONFLICT, "the store already exists").into_response());
+            }
+        }
+        let Some(root) = state.data_dir_root.as_deref() else {
+            return Err((StatusCode::SERVICE_UNAVAILABLE, "no data directory").into_response());
+        };
+        let directory = root.join("data").join(workspace).join(store);
+        if directory
+            .read_dir()
+            .is_ok_and(|mut entries| entries.next().is_some())
+        {
+            return Err(
+                (StatusCode::CONFLICT, "files for this store already exist").into_response()
+            );
+        }
+        std::fs::create_dir_all(&directory).map_err(|_| unwritten())?;
+        Ok(Self {
+            directory,
+            store: format!("{workspace}:{store}"),
+            runtime: Arc::clone(runtime),
+        })
+    }
+
+    /// Writes the request body to `name` in the folder. A body over the limit is read to its end
+    /// before it is refused, so the client gets the answer instead of a broken connection.
+    async fn receive(
+        &self,
+        name: &str,
+        body: axum::body::Body,
+        limit: usize,
+    ) -> Result<PathBuf, Response> {
+        let path = self.directory.join(name);
+        let mut file = tokio::fs::File::create_new(&path)
+            .await
+            .map_err(|_| unwritten())?;
+        let mut total = 0_usize;
+        let mut stream = body.into_data_stream();
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(|_| bad("the upload was interrupted"))?;
+            total = total.saturating_add(chunk.len());
+            if total <= limit {
+                file.write_all(&chunk).await.map_err(|_| unwritten())?;
+            }
+        }
+        file.flush().await.map_err(|_| unwritten())?;
+        match total {
+            0 => Err(bad("the file is empty")),
+            _ if total > limit => Err((
+                StatusCode::PAYLOAD_TOO_LARGE,
+                format!(
+                    "the file is larger than this server accepts ({} MiB, TASTEGEO_MAX_UPLOAD_MB)",
+                    limit / 1024 / 1024
+                ),
+            )
+                .into_response()),
+            _ => Ok(path),
+        }
+    }
+
+    /// Replaces a received zip with the wanted files in it.
+    async fn unpack(
+        &self,
+        archive: PathBuf,
+        limit: usize,
+        wanted: impl Fn(&str) -> bool + Send + 'static,
+    ) -> Result<Vec<String>, Response> {
+        let directory = self.directory.clone();
+        tokio::task::spawn_blocking(move || {
+            let names = extract(
+                &archive,
+                &directory,
+                u64::try_from(limit).unwrap_or(u64::MAX),
+                wanted,
+            )?;
+            std::fs::remove_file(&archive).map_err(|_| "the files could not be written")?;
+            Ok::<_, &'static str>(names)
+        })
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?
+        .map_err(bad)
+    }
+}
+
+/// The name of a received zip; entries cannot be called like this.
+const ARCHIVE: &str = ".upload.zip";
+
+fn unwritten() -> Response {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "the files could not be written",
+    )
+        .into_response()
 }
 
 fn created(store: &str, published: &[String], key: &str) -> Response {
@@ -239,7 +419,7 @@ pub(crate) async fn upload_data_store_file(
     AxumPath((workspace, store, file)): AxumPath<(String, String, String)>,
     RawQuery(raw): RawQuery,
     headers: HeaderMap,
-    body: axum::body::Bytes,
+    body: axum::body::Body,
 ) -> Response {
     let principal = match authorize_rest_workspace_collection(
         &state,
@@ -255,120 +435,66 @@ pub(crate) async fn upload_data_store_file(
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
     let kind = file.to_ascii_lowercase();
-    if !matches!(
-        kind.as_str(),
-        "file.shp" | "file.gpkg" | "file.geopkg" | "file.parquet" | "file.geoparquet"
-    ) {
-        return StatusCode::NOT_FOUND.into_response();
-    }
-    if !safe_name(&store) || !safe_name(&workspace) {
-        return bad("the store name uses letters, digits, _, - and . only");
-    }
-    if body.is_empty() {
-        return bad("the file is empty");
-    }
-    if let Some((_, catalog)) = runtime.catalog_snapshot() {
-        if !catalog.workspaces.contains_key(&workspace) {
-            return StatusCode::NOT_FOUND.into_response();
-        }
-        if catalog.stores.contains_key(&format!("{workspace}:{store}")) {
-            return (StatusCode::CONFLICT, "the store already exists").into_response();
-        }
-    }
-    let body = if kind.ends_with("parquet") {
-        let (table, limit) = (store.clone(), state.limits.max_upload_bytes);
-        let converted = tokio::task::spawn_blocking(move || {
-            tastegeo_wfs::geoparquet_to_geopackage(body, &table, limit)
-        });
-        match converted.await {
-            Ok(Ok(package)) => package.into(),
-            Ok(Err(message)) => return bad(&message),
-            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-        }
-    } else {
-        body
+    let limit = match kind.as_str() {
+        "file.shp" | "file.gpkg" | "file.geopkg" => state.limits.max_upload_bytes,
+        "file.parquet" | "file.geoparquet" => state.limits.max_upload_bytes.min(MAX_PARQUET_BYTES),
+        _ => return StatusCode::NOT_FOUND.into_response(),
     };
-    let directory = match target_directory(&state, &workspace, &store) {
-        Ok(directory) => directory,
+    let upload = match Upload::claim(&state, &runtime, &workspace, &store) {
+        Ok(upload) => upload,
         Err(response) => return response,
     };
-    let cleanup = || {
-        let _ = std::fs::remove_dir_all(&directory);
+    let received = match upload.receive(ARCHIVE, body, limit).await {
+        Ok(path) => path,
+        Err(response) => return response,
     };
+    let directory = upload.directory.clone();
     let source = if kind == "file.shp" {
-        let entries = match unzip(&body, state.limits.max_upload_bytes) {
-            Ok(entries) => entries,
-            Err(message) => {
-                cleanup();
-                return bad(message);
-            }
+        let names = match upload
+            .unpack(received, limit, |name| {
+                SHAPEFILE_PARTS.contains(&extension_of(name).as_str())
+            })
+            .await
+        {
+            Ok(names) => names,
+            Err(response) => return response,
         };
-        let mut shapefiles = Vec::new();
-        for (name, content) in entries {
-            let extension = name
-                .rsplit('.')
-                .next()
-                .unwrap_or_default()
-                .to_ascii_lowercase();
-            if !SHAPEFILE_PARTS.contains(&extension.as_str()) {
-                continue;
-            }
-            if !safe_name(&name) {
-                cleanup();
-                return bad(
-                    "a file name in the zip uses characters other than letters, digits, _, - and .",
-                );
-            }
-            if extension == "shp" {
-                shapefiles.push(directory.join(&name));
-            }
-            if std::fs::write(directory.join(&name), content).is_err() {
-                cleanup();
-                return (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "the files could not be written",
-                )
-                    .into_response();
-            }
-        }
-        match shapefiles.as_slice() {
-            [] => {
-                cleanup();
-                return bad("the zip holds no .shp file");
-            }
-            [single] => single.clone(),
+        let mut shapefiles = names.iter().filter(|name| extension_of(name) == "shp");
+        match (shapefiles.next(), shapefiles.next()) {
+            (None, _) => return bad("the zip holds no .shp file"),
+            (Some(single), None) => directory.join(single),
             _ => directory.clone(),
         }
     } else {
         let path = directory.join(format!("{store}.gpkg"));
-        if std::fs::write(&path, &body).is_err() {
-            cleanup();
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "the file could not be written",
-            )
-                .into_response();
+        let (target, table) = (path.clone(), store.clone());
+        let parquet = kind.ends_with("parquet");
+        let stored = tokio::task::spawn_blocking(move || {
+            if !parquet {
+                return std::fs::rename(&received, &target)
+                    .map_err(|_| "the files could not be written".to_owned());
+            }
+            let bytes =
+                std::fs::read(&received).map_err(|_| "the files could not be read".to_owned())?;
+            let package = tastegeo_wfs::geoparquet_to_geopackage(bytes.into(), &table, limit)?;
+            std::fs::write(&target, package)
+                .and_then(|()| std::fs::remove_file(&received))
+                .map_err(|_| "the files could not be written".to_owned())
+        })
+        .await;
+        match stored {
+            Ok(Ok(())) => path,
+            Ok(Err(message)) => return bad(&message),
+            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         }
-        path
     };
     let types = match vector_types(&source, &directory).await {
         Ok(types) if !types.is_empty() => types,
-        Ok(_) => {
-            cleanup();
-            return bad("the file holds no feature types");
-        }
-        Err(message) => {
-            cleanup();
-            return bad(message);
-        }
+        Ok(_) => return bad("the file holds no feature types"),
+        Err(message) => return bad(message),
     };
     let Ok(root) = source.canonicalize() else {
-        cleanup();
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "the file could not be found again",
-        )
-            .into_response();
+        return unwritten();
     };
     let publish = !store_only(raw.as_deref());
     let result = apply_catalog_mutation(&state, &runtime, |staged| {
@@ -403,21 +529,17 @@ pub(crate) async fn upload_data_store_file(
             };
             created(&store, &published, "featureTypes")
         }
-        Err(error) => {
-            cleanup();
-            match error {
-                StoreMutationError::WorkspaceNotFound => StatusCode::NOT_FOUND.into_response(),
-                StoreMutationError::Conflict => {
-                    (StatusCode::CONFLICT, "the store or a layer already exists").into_response()
-                }
-                StoreMutationError::Unavailable => StatusCode::SERVICE_UNAVAILABLE.into_response(),
-                _ => bad("the store or its feature types could not be published"),
-            }
+        Err(StoreMutationError::WorkspaceNotFound) => StatusCode::NOT_FOUND.into_response(),
+        Err(StoreMutationError::Conflict) => {
+            (StatusCode::CONFLICT, "the store or a layer already exists").into_response()
         }
+        Err(StoreMutationError::Unavailable) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(_) => bad("the store or its feature types could not be published"),
     }
 }
 
-/// `PUT …/coveragestores/{store}/file.geotiff`.
+/// `PUT …/coveragestores/{store}/file.geotiff`, `file.arcgrid`, `file.worldimage` and
+/// `file.imagemosaic`.
 #[allow(
     clippy::too_many_lines,
     reason = "write, check, publish and clean up read together"
@@ -427,9 +549,8 @@ pub(crate) async fn upload_coverage_store_file(
     AxumPath((workspace, store, file)): AxumPath<(String, String, String)>,
     RawQuery(raw): RawQuery,
     headers: HeaderMap,
-    body: axum::body::Bytes,
+    body: axum::body::Body,
 ) -> Response {
-    use tastegeo_datastore_api::RasterStore as _;
     let principal = match authorize_rest_workspace_collection(
         &state,
         &headers,
@@ -443,67 +564,85 @@ pub(crate) async fn upload_coverage_store_file(
     let Some(runtime) = state.rest_catalog.clone() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
-    if !matches!(
-        file.to_ascii_lowercase().as_str(),
-        "file.geotiff" | "file.tif" | "file.tiff"
-    ) {
-        return StatusCode::NOT_FOUND.into_response();
-    }
-    if !safe_name(&store) || !safe_name(&workspace) {
-        return bad("the store name uses letters, digits, _, - and . only");
-    }
-    if body.is_empty() {
-        return bad("the file is empty");
-    }
-    if let Some((_, catalog)) = runtime.catalog_snapshot() {
-        if !catalog.workspaces.contains_key(&workspace) {
-            return StatusCode::NOT_FOUND.into_response();
-        }
-        if catalog.stores.contains_key(&format!("{workspace}:{store}")) {
-            return (StatusCode::CONFLICT, "the store already exists").into_response();
-        }
-    }
-    let directory = match target_directory(&state, &workspace, &store) {
-        Ok(directory) => directory,
+    let kind = file.to_ascii_lowercase();
+    let limit = state.limits.max_upload_bytes;
+    let (parts, wanted): (&[&str], fn(&str) -> bool) = match kind.as_str() {
+        "file.geotiff" | "file.tif" | "file.tiff" => (&[], |_| false),
+        "file.arcgrid" => (GRID_PARTS, |name| {
+            let extension = extension_of(name);
+            extension == "prj" || GRID_PARTS.contains(&extension.as_str())
+        }),
+        "file.worldimage" => (IMAGE_PARTS, |name| {
+            let extension = extension_of(name);
+            [IMAGE_PARTS, WORLD_PARTS]
+                .iter()
+                .any(|parts| parts.contains(&extension.as_str()))
+        }),
+        // `datastore.properties` holds the password of the index database.
+        "file.imagemosaic" => (MOSAIC_PARTS, |name| {
+            MOSAIC_PARTS.contains(&extension_of(name).as_str())
+                && !name.eq_ignore_ascii_case("datastore.properties")
+        }),
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    let upload = match Upload::claim(&state, &runtime, &workspace, &store) {
+        Ok(upload) => upload,
         Err(response) => return response,
     };
-    let cleanup = || {
-        let _ = std::fs::remove_dir_all(&directory);
+    let tiff = format!("{store}.tif");
+    let name = if parts.is_empty() { &tiff } else { ARCHIVE };
+    let received = match upload.receive(name, body, limit).await {
+        Ok(path) => path,
+        Err(response) => return response,
     };
-    let path = directory.join(format!("{store}.tif"));
-    if std::fs::write(&path, &body).is_err() {
-        cleanup();
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "the file could not be written",
-        )
-            .into_response();
-    }
-    let opened = tastegeo_store_geotiff::open_raster_file(
-        &path,
-        store.clone(),
-        state.limits.max_upload_bytes,
-        None,
-    );
-    let context = tastegeo_datastore_api::QueryContext::new("upload", 1);
-    let schema = match opened {
-        Ok(raster) => raster.coverage_schema(&context, &store).await.ok(),
-        Err(_) => None,
-    };
-    let Some(schema) = schema else {
-        cleanup();
-        return bad("the file is not a georeferenced GeoTIFF");
-    };
-    let srs = schema.crs.canonical();
-    let Ok(source) = path.canonicalize() else {
-        cleanup();
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "the file could not be found again",
-        )
-            .into_response();
+    let path = if parts.is_empty() {
+        received
+    } else {
+        let names = match upload.unpack(received, limit, wanted).await {
+            Ok(names) => names,
+            Err(response) => return response,
+        };
+        if kind == "file.imagemosaic" {
+            upload.directory.clone()
+        } else {
+            let mut sources = names
+                .iter()
+                .filter(|name| parts.contains(&extension_of(name).as_str()));
+            match (sources.next(), sources.next()) {
+                (Some(single), None) => upload.directory.join(single),
+                _ => return bad("the zip must hold one grid or image"),
+            }
+        }
     };
     let publish = !store_only(raw.as_deref());
+    let Ok(source) = path.canonicalize() else {
+        return unwritten();
+    };
+    // Without a coverage yet, a file that carries no CRS is checked with a stand-in.
+    let declared = (!publish).then_some(tastegeo_crs::CrsId::Epsg(4326));
+    let (root, coverage) = (source.to_string_lossy().into_owned(), store.clone());
+    let opened = tokio::task::spawn_blocking(move || {
+        super::open_raster_source(&root, &coverage, MAX_RASTER_DECODE_BYTES, declared)
+    })
+    .await;
+    let context = tastegeo_datastore_api::QueryContext::new("upload", 1);
+    let schema = match opened {
+        Ok(Ok(raster)) => raster.coverage_schema(&context, &store).await.ok(),
+        _ => None,
+    };
+    let Some(schema) = schema else {
+        return bad(match kind.as_str() {
+            "file.arcgrid" => "the zip holds no readable ArcGrid with a known CRS",
+            "file.worldimage" => {
+                "the zip holds no readable image with a world file and a known CRS"
+            }
+            "file.imagemosaic" => {
+                "the zip holds no GeoTIFF granules of one CRS, resolution and band layout (256 at most)"
+            }
+            _ => "the file is not a georeferenced GeoTIFF",
+        });
+    };
+    let srs = schema.crs.canonical();
     let result = apply_catalog_mutation(&state, &runtime, |staged| {
         let mut generation = staged.create_coverage_store(
             &workspace,
@@ -537,16 +676,11 @@ pub(crate) async fn upload_coverage_store_file(
                 "coverages",
             )
         }
-        Err(error) => {
-            cleanup();
-            match error {
-                StoreMutationError::Conflict => {
-                    (StatusCode::CONFLICT, "the store or a layer already exists").into_response()
-                }
-                StoreMutationError::Unavailable => StatusCode::SERVICE_UNAVAILABLE.into_response(),
-                _ => bad("the store or its coverage could not be published"),
-            }
+        Err(StoreMutationError::Conflict) => {
+            (StatusCode::CONFLICT, "the store or a layer already exists").into_response()
         }
+        Err(StoreMutationError::Unavailable) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(_) => bad("the store or its coverage could not be published"),
     }
 }
 
@@ -598,28 +732,71 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn reads_zip_entries_without_their_folders() {
-        let bytes = zip(&[
-            ("data/roads.shp", b"shp"),
+    fn extracts_wanted_zip_entries_without_their_folders() {
+        let directory = tempfile::tempdir().unwrap();
+        let archive = directory.path().join(".upload.zip");
+        let extracted = |files: &[(&str, &[u8])], limit: u64| {
+            std::fs::write(&archive, zip(files)).unwrap();
+            let target = tempfile::tempdir().unwrap();
+            let names = extract(&archive, target.path(), limit, |name| {
+                extension_of(name) != "txt"
+            })?;
+            Ok::<_, &'static str>(
+                names
+                    .into_iter()
+                    .map(|name| {
+                        let content = std::fs::read(target.path().join(&name)).unwrap();
+                        (name, content)
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let files: &[(&str, &[u8])] = &[
+            ("data/도로 (1).shp", b"shp"),
             ("data/", b""),
             ("roads.dbf", b"dbf"),
-        ]);
-        let entries = unzip(&bytes, 1024).unwrap();
+            ("notes.txt", b"not wanted, so not counted"),
+        ];
         assert_eq!(
-            entries,
+            extracted(files, 6).unwrap(),
             [
-                ("roads.shp".to_owned(), b"shp".to_vec()),
+                ("도로 (1).shp".to_owned(), b"shp".to_vec()),
                 ("roads.dbf".to_owned(), b"dbf".to_vec())
             ]
         );
         assert_eq!(
-            unzip(&bytes, 4),
+            extracted(files, 5),
             Err("the zip is larger than this server accepts")
         );
         assert_eq!(
-            unzip(b"not a zip at all, just text", 1024),
+            extracted(&[("a/x.shp", b"1"), ("b/x.shp", b"2")], 9),
+            Err("the zip holds two files of the same name")
+        );
+        assert!(extracted(&[("a:b.shp", b"1")], 9).is_err());
+        std::fs::write(&archive, b"not a zip at all, just text").unwrap();
+        assert_eq!(
+            extract(&archive, directory.path(), 9, |_| true),
             Err("the file is not a zip")
         );
+    }
+
+    #[test]
+    fn knows_upload_addresses() {
+        let put = axum::http::Method::PUT;
+        for path in [
+            "/rest/workspaces/a/datastores/b/file.gpkg",
+            "/rest/workspaces/a/coveragestores/b/file.geotiff",
+        ] {
+            assert!(is_upload(&put, path), "{path}");
+            assert!(!is_upload(&axum::http::Method::GET, path), "{path}");
+        }
+        for path in [
+            "/rest/workspaces/a/datastores/b/featuretypes/file.x",
+            "/rest/workspaces/a/datastores/b.json",
+            "/rest/workspaces/a/datastores/b/c.json",
+        ] {
+            assert!(!is_upload(&put, path), "{path}");
+        }
     }
 
     #[test]

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { storedZip } from '@/lib/http/stored-zip';
 import { dataStoreFromRest, type BundleDataStore } from '@/lib/catalog-bundle/model';
 import type { CompareSide } from '@/lib/tastegeo/compare';
-import { shapefileParts, suggestSecrets, transferFile, verifyLayer } from '@/lib/tastegeo/migration-files';
+import { suggestSecrets, transferFile, transferParts, verifyLayer } from '@/lib/tastegeo/migration-files';
 
 const store = (kind: BundleDataStore['kind'], params: Record<string, string>, name = 's'): BundleDataStore => ({ workspace: 'topp', name, kind, type: kind, params });
 const side = (patch: Partial<CompareSide>): CompareSide => ({ server: { id: 'a', name: 'a', kind: 'geoserver' }, layer: {}, resource: {}, resourceKind: 'featuretype', hits: 3, bbox: [1, 2, 3, 4], errors: [], ...patch });
@@ -15,7 +15,8 @@ describe('GeoServer migration wizard', () => {
     assert.deepEqual(transferFile({ workspace: 'nurc', name: 'dem', type: 'GeoTIFF', url: 'file:coverages/dem.tif' }), { kind: 'geotiff', path: 'coverages/dem.tif' });
     for (const url of ['file:///srv/a.shp', 'file:../a.shp', 'file:C:/a.shp', '/srv/a.shp']) assert.ok('reason' in transferFile(store('shapefile', { url })), url);
     assert.ok('reason' in transferFile(store('postgis', { host: 'db' })));
-    assert.ok('reason' in transferFile({ workspace: 'nurc', name: 'm', type: 'ImageMosaic', url: 'file:coverages/m' }));
+    assert.deepEqual(transferFile({ workspace: 'nurc', name: 'm', type: 'ImageMosaic', url: 'file:coverages/m' }), { kind: 'imagemosaic', path: 'coverages/m' });
+    assert.ok('reason' in transferFile({ workspace: 'nurc', name: 'w', type: 'WMS', url: 'file:a' }));
   });
 
   it('recognizes file stores whose REST document has no type', () => {
@@ -27,9 +28,20 @@ describe('GeoServer migration wizard', () => {
 
   it('takes the parts of one shapefile or of the whole folder', () => {
     const entries = ['a.shp', 'A.dbf', 'a.shx', 'a.qix', 'ab.shp', 'ab.dbf'].map((name) => ({ name, directory: false }));
-    assert.deepEqual(shapefileParts('data/x/a.shp', entries), { directory: 'data/x', names: ['a.shp', 'A.dbf', 'a.shx'] });
-    assert.deepEqual(shapefileParts('data/x', [...entries, { name: 'c.shp', directory: true }]).names, ['a.shp', 'A.dbf', 'a.shx', 'ab.shp', 'ab.dbf']);
-    assert.equal(shapefileParts('a.shp', []).directory, '');
+    assert.deepEqual(transferParts({ kind: 'shapefile', path: 'data/x/a.shp' }, entries), { directory: 'data/x', names: ['a.shp', 'A.dbf', 'a.shx'] });
+    assert.deepEqual(transferParts({ kind: 'shapefile', path: 'data/x' }, [...entries, { name: 'c.shp', directory: true }])?.names, ['a.shp', 'ab.shp', 'A.dbf', 'a.shx', 'ab.dbf']);
+    assert.deepEqual(transferParts({ kind: 'shapefile', path: 'a.shp' }, []), { directory: '', names: [] });
+    assert.equal(transferParts({ kind: 'geotiff', path: 'a.tif' }, entries), null);
+  });
+
+  it('takes a grid or image with its georeferencing and a mosaic without its database password', () => {
+    const entries = ['usa.png', 'usa.tif', 'usa.prj', 'usa.pgw', 'other.prj', 'm_1.tif', 'm_2.tif', 'm.dbf', 'm.shp', 'indexer.properties', 'datastore.properties'].map((name) => ({ name, directory: false }));
+    assert.deepEqual(transferParts({ kind: 'worldimage', path: 'img/usa.png' }, entries), { directory: 'img', names: ['usa.png', 'usa.prj', 'usa.pgw'] });
+    assert.deepEqual(transferParts({ kind: 'arcgrid', path: 'dem.v1/dem.asc' }, [{ name: 'dem.asc', directory: false }, { name: 'dem.prj', directory: false }]), { directory: 'dem.v1', names: ['dem.asc', 'dem.prj'] });
+    const mosaic = { directory: 'cov/m', names: ['usa.tif', 'm_1.tif', 'm_2.tif', 'm.dbf', 'indexer.properties'] };
+    assert.deepEqual(transferParts({ kind: 'imagemosaic', path: 'cov/m' }, entries), mosaic);
+    assert.deepEqual(transferParts({ kind: 'imagemosaic', path: 'cov/m/m.shp' }, entries), mosaic);
+    assert.deepEqual(transferParts({ kind: 'imagemosaic', path: 'cov/m' }, [{ name: 'm.dbf', directory: false }])?.names, []);
   });
 
   it('suggests one secret per database and never a password', () => {
@@ -59,10 +71,13 @@ describe('GeoServer migration wizard', () => {
   });
 
   it('writes a zip whose directory points at its entries', async () => {
-    const blob = storedZip([{ name: 'a.shp', data: new TextEncoder().encode('hello') }, { name: 'a.dbf', data: new Uint8Array(0) }]);
-    const bytes = Buffer.from(await blob.arrayBuffer());
+    const data = async function* (...parts: string[]) { for (const part of parts) yield new TextEncoder().encode(part); };
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of storedZip([{ name: 'a.shp', data: data('he', 'llo') }, { name: 'a.dbf', data: data() }])) chunks.push(chunk);
+    const bytes = Buffer.concat(chunks);
     assert.equal(bytes.readUInt32LE(0), 0x04034b50);
-    assert.equal(bytes.readUInt32LE(14), 0x3610a686); // CRC-32 of "hello"
+    assert.equal(bytes.subarray(35, 40).toString(), 'hello');
+    assert.deepEqual([0, 4, 8, 12].map((at) => bytes.readUInt32LE(40 + at)), [0x08074b50, 0x3610a686, 5, 5]); // CRC-32 of "hello"
     const end = bytes.length - 22;
     assert.equal(bytes.readUInt32LE(end), 0x06054b50);
     assert.equal(bytes.readUInt16LE(end + 10), 2);

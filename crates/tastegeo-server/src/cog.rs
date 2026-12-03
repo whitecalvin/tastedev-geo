@@ -75,7 +75,7 @@ pub(super) fn endpoint(
         url,
         [host],
         "cog-admission",
-        512 * 1024 * 1024,
+        crate::MAX_RASTER_DECODE_BYTES,
         policy,
     )
     .map_err(|_| StoreMutationError::Invalid)?;
@@ -138,19 +138,24 @@ pub(super) fn raster_endpoint(
                 .into())
         };
     };
+    let mosaic = document
+        .store_type
+        .as_deref()
+        .is_some_and(|kind| kind.eq_ignore_ascii_case("imagemosaic"));
     let source = state
         .data_dir_root
         .as_deref()
-        .and_then(|root| crate::canonical_raster_source(root, url))
+        .and_then(|root| crate::canonical_raster_source(root, url, mosaic))
         .ok_or_else(|| (StatusCode::BAD_REQUEST, "unsafe coverage URL").into_response())?;
-    let valid = if update {
-        tastegeo_store_geotiff::GeoTiffStore::open(&source, &document.name, 512 * 1024 * 1024)
-            .is_ok()
-    } else {
-        tastegeo_store_geotiff::open_raster_file(&source, &document.name, 512 * 1024 * 1024, None)
-            .is_ok()
-    };
-    if !valid {
+    // The coverage names the CRS of a file that carries none; until then one stands in.
+    if crate::open_raster_source(
+        &source,
+        &document.name,
+        crate::MAX_RASTER_DECODE_BYTES,
+        Some(tastegeo_crs::CrsId::Epsg(4326)),
+    )
+    .is_err()
+    {
         return Err((StatusCode::BAD_REQUEST, "invalid raster source")
             .into_response()
             .into());

@@ -1,7 +1,9 @@
 #![doc = "JSON and XML administrative API contracts and atomic catalog mutations."]
 #![forbid(unsafe_code)]
 
+mod description;
 mod service_versions;
+pub use description::{BoundingBox, CoverageParameters, Keywords, ResourceDescription};
 pub use service_versions::{VersionList, VersionValue};
 
 use std::collections::BTreeMap;
@@ -187,13 +189,13 @@ pub struct FeatureTypeList {
     pub feature_types: FeatureTypeItems,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FeatureTypeViewBody {
     #[serde(rename = "featureType")]
     pub feature_type: FeatureTypeView,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FeatureTypeView {
     pub name: String,
     #[serde(rename = "nativeName")]
@@ -205,6 +207,8 @@ pub struct FeatureTypeView {
     /// `GeoServer`'s metadata map; only the SQL view and the time and elevation entries are kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<FeatureTypeMetadata>,
+    #[serde(flatten)]
+    pub description: ResourceDescription,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -501,13 +505,13 @@ fn virtual_table_xml(table: &VirtualTableDocument) -> String {
     xml
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct FeatureTypeInputBody {
     #[serde(rename = "featureType")]
     pub feature_type: FeatureTypeInput,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct FeatureTypeInput {
     pub name: String,
     #[serde(default, rename = "nativeName")]
@@ -524,6 +528,8 @@ pub struct FeatureTypeInput {
     /// Time and elevation from `metadata` (JSON documents only); `None` keeps the current ones.
     #[serde(skip)]
     pub vector_dimensions: Option<Vec<VectorDimensionDocument>>,
+    #[serde(skip)]
+    pub description: ResourceDescription,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -1078,12 +1084,12 @@ pub struct CoverageList {
     pub coverages: CoverageItems,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CoverageViewBody {
     pub coverage: CoverageView,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CoverageView {
     pub name: String,
     #[serde(rename = "nativeName")]
@@ -1091,14 +1097,16 @@ pub struct CoverageView {
     pub srs: String,
     pub enabled: bool,
     pub store: WorkspaceName,
+    #[serde(flatten)]
+    pub description: ResourceDescription,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct CoverageInputBody {
     pub coverage: CoverageInput,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct CoverageInput {
     pub name: String,
     #[serde(default, rename = "nativeName")]
@@ -1107,6 +1115,8 @@ pub struct CoverageInput {
     pub srs: Option<String>,
     #[serde(default)]
     pub store: Option<WorkspaceInput>,
+    #[serde(skip)]
+    pub description: ResourceDescription,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -2039,11 +2049,17 @@ pub fn parse_feature_type_json(
         .map(vector_dimensions_from_json)
         .transpose()?
         .flatten();
+    let description = raw
+        .get("featureType")
+        .map(description::from_json)
+        .transpose()?
+        .unwrap_or_default();
     let body: FeatureTypeInputBody =
         serde_json::from_value(raw).map_err(|_| ContractError::InvalidDocument)?;
     Ok(FeatureTypeInput {
         virtual_table,
         vector_dimensions,
+        description,
         ..body.feature_type
     })
 }
@@ -2061,11 +2077,18 @@ pub fn parse_feature_type_xml(
     }
     // The metadata map has attributes (`<entry key="…">`); read the SQL view from it on its own.
     let (rest, virtual_table) = split_feature_type_metadata(input)?;
-    let root = parse_bounded_xml_tree(&rest, max_bytes, 3, 20)?;
+    let root = parse_bounded_xml_tree(&rest, max_bytes, 3, 100)?;
     if root.name != "featureType" {
         return Err(ContractError::InvalidDocument);
     }
-    validate_root_children(&root, &["name", "nativeName", "srs", "store", "namespace"])?;
+    validate_root_children(
+        &root,
+        &[
+            &["name", "nativeName", "srs", "store", "namespace"][..],
+            &description::ELEMENTS,
+        ]
+        .concat(),
+    )?;
     let reference = |name| {
         optional_child(&root, name)?
             .map(|node| {
@@ -2087,6 +2110,7 @@ pub fn parse_feature_type_xml(
         namespace: reference("namespace")?,
         virtual_table,
         vector_dimensions: None,
+        description: description::from_xml(&root)?,
     })
 }
 
@@ -2262,13 +2286,14 @@ pub fn feature_type_xml(
 ) -> Result<Vec<u8>, ContractError> {
     bounded_xml_document(
         format!(
-            "<featureType><name>{}</name><nativeName>{}</nativeName><srs>{}</srs><enabled>{}</enabled><store><name>{}</name></store><namespace><name>{}</name></namespace>{}</featureType>",
+            "<featureType><name>{}</name><nativeName>{}</nativeName><srs>{}</srs><enabled>{}</enabled><store><name>{}</name></store><namespace><name>{}</name></namespace>{}{}</featureType>",
             xml_escape(&feature_type.name),
             xml_escape(&feature_type.native_name),
             xml_escape(&feature_type.srs),
             feature_type.enabled,
             xml_escape(&feature_type.store.name),
             xml_escape(&feature_type.namespace.name),
+            description::to_xml(&feature_type.description),
             feature_type
                 .metadata
                 .as_ref()
@@ -3519,9 +3544,19 @@ pub fn parse_coverage_json(input: &[u8], max_bytes: usize) -> Result<CoverageInp
     if input.len() > max_bytes {
         return Err(ContractError::InvalidDocument);
     }
-    let body: CoverageInputBody =
+    let raw: serde_json::Value =
         serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
-    Ok(body.coverage)
+    let description = raw
+        .get("coverage")
+        .map(description::from_json)
+        .transpose()?
+        .unwrap_or_default();
+    let body: CoverageInputBody =
+        serde_json::from_value(raw).map_err(|_| ContractError::InvalidDocument)?;
+    Ok(CoverageInput {
+        description,
+        ..body.coverage
+    })
 }
 
 /// Parses a bounded coverage XML document without resolving entities.
@@ -3529,11 +3564,18 @@ pub fn parse_coverage_json(input: &[u8], max_bytes: usize) -> Result<CoverageInp
 /// # Errors
 /// Returns [`ContractError::InvalidDocument`] for unsupported or unsafe input.
 pub fn parse_coverage_xml(input: &[u8], max_bytes: usize) -> Result<CoverageInput, ContractError> {
-    let root = parse_bounded_xml_tree(input, max_bytes, 3, 16)?;
+    let root = parse_bounded_xml_tree(input, max_bytes, 4, 160)?;
     if root.name != "coverage" {
         return Err(ContractError::InvalidDocument);
     }
-    validate_root_children(&root, &["name", "nativeName", "srs", "store"])?;
+    validate_root_children(
+        &root,
+        &[
+            &["name", "nativeName", "srs", "store", "parameters"][..],
+            &description::ELEMENTS,
+        ]
+        .concat(),
+    )?;
     let store = optional_child(&root, "store")?
         .map(|node| {
             if node.children.is_empty() {
@@ -3550,6 +3592,7 @@ pub fn parse_coverage_xml(input: &[u8], max_bytes: usize) -> Result<CoverageInpu
         native_name: optional_leaf(&root, "nativeName")?,
         srs: optional_leaf(&root, "srs")?,
         store,
+        description: description::from_xml(&root)?,
     })
 }
 
@@ -3560,12 +3603,13 @@ pub fn parse_coverage_xml(input: &[u8], max_bytes: usize) -> Result<CoverageInpu
 pub fn coverage_xml(coverage: &CoverageView, max_bytes: usize) -> Result<Vec<u8>, ContractError> {
     bounded_xml_document(
         format!(
-            "<coverage><name>{}</name><nativeName>{}</nativeName><srs>{}</srs><enabled>{}</enabled><store><name>{}</name></store></coverage>",
+            "<coverage><name>{}</name><nativeName>{}</nativeName><srs>{}</srs><enabled>{}</enabled><store><name>{}</name></store>{}</coverage>",
             xml_escape(&coverage.name),
             xml_escape(&coverage.native_name),
             xml_escape(&coverage.srs),
             coverage.enabled,
-            xml_escape(&coverage.store.name)
+            xml_escape(&coverage.store.name),
+            description::to_xml(&coverage.description)
         ),
         max_bytes,
     )
@@ -4206,6 +4250,7 @@ mod tests {
                 name: "demo".to_owned(),
             },
             metadata: None,
+            description: super::ResourceDescription::default(),
         };
         let output = String::from_utf8(feature_type_xml(&view, 512).unwrap()).unwrap();
         assert!(output.contains("<nativeName>roads_native</nativeName>"));
@@ -4359,6 +4404,7 @@ mod tests {
             store: WorkspaceName {
                 name: "raster".to_owned(),
             },
+            description: super::ResourceDescription::default(),
         };
         let output = String::from_utf8(coverage_xml(&view, 512).unwrap()).unwrap();
         assert!(output.contains("<nativeName>source</nativeName>"));

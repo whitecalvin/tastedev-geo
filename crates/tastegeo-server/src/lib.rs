@@ -75,7 +75,6 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::compression::CompressionLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
-use tower_http::timeout::TimeoutLayer;
 
 pub const REQUEST_ID_HEADER: HeaderName = HeaderName::from_static("x-request-id");
 
@@ -109,12 +108,33 @@ impl Default for RequestLimits {
     fn default() -> Self {
         Self {
             max_body_bytes: 1024 * 1024,
-            max_upload_bytes: 512 * 1024 * 1024,
+            max_upload_bytes: 4096 * 1024 * 1024,
             max_output_bytes: 16 * 1024 * 1024,
             timeout: Duration::from_secs(30),
             max_concurrency: 256,
         }
     }
+}
+
+/// Most bytes one raster request decodes at once; larger images are read in parts.
+const MAX_RASTER_DECODE_BYTES: usize = 512 * 1024 * 1024;
+
+/// Opens a local raster: a mosaic directory of `GeoTIFF` granules, a `GeoTIFF`, an `ArcGrid` or a
+/// world-file image. The declared CRS stands in when the file carries none.
+fn open_raster_source(
+    root: &str,
+    name: &str,
+    max_bytes: usize,
+    declared: Option<tastegeo_crs::CrsId>,
+) -> Result<Arc<dyn tastegeo_datastore_api::RasterStore>, tastegeo_datastore_api::StoreError> {
+    if std::path::Path::new(root).is_dir() {
+        return Ok(Arc::new(tastegeo_store_geotiff::ImageMosaicStore::open(
+            root, name, max_bytes, 256,
+        )?));
+    }
+    Ok(Arc::new(tastegeo_store_geotiff::open_raster_file(
+        root, name, max_bytes, declared,
+    )?))
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -2833,6 +2853,7 @@ impl ReloadableOwsHandler {
             next.layer_styles.remove(&layer);
         }
         next.resources.remove(&qualified);
+        next.resource_metadata.remove(&qualified);
         next.validate()
             .map_err(|_| CoverageMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -2900,6 +2921,7 @@ impl ReloadableOwsHandler {
             next.layer_styles.remove(&layer);
         }
         next.resources.remove(&qualified);
+        next.resource_metadata.remove(&qualified);
         if let (
             Some(native_name),
             Some(tastegeo_catalog::StoreEndpoint::ExternalWms {
@@ -3278,6 +3300,69 @@ impl ReloadableOwsHandler {
         Ok(active.generation)
     }
 
+    /// Sets the title, abstract, keywords and bounds a document gives; absent ones stay.
+    /// Returns `None` when the catalog or the resource is missing or a value is refused.
+    fn describe_resource(
+        &self,
+        workspace: &str,
+        local_name: &str,
+        description: &tastegeo_rest_api::ResourceDescription,
+    ) -> Option<u64> {
+        let mut active = self
+            .active
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *description == tastegeo_rest_api::ResourceDescription::default() {
+            return Some(active.generation);
+        }
+        let qualified = format!("{workspace}:{local_name}");
+        let mut next = active.catalog.as_ref()?.as_ref().clone();
+        if !next.resources.contains_key(&qualified) {
+            return None;
+        }
+        let metadata = next.resource_metadata.entry(qualified).or_insert_with(|| {
+            tastegeo_catalog::ResourceMetadata {
+                title: local_name.to_owned(),
+                ..tastegeo_catalog::ResourceMetadata::default()
+            }
+        });
+        let bounds = |bounds: &tastegeo_rest_api::BoundingBox| tastegeo_catalog::CatalogBounds {
+            min_x: bounds.minx.to_string(),
+            min_y: bounds.miny.to_string(),
+            max_x: bounds.maxx.to_string(),
+            max_y: bounds.maxy.to_string(),
+            crs: bounds.crs.clone(),
+        };
+        if let Some(title) = &description.title {
+            title.trim().clone_into(&mut metadata.title);
+            if metadata.title.is_empty() {
+                local_name.clone_into(&mut metadata.title);
+            }
+        }
+        if let Some(text) = &description.abstract_text {
+            metadata.abstract_text = (!text.trim().is_empty()).then(|| text.clone());
+        }
+        if let Some(keywords) = &description.keywords {
+            metadata.keywords.clone_from(&keywords.string);
+        }
+        if let Some(value) = &description.native_bounds {
+            metadata.native_bounds = Some(bounds(value));
+        }
+        if let Some(value) = &description.geographic_bounds {
+            metadata.geographic_bounds = Some(bounds(value));
+        }
+        if let Some(parameters) = &description.parameters {
+            metadata.coverage_output_transparent_color = match parameters.transparent_color() {
+                Some(color) => Some(tastegeo_catalog::parse_hex_color(color)?),
+                None => None,
+            };
+        }
+        next.validate().ok()?;
+        self.publish_catalog(&mut active, next).ok()?;
+        active.generation += 1;
+        Some(active.generation)
+    }
+
     /// Removes a feature resource, optionally removing its publishing layers.
     ///
     /// # Errors
@@ -3329,6 +3414,7 @@ impl ReloadableOwsHandler {
             next.layer_styles.remove(&layer);
         }
         next.resources.remove(&qualified);
+        next.resource_metadata.remove(&qualified);
         next.validate()
             .map_err(|_| FeatureTypeMutationError::Referenced)?;
         self.publish_catalog(&mut active, next)?;
@@ -3426,6 +3512,7 @@ impl ReloadableOwsHandler {
                 .any(|candidate| candidate.resource == resource)
         {
             next.resources.remove(&resource);
+            next.resource_metadata.remove(&resource);
         }
         next.validate()
             .map_err(|_| LayerMutationError::Referenced)?;
@@ -4559,7 +4646,6 @@ async fn assemble_external_wfs_store<T: tastegeo_outbound_http::OutboundTranspor
 
 #[allow(clippy::too_many_lines)]
 async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &mut StoreAssembly) {
-    const MAX_SOURCE_BYTES: usize = 512 * 1024 * 1024;
     for (store_name, store) in &catalog.stores {
         if store.kind != tastegeo_catalog::StoreKind::Raster {
             continue;
@@ -4654,31 +4740,15 @@ async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &
                 Arc<dyn tastegeo_datastore_api::RasterStore>,
                 tastegeo_datastore_api::StoreError,
             > = match &store.endpoint {
-                tastegeo_catalog::StoreEndpoint::File { root }
-                    if std::path::Path::new(root).is_dir() =>
-                {
-                    tastegeo_store_geotiff::ImageMosaicStore::open(
-                        root,
-                        native_name,
-                        MAX_SOURCE_BYTES,
-                        256,
-                    )
-                    .map(|store| Arc::new(store) as Arc<dyn tastegeo_datastore_api::RasterStore>)
-                }
-                // GeoTIFF, ArcGrid (.asc) or a world-file image, by extension; the declared CRS
-                // stands in when the file carries none.
-                tastegeo_catalog::StoreEndpoint::File { root } => {
-                    tastegeo_store_geotiff::open_raster_file(
-                        root,
-                        native_name,
-                        MAX_SOURCE_BYTES,
-                        resource
-                            .native_crs
-                            .as_deref()
-                            .and_then(|crs| crs.parse::<tastegeo_crs::CrsId>().ok()),
-                    )
-                    .map(|store| Arc::new(store) as Arc<dyn tastegeo_datastore_api::RasterStore>)
-                }
+                tastegeo_catalog::StoreEndpoint::File { root } => open_raster_source(
+                    root,
+                    native_name,
+                    MAX_RASTER_DECODE_BYTES,
+                    resource
+                        .native_crs
+                        .as_deref()
+                        .and_then(|crs| crs.parse::<tastegeo_crs::CrsId>().ok()),
+                ),
                 tastegeo_catalog::StoreEndpoint::Remote {
                     endpoint,
                     credential,
@@ -4692,7 +4762,7 @@ async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &
                         endpoint,
                         [host],
                         native_name,
-                        MAX_SOURCE_BYTES,
+                        MAX_RASTER_DECODE_BYTES,
                         if let Ok(policy) = cog::policy(credential.as_ref()) {
                             policy
                         } else {
@@ -6771,7 +6841,9 @@ impl OwsHandler for WmsOwsHandler {
                 let query_context = with_raster_dimensions(
                     tastegeo_datastore_api::QueryContext::new(
                         context.request_id.clone(),
-                        self.max_features,
+                        // Rows drawn, not rows returned: the map has its own, higher limit.
+                        self.max_features
+                            .max(self.execution_limits.max_features_per_layer as u64),
                     )
                     .with_max_scan_features(self.max_scan_features),
                     context,
@@ -10573,7 +10645,7 @@ impl Default for OwsBootstrapLimits {
             max_output_bytes: 64 * 1024 * 1024,
             map,
             map_execution: tastegeo_wms::MapExecutionLimits {
-                max_features_per_layer: 10_000,
+                max_features_per_layer: 100_000,
                 render: tastegeo_render::RenderLimits::default(),
                 raster: tastegeo_render::RasterLimits::default(),
                 simplify: tastegeo_render::SimplifyLimits {
@@ -10813,9 +10885,16 @@ pub async fn watch_data_dir_changes(
     if poll_interval.is_zero() || settle_time.is_zero() {
         return Err(WatchError::InvalidTiming);
     }
-    let limits = tastegeo_config::DataDirAnalysisLimits::default();
-    let mut baseline = tastegeo_config::analyze_data_dir(&root, limits)
-        .map_err(|_| WatchError::InitialAnalysis)?;
+    let observe = || {
+        let root = root.clone();
+        async move {
+            tokio::task::spawn_blocking(move || tastegeo_config::observe_data_dir(&root).ok())
+                .await
+                .ok()
+                .flatten()
+        }
+    };
+    let mut baseline = observe().await.ok_or(WatchError::InitialAnalysis)?;
     let mut pending = None;
     let mut consecutive_failures = 0_u32;
     let mut interval = tokio::time::interval(poll_interval);
@@ -10828,7 +10907,7 @@ pub async fn watch_data_dir_changes(
                 }
             }
             _ = interval.tick() => {
-                let Ok(current) = tastegeo_config::analyze_data_dir(&root, limits) else {
+                let Some(current) = observe().await else {
                     continue;
                 };
                 if current == baseline {
@@ -11277,7 +11356,6 @@ fn tile_cache_revisions(
 fn raster_file_revision(
     store: &tastegeo_catalog::Store,
 ) -> Result<Option<[u8; 32]>, BootstrapError> {
-    const MAX_RASTER_SOURCE_BYTES: u64 = 512 * 1024 * 1024;
     if store.kind != tastegeo_catalog::StoreKind::Raster {
         return Ok(None);
     }
@@ -11291,12 +11369,13 @@ fn raster_file_revision(
     if before.is_dir() && !before.file_type().is_symlink() {
         return raster_directory_revision(path).map(Some);
     }
-    if before.file_type().is_symlink()
-        || !before.is_file()
-        || before.len() == 0
-        || before.len() > MAX_RASTER_SOURCE_BYTES
-    {
+    if before.file_type().is_symlink() || !before.is_file() || before.len() == 0 {
         return Err(BootstrapError::CatalogRevision);
+    }
+    if before.len() > tastegeo_store_geotiff::MAX_PINNED_BYTES {
+        let mut digest = Sha256::new();
+        large_raster_revision(&mut digest, &before)?;
+        return Ok(Some(digest.finalize().into()));
     }
     let modified = before
         .modified()
@@ -11315,9 +11394,6 @@ fn raster_file_revision(
         total = total
             .checked_add(u64::try_from(read).map_err(|_| BootstrapError::CatalogRevision)?)
             .ok_or(BootstrapError::CatalogRevision)?;
-        if total > MAX_RASTER_SOURCE_BYTES {
-            return Err(BootstrapError::CatalogRevision);
-        }
         digest.update(&buffer[..read]);
     }
     let after = path
@@ -11333,8 +11409,22 @@ fn raster_file_revision(
     Ok(Some(digest.finalize().into()))
 }
 
+/// A raster too large to read on every catalog change is known by its size and time.
+fn large_raster_revision(
+    digest: &mut Sha256,
+    metadata: &std::fs::Metadata,
+) -> Result<(), BootstrapError> {
+    let modified = metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .ok_or(BootstrapError::CatalogRevision)?;
+    digest.update(metadata.len().to_be_bytes());
+    digest.update(modified.as_nanos().to_be_bytes());
+    Ok(())
+}
+
 fn raster_directory_revision(path: &std::path::Path) -> Result<[u8; 32], BootstrapError> {
-    const MAX_RASTER_SOURCE_BYTES: u64 = 512 * 1024 * 1024;
     const MAX_TILES: usize = 256;
     let mut entries = std::fs::read_dir(path)
         .map_err(|_| BootstrapError::CatalogRevision)?
@@ -11357,7 +11447,6 @@ fn raster_directory_revision(path: &std::path::Path) -> Result<[u8; 32], Bootstr
         return Err(BootstrapError::CatalogRevision);
     }
     let mut revision = Sha256::new();
-    let mut total = 0_u64;
     let mut buffer = vec![0_u8; 64 * 1024].into_boxed_slice();
     for entry in entries {
         let metadata = entry
@@ -11367,11 +11456,11 @@ fn raster_directory_revision(path: &std::path::Path) -> Result<[u8; 32], Bootstr
         if metadata.file_type().is_symlink() || !metadata.is_file() || metadata.len() == 0 {
             return Err(BootstrapError::CatalogRevision);
         }
-        total = total
-            .checked_add(metadata.len())
-            .filter(|value| *value <= MAX_RASTER_SOURCE_BYTES)
-            .ok_or(BootstrapError::CatalogRevision)?;
         revision.update(entry.file_name().to_string_lossy().as_bytes());
+        if metadata.len() > tastegeo_store_geotiff::MAX_PINNED_BYTES {
+            large_raster_revision(&mut revision, &metadata)?;
+            continue;
+        }
         let mut file = File::open(entry.path()).map_err(|_| BootstrapError::CatalogRevision)?;
         loop {
             let read = file
@@ -11580,6 +11669,35 @@ fn catalog_vector_dimensions(
 }
 
 /// The REST `metadata` map of a feature type: its SQL view and time and elevation dimensions.
+fn resource_description(
+    metadata: Option<&tastegeo_catalog::ResourceMetadata>,
+) -> tastegeo_rest_api::ResourceDescription {
+    let Some(metadata) = metadata else {
+        return tastegeo_rest_api::ResourceDescription::default();
+    };
+    let bounds = |bounds: &tastegeo_catalog::CatalogBounds| {
+        Some(tastegeo_rest_api::BoundingBox {
+            minx: bounds.min_x.parse().ok()?,
+            maxx: bounds.max_x.parse().ok()?,
+            miny: bounds.min_y.parse().ok()?,
+            maxy: bounds.max_y.parse().ok()?,
+            crs: bounds.crs.clone(),
+        })
+    };
+    tastegeo_rest_api::ResourceDescription {
+        title: Some(metadata.title.clone()),
+        abstract_text: metadata.abstract_text.clone(),
+        keywords: (!metadata.keywords.is_empty()).then(|| tastegeo_rest_api::Keywords {
+            string: metadata.keywords.clone(),
+        }),
+        native_bounds: metadata.native_bounds.as_ref().and_then(bounds),
+        geographic_bounds: metadata.geographic_bounds.as_ref().and_then(bounds),
+        parameters: metadata
+            .coverage_output_transparent_color
+            .map(tastegeo_rest_api::CoverageParameters::with_transparent_color),
+    }
+}
+
 fn feature_type_metadata_document(
     metadata: Option<&tastegeo_catalog::ResourceMetadata>,
 ) -> Option<tastegeo_rest_api::FeatureTypeMetadata> {
@@ -14306,6 +14424,14 @@ pub fn router(state: AppState) -> Router {
                 .put(rest_update_feature_type)
                 .delete(rest_delete_feature_type),
         )
+        .route(
+            "/rest/workspaces/{workspace}/featuretypes/{name}",
+            get(rest_workspace_feature_type),
+        )
+        .route(
+            "/rest/workspaces/{workspace}/coverages/{name}",
+            get(rest_workspace_coverage),
+        )
         .route("/rest/workspaces/{workspace}/layers.json", get(rest_layers))
         .route("/rest/workspaces/{workspace}/layers.xml", get(rest_layers))
         .route("/rest/layers.json", get(catalog_visibility::global_layers))
@@ -14520,8 +14646,11 @@ pub fn router(state: AppState) -> Router {
             axum::routing::post(admin_migration_report),
         )
         .with_state(state.clone())
+        // `max_body_bytes` is the limit, not the 2 MiB axum applies by default.
+        .layer(axum::extract::DefaultBodyLimit::disable())
         .layer(RequestBodyLimitLayer::new(limits.max_body_bytes))
-        // Data file uploads take bodies far larger than any other request.
+        // Data file uploads take bodies far larger than any other request; they go to disk and
+        // are bounded there.
         .merge(
             Router::new()
                 .route(
@@ -14532,8 +14661,7 @@ pub fn router(state: AppState) -> Router {
                     "/rest/workspaces/{workspace}/coveragestores/{store}/{file}",
                     axum::routing::put(upload::upload_coverage_store_file),
                 )
-                .with_state(state.clone())
-                .layer(RequestBodyLimitLayer::new(limits.max_upload_bytes)),
+                .with_state(state.clone()),
         )
         .layer(from_fn_with_state(
             state.clone(),
@@ -14552,11 +14680,23 @@ pub fn router(state: AppState) -> Router {
                 .layer(PropagateRequestIdLayer::new(REQUEST_ID_HEADER.clone()))
                 .layer(CatchPanicLayer::new())
                 .layer(CompressionLayer::new())
-                .layer(TimeoutLayer::with_status_code(
-                    StatusCode::REQUEST_TIMEOUT,
-                    limits.timeout,
-                )),
+                .layer(from_fn_with_state(limits.timeout, request_timeout)),
         )
+}
+
+async fn request_timeout(
+    State(limit): State<Duration>,
+    request: axum::extract::Request,
+    next: Next,
+) -> Response {
+    let limit = if upload::is_upload(request.method(), request.uri().path()) {
+        limit.max(upload::UPLOAD_TIMEOUT)
+    } else {
+        limit
+    };
+    tokio::time::timeout(limit, next.run(request))
+        .await
+        .unwrap_or_else(|_| StatusCode::REQUEST_TIMEOUT.into_response())
 }
 
 async fn global_concurrency(
@@ -17196,11 +17336,8 @@ async fn admin_migration_sources(State(state): State<AppState>, headers: HeaderM
 }
 
 fn migration_report(source: &std::path::Path) -> Result<serde_json::Value, String> {
-    let analysis = tastegeo_config::analyze_data_dir(
-        source,
-        tastegeo_config::DataDirAnalysisLimits::default(),
-    )
-    .map_err(|error| format!("data directory analysis failed: {error}"))?;
+    let analysis = tastegeo_config::observe_data_dir(source)
+        .map_err(|error| format!("data directory analysis failed: {error}"))?;
     let mut classes = std::collections::BTreeMap::<String, usize>::new();
     let mut flagged = Vec::new();
     for entry in &analysis.entries {
@@ -23938,15 +24075,7 @@ async fn rest_coverage_store(
                 range_reader_settings: Some("HTTP".into()),
                 use_caching_stream: Some(false),
             }),
-            store_type: if matches!(
-                store.endpoint,
-                tastegeo_catalog::StoreEndpoint::Remote { .. }
-            ) {
-                "COG"
-            } else {
-                "GeoTIFF"
-            }
-            .to_owned(),
+            store_type: raster_store_type(&store.endpoint).to_owned(),
             enabled: true,
             url: "[redacted]".to_owned(),
             coverages: format!("/rest/workspaces/{workspace}/coveragestores/{name}/coverages.json"),
@@ -23965,6 +24094,27 @@ async fn rest_coverage_store(
             &body.coverage_store,
             state.limits.max_output_bytes,
         )),
+    }
+}
+
+const RASTER_STORE_TYPES: &[&str] = &["geotiff", "arcgrid", "worldimage", "imagemosaic", "cog"];
+
+/// The `GeoServer` store type of a raster source.
+fn raster_store_type(endpoint: &tastegeo_catalog::StoreEndpoint) -> &'static str {
+    let tastegeo_catalog::StoreEndpoint::File { root } = endpoint else {
+        return "COG";
+    };
+    let path = std::path::Path::new(root);
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match extension.as_str() {
+        _ if path.is_dir() => "ImageMosaic",
+        "asc" | "arc" | "grd" => "ArcGrid",
+        "png" | "jpg" | "jpeg" => "WorldImage",
+        _ => "GeoTIFF",
     }
 }
 
@@ -24015,7 +24165,7 @@ async fn rest_create_coverage_store(
         return StatusCode::FORBIDDEN.into_response();
     }
     if !document.store_type.as_deref().is_some_and(|value| {
-        ["geotiff", "arcgrid", "worldimage", "cog"]
+        RASTER_STORE_TYPES
             .iter()
             .any(|kind| value.eq_ignore_ascii_case(kind))
     }) {
@@ -24097,7 +24247,9 @@ async fn rest_update_coverage_store(
         return StatusCode::FORBIDDEN.into_response();
     }
     if document.store_type.as_deref().is_some_and(|value| {
-        !value.eq_ignore_ascii_case("geotiff") && !value.eq_ignore_ascii_case("cog")
+        !RASTER_STORE_TYPES
+            .iter()
+            .any(|kind| value.eq_ignore_ascii_case(kind))
     }) {
         return (StatusCode::BAD_REQUEST, "unsupported coverage store type").into_response();
     }
@@ -25866,6 +26018,7 @@ async fn rest_coverage(
             store: tastegeo_rest_api::WorkspaceName {
                 name: store.clone(),
             },
+            description: resource_description(catalog.resource_metadata.get(&resource.name)),
         },
     };
     emit_rest_success(&state, &headers, &principal, Action::Read, "coverage-get");
@@ -25876,6 +26029,49 @@ async fn rest_coverage(
             state.limits.max_output_bytes,
         )),
     }
+}
+
+/// The store of a resource named without one (`/rest/workspaces/{workspace}/coverages/{name}`);
+/// empty when there is none, so the handler of the full path answers after checking the caller.
+fn rest_resource_store(state: &AppState, workspace: &str, name: &str) -> String {
+    let name = rest_resource_name(name).map_or(name, |(name, _)| name);
+    state
+        .rest_catalog
+        .as_ref()
+        .and_then(|runtime| runtime.catalog_snapshot())
+        .and_then(|(_, catalog)| {
+            let resource = catalog.resources.get(&format!("{workspace}:{name}"))?;
+            Some(resource.store.split_once(':')?.1.to_owned())
+        })
+        .unwrap_or_default()
+}
+
+async fn rest_workspace_coverage(
+    state: State<AppState>,
+    axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let store = rest_resource_store(&state, &workspace, &name);
+    rest_coverage(
+        state,
+        axum::extract::Path((workspace, store, name)),
+        headers,
+    )
+    .await
+}
+
+async fn rest_workspace_feature_type(
+    state: State<AppState>,
+    axum::extract::Path((workspace, name)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let store = rest_resource_store(&state, &workspace, &name);
+    rest_feature_type(
+        state,
+        axum::extract::Path((workspace, store, name)),
+        headers,
+    )
+    .await
 }
 
 async fn rest_create_coverage(
@@ -25937,7 +26133,10 @@ async fn rest_create_coverage(
         return (StatusCode::BAD_REQUEST, "invalid srs").into_response();
     };
     match apply_catalog_mutation(&state, runtime, |staged| {
-        staged.create_coverage(&workspace, &store, &document.name, native_name, srs)
+        staged.create_coverage(&workspace, &store, &document.name, native_name, srs)?;
+        staged
+            .describe_resource(&workspace, &document.name, &document.description)
+            .ok_or(CoverageMutationError::Invalid)
     })
     .await
     {
@@ -26022,7 +26221,10 @@ async fn rest_update_coverage(
             &document.name,
             document.native_name,
             srs,
-        )
+        )?;
+        staged
+            .describe_resource(&workspace, name, &document.description)
+            .ok_or(CoverageMutationError::Invalid)
     })
     .await
     {
@@ -26123,21 +26325,30 @@ fn canonical_file_store_root(data_dir: &std::path::Path, url: &str) -> Option<St
     Some(root.to_string_lossy().into_owned())
 }
 
-fn canonical_raster_source(data_dir: &std::path::Path, url: &str) -> Option<String> {
+/// A raster file, or the directory of a mosaic (named itself or by a file in it), inside the data
+/// directory. A leading `data/` may name the data directory, as `GeoServer` allows.
+fn canonical_raster_source(data_dir: &std::path::Path, url: &str, mosaic: bool) -> Option<String> {
     let relative = url
         .trim()
         .strip_prefix("file:")?
         .trim_start_matches(['/', '\\']);
-    let relative = relative
+    let stripped = relative
         .strip_prefix("data/")
-        .or_else(|| relative.strip_prefix("data\\"))
-        .unwrap_or(relative);
-    if relative.is_empty() || std::path::Path::new(relative).is_absolute() {
-        return None;
-    }
-    let source = data_dir.join(relative).canonicalize().ok()?;
-    (source.starts_with(data_dir) && source.is_file())
-        .then(|| source.to_string_lossy().into_owned())
+        .or_else(|| relative.strip_prefix("data\\"));
+    std::iter::once(relative)
+        .chain(stripped)
+        .filter(|one| !one.is_empty() && !std::path::Path::new(one).is_absolute())
+        .find_map(|one| {
+            let source = data_dir.join(one).canonicalize().ok()?;
+            let source = match (mosaic, source.is_dir()) {
+                (true, true) | (false, false) => source,
+                (true, false) => source.parent()?.to_path_buf(),
+                (false, true) => return None,
+            };
+            source
+                .starts_with(data_dir)
+                .then(|| source.to_string_lossy().into_owned())
+        })
 }
 
 async fn rest_feature_types(
@@ -26256,6 +26467,7 @@ async fn rest_feature_type(
                 name: workspace.clone(),
             },
             metadata: feature_type_metadata_document(catalog.resource_metadata.get(&resource.name)),
+            description: resource_description(catalog.resource_metadata.get(&resource.name)),
         },
     };
     emit_rest_success(
@@ -26349,7 +26561,7 @@ async fn rest_create_feature_type(
         .as_deref()
         .map(catalog_vector_dimensions);
     match apply_catalog_mutation(&state, runtime, |staged| {
-        let generation = staged.create_feature_type(
+        staged.create_feature_type(
             &workspace,
             &store,
             &document.name,
@@ -26357,12 +26569,12 @@ async fn rest_create_feature_type(
             srs,
             virtual_table,
         )?;
-        match dimensions {
-            Some(dimensions) if !dimensions.is_empty() => {
-                staged.set_vector_dimensions(&workspace, &store, &document.name, dimensions)
-            }
-            _ => Ok(generation),
+        if let Some(dimensions) = dimensions.filter(|dimensions| !dimensions.is_empty()) {
+            staged.set_vector_dimensions(&workspace, &store, &document.name, dimensions)?;
         }
+        staged
+            .describe_resource(&workspace, &document.name, &document.description)
+            .ok_or(FeatureTypeMutationError::Invalid)
     })
     .await
     {
@@ -26448,7 +26660,7 @@ async fn rest_update_feature_type(
         .as_deref()
         .map(catalog_vector_dimensions);
     match apply_catalog_mutation(&state, runtime, |staged| {
-        let generation = staged.update_feature_type(
+        staged.update_feature_type(
             &workspace,
             &store,
             name,
@@ -26457,10 +26669,12 @@ async fn rest_update_feature_type(
             srs,
             document.virtual_table.as_ref().map(catalog_virtual_table),
         )?;
-        match dimensions {
-            Some(dimensions) => staged.set_vector_dimensions(&workspace, &store, name, dimensions),
-            None => Ok(generation),
+        if let Some(dimensions) = dimensions {
+            staged.set_vector_dimensions(&workspace, &store, name, dimensions)?;
         }
+        staged
+            .describe_resource(&workspace, name, &document.description)
+            .ok_or(FeatureTypeMutationError::Invalid)
     })
     .await
     {
@@ -47407,13 +47621,28 @@ mod tests {
                 Request::put("/rest/workspaces/demo/datastores/postgis/featuretypes/roads.json")
                     .header("content-type", "application/json")
                     .body(Body::from(
-                        r#"{"featureType":{"name":"roads","srs":"EPSG:3857"}}"#,
+                        r#"{"featureType":{"name":"roads","srs":"EPSG:3857","title":"Title","abstract":"Text","keywords":{"string":["a","b"]},"latLonBoundingBox":{"minx":1,"maxx":2.5,"miny":3,"maxy":4,"crs":"EPSG:4326"}}}"#,
                     ))
                     .unwrap(),
             )
             .await
             .unwrap();
         assert_eq!(updated.status(), StatusCode::OK);
+        let described = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/featuretypes/roads.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(described.status(), StatusCode::OK);
+        let body = to_bytes(described.into_body(), 4096).await.unwrap();
+        let value = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(value["featureType"]["title"], "Title");
+        assert_eq!(value["featureType"]["keywords"]["string"][1], "b");
+        assert_eq!(value["featureType"]["latLonBoundingBox"]["maxx"], 2.5);
         let referenced = app
             .clone()
             .oneshot(
@@ -47436,7 +47665,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(deleted.status(), StatusCode::OK);
-        assert_eq!(runtime.generation(), 5);
+        assert_eq!(runtime.generation(), 6);
     }
 
     #[tokio::test]
@@ -49705,7 +49934,8 @@ EOF
             ("states/states.shx", &read("states.shx")),
             ("states/states.dbf", &read("states.dbf")),
             ("states/states.prj", &read("states.prj")),
-            ("states/readme.txt", b"skipped"),
+            // Larger than the 2 MiB axum takes by default.
+            ("states/readme.txt", &vec![b'x'; 3 * 1024 * 1024]),
         ]);
         let (status, body) =
             put("/rest/workspaces/demo/datastores/usa/file.shp", zip.clone()).await;
@@ -49805,6 +50035,89 @@ EOF
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert!(!data_dir.path().join("data/demo/bad").exists());
+
+        // A grid without a `.prj` makes a store; its coverage names the CRS later.
+        let grid = upload::tests::zip(&[(
+            "dem.asc",
+            b"ncols 2
+nrows 2
+xllcorner 126
+yllcorner 36
+cellsize 1
+1 2
+3 4
+",
+        )]);
+        let (status, body) = put(
+            "/rest/workspaces/demo/coveragestores/grid/file.arcgrid?configure=none",
+            grid.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        let (status, _) = put(
+            "/rest/workspaces/demo/coveragestores/grid2/file.arcgrid",
+            grid,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "no CRS to publish with");
+
+        let granules = ["global_mosaic_0.tif", "global_mosaic_1.tif"]
+            .map(|name| std::fs::read(samples.join("coverages/mosaic_sample").join(name)).unwrap());
+        let (status, body) = put(
+            "/rest/workspaces/demo/coveragestores/mosaic/file.imagemosaic",
+            upload::tests::zip(&[
+                ("m/global_mosaic_0.tif", &granules[0]),
+                ("m/global_mosaic_1.tif", &granules[1]),
+                ("m/datastore.properties", b"passwd=secret"),
+            ]),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        let mosaic = data_dir.path().join("data/demo/mosaic");
+        assert!(mosaic.join("global_mosaic_1.tif").exists());
+        assert!(
+            !mosaic.join("datastore.properties").exists() && !mosaic.join(".upload.zip").exists()
+        );
+        let catalog = runtime.catalog_snapshot().unwrap().1;
+        assert!(catalog.layers.contains_key("demo:mosaic"));
+        assert_eq!(
+            ["world", "grid", "mosaic"]
+                .map(|name| raster_store_type(&catalog.stores[&format!("demo:{name}")].endpoint)),
+            ["GeoTIFF", "ArcGrid", "ImageMosaic"]
+        );
+
+        // Over the server's limit the upload is answered, not cut off.
+        let small = router(
+            AppState::new(RequestLimits {
+                max_upload_bytes: 16,
+                ..RequestLimits::default()
+            })
+            .with_security(
+                Arc::new(TestAuthenticator),
+                Arc::new(Policy::new(vec![tastegeo_security::Grant {
+                    role: "reader".to_owned(),
+                    action: Action::Write,
+                    resource: SecuredResource {
+                        service: "REST".to_owned(),
+                        workspace: Some("demo".to_owned()),
+                        layer: Some("datastores".to_owned()),
+                    },
+                }])),
+            )
+            .with_rest_catalog(runtime.clone())
+            .with_data_dir_root(data_dir.path())
+            .unwrap(),
+        );
+        let response = small
+            .oneshot(
+                Request::put("/rest/workspaces/demo/datastores/large/file.gpkg")
+                    .body(Body::from(vec![1; 17]))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        assert!(!data_dir.path().join("data/demo/large").exists());
 
         // Without the right to write stores nothing is uploaded.
         let reader = router(
@@ -51219,13 +51532,28 @@ EOF
                 )
                 .header("content-type", "application/json")
                 .body(Body::from(
-                    r#"{"coverage":{"name":"elevation","srs":"EPSG:3857"}}"#,
+                    r#"{"coverage":{"name":"elevation","srs":"EPSG:3857","title":"Title","abstract":"Text","keywords":{"string":["a","b"]},"latLonBoundingBox":{"minx":1,"maxx":2.5,"miny":3,"maxy":4,"crs":"EPSG:4326"}}}"#,
                 ))
                 .unwrap(),
             )
             .await
             .unwrap();
         assert_eq!(updated.status(), StatusCode::OK);
+        let described = app
+            .clone()
+            .oneshot(
+                Request::get("/rest/workspaces/demo/coverages/elevation.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(described.status(), StatusCode::OK);
+        let body = to_bytes(described.into_body(), 4096).await.unwrap();
+        let value = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+        assert_eq!(value["coverage"]["title"], "Title");
+        assert_eq!(value["coverage"]["keywords"]["string"][1], "b");
+        assert_eq!(value["coverage"]["latLonBoundingBox"]["maxx"], 2.5);
         let referenced = app
             .clone()
             .oneshot(
@@ -51249,7 +51577,7 @@ EOF
             .await
             .unwrap();
         assert_eq!(deleted.status(), StatusCode::OK);
-        assert_eq!(runtime.generation(), 5);
+        assert_eq!(runtime.generation(), 6);
     }
 
     #[test]
@@ -51582,9 +51910,9 @@ EOF
                     "late"
                 }),
             )
-            .layer(TimeoutLayer::with_status_code(
-                StatusCode::REQUEST_TIMEOUT,
+            .layer(from_fn_with_state(
                 Duration::from_millis(1),
+                request_timeout,
             ));
         let response = app
             .oneshot(Request::get("/slow").body(Body::empty()).unwrap())

@@ -3157,6 +3157,7 @@ dependencies = [
  "tokio",
  "tokio-stream",
  "tokio-util",
+ "url",
  "uuid",
  "zune-jpeg",
 ]

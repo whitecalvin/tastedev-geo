@@ -29,9 +29,10 @@ const GEOSERVER: Record<string, unknown> = {
 const CITY = { name: 'city', epsg: 5186, originX: 0, originY: 0, tilesWide: 1, tilesHigh: 1, resolution: 1024, maxLevel: 2 };
 // GWC 는 XML 로 — 격자 목록 · 격자 · 레이어 캐시 설정.
 const GWC: Record<string, string> = {
-  '/gwc/rest/gridsets': '<gridSets><gridSet><name>EPSG:4326</name></gridSet><gridSet><name>city</name></gridSet></gridSets>',
+  '/gwc/rest/gridsets': '<gridSets><gridSet><name>EPSG:4326</name></gridSet><gridSet><name>city</name></gridSet><gridSet><name>UTM52WGS84Quad</name></gridSet><gridSet><name>WebMercatorQuadx2</name></gridSet></gridSets>',
   '/gwc/rest/gridsets/city.xml': gridSetGeoServerXml(CITY),
-  '/gwc/rest/layers/topp:roads.xml': '<GeoServerLayer><name>topp:roads</name><expireCache>60</expireCache></GeoServerLayer>',
+  '/gwc/rest/gridsets/UTM52WGS84Quad.xml': gridSetGeoServerXml({ ...CITY, name: 'UTM52WGS84Quad', epsg: 32652 }),
+  '/gwc/rest/layers/topp:roads.xml': '<GeoServerLayer><name>topp:roads</name><gridSubsets><gridSubset><gridSetName>UTM52WGS84Quad</gridSetName></gridSubset></gridSubsets><expireCache>60</expireCache></GeoServerLayer>',
 };
 const SLD = (name: string) => `<StyledLayerDescriptor><NamedLayer><Name>${name}</Name></NamedLayer></StyledLayerDescriptor>`;
 const reader = (documents: Record<string, unknown>, calls: string[] = []): RestReader => ({
@@ -67,7 +68,7 @@ describe('catalog bundle', () => {
     assert.equal(JSON.stringify(bundle).includes('crypt1'), false, 'no password leaves the server');
     assert.deepEqual(bundle.services.map((one) => [one.service, one.enabled, one.abstract]), [['wms', true, '요약'], ['wfs', true, null], ['wmts', false, null], ['wcs', true, null]]);
     assert.equal(bundle.services[1].maxFeatures, 1000);
-    assert.deepEqual(bundle.gridSets, [CITY], 'custom gridsets only');
+    assert.deepEqual(bundle.gridSets.map((one) => one.name).sort(), ['UTM52WGS84Quad', 'city'], 'custom gridsets and the stock ones a layer uses');
     assert.deepEqual(bundle.tileLayers, [{ layer: 'topp:roads', expireSeconds: 60, quotaBytes: null }]);
     assert.deepEqual(bundle.dataRules.map((one) => one.rule), ['*.*.r', 'sf.x.r', 'topp.roads.r']);
   });

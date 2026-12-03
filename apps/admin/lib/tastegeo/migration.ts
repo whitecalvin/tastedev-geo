@@ -66,13 +66,13 @@ export function classifyDataStore(name: string, store: unknown): MigrationItem {
   return { kind: 'datastore', name, type, verdict: 'unsupported', reason: k('이 종류의 저장소는 가져오지 않습니다. 데이터를 PostGIS · GeoPackage · Shapefile 로 옮기세요.') };
 }
 
-/** 커버리지 저장소 — GeoTIFF · COG · ImageMosaic · ArcGrid · WorldImage(PNG · TIFF) 만. */
+/** 커버리지 저장소 — GeoTIFF · COG · ImageMosaic · ArcGrid · WorldImage(PNG · JPEG · TIFF) 만. */
 export function classifyCoverageStore(name: string, store: unknown): MigrationItem {
   const record = (store as { coverageStore?: Record<string, unknown> } | null)?.coverageStore ?? {};
   const type = typeof record.type === 'string' ? record.type : k('알 수 없음');
   const lower = type.toLowerCase();
-  if (lower.includes('worldimage') && typeof record.url === 'string' && !/\.(png|tiff?)$/i.test(record.url)) {
-    return { kind: 'coveragestore', name, type, verdict: 'unsupported', reason: k('WorldImage 는 PNG · TIFF 만 읽습니다 — JPEG 는 GeoTIFF 나 PNG 로 바꾸세요.') };
+  if (lower.includes('worldimage') && typeof record.url === 'string' && !/\.(png|jpe?g|tiff?)$/i.test(record.url)) {
+    return { kind: 'coveragestore', name, type, verdict: 'unsupported', reason: k('WorldImage 는 PNG · JPEG · TIFF 만 읽습니다.') };
   }
   if (lower.includes('geotiff') || lower.includes('cog') || lower.includes('imagemosaic') || lower.includes('arcgrid') || lower.includes('worldimage')) {
     const url = typeof record.url === 'string' ? record.url : null;

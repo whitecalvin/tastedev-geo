@@ -79,7 +79,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         backends.tile_cache.clone(),
     )
     .await
-    .map_err(|_| std::io::Error::other("OWS bootstrap failed"))?;
+    .map_err(|error| std::io::Error::other(format!("OWS bootstrap failed: {error}")))?;
     let (bootstrap, durable_store, layer_rules, directory) = recover_durable_runtime(
         &data_dir,
         native.state_path,
@@ -275,10 +275,10 @@ fn cluster_node_name() -> std::io::Result<String> {
 }
 
 /// Lines kept for `/admin/logs` — `TASTEGEO_LOG_BUFFER_LINES`, 100 to 100 000, default 5 000.
-/// Largest data file a REST upload takes (`TASTEGEO_MAX_UPLOAD_MB`, 512 by default).
+/// Largest data file a REST upload takes (`TASTEGEO_MAX_UPLOAD_MB`, 4 096 by default).
 fn max_upload_bytes() -> std::io::Result<usize> {
     match optional_environment("TASTEGEO_MAX_UPLOAD_MB")? {
-        None => Ok(512 * 1024 * 1024),
+        None => Ok(4096 * 1024 * 1024),
         Some(value) => value
             .trim()
             .parse::<usize>()
@@ -522,6 +522,13 @@ fn ows_bootstrap_limits_from_environment() -> std::io::Result<OwsBootstrapLimits
         limits.max_features,
         limits.max_scan_features,
     )?;
+    if let Some(value) = optional_environment("GEOSERVER_RS_MAX_MAP_FEATURES")? {
+        limits.map_execution.max_features_per_layer = value
+            .parse()
+            .ok()
+            .filter(|parsed| (1..=1_000_000).contains(parsed))
+            .ok_or_else(|| std::io::Error::other("invalid map feature limit"))?;
+    }
     Ok(limits)
 }
 

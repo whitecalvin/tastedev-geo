@@ -494,6 +494,33 @@ pub async fn execute_raster_get_map_from_store<S: RasterStore>(
 }
 
 #[allow(clippy::too_many_lines)]
+/// A coverage published over REST has no native format, but may be a single `GeoTIFF` file.
+fn native_format<'a>(
+    catalog: &'a Catalog,
+    resource: &tastegeo_catalog::Resource,
+) -> Option<&'a str> {
+    if let Some(format) = catalog
+        .resource_metadata
+        .get(&resource.name)
+        .and_then(|metadata| metadata.coverage_native_format.as_deref())
+    {
+        return Some(format);
+    }
+    match &catalog.stores.get(&resource.store)?.endpoint {
+        tastegeo_catalog::StoreEndpoint::File { root } => std::path::Path::new(root)
+            .extension()
+            .is_some_and(|extension| {
+                extension.eq_ignore_ascii_case("tif") || extension.eq_ignore_ascii_case("tiff")
+            })
+            .then_some("GeoTIFF"),
+        _ => None,
+    }
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one read path whose sampling choices depend on each other"
+)]
 async fn load_raster_layer<S: RasterStore + ?Sized>(
     plan: &GetMapPlan,
     requested: &MapLayer,
@@ -541,7 +568,9 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
     let image_reader = native_format.is_some_and(|format| {
         format.eq_ignore_ascii_case("WorldImage") || format.eq_ignore_ascii_case("ArcGrid")
     });
-    let world_image = image_reader && matches!(schema.crs, CrsId::Epsg(4326) | CrsId::Crs84);
+    let world_image = image_reader
+        && matches!(schema.crs, CrsId::Epsg(4326) | CrsId::Crs84)
+        && u64::from(schema.width) * u64::from(schema.height) <= context.max_pixels;
     let exact_reader = store.axis_aligned_grid(coverage_name)
         && (native_format.is_some_and(|format| format.eq_ignore_ascii_case("GeoTIFF"))
             || (image_reader && !world_image));
@@ -554,7 +583,7 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
         bands: (0..schema.bands.len()).collect(),
         resampling: ResamplingMethod::Nearest,
     };
-    let Some(mut source_query) = raster_source_query(&output_query, &schema, context)? else {
+    let Some(mut source_query) = raster_source_query(&output_query, &schema)? else {
         return Ok(RasterRenderInput {
             layer_name: requested.name.clone(),
             style_name: requested.style.clone(),
@@ -571,9 +600,6 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
         source_query.envelope = schema.envelope;
         source_query.width = schema.width;
         source_query.height = schema.height;
-        source_query
-            .validate(&schema, context)
-            .map_err(|error| store_error(&error))?;
     }
     let read_schema = if exact_reader {
         let overviews = store
@@ -587,8 +613,12 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
     let (read_query, source_query) = if exact_reader {
         reader_grid::decimated_window(&source_query, &output_query, &read_schema)?
     } else {
+        source_query = within_pixel_limit(source_query, &output_query, context.max_pixels)?;
         (source_query.clone(), source_query)
     };
+    read_query
+        .validate(&schema, context)
+        .map_err(|error| store_error(&error))?;
     let stream = store
         .query_raster(context, read_query.clone())
         .await
@@ -724,7 +754,6 @@ fn raster_source_envelope(
 fn raster_source_query(
     output: &RasterQuery,
     schema: &CoverageSchema,
-    context: &QueryContext,
 ) -> Result<Option<RasterQuery>, WmsError> {
     let Some(envelope) = raster_source_envelope(output, schema)? else {
         return Ok(None);
@@ -748,7 +777,7 @@ fn raster_source_query(
         .min(f64::from(schema.height));
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let (width, height) = ((last_x - first_x) as u32, (last_y - first_y) as u32);
-    let query = RasterQuery {
+    Ok(Some(RasterQuery {
         envelope: Envelope::new(
             schema.envelope.min_x + first_x * cell_x,
             schema.envelope.max_y - last_y * cell_y,
@@ -759,11 +788,28 @@ fn raster_source_query(
         height,
         crs: schema.crs,
         ..output.clone()
-    };
-    query
-        .validate(schema, context)
-        .map_err(|error| store_error(&error))?;
-    Ok(Some(query))
+    }))
+}
+
+/// A window of more cells than one request may read is sampled by the store, at no less than twice
+/// the output resolution while the limit allows. Half of the limit is left for overlapping tiles.
+fn within_pixel_limit(
+    mut window: RasterQuery,
+    output: &RasterQuery,
+    max_pixels: u64,
+) -> Result<RasterQuery, WmsError> {
+    let cells = u64::from(window.width) * u64::from(window.height);
+    if cells > max_pixels {
+        let wanted = u64::from(output.width) * u64::from(output.height) * 4;
+        let mut step = 2;
+        while cells / (step * step) > wanted.min(max_pixels / 2) {
+            step += 1;
+        }
+        let step = u32::try_from(step).map_err(|_| WmsError::InvalidLayerInput)?;
+        window.width = window.width.div_ceil(step);
+        window.height = window.height.div_ceil(step);
+    }
+    Ok(window)
 }
 
 fn reproject_raster_chunks(
@@ -1335,10 +1381,7 @@ pub async fn execute_get_map_from_store_registries(
                         &resource.name,
                         parsed_style,
                         context,
-                        catalog
-                            .resource_metadata
-                            .get(&resource.name)
-                            .and_then(|metadata| metadata.coverage_native_format.as_deref()),
+                        native_format(catalog, resource),
                     )
                     .await?,
                 );
@@ -7755,10 +7798,7 @@ mod tests {
                 bands: vec![0],
                 resampling: ResamplingMethod::Nearest,
             };
-            let query =
-                raster_source_query(&output, &schema, &QueryContext::new("reader-gutter", 1))
-                    .unwrap()
-                    .unwrap();
+            let query = raster_source_query(&output, &schema).unwrap().unwrap();
             let x = ((query.envelope.min_x - bounds[0]) / (bounds[2] - bounds[0])
                 * f64::from(size[0]))
             .round();
@@ -7844,9 +7884,7 @@ mod tests {
                 bands: vec![0],
                 resampling: ResamplingMethod::Nearest,
             };
-            let query = raster_source_query(&output, &schema, &QueryContext::new("boundary", 1))
-                .unwrap()
-                .unwrap();
+            let query = raster_source_query(&output, &schema).unwrap().unwrap();
             let query = if schema.crs == CrsId::Epsg(4326) {
                 query
             } else {
@@ -7953,9 +7991,7 @@ mod tests {
             bands: vec![0],
             resampling: ResamplingMethod::Nearest,
         };
-        let source = raster_source_query(&output, &schema, &QueryContext::new("source-cell", 1))
-            .unwrap()
-            .unwrap();
+        let source = raster_source_query(&output, &schema).unwrap().unwrap();
         assert_eq!((source.width, source.height), (10, 4));
         assert_eq!(source.envelope, Envelope::new(1.0, 1.0, 11.0, 5.0));
         let data = (0u8..40).collect();
@@ -7980,14 +8016,18 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![11, 15, 18, 21, 25, 28]
         );
-        assert!(
-            raster_source_query(
-                &output,
-                &schema,
-                &QueryContext::new("limited", 1).with_max_pixels(6)
-            )
-            .is_err()
+        assert_eq!(
+            within_pixel_limit(source.clone(), &output, 40).unwrap(),
+            source
         );
+        let large = RasterQuery {
+            width: 25_000,
+            height: 16_000,
+            ..source.clone()
+        };
+        let small = within_pixel_limit(large, &output, 1_000_000).unwrap();
+        assert_eq!(small.envelope, source.envelope);
+        assert!((3..=10).contains(&small.width) && (2..=10).contains(&small.height));
     }
 
     #[test]

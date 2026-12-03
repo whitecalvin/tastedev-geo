@@ -1,3 +1,9 @@
+<!-- BEGIN MIGRATION LIVE 20261203 -->
+> 2026-12-03: GeoServer 3.0.0 샘플 자료 전체와 추가 자료(1.1 GiB GeoTIFF, 200만 건 492 MiB GeoPackage)를 전환 마법사로 끝까지 옮겨 검증했다. 저장소 12개 · 설정 85개 모두 성공, 레이어 26개의 설정과 건수가 모두 일치했다(`resources/verification/migration-live-20261203`). ImageMosaic · JPEG WorldImage · 4 GiB까지의 파일, 레이어의 제목 · 설명 · 키워드 · 범위 · 투명색을 옮긴다.
+> 이 시험에서 찾아 고친 서버 결함: 데이터 폴더에 64 MiB 초과 파일이 있으면 재시작 실패, 폴더 감시가 2초마다 자료 전체를 읽음, 설정 변경마다 GeoPackage 전체 재검증, 큰 GeoPackage 범위 조회의 전체 순회, 100만 건에서 잘리는 건수, 지도당 1만 건에서 빠지는 도형, 큰 영상 전체 보기 거부, 메타데이터가 있는 피처 타입 · 커버리지 삭제 실패.
+> 한계: 여러 파일 저장소의 zip 전송은 4 GiB 미만, ImageMosaic 조각 256개까지, 지도는 레이어당 10만 건까지 그린다(`GEOSERVER_RS_MAX_MAP_FEATURES`). 라벨은 글꼴이 달라 화소가 다르다. PostGIS 건수 계산은 실제 DB로 확인하지 않았다. TASTEGEO 에서 새로 만든 레이어의 범위는 자동으로 계산하지 않는다.
+<!-- END MIGRATION LIVE 20261203 -->
+
 <!-- BEGIN CSW 20261203 -->
 > 2026-12-03: CSW 2.0.2 카탈로그 서비스(`/csw`, `/ows?service=CSW`)를 추가했다. GetCapabilities · DescribeRecord · GetRecords · GetRecordById 를 KVP 와 XML 로 처리하고, 레이어와 레이어 그룹을 Dublin Core 레코드로 제공한다. 검색 조건은 CQL 과 OGC Filter(비교 · LIKE · BETWEEN · IN · NULL · BBOX · AND/OR/NOT)이다. 별도 권한은 없고, WMS · WFS · WCS · WMTS 중 하나로 읽을 수 있는 레이어만 나온다(서비스 권한과 레이어 규칙 적용). 관리 콘솔 「서비스 → CSW」에서 주소 확인과 검색을 한다.
 > 확인: 샘플 데이터로 실행한 서버에서 OWSLib 0.36(QGIS MetaSearch 가 쓰는 라이브러리)의 검색 · 범위 · CQL · 정렬 · 식별자 조회, 공식 CSW-discovery.xsd 로 응답 7종 검사.
@@ -15,7 +21,7 @@
 <!-- END CONTROL FLOW 20261203 -->
 
 <!-- BEGIN MIGRATION WIZARD 20261202 -->
-> 2026-12-02: 관리 콘솔에 GeoServer 전환 마법사(`/admin/servers/migration`)를 추가했다. 연결 선택 → 점검 → 데이터 파일 이동 → 설정 이동 → 레이어 비교 순서이며 GeoServer 에는 쓰지 않는다. 파일 이동은 Shapefile · GeoPackage · GeoTIFF 이고 한 번에 512 MiB 까지다. ImageMosaic · ArcGrid · WorldImage 와 데이터 디렉터리 밖의 파일은 직접 복사해야 하며, 파일로 만든 저장소는 되돌리기에 들어가지 않는다. 실제 GeoServer 운영 자료로는 확인하지 않았고, 모의 서버 화면 시험과 단위 시험으로 확인했다.
+> 2026-12-02: 관리 콘솔에 GeoServer 전환 마법사(`/admin/servers/migration`)를 추가했다. 연결 선택 → 점검 → 데이터 파일 이동 → 설정 이동 → 레이어 비교 순서이며 GeoServer 에는 쓰지 않는다. 데이터 디렉터리 밖의 파일은 직접 복사해야 하며, 파일로 만든 저장소는 되돌리기에 들어가지 않는다. 당시에는 모의 서버로만 확인했고, 실제 GeoServer 확인과 이동 범위 확대는 위 2026-12-03 기록에 있다.
 > 연결 목록을 받기 전에 연결을 고르면 빈 버전이 주소에 들어가 막히던 결함을 고쳤다. 2026-11-11 감사가 미구현으로 남긴 네 항목은 v0.3.0(`b4764186`)에 구현되어 있다.
 <!-- END MIGRATION WIZARD 20261202 -->
 

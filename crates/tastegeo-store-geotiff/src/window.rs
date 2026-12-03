@@ -10,9 +10,33 @@ pub(super) struct Region {
     pub y: u32,
     pub width: u32,
     pub height: u32,
+    /// Every `step`-th column and row of the region is kept (1: all of them).
+    pub step: u32,
 }
 
 impl Region {
+    /// The kept columns and rows.
+    pub fn kept(&self) -> (u32, u32) {
+        (
+            self.width.div_ceil(self.step),
+            self.height.div_ceil(self.step),
+        )
+    }
+
+    /// Widens the step until the kept pixels fit `max_bytes`, so a wide view of a large image
+    /// without overviews is drawn from sampled pixels instead of being refused.
+    pub fn fitting(mut self, pixel_bytes: usize, max_bytes: usize) -> Self {
+        let limit = u64::try_from(max_bytes / pixel_bytes.max(1)).unwrap_or(u64::MAX);
+        while self.step < self.width.max(self.height) {
+            let (columns, rows) = self.kept();
+            if u64::from(columns) * u64::from(rows) <= limit {
+                break;
+            }
+            self.step += 1;
+        }
+        self
+    }
+
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     pub fn for_query(
         schema: &CoverageSchema,
@@ -43,6 +67,7 @@ impl Region {
             y: y0,
             width: x1 - x0,
             height: y1 - y0,
+            step: 1,
         }
     }
 }
@@ -84,7 +109,8 @@ fn layout<R: Read + Seek>(
     let per_plane = across
         .checked_mul(height.div_ceil(ch))
         .ok_or(StoreError::RasterLimitExceeded)?;
-    let length = usize::try_from(u64::from(region.width) * u64::from(region.height))
+    let (columns, rows) = region.kept();
+    let length = usize::try_from(u64::from(columns) * u64::from(rows))
         .ok()
         .and_then(|n| n.checked_mul(bands))
         .ok_or(StoreError::RasterLimitExceeded)?;
@@ -95,6 +121,18 @@ fn layout<R: Read + Seek>(
         across,
         per_plane,
         length,
+    })
+}
+
+/// The kept positions inside `[from, to)`, as (source position, kept index).
+fn kept_between(start: u32, step: u32, from: u32, to: u32) -> impl Iterator<Item = (u32, u32)> {
+    let first = (from.max(start) - start).div_ceil(step);
+    (first..).map_while(move |index| {
+        let at = u64::from(start) + u64::from(index) * u64::from(step);
+        u32::try_from(at)
+            .ok()
+            .filter(|at| *at < to)
+            .map(|at| (at, index))
     })
 }
 
@@ -114,6 +152,8 @@ pub(super) fn decode<R: Read + Seek>(
         per_plane,
         length,
     } = layout(decoder, region, bands)?;
+    let (columns, _) = region.kept();
+    let (end_x, end_y) = (region.x + region.width, region.y + region.height);
     let mut output = None;
     for plane in 0..if planar { bands } else { 1 } {
         if planar && !requested.contains(&plane) {
@@ -128,6 +168,13 @@ pub(super) fn decode<R: Read + Seek>(
                     .and_then(|p| p.checked_add(cy * across + cx))
                     .ok_or(StoreError::RasterLimitExceeded)?;
                 let (dw, dh) = decoder.chunk_data_dimensions(index);
+                let kept_columns =
+                    || kept_between(region.x, region.step, cx * cw, end_x.min(cx * cw + dw));
+                let kept_rows =
+                    || kept_between(region.y, region.step, cy * ch, end_y.min(cy * ch + dh));
+                if kept_columns().next().is_none() || kept_rows().next().is_none() {
+                    continue;
+                }
                 let data = decoder.read_chunk(index).map_err(|_| StoreError::Backend)?;
                 cancelled(context)?;
                 let (x, y) = (cx * cw, cy * ch);
@@ -148,16 +195,15 @@ pub(super) fn decode<R: Read + Seek>(
                         let Some(DecodingResult::$variant(out)) = &mut output else {
                             return Err(StoreError::Backend);
                         };
-                        for sy in region.y.max(y)..(region.y + region.height).min(y + dh) {
+                        for (sy, row) in kept_rows() {
                             cancelled(context)?;
-                            for sx in region.x.max(x)..(region.x + region.width).min(x + dw) {
+                            for (sx, column) in kept_columns() {
                                 let source = usize::try_from(
                                     u64::from(sy - y) * u64::from(dw) + u64::from(sx - x),
                                 )
                                 .map_err(|_| StoreError::RasterLimitExceeded)?;
                                 let dest = usize::try_from(
-                                    u64::from(sy - region.y) * u64::from(region.width)
-                                        + u64::from(sx - region.x),
+                                    u64::from(row) * u64::from(columns) + u64::from(column),
                                 )
                                 .map_err(|_| StoreError::RasterLimitExceeded)?;
                                 if planar {
@@ -240,6 +286,7 @@ mod tests {
             y: 70,
             width: 3,
             height: 3,
+            step: 1,
         };
         let result = decode(
             &mut decoder,
@@ -294,6 +341,7 @@ mod tests {
             y: 0,
             width: 16,
             height: 16,
+            step: 1,
         };
         let context = QueryContext::new("window-budget", 10);
         assert!(matches!(
@@ -382,6 +430,7 @@ mod tests {
                 y: 70,
                 width: 3,
                 height: 3,
+                step: 1,
             },
             1,
             &[0],

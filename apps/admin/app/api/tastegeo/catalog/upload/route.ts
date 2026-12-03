@@ -29,7 +29,7 @@ export async function PUT(request: Request) {
       body: request.body,
       // 본문을 흘려보내는 요청(Node fetch 가 요구한다).
       duplex: 'half',
-    } as RequestInit, query);
+    } as RequestInit, query, undefined, 'document', {});
     response = new Response(upstream.body, { status: upstream.status, headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' } });
   } catch (error) {
     response = apiErrorResponse(error);

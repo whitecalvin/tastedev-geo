@@ -2,10 +2,11 @@ import { discardBody } from '../http/bounded-body';
 import { revalidateResponse as memoryResponse, responseHeaders } from './response-version';
 import { DOWNLOAD_MAX_BYTES, spoolResponse, type SpoolOptions } from './response-spool';
 export { ResponseReadError } from './response-errors';
-export type ResponsePolicy = 'document' | 'download';
+export type ResponsePolicy = 'document' | 'download' | 'stream';
 
-/** Only trusted API call sites select disk-backed downloads. */
+/** Only trusted API call sites select disk-backed downloads, or a 'stream' that is never shown to a browser (server to server). */
 export async function revalidateResponse(response: Response, validate: () => Promise<Response | null>, options: SpoolOptions & { policy?: ResponsePolicy } = {}): Promise<Response> {
+  if (options.policy === 'stream' && response.ok) return response;
   if (options.policy !== 'download' || !response.ok || !response.body) return memoryResponse(response, validate, options);
   try {
     const limit = options.maxBytes ?? DOWNLOAD_MAX_BYTES;
