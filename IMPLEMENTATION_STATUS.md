@@ -1,3 +1,9 @@
+<!-- BEGIN NEW LAYERS AND LARGE MAPS 20261203 -->
+> 2026-12-03: 새로 만든 레이어의 범위와 기본 스타일을 자동으로 지정한다(REST 생성 · 파일 업로드 · 발행 마법사). 직접 지정한 값은 바꾸지 않는다. REST `?recalculate=nativebbox,latlonbbox`(GeoServer 와 같은 형식)와 콘솔 레이어 화면의 「범위 다시 계산」을 추가했다. 큰 레이어는 10만 건씩(`GEOSERVER_RS_MAX_MAP_FEATURES`) 나눠 모두 그리고, 30초 안에 다 그리지 못하면 그린 만큼 보낸 뒤 레이어 통계의 「빠진 지도」와 서버 경고 로그(레이어마다 10분에 한 번)에 남긴다.
+> 확인: 나눠 그린 PNG 가 한 번에 그린 것과 바이트까지 같은지 샘플 자료 3종으로 검사했다. 전체 Rust 시험 1,456개, 콘솔 단위 시험, 화면 시험 36개를 통과했다.
+> 한계: 열 지도 · 점 묶음 변환은 첫 10만 건만 쓰고, 벡터 타일은 타일마다 1만 건까지 담는다(둘 다 「빠진 지도」에 기록). 조건 검사 한도는 100만 건(`GEOSERVER_RS_MAX_SCAN_FEATURES`)이다. 빈 테이블은 범위를 지정하지 않으므로 자료를 넣은 뒤 다시 계산해야 한다.
+<!-- END NEW LAYERS AND LARGE MAPS 20261203 -->
+
 <!-- BEGIN CSW ISO 20261203 -->
 > 2026-12-03: CSW 레코드를 ISO 19139(`outputSchema=http://www.isotc211.org/2005/gmd`, `typeNames=gmd:MD_Metadata`)로도 제공하고, 워크스페이스 하나의 레이어만 나오는 `/{워크스페이스}/csw` · `/{워크스페이스}/ows?service=CSW` 를 추가했다. 워크스페이스 주소의 레코드는 그 워크스페이스의 WMS · WFS · WCS 주소를 가리키며(WMTS 는 서버 전체 주소), 워크스페이스 서비스 설정과 레이어 규칙을 적용한다.
 > 확인: GeoServer 샘플 자료로 실행한 서버에서 공식 gmd.xsd(20060504)로 ISO 레코드를 주소 3곳에서 모두 검사했고 오류가 없었다. 기존 응답 7종은 CSW-discovery.xsd 검사를 통과했다. OWSLib 0.36 으로 ISO 검색 · 범위 · 식별자 조회를 했다.
@@ -13,7 +19,7 @@
 <!-- BEGIN MIGRATION LIVE 20261203 -->
 > 2026-12-03: GeoServer 3.0.0 샘플 자료 전체와 추가 자료(1.1 GiB GeoTIFF, 200만 건 492 MiB GeoPackage)를 전환 마법사로 끝까지 옮겨 검증했다. 저장소 12개 · 설정 85개 모두 성공, 레이어 26개의 설정과 건수가 모두 일치했다(`resources/verification/migration-live-20261203`). ImageMosaic · JPEG WorldImage · 4 GiB까지의 파일, 레이어의 제목 · 설명 · 키워드 · 범위 · 투명색을 옮긴다.
 > 이 시험에서 찾아 고친 서버 결함: 데이터 폴더에 64 MiB 초과 파일이 있으면 재시작 실패, 폴더 감시가 2초마다 자료 전체를 읽음, 설정 변경마다 GeoPackage 전체 재검증, 큰 GeoPackage 범위 조회의 전체 순회, 100만 건에서 잘리는 건수, 지도당 1만 건에서 빠지는 도형, 큰 영상 전체 보기 거부, 메타데이터가 있는 피처 타입 · 커버리지 삭제 실패.
-> 한계: 여러 파일 저장소의 zip 전송은 4 GiB 미만, ImageMosaic 조각 256개까지, 지도는 레이어당 10만 건까지 그린다(`GEOSERVER_RS_MAX_MAP_FEATURES`). 라벨은 글꼴이 달라 화소가 다르다. PostGIS 건수 계산은 실제 DB로 확인하지 않았다. TASTEGEO 에서 새로 만든 레이어의 범위는 자동으로 계산하지 않는다.
+> 한계: 여러 파일 저장소의 zip 전송은 4 GiB 미만, ImageMosaic 조각 256개까지, 지도는 레이어당 10만 건까지 그린다(`GEOSERVER_RS_MAX_MAP_FEATURES`). 라벨은 글꼴이 달라 화소가 다르다. PostGIS 건수 계산은 실제 DB로 확인하지 않았다.
 <!-- END MIGRATION LIVE 20261203 -->
 
 <!-- BEGIN CSW 20261203 -->

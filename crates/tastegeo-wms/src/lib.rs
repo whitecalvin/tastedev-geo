@@ -7,7 +7,7 @@ mod legend_layout;
 mod raster_legend;
 
 use font8x8::{BASIC_FONTS, UnicodeFonts};
-use futures_util::TryStreamExt;
+use futures_util::{StreamExt as _, TryStreamExt as _};
 use tastegeo_catalog::Catalog;
 use tastegeo_crs::{AxisOrder, CrsId, OgcProtocol, ProtocolVersion, TransformLimits};
 mod contour;
@@ -1212,7 +1212,15 @@ pub fn execute_get_map(
 ) -> Result<MapResponse, WmsError> {
     let background = map_background(plan);
     let inputs = inputs.iter().collect::<Vec<_>>();
-    let image = render_vector_map_image(plan, &inputs, limits, background, None, &mut Vec::new())?;
+    let image = render_vector_map_image(
+        plan,
+        &inputs,
+        limits,
+        background,
+        None,
+        &mut Vec::new(),
+        None,
+    )?;
     encode_map_image(plan, &image, limits)
 }
 
@@ -1298,8 +1306,15 @@ pub async fn execute_vector_get_map_from_stores(
 ///
 /// # Errors
 ///
+/// A layer with more features than `max_features_per_layer` is drawn in batches of that many.
+/// The second value names the layers of which some features are still left out.
+///
 /// Returns a stable WMS error for missing stores, invalid styles,
 /// bounded acquisition failures, or mixed rendering limits.
+#[allow(
+    clippy::too_many_lines,
+    reason = "acquisition and the choice of the drawing path read together"
+)]
 pub async fn execute_get_map_from_store_registries(
     plan: &GetMapPlan,
     catalog: &Catalog,
@@ -1307,13 +1322,11 @@ pub async fn execute_get_map_from_store_registries(
     raster_stores: &std::collections::BTreeMap<String, std::sync::Arc<dyn RasterStore>>,
     context: &QueryContext,
     limits: MapExecutionLimits,
-) -> Result<MapResponse, WmsError> {
-    enum LayerSlot {
-        Vector(usize),
-        Raster(usize),
-    }
+) -> Result<(MapResponse, Vec<String>), WmsError> {
     let mut vector_inputs = Vec::new();
     let mut raster_inputs = Vec::new();
+    let mut incomplete = Vec::new();
+    let mut batches = false;
     let mut order = Vec::with_capacity(plan.layers.len());
     for requested in &plan.layers {
         let layer = catalog
@@ -1329,18 +1342,28 @@ pub async fn execute_get_map_from_store_registries(
                 let store = vector_stores
                     .get(&resource.store)
                     .ok_or(WmsError::InvalidLayerInput)?;
-                vector_inputs.push(
-                    load_vector_layer(
-                        plan,
-                        requested,
-                        catalog,
-                        store.as_ref(),
-                        context,
-                        limits.max_features_per_layer,
-                    )
-                    .await?,
-                );
-                order.push(LayerSlot::Vector(vector_inputs.len() - 1));
+                // A layer left unfinished cancels its own reading only.
+                let context = QueryContext {
+                    cancellation: context.cancellation.child_token(),
+                    ..context.clone()
+                };
+                let mut opened =
+                    open_vector_layer(plan, requested, catalog, store.as_ref(), &context, None)
+                        .await?;
+                let more = opened.fill(limits.max_features_per_layer, &context).await?;
+                // A heat map or point stacker needs every feature at once.
+                let whole = opened
+                    .input
+                    .style
+                    .rules
+                    .iter()
+                    .any(|rule| rule.transformation.is_some());
+                if more && whole {
+                    incomplete.push(requested.name.clone());
+                }
+                batches |= more && !whole;
+                order.push(LayerSlot::Vector(vector_inputs.len()));
+                vector_inputs.push((opened, more && !whole, context));
             }
             tastegeo_catalog::ResourceKind::Coverage => {
                 let store = raster_stores
@@ -1389,15 +1412,172 @@ pub async fn execute_get_map_from_store_registries(
             }
         }
     }
-    vector_hint::apply(&mut vector_inputs, plan, catalog, limits.simplify)?;
+    for (opened, _, _) in &mut vector_inputs {
+        opened
+            .screen
+            .apply(&mut opened.input, plan, catalog, limits.simplify)?;
+    }
+    if batches {
+        let image = draw_batches(
+            plan,
+            catalog,
+            &order,
+            &mut vector_inputs,
+            &raster_inputs,
+            limits,
+            &mut incomplete,
+        )
+        .await?;
+        return Ok((encode_map_image(plan, &image, limits)?, incomplete));
+    }
     let inputs = order
         .iter()
         .map(|slot| match slot {
-            LayerSlot::Vector(index) => MixedLayerInput::Vector(&vector_inputs[*index]),
+            LayerSlot::Vector(index) => MixedLayerInput::Vector(&vector_inputs[*index].0.input),
             LayerSlot::Raster(index) => MixedLayerInput::Raster(&raster_inputs[*index]),
         })
         .collect::<Vec<_>>();
-    execute_mixed_get_map(plan, &inputs, limits)
+    Ok((execute_mixed_get_map(plan, &inputs, limits)?, incomplete))
+}
+
+enum LayerSlot {
+    Vector(usize),
+    Raster(usize),
+}
+
+/// Further batches of one map are read for this long; what is left then stays out.
+const BATCH_TIME: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Draws the layers one after the other onto one canvas, and a large layer batch by batch, so
+/// no more than one batch of it is in memory. The renderer draws feature by feature and places
+/// the labels last, so the picture is the same as one drawn at once.
+async fn draw_batches(
+    plan: &GetMapPlan,
+    catalog: &Catalog,
+    order: &[LayerSlot],
+    vectors: &mut [(OpenLayer<'_>, bool, QueryContext)],
+    rasters: &[RasterRenderInput],
+    limits: MapExecutionLimits,
+    incomplete: &mut Vec<String>,
+) -> Result<tastegeo_render::RasterImage, WmsError> {
+    let started = std::time::Instant::now();
+    let mut canvas = background_canvas(plan)?;
+    let mut occupied = Vec::new();
+    let mut labels = Vec::new();
+    for (requested, slot) in plan.layers.iter().zip(order) {
+        match slot {
+            LayerSlot::Raster(index) => {
+                let input = MixedLayerInput::Raster(&rasters[*index]);
+                canvas = draw_layer(plan, requested, &input, limits, canvas, &mut occupied, None)?;
+            }
+            LayerSlot::Vector(index) => {
+                let (opened, more, context) = &mut vectors[*index];
+                let first = labels.len();
+                loop {
+                    let input = MixedLayerInput::Vector(&opened.input);
+                    canvas = draw_layer(
+                        plan,
+                        requested,
+                        &input,
+                        limits,
+                        canvas,
+                        &mut occupied,
+                        Some(&mut labels),
+                    )?;
+                    if !*more {
+                        break;
+                    }
+                    if started.elapsed() >= BATCH_TIME || labels.len() >= limits.render.max_commands
+                    {
+                        incomplete.push(requested.name.clone());
+                        break;
+                    }
+                    // What was read before a failure is still drawn.
+                    let next = opened.fill(limits.max_features_per_layer, context).await;
+                    if next.is_err() {
+                        incomplete.push(requested.name.clone());
+                    }
+                    *more = next.unwrap_or(false);
+                    opened
+                        .screen
+                        .apply(&mut opened.input, plan, catalog, limits.simplify)?;
+                }
+                let layer_labels = labels.split_off(first);
+                labels.extend(tastegeo_render::merge_label_groups(layer_labels));
+            }
+        }
+    }
+    let labels = tastegeo_render::RenderPlan {
+        viewport: tastegeo_render::Viewport {
+            width: plan.width,
+            height: plan.height,
+            scale_denominator: scale_denominator(plan)?,
+        },
+        commands: labels,
+    };
+    render_vector_stage(
+        &labels,
+        plan.bbox,
+        [0; 4],
+        Some(canvas),
+        map_raster_limits(plan, limits.raster),
+        &mut occupied,
+    )
+}
+
+fn background_canvas(plan: &GetMapPlan) -> Result<tastegeo_render::RasterImage, WmsError> {
+    let pixels = u64::from(plan.width) * u64::from(plan.height);
+    Ok(tastegeo_render::RasterImage {
+        width: plan.width,
+        height: plan.height,
+        rgba: map_background(plan)
+            .repeat(usize::try_from(pixels).map_err(|_| WmsError::ImageLimit)?),
+    })
+}
+
+/// Draws one layer over what `canvas` holds.
+fn draw_layer(
+    plan: &GetMapPlan,
+    requested: &MapLayer,
+    input: &MixedLayerInput<'_>,
+    limits: MapExecutionLimits,
+    mut canvas: tastegeo_render::RasterImage,
+    occupied_labels: &mut Vec<[f64; 4]>,
+    held_labels: Option<&mut Vec<tastegeo_render::DrawCommand>>,
+) -> Result<tastegeo_render::RasterImage, WmsError> {
+    let single_plan = GetMapPlan {
+        layers: vec![requested.clone()],
+        ..plan.clone()
+    };
+    match input {
+        MixedLayerInput::Vector(input) => {
+            if input.layer_name != requested.name || input.style_name != requested.style {
+                return Err(WmsError::InvalidLayerInput);
+            }
+            render_vector_map_image(
+                &single_plan,
+                &[*input],
+                limits,
+                [0; 4],
+                Some(canvas),
+                occupied_labels,
+                held_labels,
+            )
+        }
+        MixedLayerInput::Raster(input) => {
+            if input.layer_name != requested.name || input.style_name != requested.style {
+                return Err(WmsError::InvalidLayerInput);
+            }
+            let overlay = render_raster_map_image(&single_plan, input, limits)?;
+            tastegeo_render::composite_image(
+                &mut canvas,
+                &overlay,
+                limits.raster.max_pixel_operations,
+            )
+            .map_err(|_| WmsError::RenderFailure)?;
+            Ok(canvas)
+        }
+    }
 }
 
 async fn load_vector_layer<S: VectorStore + ?Sized>(
@@ -1408,6 +1588,64 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
     context: &QueryContext,
     max_features_per_layer: usize,
 ) -> Result<LayerRenderInput, WmsError> {
+    let limit = u64::try_from(max_features_per_layer).map_err(|_| WmsError::InvalidLayerInput)?;
+    let mut opened =
+        open_vector_layer(plan, requested, catalog, store, context, Some(limit)).await?;
+    opened.fill(usize::MAX, context).await?;
+    Ok(opened.input)
+}
+
+/// A layer whose features are read in batches: `input` holds the batch read last.
+struct OpenLayer<'a> {
+    input: LayerRenderInput,
+    stream: std::pin::Pin<Box<futures_util::stream::Peekable<BoundedFeatureStream>>>,
+    dimensions: Option<&'a tastegeo_catalog::ResourceMetadata>,
+    screen: vector_hint::Screen,
+}
+
+impl OpenLayer<'_> {
+    /// Replaces the batch with the next `max` features; true when more follow.
+    async fn fill(&mut self, max: usize, context: &QueryContext) -> Result<bool, WmsError> {
+        let mut features = Vec::new();
+        let mut result = Ok(true);
+        while features.len() < max {
+            match self.stream.next().await {
+                Some(Ok(feature)) => features.push(feature),
+                Some(Err(error)) => {
+                    result = Err(store_error(&error));
+                    break;
+                }
+                None => {
+                    result = Ok(false);
+                    break;
+                }
+            }
+        }
+        if matches!(result, Ok(true)) {
+            result = Ok(self.stream.as_mut().peek().await.is_some());
+        }
+        // Time and elevation of the feature type: only the requested (or default) values are drawn.
+        self.input.features = match self.dimensions {
+            Some(metadata) => dimension::filter_features(
+                features,
+                &metadata.vector_dimensions,
+                &metadata.dimensions,
+                &context.dimensions,
+            ),
+            None => features,
+        };
+        result
+    }
+}
+
+async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
+    plan: &GetMapPlan,
+    requested: &MapLayer,
+    catalog: &'a Catalog,
+    store: &S,
+    context: &QueryContext,
+    limit: Option<u64>,
+) -> Result<OpenLayer<'a>, WmsError> {
     let layer = catalog
         .layers
         .get(&requested.name)
@@ -1475,9 +1713,7 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         bbox: query_bbox.map(|bbox| (bbox, source_crs)),
         sort: Vec::new(),
         offset: 0,
-        limit: Some(
-            u64::try_from(max_features_per_layer).map_err(|_| WmsError::InvalidLayerInput)?,
-        ),
+        limit,
     };
     if !query
         .required_capabilities()
@@ -1490,28 +1726,22 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
         .query(context, query)
         .await
         .map_err(|error| store_error(&error))?;
-    let features = BoundedFeatureStream::new(stream, context)
-        .try_collect::<Vec<_>>()
-        .await
-        .map_err(|error| store_error(&error))?;
-    // Time and elevation of the feature type: only the requested (or default) values are drawn.
-    let features = match catalog.resource_metadata.get(&layer.resource) {
-        Some(metadata) if !metadata.vector_dimensions.is_empty() => dimension::filter_features(
-            features,
-            &metadata.vector_dimensions,
-            &metadata.dimensions,
-            &context.dimensions,
-        ),
-        _ => features,
-    };
-    Ok(LayerRenderInput {
-        identifier_attribute: store.identifier_attribute(&resource.name),
-        layer_name: requested.name.clone(),
-        style_name: requested.style.clone(),
-        schema,
-        features,
-        style: parsed_style,
-        source_crs,
+    Ok(OpenLayer {
+        input: LayerRenderInput {
+            identifier_attribute: store.identifier_attribute(&resource.name),
+            layer_name: requested.name.clone(),
+            style_name: requested.style.clone(),
+            schema,
+            features: Vec::new(),
+            style: parsed_style,
+            source_crs,
+        },
+        stream: Box::pin(BoundedFeatureStream::new(stream, context).peekable()),
+        dimensions: catalog
+            .resource_metadata
+            .get(&layer.resource)
+            .filter(|metadata| !metadata.vector_dimensions.is_empty()),
+        screen: vector_hint::Screen::default(),
     })
 }
 
@@ -1605,7 +1835,11 @@ fn vector_source_crs(
         .ok_or(WmsError::InvalidLayerInput)
 }
 
-fn transform_query_envelope(
+/// Projects an envelope by its edges, so curved projected edges stay inside.
+///
+/// # Errors
+/// Returns an error when an edge lies outside the domain of a CRS.
+pub fn transform_query_envelope(
     mut envelope: Envelope,
     source: CrsId,
     target: CrsId,
@@ -1762,6 +1996,7 @@ fn render_vector_map_image(
     background: [u8; 4],
     initial_canvas: Option<tastegeo_render::RasterImage>,
     occupied_labels: &mut Vec<[f64; 4]>,
+    held_labels: Option<&mut Vec<tastegeo_render::DrawCommand>>,
 ) -> Result<tastegeo_render::RasterImage, WmsError> {
     let viewport = tastegeo_render::Viewport {
         width: plan.width,
@@ -1935,6 +2170,11 @@ fn render_vector_map_image(
             return Err(WmsError::RenderFailure);
         }
         commands.extend(layer_plan.commands);
+    }
+    if let Some(held) = held_labels {
+        held.extend(commands.extract_if(.., |command| {
+            command.symbolizer == tastegeo_style::SymbolizerKind::Text
+        }));
     }
     render_vector_stage(
         &tastegeo_render::RenderPlan { viewport, commands },
@@ -2126,6 +2366,7 @@ pub fn execute_mixed_get_map(
             map_background(plan),
             None,
             &mut Vec::new(),
+            None,
         )?;
         return encode_map_image(plan, &image, limits);
     }
@@ -2137,46 +2378,18 @@ pub fn execute_mixed_get_map(
     let mut layer_limits = limits;
     layer_limits.raster.max_pixel_operations /= layer_count;
     layer_limits.render.max_commands /= command_layers;
-    let mut canvas = tastegeo_render::RasterImage {
-        width: plan.width,
-        height: plan.height,
-        rgba: map_background(plan)
-            .repeat(usize::try_from(pixels).map_err(|_| WmsError::ImageLimit)?),
-    };
+    let mut canvas = background_canvas(plan)?;
     let mut occupied_labels = Vec::new();
     for (requested, input) in plan.layers.iter().zip(inputs) {
-        let single_plan = GetMapPlan {
-            layers: vec![requested.clone()],
-            ..plan.clone()
-        };
-        canvas = match input {
-            MixedLayerInput::Vector(input) => {
-                if input.layer_name != requested.name || input.style_name != requested.style {
-                    return Err(WmsError::InvalidLayerInput);
-                }
-                render_vector_map_image(
-                    &single_plan,
-                    &[*input],
-                    layer_limits,
-                    [0; 4],
-                    Some(canvas),
-                    &mut occupied_labels,
-                )?
-            }
-            MixedLayerInput::Raster(input) => {
-                if input.layer_name != requested.name || input.style_name != requested.style {
-                    return Err(WmsError::InvalidLayerInput);
-                }
-                let overlay = render_raster_map_image(&single_plan, input, layer_limits)?;
-                tastegeo_render::composite_image(
-                    &mut canvas,
-                    &overlay,
-                    layer_limits.raster.max_pixel_operations,
-                )
-                .map_err(|_| WmsError::RenderFailure)?;
-                canvas
-            }
-        };
+        canvas = draw_layer(
+            plan,
+            requested,
+            input,
+            layer_limits,
+            canvas,
+            &mut occupied_labels,
+            None,
+        )?;
     }
     encode_map_image(plan, &canvas, limits)
 }
@@ -8374,7 +8587,7 @@ mod tests {
         )
         .await
         .unwrap();
-        assert_eq!(&response.body[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(&response.0.body[..8], b"\x89PNG\r\n\x1a\n");
 
         let missing_vector_store = BTreeMap::new();
         assert_eq!(

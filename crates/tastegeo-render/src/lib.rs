@@ -252,6 +252,38 @@ fn append_polygon_label(
     commands.push(command);
 }
 
+/// Joins the grouped polygon labels of one layer that were planned in several batches.
+#[must_use]
+pub fn merge_label_groups(labels: Vec<DrawCommand>) -> Vec<DrawCommand> {
+    // Labels of one text symbolizer share every parameter once the text is the same.
+    let mut symbolizers = Vec::<Vec<StyleParameter>>::new();
+    let mut groups = std::collections::BTreeMap::new();
+    let mut merged = Vec::with_capacity(labels.len());
+    for label in labels {
+        let mut identity = 0;
+        if label.parameters.contains(&StyleParameter::LabelGroup(true)) {
+            let shared = label
+                .parameters
+                .iter()
+                .filter(|parameter| !matches!(parameter, StyleParameter::Label(_)))
+                .cloned()
+                .collect::<Vec<_>>();
+            identity = symbolizers
+                .iter()
+                .position(|known| *known == shared)
+                .unwrap_or_else(|| {
+                    // Data-driven parameters must not make this list, and its search, long.
+                    if symbolizers.len() < 64 {
+                        symbolizers.push(shared);
+                    }
+                    symbolizers.len() - 1
+                });
+        }
+        append_polygon_label(label, (identity, 0), &mut groups, &mut merged);
+    }
+    merged
+}
+
 fn property_text(feature: &Feature, property: &str) -> Option<String> {
     use tastegeo_datastore_api::Value;
     match feature.values.get(property)? {

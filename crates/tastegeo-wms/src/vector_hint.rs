@@ -60,17 +60,36 @@ pub(super) fn apply(
     limits: tastegeo_render::SimplifyLimits,
 ) -> Result<(), WmsError> {
     for input in inputs {
+        Screen::default().apply(input, plan, catalog, limits)?;
+    }
+    Ok(())
+}
+
+/// The screen cells small features of one layer have taken, kept between its batches.
+#[derive(Default)]
+pub(super) struct Screen {
+    occupied: std::collections::BTreeSet<(i32, i32)>,
+}
+
+impl Screen {
+    pub(super) fn apply(
+        &mut self,
+        input: &mut LayerRenderInput,
+        plan: &GetMapPlan,
+        catalog: &Catalog,
+        limits: tastegeo_render::SimplifyLimits,
+    ) -> Result<(), WmsError> {
         let Some(layer) = catalog.layers.get(&input.layer_name) else {
-            continue;
+            return Ok(());
         };
         let Some(resource) = catalog.resources.get(&layer.resource) else {
-            continue;
+            return Ok(());
         };
         let Some(store) = catalog.stores.get(&resource.store) else {
-            continue;
+            return Ok(());
         };
         let tastegeo_catalog::StoreEndpoint::File { root } = &store.endpoint else {
-            continue;
+            return Ok(());
         };
         let path = std::path::Path::new(root);
         let geopackage = path
@@ -84,11 +103,10 @@ pub(super) fn apply(
                 .as_ref()
                 .is_some_and(|name| path.join(name).with_extension("shp").is_file());
         if !geopackage && !shapefile {
-            continue;
+            return Ok(());
         }
-        prepare(input, plan, limits, shapefile)?;
+        prepare(input, plan, limits, shapefile, &mut self.occupied)
     }
-    Ok(())
 }
 
 fn visible_for_style(
@@ -124,6 +142,7 @@ fn prepare(
     plan: &GetMapPlan,
     limits: tastegeo_render::SimplifyLimits,
     shapefile: bool,
+    occupied: &mut std::collections::BTreeSet<(i32, i32)>,
 ) -> Result<(), WmsError> {
     let scale = super::scale_denominator(plan)?;
     let padding = rendering_buffer(&input.style, scale);
@@ -136,7 +155,6 @@ fn prepare(
         return Ok(());
     };
     let screen_enabled = opaque_style(&input.style, scale);
-    let mut occupied = std::collections::BTreeSet::new();
     let mut result = Ok(());
     input.features.retain_mut(|feature| {
         // Apply the reader's active style filter before claiming screen cells.

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Crosshair, Download, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil, PencilRuler } from 'lucide-react';
+import { Crosshair, Download, ExternalLink, List, LoaderCircle, Map as MapIcon, Pencil, PencilRuler, RefreshCw } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import { parseFeatureJson } from '@/lib/tastegeo/feature-edit';
 import { catalogHref } from '@/lib/servers/catalog-links';
@@ -58,6 +58,18 @@ export function LayerDetail() {
   const [caps, setCaps] = useState<Load<CapabilitiesLayer | null>>({ state: 'loading' });
   const [sample, setSample] = useState<Load<FeatureSample>>({ state: 'loading' });
   const [sampleRevision, setSampleRevision] = useState(0);
+  const [capsRevision, setCapsRevision] = useState(0);
+  const [bounds, setBounds] = useState<{ busy: boolean; error?: string }>({ busy: false });
+
+  const recalculate = async () => {
+    setBounds({ busy: true });
+    try {
+      const response = await fetch('/api/tastegeo/catalog/layer-bounds', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace, name }) });
+      if (!response.ok) throw new Error(await readError(response));
+      setBounds({ busy: false });
+      setCapsRevision((revision) => revision + 1);
+    } catch (error) { setBounds({ busy: false, error: error instanceof Error ? error.message : t('서버에 연결할 수 없습니다.') }); }
+  };
 
   useEffect(() => {
     if (!workspace || !name) return;
@@ -79,7 +91,7 @@ export function LayerDetail() {
       })
       .catch((error: unknown) => { if (alive) setCaps({ state: 'failed', message: error instanceof Error ? error.message : t('Capabilities 를 불러오지 못했습니다.') }); });
     return () => { alive = false; };
-  }, [workspace, name, qualified, t]);
+  }, [workspace, name, qualified, t, capsRevision]);
 
   useEffect(() => {
     if (!workspace || !name) return;
@@ -159,7 +171,15 @@ export function LayerDetail() {
               {styles.length ? <><dt className="text-muted">{t('다른 스타일')}</dt><dd className="flex flex-wrap gap-x-2 font-mono">{styles.map((one) => <Link key={one} href={styleHref(workspace, one)} className="text-accent">{one}</Link>)}</dd></> : null}
               <dt className="text-muted">{t('조회')}</dt><dd>{(info?.queryable ?? layerCaps?.queryable) ? t('GetFeatureInfo 가능') : info || layerCaps ? t('조회 안 됨') : '…'}</dd>
               <dt className="text-muted">{t('경위도 범위')}</dt>
-              <dd className="font-mono text-xs">{layerCaps?.bbox ? `${layerCaps.bbox.map((one) => one.toFixed(5)).join(', ')}` : caps.state === 'loading' ? '…' : '—'}</dd>
+              <dd className="font-mono text-xs">{layerCaps?.bbox ? `${layerCaps.bbox.map((one) => one.toFixed(5)).join(', ')}` : caps.state === 'loading' ? '…' : '—'}
+                {/* 원본은 레이어와 이름이 같을 때만 찾는다. */}
+                {info?.resource && info.resource.split(':').pop() === name ? (
+                  <button type="button" onClick={() => void recalculate()} disabled={bounds.busy} title={t('원본 데이터를 읽어 레이어 범위를 다시 계산합니다.')} className={`${buttonClass} !h-7 mt-1 flex font-sans`}>
+                    <RefreshCw size={12} className={bounds.busy ? 'animate-spin' : ''} aria-hidden="true" />{t('범위 다시 계산')}
+                  </button>
+                ) : null}
+                {bounds.error ? <span role="alert" className="mt-1 block font-sans text-danger">{bounds.error}</span> : null}
+              </dd>
               <dt className="text-muted">{t('좌표계')}</dt>
               <dd className="font-mono text-xs">{layerCaps?.crs.length ? <span title={layerCaps.crs.join('\n')}>{layerCaps.crs.slice(0, 6).join(', ')}{layerCaps.crs.length > 6 ? t(' 외 {0}개', layerCaps.crs.length - 6) : ''}</span> : caps.state === 'loading' ? '…' : '—'}</dd>
             </dl>

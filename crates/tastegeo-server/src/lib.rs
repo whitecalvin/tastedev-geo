@@ -6513,6 +6513,9 @@ fn validate_get_feature_selection(context: &RequestContext) -> Result<(), OgcExc
     Ok(())
 }
 
+/// Features of one layer a map draws at most, however many batches they take.
+const MAX_DRAWN_FEATURES: u64 = 20_000_000;
+
 pub struct WmsOwsHandler {
     catalog: tastegeo_catalog::Catalog,
     settings: std::sync::RwLock<WmsRuntimeState>,
@@ -6569,6 +6572,9 @@ impl WmsOwsHandler {
         )
         .await
         .map_err(|_| wmts_cache_exception())?;
+        if features.len() == max_features {
+            incomplete_maps::MAPS.record(vec![plan.layer.clone()]);
+        }
         let source = schema.crs.ok_or_else(wmts_cache_exception)?;
         let geometry_attribute = schema.geometry_attribute;
         let max_coordinates = self.execution_limits.simplify.max_coordinates;
@@ -6841,14 +6847,13 @@ impl OwsHandler for WmsOwsHandler {
                 let query_context = with_raster_dimensions(
                     tastegeo_datastore_api::QueryContext::new(
                         context.request_id.clone(),
-                        // Rows drawn, not rows returned: the map has its own, higher limit.
-                        self.max_features
-                            .max(self.execution_limits.max_features_per_layer as u64),
+                        // Rows drawn, not rows returned: a map draws a large layer in batches.
+                        MAX_DRAWN_FEATURES,
                     )
                     .with_max_scan_features(self.max_scan_features),
                     context,
                 );
-                let response = tastegeo_wms::execute_get_map_from_store_registries(
+                let (response, incomplete) = tastegeo_wms::execute_get_map_from_store_registries(
                     &plan,
                     &self.catalog,
                     &self.vector_stores,
@@ -6858,6 +6863,7 @@ impl OwsHandler for WmsOwsHandler {
                 )
                 .await
                 .map_err(|error| error.to_ogc_exception())?;
+                incomplete_maps::MAPS.record(incomplete);
                 (response.content_type, response.body)
             }
         } else if context.operation.eq_ignore_ascii_case("GetFeatureInfo") {
@@ -11668,6 +11674,16 @@ fn catalog_vector_dimensions(
         .collect()
 }
 
+fn rest_bounds(bounds: &tastegeo_catalog::CatalogBounds) -> Option<tastegeo_rest_api::BoundingBox> {
+    Some(tastegeo_rest_api::BoundingBox {
+        minx: bounds.min_x.parse().ok()?,
+        maxx: bounds.max_x.parse().ok()?,
+        miny: bounds.min_y.parse().ok()?,
+        maxy: bounds.max_y.parse().ok()?,
+        crs: bounds.crs.clone(),
+    })
+}
+
 /// The REST `metadata` map of a feature type: its SQL view and time and elevation dimensions.
 fn resource_description(
     metadata: Option<&tastegeo_catalog::ResourceMetadata>,
@@ -11675,23 +11691,14 @@ fn resource_description(
     let Some(metadata) = metadata else {
         return tastegeo_rest_api::ResourceDescription::default();
     };
-    let bounds = |bounds: &tastegeo_catalog::CatalogBounds| {
-        Some(tastegeo_rest_api::BoundingBox {
-            minx: bounds.min_x.parse().ok()?,
-            maxx: bounds.max_x.parse().ok()?,
-            miny: bounds.min_y.parse().ok()?,
-            maxy: bounds.max_y.parse().ok()?,
-            crs: bounds.crs.clone(),
-        })
-    };
     tastegeo_rest_api::ResourceDescription {
         title: Some(metadata.title.clone()),
         abstract_text: metadata.abstract_text.clone(),
         keywords: (!metadata.keywords.is_empty()).then(|| tastegeo_rest_api::Keywords {
             string: metadata.keywords.clone(),
         }),
-        native_bounds: metadata.native_bounds.as_ref().and_then(bounds),
-        geographic_bounds: metadata.geographic_bounds.as_ref().and_then(bounds),
+        native_bounds: metadata.native_bounds.as_ref().and_then(rest_bounds),
+        geographic_bounds: metadata.geographic_bounds.as_ref().and_then(rest_bounds),
         parameters: metadata
             .coverage_output_transparent_color
             .map(tastegeo_rest_api::CoverageParameters::with_transparent_color),
@@ -13822,7 +13829,10 @@ where
     let Some(rebuilder) = &state.catalog_rebuilder else {
         return mutation(runtime);
     };
-    let staged = runtime.stage_catalog_mutation(mutation)?;
+    let mut staged = runtime.stage_catalog_mutation(mutation)?;
+    if let Some((_, before)) = runtime.catalog_snapshot() {
+        new_layers::complete(&mut staged.catalog, &before).await;
+    }
     let handler = rebuilder
         .rebuild(&staged)
         .await
@@ -15210,6 +15220,8 @@ mod control_flow;
 mod csw;
 mod edit_operations;
 mod file_preparation;
+mod incomplete_maps;
+mod new_layers;
 pub mod publication_operations;
 mod recovery_catalog;
 mod recovery_set;
@@ -16577,6 +16589,8 @@ async fn admin_stats(State(state): State<AppState>, headers: HeaderMap) -> Respo
     let by_layer = state.metrics.layer_stats();
     let mut names = by_layer.keys().cloned().collect::<Vec<_>>();
     names.extend(cache.keys().cloned());
+    let incomplete = incomplete_maps::MAPS.counts();
+    names.extend(incomplete.keys().cloned());
     names.sort();
     names.dedup();
     let layers = names
@@ -16593,6 +16607,7 @@ async fn admin_stats(State(state): State<AppState>, headers: HeaderMap) -> Respo
                 "maxMicros": layer.max_micros,
                 "cacheHits": hits,
                 "cacheMisses": misses,
+                "incompleteMaps": incomplete.get(name).copied().unwrap_or_default(),
             })
         })
         .collect::<Vec<_>>();
@@ -26290,6 +26305,7 @@ async fn rest_create_coverage(
 async fn rest_update_coverage(
     State(state): State<AppState>,
     axum::extract::Path((workspace, store, name)): axum::extract::Path<(String, String, String)>,
+    RawQuery(query): RawQuery,
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
@@ -26322,7 +26338,7 @@ async fn rest_update_coverage(
             tastegeo_rest_api::parse_coverage_xml(&body, state.limits.max_body_bytes)
         }
     };
-    let Ok(document) = document else {
+    let Ok(mut document) = document else {
         return (StatusCode::BAD_REQUEST, "invalid coverage document").into_response();
     };
     if document
@@ -26339,6 +26355,17 @@ async fn rest_update_coverage(
         },
         None => None,
     };
+    if let Err(message) = new_layers::recalculate(
+        runtime,
+        &format!("{workspace}:{name}"),
+        query.as_deref(),
+        srs.as_deref(),
+        &mut document.description,
+    )
+    .await
+    {
+        return (StatusCode::BAD_REQUEST, message).into_response();
+    }
     match apply_catalog_mutation(&state, runtime, |staged| {
         staged.update_coverage(
             &workspace,
@@ -26728,6 +26755,7 @@ async fn rest_create_feature_type(
 async fn rest_update_feature_type(
     State(state): State<AppState>,
     axum::extract::Path((workspace, store, name)): axum::extract::Path<(String, String, String)>,
+    RawQuery(query): RawQuery,
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
@@ -26760,7 +26788,7 @@ async fn rest_update_feature_type(
             tastegeo_rest_api::parse_feature_type_xml(&body, state.limits.max_body_bytes)
         }
     };
-    let Ok(document) = document else {
+    let Ok(mut document) = document else {
         return (StatusCode::BAD_REQUEST, "invalid feature type document").into_response();
     };
     if document
@@ -26781,10 +26809,19 @@ async fn rest_update_feature_type(
         },
         None => None,
     };
-    let dimensions = document
-        .vector_dimensions
-        .as_deref()
-        .map(catalog_vector_dimensions);
+    let dimensions = document.vector_dimensions.take();
+    let dimensions = dimensions.as_deref().map(catalog_vector_dimensions);
+    if let Err(message) = new_layers::recalculate(
+        runtime,
+        &format!("{workspace}:{name}"),
+        query.as_deref(),
+        srs.as_deref(),
+        &mut document.description,
+    )
+    .await
+    {
+        return (StatusCode::BAD_REQUEST, message).into_response();
+    }
     match apply_catalog_mutation(&state, runtime, |staged| {
         staged.update_feature_type(
             &workspace,
@@ -29571,6 +29608,9 @@ fn observed_response(
         status.as_u16(),
         started.elapsed(),
     );
+    if let Some(log) = &state.log_buffer {
+        incomplete_maps::MAPS.log_new(log);
+    }
     state.events.request(&RequestEvent::new(
         context.request_id.clone(),
         context.service.to_string(),
@@ -37354,7 +37394,7 @@ mod tests {
             let context = RequestContext::from_query(request_id.into(), query).unwrap();
             let plan =
                 tastegeo_wms::plan_get_map(&context, &active, OwsBootstrapLimits::default().map).unwrap();
-            let map = tastegeo_wms::execute_get_map_from_store_registries(
+            let (map, _) = tastegeo_wms::execute_get_map_from_store_registries(
                 &plan,
                 &active,
                 &assembly.vector_stores,
@@ -37374,7 +37414,7 @@ mod tests {
         let plan =
             tastegeo_wms::plan_get_map(&map_context, &active, OwsBootstrapLimits::default().map)
                 .unwrap();
-        let map = tastegeo_wms::execute_get_map_from_store_registries(
+        let (map, _) = tastegeo_wms::execute_get_map_from_store_registries(
             &plan,
             &active,
             &assembly.vector_stores,
@@ -50054,7 +50094,7 @@ EOF
             tastegeo_catalog::Catalog::default(),
         ));
         assert_eq!(runtime.create_workspace("demo".to_owned()), Ok(1));
-        let grants = ["datastores", "coveragestores"]
+        let grants = ["datastores", "coveragestores", "featuretypes"]
             .into_iter()
             .map(|collection| tastegeo_security::Grant {
                 role: "reader".to_owned(),
@@ -50070,12 +50110,19 @@ EOF
             AppState::new(RequestLimits::default())
                 .with_security(Arc::new(TestAuthenticator), Arc::new(Policy::new(grants)))
                 .with_rest_catalog(runtime.clone())
+                .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(
+                    "http://localhost/ows".to_owned(),
+                    OwsBootstrapLimits::default(),
+                )))
                 .with_data_dir_root(data_dir.path())
                 .unwrap(),
         );
         let put = |uri: &str, body: Vec<u8>| {
             let app = app.clone();
-            let request = Request::put(uri).body(Body::from(body)).unwrap();
+            let request = Request::put(uri)
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap();
             async move {
                 let response = app.oneshot(request).await.unwrap();
                 let status = response.status();
@@ -50104,6 +50151,69 @@ EOF
         assert_eq!(
             catalog.resources["demo:states"].native_crs.as_deref(),
             Some("EPSG:4326")
+        );
+        // The layer can be zoomed to and drawn right away.
+        let extent = |catalog: &tastegeo_catalog::Catalog, name: &str| {
+            let metadata = &catalog.resource_metadata[name];
+            let geographic = metadata.geographic_bounds.as_ref().unwrap();
+            [&geographic.min_x, &geographic.max_y]
+                .map(|value| value.parse::<f64>().unwrap().round())
+        };
+        assert_eq!(extent(&catalog, "demo:states"), [-125.0, 49.0]);
+        assert_eq!(
+            catalog.layers["demo:states"].default_style.as_deref(),
+            Some("polygon")
+        );
+        let maps = AppState::new(RequestLimits::default())
+            .with_security(
+                Arc::new(TestAuthenticator),
+                Arc::new(Policy::new(vec![tastegeo_security::Grant {
+                    role: "reader".to_owned(),
+                    action: Action::Read,
+                    resource: SecuredResource {
+                        service: "WMS".to_owned(),
+                        workspace: None,
+                        layer: None,
+                    },
+                }])),
+            )
+            .with_ows_handler(runtime.clone());
+        maps.set_ready(true);
+        let map = router(maps)
+            .oneshot(
+                Request::get("/wms?service=WMS&version=1.1.1&request=GetMap&layers=demo:states&styles=&bbox=-125,24,-66,50&width=50&height=40&srs=EPSG:4326&format=image/png")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(map.headers()["content-type"], "image/png");
+        let recalculated = |runtime: &ReloadableOwsHandler| {
+            let catalog = runtime.catalog_snapshot().unwrap().1;
+            catalog.resource_metadata["demo:states"]
+                .native_bounds
+                .clone()
+                .unwrap()
+                .max_x
+        };
+        let (measured, uri) = (
+            recalculated(&runtime),
+            "/rest/workspaces/demo/datastores/usa/featuretypes/states.json",
+        );
+        let moved = br#"{"featureType":{"name":"states","nativeBoundingBox":{"minx":0,"maxx":1,"miny":0,"maxy":1,"crs":"EPSG:4326"}}}"#;
+        assert_eq!(put(uri, moved.to_vec()).await.0, StatusCode::OK);
+        assert_eq!(recalculated(&runtime), "1");
+        let same = br#"{"featureType":{"name":"states"}}"#.to_vec();
+        let (status, body) = put(
+            &format!("{uri}?recalculate=nativebbox,latlonbbox"),
+            same.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(recalculated(&runtime), measured);
+        assert_eq!(
+            put(&format!("{uri}?recalculate=all"), same).await.0,
+            StatusCode::BAD_REQUEST
         );
         let written = data_dir.path().join("data/demo/usa");
         assert!(written.join("states.shp").is_file() && !written.join("readme.txt").exists());
@@ -50159,6 +50269,7 @@ EOF
         );
         let catalog = runtime.catalog_snapshot().unwrap().1;
         assert!(catalog.layers.contains_key("demo:usa_parquet"));
+        assert_eq!(extent(&catalog, "demo:usa_parquet"), [-125.0, 49.0]);
         assert!(
             data_dir
                 .path()
@@ -50182,7 +50293,15 @@ EOF
         .await;
         assert_eq!(status, StatusCode::CREATED, "{body}");
         let catalog = runtime.catalog_snapshot().unwrap().1;
-        assert!(catalog.layers.contains_key("demo:world"));
+        assert_eq!(
+            catalog.layers["demo:world"].default_style.as_deref(),
+            Some("raster")
+        );
+        assert!(
+            catalog.resource_metadata["demo:world"]
+                .geographic_bounds
+                .is_some()
+        );
         let (status, _) = put(
             "/rest/workspaces/demo/coveragestores/bad/file.geotiff",
             b"II*\0nope".to_vec(),

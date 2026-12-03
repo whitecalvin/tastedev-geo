@@ -67,7 +67,7 @@ export function LayerStatsPanel({ interval, running, serverId }: { interval: num
         </div>
         {report === null ? <p className="text-sm text-muted">{t('불러오는 중…')}</p> : rows.length === 0 ? <EmptyState>{needle ? t('맞는 레이어가 없습니다.') : t('아직 레이어를 부른 요청이 없습니다.')}</EmptyState> : (
           <TableWrap label={t('레이어별 통계')}>
-            <thead><tr><Th>{t('레이어')}</Th><Th className="text-right">{t('요청')}</Th><Th className="text-right">{t('오류')}</Th><Th className="text-right">{t('평균')}</Th><Th className="text-right">{t('최대')}</Th><Th className="text-right">{t('캐시 적중')}</Th></tr></thead>
+            <thead><tr><Th>{t('레이어')}</Th><Th className="text-right">{t('요청')}</Th><Th className="text-right">{t('오류')}</Th><Th className="text-right">{t('평균')}</Th><Th className="text-right">{t('최대')}</Th><Th className="text-right">{t('캐시 적중')}</Th><Th className="text-right">{t('빠진 지도')}</Th></tr></thead>
             <tbody>
               {rows.slice(0, SHOWN).map((row) => (
                 <tr key={row.name}>
@@ -77,11 +77,13 @@ export function LayerStatsPanel({ interval, running, serverId }: { interval: num
                   <Td label={t('평균')} className="text-right tabular-nums">{row.avgMs === null ? '—' : millis(row.avgMs)}</Td>
                   <Td label={t('최대')} className="text-right tabular-nums">{row.requests ? millis(row.maxMs) : '—'}</Td>
                   <Td label={t('캐시 적중')} className="text-right tabular-nums">{row.cacheHitRate === null ? '—' : `${percent(row.cacheHitRate)} · ${number(row.cacheHits + row.cacheMisses)}`}</Td>
+                  <Td label={t('빠진 지도')} className={`text-right tabular-nums ${row.incompleteMaps ? 'text-warning' : ''}`}>{row.incompleteMaps ? number(row.incompleteMaps) : '—'}</Td>
                 </tr>
               ))}
             </tbody>
           </TableWrap>
         )}
+        {rows.some((row) => row.incompleteMaps) ? <p className="mt-2 text-xs text-warning">{t('「빠진 지도」는 도형이 너무 많아 일부를 빼고 그린 지도 수입니다. 작은 축척에서 스타일이 레이어를 그리지 않게 하거나 자료를 단순화하세요.')}</p> : null}
         {rows.length > SHOWN ? <p className="mt-2 text-xs text-muted">{t('위 {0}개만 보입니다. 이름으로 걸러 보세요.', SHOWN)}</p> : null}
       </Section>
 

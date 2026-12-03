@@ -2387,6 +2387,27 @@ impl VectorStore for PostgisStore {
         }
     }
 
+    async fn native_extent(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<Option<tastegeo_geometry::Envelope>, StoreError> {
+        if type_name != self.schema.name {
+            return Err(StoreError::TypeNotFound);
+        }
+        let (client, transport_policy) =
+            connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
+                .await?;
+        execute_extent(
+            &client,
+            transport_policy,
+            &self.relation,
+            &self.schema,
+            context,
+        )
+        .await
+    }
+
     async fn begin(
         &self,
         context: &QueryContext,
@@ -2517,6 +2538,21 @@ impl VectorStore for PostgisCatalogStore {
             connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                 .await?;
         execute_count(&client, transport_policy, relation, schema, context, query).await
+    }
+
+    async fn native_extent(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<Option<tastegeo_geometry::Envelope>, StoreError> {
+        let (relation, schema) = self
+            .relations
+            .get(type_name)
+            .ok_or(StoreError::TypeNotFound)?;
+        let (client, transport_policy) =
+            connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
+                .await?;
+        execute_extent(&client, transport_policy, relation, schema, context).await
     }
 
     async fn join(
@@ -2708,23 +2744,66 @@ async fn execute_count(
         .iter()
         .map(|parameter| parameter.as_sql() as &(dyn ToSql + Sync))
         .collect::<Vec<_>>();
+    let row = query_one(client, transport_policy, context, &sql, &parameters).await?;
+    let count: i64 = row.try_get(0).map_err(|_| StoreError::Backend)?;
+    Ok(Some(u64::try_from(count).map_err(|_| StoreError::Backend)?))
+}
+
+async fn execute_extent(
+    client: &Client,
+    transport_policy: TransportPolicy,
+    relation: &Relation,
+    schema: &FeatureType,
+    context: &QueryContext,
+) -> Result<Option<tastegeo_geometry::Envelope>, StoreError> {
+    check_cancelled(context)?;
+    let geometry = schema
+        .geometry_attribute
+        .as_deref()
+        .ok_or(StoreError::InvalidSchema)?;
+    let sql = format!(
+        "SELECT ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e) \
+         FROM (SELECT ST_Extent({}::geometry) AS e FROM {}) AS extent",
+        quote(geometry),
+        relation.source(&context.view_parameters)?
+    );
+    let row = query_one(client, transport_policy, context, &sql, &[]).await?;
+    let mut values = [0.0_f64; 4];
+    for (index, value) in values.iter_mut().enumerate() {
+        match row.try_get(index).map_err(|_| StoreError::Backend)? {
+            Some(read) => *value = read,
+            None => return Ok(None),
+        }
+    }
+    let [min_x, min_y, max_x, max_y] = values;
+    Ok(Some(tastegeo_geometry::Envelope::new(
+        min_x, min_y, max_x, max_y,
+    )))
+}
+
+/// Runs a one-row statement that stops when the request is cancelled.
+async fn query_one(
+    client: &Client,
+    transport_policy: TransportPolicy,
+    context: &QueryContext,
+    sql: &str,
+    parameters: &[&(dyn ToSql + Sync)],
+) -> Result<tokio_postgres::Row, StoreError> {
     let mut pending_cancellation =
         PendingQueryCancellation::new(client.cancel_token(), transport_policy);
-    let counted = client.query_one(&sql, &parameters);
-    tokio::pin!(counted);
-    let row = tokio::select! {
-        result = &mut counted => {
+    let answer = client.query_one(sql, parameters);
+    tokio::pin!(answer);
+    tokio::select! {
+        result = &mut answer => {
             pending_cancellation.disarm();
-            result.map_err(|_| StoreError::Backend)?
+            result.map_err(|_| StoreError::Backend)
         }
         () = context.cancellation.cancelled() => {
             pending_cancellation.cancel().await;
-            let _ = counted.await;
-            return Err(StoreError::Cancelled);
+            let _ = answer.await;
+            Err(StoreError::Cancelled)
         }
-    };
-    let count: i64 = row.try_get(0).map_err(|_| StoreError::Backend)?;
-    Ok(Some(u64::try_from(count).map_err(|_| StoreError::Backend)?))
+    }
 }
 
 async fn execute_join_query(

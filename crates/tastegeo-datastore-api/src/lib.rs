@@ -2425,6 +2425,45 @@ pub trait VectorStore: Send + Sync {
         Ok(None)
     }
 
+    /// The extent of every feature in the native CRS, `None` without any geometry.
+    /// Reads the geometries unless the store knows a shorter way.
+    ///
+    /// # Errors
+    /// Returns the same validation/source/cancellation errors as `query`.
+    async fn native_extent(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<Option<Envelope>, StoreError> {
+        let geometry = self
+            .schema(context, type_name)
+            .await?
+            .geometry_attribute
+            .ok_or(StoreError::InvalidSchema)?;
+        let query = Query {
+            type_name: type_name.to_owned(),
+            properties: Some(vec![geometry.clone()]),
+            predicate: None,
+            bbox: None,
+            sort: Vec::new(),
+            offset: 0,
+            limit: None,
+        };
+        let mut features = BoundedFeatureStream::new(self.query(context, query).await?, context);
+        let mut extent = None::<Envelope>;
+        while let Some(feature) = features.next().await {
+            if let Some(Value::Geometry(value)) = feature?.values.get(&geometry)
+                && let Some(part) = value.envelope()
+            {
+                extent = Some(extent.map_or(part, |all| {
+                    all.expand(part.min_x, part.min_y)
+                        .expand(part.max_x, part.max_y)
+                }));
+            }
+        }
+        Ok(extent)
+    }
+
     async fn join(
         &self,
         _context: &QueryContext,
@@ -2777,6 +2816,15 @@ impl VectorStore for RoutedVectorStore {
         route.prepare_query(context, &mut query).await?;
         query.type_name.clone_from(&route.native_type);
         route.store.metadata_feature_count(context, query).await
+    }
+
+    async fn native_extent(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<Option<Envelope>, StoreError> {
+        let route = self.routes.get(type_name).ok_or(StoreError::TypeNotFound)?;
+        route.store.native_extent(context, &route.native_type).await
     }
 
     async fn query(

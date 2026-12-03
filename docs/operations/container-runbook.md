@@ -27,7 +27,7 @@ Liveness is `/health/live`; readiness is `/health/ready`. Keep management and OW
 
 Vector predicate scans default to a ceiling of 1,000,000 features. Set `GEOSERVER_RS_MAX_SCAN_FEATURES` only to a strict decimal value from 10,000 through 100,000,000 after workload measurement. Invalid, zero, signed, whitespace-padded, output-ceiling-breaking, and over-maximum values fail startup.
 
-A map draws at most 100,000 features of each layer; the rest are left out. Set `GEOSERVER_RS_MAX_MAP_FEATURES` (1 through 1,000,000) to change that. Each request holds the drawn features in memory.
+A map draws a layer of more than 100,000 features in batches of that many, so a request holds one batch in memory. Set `GEOSERVER_RS_MAX_MAP_FEATURES` (1 through 1,000,000) to change the batch. Features are left out only after 30 seconds of batches, 20,000,000 features or the scan ceiling above, and in heat maps and point stackers, which use the first batch alone; the server log and the layer statistics of the console then name the layer.
 
 The default security profile denies OGC requests. Set `GEOSERVER_RS_ALLOW_ANONYMOUS_READ=true` only when the deployment intentionally exposes read-only WMS/WFS/WMTS/WCS. Invalid values and combinations with bearer-token settings fail startup; the anonymous profile never grants writes or administration.
 

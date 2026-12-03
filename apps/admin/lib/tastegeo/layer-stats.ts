@@ -13,6 +13,8 @@ export type LayerRow = {
   cacheMisses: number;
   /** 타일 캐시 적중률(0~1) — 캐시를 거친 요청이 없으면 null. */
   cacheHitRate: number | null;
+  /** 도형이 너무 많아 일부를 빼고 그린 지도 수. */
+  incompleteMaps: number;
 };
 
 export type SlowRow = { at: number; requestId: string; service: string; operation: string; layers: string[]; status: number; ms: number };
@@ -44,6 +46,7 @@ export function parseLayerStats(value: unknown): LayerStatsReport | null {
       cacheHits: hits,
       cacheMisses: misses,
       cacheHitRate: hits + misses ? hits / (hits + misses) : null,
+      incompleteMaps: count(one.incompleteMaps),
     }];
   });
   const slow = document.slow.flatMap((item): SlowRow[] => {

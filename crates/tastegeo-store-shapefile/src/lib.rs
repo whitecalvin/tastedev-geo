@@ -748,6 +748,21 @@ fn field_type(value: FieldType) -> DataType {
 
 #[async_trait]
 impl VectorStore for ShapefileStore {
+    /// The checked header bounds; a file without records has none.
+    async fn native_extent(
+        &self,
+        context: &QueryContext,
+        type_name: &str,
+    ) -> Result<Option<tastegeo_geometry::Envelope>, StoreError> {
+        cancelled(context)?;
+        self.source.verify_async(&context.cancellation).await?;
+        self.control.verify_async(&context.cancellation).await?;
+        if type_name != self.schema.name {
+            return Err(StoreError::TypeNotFound);
+        }
+        Ok((self.physical_records > 0).then_some(self.bounds))
+    }
+
     async fn metadata_feature_count(
         &self,
         context: &QueryContext,

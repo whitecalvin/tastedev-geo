@@ -12,9 +12,9 @@ port, and performs readiness checks. Both Dockerfile base stages are immutable d
   4 MiB and 1 GiB, maximums are 64 MiB and 1 TiB, and total must be at least the per-tile limit;
 - dropped Linux capabilities, `no-new-privileges`, CPU/memory/PID limits, and an init/reaper;
 - an optional `GEOSERVER_RS_MAX_SCAN_FEATURES` strict decimal ceiling for vector predicate scans;
-- an optional `GEOSERVER_RS_MAX_MAP_FEATURES` ceiling for the features of one layer drawn on a map (100,000).
   It defaults to 1,000,000, must be at least the 10,000 feature output ceiling, and cannot exceed
   100,000,000; invalid or non-Unicode configuration aborts startup without echoing its value;
+- an optional `GEOSERVER_RS_MAX_MAP_FEATURES`: features of one layer a map draws per batch (100,000);
 - secrets through the runtime secret provider, never image layers or command arguments;
 - a fixed immutable image digest and a previously verified rollback digest.
 
