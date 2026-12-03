@@ -678,4 +678,28 @@ test('요청 제한 화면은 규칙을 양식으로 더하고, 틀린 줄을 �
   await page.getByRole('button', { name: '저장하고 적용' }).click();
   await expect(page.getByText('요청 제한을 저장하고 적용했습니다.')).toBeVisible();
   await expect(status.getByRole('row').filter({ hasText: 'ows.wms.getmap' })).toContainText('8');
+
+  // 백업에 들어간 규칙이 복원 때 돌아온다.
+  await open(page, '/admin/system/backup');
+  let backup = '';
+  // 화면이 준비되기 전에 누르면 아무 일도 없으므로 다시 누른다.
+  await expect(async () => {
+    const downloading = page.waitForEvent('download', { timeout: 3_000 });
+    await page.getByRole('button', { name: '백업 내려받기' }).click();
+    backup = await (await downloading).path();
+  }).toPass();
+  await open(page, '/admin/system/control-flow');
+  await text.fill('ows.global=5\n');
+  await page.getByRole('button', { name: '저장하고 적용' }).click();
+  await expect(page.getByText('요청 제한을 저장하고 적용했습니다.')).toBeVisible();
+  await open(page, '/admin/system/backup');
+  await page.locator('input[type=file]').setInputFiles(backup);
+  await page.getByRole('button', { name: '서버에서 검사' }).click();
+  await page.getByRole('button', { name: '복원', exact: true }).click();
+  const confirm = page.getByRole('alertdialog');
+  await confirm.getByRole('textbox').fill('RESTORE');
+  await confirm.getByRole('button', { name: '복원' }).click();
+  await expect(page.getByText(/복원했습니다 — .*요청 제한/)).toBeVisible();
+  await open(page, '/admin/system/control-flow');
+  await expect(text).toHaveValue('ows.global=100\nows.wms.getmap=8\n');
 });

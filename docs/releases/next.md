@@ -12,6 +12,8 @@
 - 큰 GeoPackage를 열고 범위로 조회하는 속도를 크게 높였고, 100만 건을 넘는 레이어의 전체 건수를 정확히 표시합니다.
 - 축소본이 없는 큰 영상도 전체 보기로 그립니다.
 - 자기 교차 다각형이 있는 GeoPackage·PostGIS 레이어가 오류 없이 열립니다.
+- 지도나 큰 WFS 요청이 몰려도 관리 콘솔과 REST, 다른 서비스가 제때 응답합니다. 상태 확인은 동시 요청 한도를 기다리지 않습니다.
+- 백업 · 복원에 요청 제한 규칙이 포함됩니다.
 
 ## What's new [en]
 
@@ -21,6 +23,8 @@
 - Opening large GeoPackages and querying them by area is much faster, and layers with more than one million features report their exact count.
 - Large images without overviews can be shown at full extent.
 - GeoPackage and PostGIS layers containing self-intersecting polygons open without errors.
+- The admin console, REST and other services keep responding promptly under bursts of map or large WFS requests. Health checks no longer wait for the concurrency limit.
+- Backup and restore now include the request limit rules.
 
 ## What's new [ja]
 
@@ -30,6 +34,8 @@
 - 大きな GeoPackage を開く速度と範囲検索の速度を大幅に向上し、100 万件を超えるレイヤーの件数を正確に表示します。
 - 縮小画像のない大きな画像も全体表示で描画します。
 - 自己交差するポリゴンを含む GeoPackage・PostGIS レイヤーをエラーなく開けます。
+- 地図や大きな WFS リクエストが集中しても、管理コンソール・REST・他のサービスが遅れずに応答します。ヘルスチェックは同時リクエスト上限を待ちません。
+- バックアップと復元にリクエスト制限のルールが含まれます。
 
 ## What's new [zh]
 
@@ -39,6 +45,8 @@
 - 大幅提高了打开大型 GeoPackage 和按范围查询的速度，并准确显示超过 100 万个要素的图层总数。
 - 没有概览的大型影像也可以全图显示。
 - 包含自相交多边形的 GeoPackage 和 PostGIS 图层可以正常打开。
+- 即使地图或大型 WFS 请求集中到来，管理控制台、REST 和其他服务也能及时响应。健康检查不再等待并发上限。
+- 备份与恢复现在包含请求限制规则。
 
 ## What's new [zh-hant]
 
@@ -48,6 +56,8 @@
 - 大幅提升開啟大型 GeoPackage 和依範圍查詢的速度，並準確顯示超過 100 萬個圖徵的圖層總數。
 - 沒有概觀的大型影像也可以全圖顯示。
 - 包含自相交多邊形的 GeoPackage 和 PostGIS 圖層可以正常開啟。
+- 即使地圖或大型 WFS 請求集中湧入，管理主控台、REST 和其他服務也能及時回應。健康檢查不再等待同時請求上限。
+- 備份與還原現在包含請求限制規則。
 
 ## What's new [de]
 
@@ -57,6 +67,8 @@
 - Große GeoPackages öffnen sich deutlich schneller und lassen sich schneller nach Gebiet abfragen; Layer mit mehr als einer Million Objekten zeigen die genaue Anzahl.
 - Große Bilder ohne Übersichten lassen sich in voller Ausdehnung anzeigen.
 - GeoPackage- und PostGIS-Layer mit sich selbst schneidenden Polygonen öffnen sich ohne Fehler.
+- Verwaltungskonsole, REST und andere Dienste antworten auch bei vielen gleichzeitigen Karten- oder großen WFS-Anfragen zügig. Zustandsprüfungen warten nicht mehr auf das Limit gleichzeitiger Anfragen.
+- Sicherung und Wiederherstellung enthalten jetzt die Regeln der Anfragelimits.
 
 ## What's new [fr]
 
@@ -66,6 +78,8 @@
 - L’ouverture des grands GeoPackages et leur interrogation par zone sont bien plus rapides, et les couches de plus d’un million d’entités affichent leur nombre exact.
 - Les grandes images sans aperçus peuvent être affichées en entier.
 - Les couches GeoPackage et PostGIS contenant des polygones auto-intersectants s’ouvrent sans erreur.
+- La console d’administration, REST et les autres services continuent de répondre rapidement lors d’un afflux de requêtes de cartes ou de grandes requêtes WFS. Les contrôles d’état n’attendent plus la limite de requêtes simultanées.
+- La sauvegarde et la restauration incluent désormais les règles de limites de requêtes.
 
 ## What's new [es]
 
@@ -75,6 +89,8 @@
 - Abrir GeoPackages grandes y consultarlos por zona es mucho más rápido, y las capas con más de un millón de entidades muestran su número exacto.
 - Las imágenes grandes sin vistas generales se pueden mostrar completas.
 - Las capas de GeoPackage y PostGIS con polígonos que se cruzan a sí mismos se abren sin errores.
+- La consola de administración, REST y los demás servicios siguen respondiendo con rapidez ante picos de solicitudes de mapas o de WFS grandes. Las comprobaciones de estado ya no esperan al límite de solicitudes simultáneas.
+- La copia de seguridad y la restauración incluyen ahora las reglas de límites de solicitudes.
 
 ## What's new [pt]
 
@@ -84,6 +100,8 @@
 - Abrir GeoPackages grandes e consultá-los por área é muito mais rápido, e as camadas com mais de um milhão de elementos indicam o número exato.
 - As imagens grandes sem vistas gerais podem ser mostradas na totalidade.
 - As camadas GeoPackage e PostGIS com polígonos que se intersetam a si próprios abrem sem erros.
+- A consola de administração, o REST e os outros serviços continuam a responder rapidamente durante picos de pedidos de mapas ou de WFS grandes. As verificações de estado já não esperam pelo limite de pedidos simultâneos.
+- A cópia de segurança e o restauro incluem agora as regras de limites de pedidos.
 
 ## What's new [it]
 
@@ -93,6 +111,8 @@
 - L’apertura di GeoPackage di grandi dimensioni e le interrogazioni per area sono molto più veloci, e i layer con oltre un milione di elementi mostrano il numero esatto.
 - Le immagini grandi senza panoramiche possono essere mostrate per intero.
 - I layer GeoPackage e PostGIS con poligoni autointersecanti si aprono senza errori.
+- La console di amministrazione, REST e gli altri servizi continuano a rispondere prontamente anche con picchi di richieste di mappe o WFS di grandi dimensioni. I controlli di stato non attendono più il limite di richieste simultanee.
+- Backup e ripristino includono ora le regole dei limiti di richieste.
 
 ## What's new [ru]
 
@@ -102,6 +122,8 @@
 - Открытие больших GeoPackage и запросы по области стали намного быстрее, а слои с более чем миллионом объектов показывают точное количество.
 - Большие изображения без обзорных уровней можно показывать целиком.
 - Слои GeoPackage и PostGIS с самопересекающимися полигонами открываются без ошибок.
+- Консоль администрирования, REST и другие службы своевременно отвечают даже при наплыве запросов карт или больших запросов WFS. Проверки состояния больше не ждут лимита одновременных запросов.
+- Резервное копирование и восстановление теперь включают правила ограничений запросов.
 
 ## What's new [uk]
 
@@ -111,6 +133,8 @@
 - Відкриття великих GeoPackage і запити за областю стали значно швидшими, а шари з понад мільйоном об’єктів показують точну кількість.
 - Великі зображення без оглядових рівнів можна показувати повністю.
 - Шари GeoPackage і PostGIS із самоперетинними полігонами відкриваються без помилок.
+- Консоль адміністрування, REST та інші служби вчасно відповідають навіть під час напливу запитів карт або великих запитів WFS. Перевірки стану більше не чекають на ліміт одночасних запитів.
+- Резервне копіювання та відновлення тепер містять правила обмежень запитів.
 
 ## What's new [pl]
 
@@ -120,6 +144,8 @@
 - Otwieranie dużych plików GeoPackage i zapytania o obszar są znacznie szybsze, a warstwy z ponad milionem obiektów pokazują dokładną liczbę.
 - Duże obrazy bez podglądów można wyświetlać w całości.
 - Warstwy GeoPackage i PostGIS z samoprzecinającymi się wielokątami otwierają się bez błędów.
+- Konsola administracyjna, REST i inne usługi odpowiadają na czas nawet przy natłoku żądań map lub dużych żądań WFS. Kontrole stanu nie czekają już na limit równoczesnych żądań.
+- Kopia zapasowa i przywracanie obejmują teraz reguły limitów żądań.
 
 ## What's new [cs]
 
@@ -129,6 +155,8 @@
 - Otevírání velkých souborů GeoPackage a dotazy podle oblasti jsou mnohem rychlejší a vrstvy s více než milionem prvků ukazují přesný počet.
 - Velké snímky bez přehledů lze zobrazit celé.
 - Vrstvy GeoPackage a PostGIS s polygony protínajícími samy sebe se otevírají bez chyb.
+- Konzole pro správu, REST a další služby odpovídají včas i při náporu požadavků na mapy nebo velkých požadavků WFS. Kontroly stavu už nečekají na limit souběžných požadavků.
+- Zálohování a obnovení nyní zahrnuje pravidla limitů požadavků.
 
 ## What's new [hu]
 
@@ -138,6 +166,8 @@
 - A nagy GeoPackage fájlok megnyitása és terület szerinti lekérdezése sokkal gyorsabb, az egymilliónál több elemet tartalmazó rétegek pontos darabszámot mutatnak.
 - Az áttekintő képek nélküli nagy képek teljes kiterjedésükben is megjeleníthetők.
 - Az önmagukat metsző sokszögeket tartalmazó GeoPackage- és PostGIS-rétegek hiba nélkül megnyílnak.
+- A felügyeleti konzol, a REST és a többi szolgáltatás akkor is időben válaszol, ha egyszerre sok térkép- vagy nagy WFS-kérés érkezik. Az állapotellenőrzés már nem vár az egyidejű kérések korlátjára.
+- A biztonsági mentés és visszaállítás mostantól a kéréskorlátok szabályait is tartalmazza.
 
 ## What's new [ro]
 
@@ -147,6 +177,8 @@
 - Deschiderea fișierelor GeoPackage mari și interogarea lor după zonă sunt mult mai rapide, iar straturile cu peste un milion de entități arată numărul exact.
 - Imaginile mari fără imagini de ansamblu pot fi afișate integral.
 - Straturile GeoPackage și PostGIS cu poligoane care se autointersectează se deschid fără erori.
+- Consola de administrare, REST și celelalte servicii răspund prompt chiar și la valuri de cereri de hărți sau cereri WFS mari. Verificările de stare nu mai așteaptă limita de cereri simultane.
+- Copia de rezervă și restaurarea includ acum regulile limitelor de cereri.
 
 ## What's new [nl]
 
@@ -156,6 +188,8 @@
 - Grote GeoPackages openen en per gebied opvragen gaat veel sneller, en lagen met meer dan een miljoen objecten tonen het exacte aantal.
 - Grote afbeeldingen zonder overzichten kunnen volledig worden getoond.
 - GeoPackage- en PostGIS-lagen met zichzelf snijdende polygonen openen zonder fouten.
+- De beheerconsole, REST en andere services blijven vlot reageren bij pieken in kaart- of grote WFS-verzoeken. Statuscontroles wachten niet meer op de limiet voor gelijktijdige verzoeken.
+- Back-up en herstel bevatten nu de regels voor verzoeklimieten.
 
 ## What's new [sv]
 
@@ -165,6 +199,8 @@
 - Det går mycket snabbare att öppna stora GeoPackage-filer och söka i dem per område, och lager med fler än en miljon objekt visar exakt antal.
 - Stora bilder utan översikter kan visas i sin helhet.
 - GeoPackage- och PostGIS-lager med självkorsande polygoner öppnas utan fel.
+- Administrationskonsolen, REST och andra tjänster svarar snabbt även vid många samtidiga kartbegäranden eller stora WFS-begäranden. Hälsokontroller väntar inte längre på gränsen för samtidiga begäranden.
+- Säkerhetskopiering och återställning omfattar nu reglerna för begränsning av begäranden.
 
 ## What's new [da]
 
@@ -174,6 +210,8 @@
 - Det er meget hurtigere at åbne store GeoPackage-filer og søge i dem efter område, og lag med over en million objekter viser det nøjagtige antal.
 - Store billeder uden oversigter kan vises i fuld udstrækning.
 - GeoPackage- og PostGIS-lag med selvskærende polygoner åbnes uden fejl.
+- Administrationskonsollen, REST og andre tjenester svarer hurtigt, selv når der kommer mange kort- eller store WFS-forespørgsler på én gang. Tilstandskontroller venter ikke længere på grænsen for samtidige forespørgsler.
+- Sikkerhedskopiering og gendannelse omfatter nu reglerne for forespørgselsgrænser.
 
 ## What's new [nb]
 
@@ -183,6 +221,8 @@
 - Det går mye raskere å åpne store GeoPackage-filer og søke i dem etter område, og lag med over én million objekter viser nøyaktig antall.
 - Store bilder uten oversikter kan vises i full utstrekning.
 - GeoPackage- og PostGIS-lag med selvkryssende polygoner åpnes uten feil.
+- Administrasjonskonsollen, REST og andre tjenester svarer raskt selv når det kommer mange kart- eller store WFS-forespørsler samtidig. Tilstandskontroller venter ikke lenger på grensen for samtidige forespørsler.
+- Sikkerhetskopiering og gjenoppretting omfatter nå reglene for forespørselsgrenser.
 
 ## What's new [fi]
 
@@ -192,6 +232,8 @@
 - Suurten GeoPackage-tiedostojen avaaminen ja aluehaut ovat paljon nopeampia, ja yli miljoonan kohteen tasot näyttävät tarkan määrän.
 - Suuret kuvat ilman yleiskuvatasoja voidaan näyttää kokonaan.
 - GeoPackage- ja PostGIS-tasot, joissa on itseään leikkaavia monikulmioita, avautuvat ilman virheitä.
+- Hallintakonsoli, REST ja muut palvelut vastaavat ajallaan, vaikka kartta- tai suuria WFS-pyyntöjä tulisi ruuhkaksi asti. Tilatarkistukset eivät enää odota samanaikaisten pyyntöjen rajaa.
+- Varmuuskopiointi ja palautus sisältävät nyt pyyntörajojen säännöt.
 
 ## What's new [el]
 
@@ -201,6 +243,8 @@
 - Το άνοιγμα μεγάλων GeoPackage και τα ερωτήματα ανά περιοχή είναι πολύ ταχύτερα, και τα επίπεδα με πάνω από ένα εκατομμύριο στοιχεία δείχνουν τον ακριβή αριθμό.
 - Μεγάλες εικόνες χωρίς επισκοπήσεις μπορούν να εμφανιστούν ολόκληρες.
 - Τα επίπεδα GeoPackage και PostGIS με αυτοτεμνόμενα πολύγωνα ανοίγουν χωρίς σφάλματα.
+- Η κονσόλα διαχείρισης, το REST και οι άλλες υπηρεσίες ανταποκρίνονται έγκαιρα ακόμη και σε αιχμές αιτημάτων χαρτών ή μεγάλων αιτημάτων WFS. Οι έλεγχοι κατάστασης δεν περιμένουν πλέον το όριο ταυτόχρονων αιτημάτων.
+- Τα αντίγραφα ασφαλείας και η επαναφορά περιλαμβάνουν πλέον τους κανόνες ορίων αιτημάτων.
 
 ## What's new [tr]
 
@@ -210,6 +254,8 @@
 - Büyük GeoPackage dosyalarını açmak ve alana göre sorgulamak çok daha hızlıdır; bir milyondan fazla öğeli katmanlar tam sayıyı gösterir.
 - Genel görünümü olmayan büyük görüntüler bütün olarak gösterilebilir.
 - Kendisiyle kesişen çokgenler içeren GeoPackage ve PostGIS katmanları hatasız açılır.
+- Harita veya büyük WFS istekleri yoğunlaştığında da yönetim konsolu, REST ve diğer hizmetler zamanında yanıt verir. Durum denetimleri artık eşzamanlı istek sınırını beklemez.
+- Yedekleme ve geri yükleme artık istek sınırı kurallarını da içerir.
 
 ## What's new [id]
 
@@ -219,6 +265,8 @@
 - Membuka GeoPackage besar dan mengkuerinya menurut area jauh lebih cepat, dan layer dengan lebih dari satu juta fitur menampilkan jumlah yang tepat.
 - Citra besar tanpa ikhtisar dapat ditampilkan secara penuh.
 - Layer GeoPackage dan PostGIS yang berisi poligon berpotongan sendiri terbuka tanpa kesalahan.
+- Konsol admin, REST, dan layanan lain tetap merespons tepat waktu saat permintaan peta atau WFS besar melonjak. Pemeriksaan kesehatan tidak lagi menunggu batas permintaan bersamaan.
+- Pencadangan dan pemulihan kini mencakup aturan batas permintaan.
 
 ## What's new [vi]
 
@@ -228,3 +276,5 @@
 - Mở GeoPackage lớn và truy vấn theo vùng nhanh hơn nhiều, và lớp có hơn một triệu đối tượng hiển thị đúng số lượng.
 - Ảnh lớn không có ảnh tổng quan vẫn hiển thị được toàn bộ.
 - Các lớp GeoPackage và PostGIS có đa giác tự cắt mở được mà không báo lỗi.
+- Bảng điều khiển quản trị, REST và các dịch vụ khác vẫn phản hồi kịp thời khi có nhiều yêu cầu bản đồ hoặc yêu cầu WFS lớn dồn dập. Kiểm tra tình trạng không còn phải chờ giới hạn yêu cầu đồng thời.
+- Sao lưu và khôi phục nay bao gồm các quy tắc giới hạn yêu cầu.

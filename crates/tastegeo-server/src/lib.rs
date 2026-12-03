@@ -13536,6 +13536,10 @@ pub struct AppState {
     ready: Arc<AtomicBool>,
     limits: RequestLimits,
     concurrency: Arc<Semaphore>,
+    /// Places of `concurrency` that maps and that all map and data services together may take, so
+    /// features stay available under many maps and the administration under many of both.
+    map_concurrency: Arc<Semaphore>,
+    service_concurrency: Arc<Semaphore>,
     /// Per service, user and address limits (`controlflow.properties`).
     control_flow: Arc<control_flow::ControlFlow>,
     request_rate_limiter: Arc<RequestRateLimiter>,
@@ -13577,6 +13581,12 @@ impl AppState {
         Self {
             ready: Arc::new(AtomicBool::new(false)),
             concurrency: Arc::new(Semaphore::new(limits.max_concurrency)),
+            map_concurrency: Arc::new(Semaphore::new(
+                (limits.max_concurrency - limits.max_concurrency.div_ceil(4)).max(1),
+            )),
+            service_concurrency: Arc::new(Semaphore::new(
+                limits.max_concurrency - limits.max_concurrency / 8,
+            )),
             control_flow: Arc::default(),
             request_rate_limiter: Arc::new(RequestRateLimiter::default()),
             limits,
@@ -14735,15 +14745,37 @@ async fn global_concurrency(
             }
         }
     }
+    if matches!(request.uri().path(), "/health/live" | "/health/ready") {
+        // A busy server is not a dead one: an orchestrator must not restart it for being busy.
+        return next.run(request).await;
+    }
     // Before the server-wide limit, so requests waiting for their turn do not use it up.
     let (request, admission) = match control_flow::admit(&state, request, client).await {
         Ok(admitted) => admitted,
         Err(response) => return *response,
     };
-    match Arc::clone(&state.concurrency).acquire_owned().await {
-        Ok(permit) => admission.attach(run_with_permit(permit, request, next).await),
-        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "server shutting down").into_response(),
+    let work = control_flow::Work::of(request.uri());
+    let places = match work {
+        Some(control_flow::Work::Maps) => {
+            vec![&state.map_concurrency, &state.service_concurrency]
+        }
+        Some(control_flow::Work::Data) => vec![&state.service_concurrency],
+        None => Vec::new(),
+    };
+    let mut permits = Vec::with_capacity(3);
+    for place in places.into_iter().chain([&state.concurrency]) {
+        match Arc::clone(place).acquire_owned().await {
+            Ok(permit) => permits.push(permit),
+            Err(_) => {
+                return (StatusCode::SERVICE_UNAVAILABLE, "server shutting down").into_response();
+            }
+        }
     }
+    let response = run_with_permits(permits, request, next);
+    admission.attach(match work {
+        Some(work) => run_apart(work, response).await,
+        None => response.await,
+    })
 }
 
 fn rejects_browser_authenticated_write(
@@ -14788,8 +14820,94 @@ fn rejects_browser_write_headers(headers: &HeaderMap) -> bool {
 #[derive(Debug, Clone, Copy)]
 struct ResolvedClientIp(IpAddr);
 
-async fn run_with_permit(
-    _permit: OwnedSemaphorePermit,
+/// The threads of one kind of long work. Drawing a map or writing many features keeps a thread busy
+/// for long stretches; on the threads that read sockets it would hold up every other request.
+fn work_threads(work: control_flow::Work) -> Option<&'static tokio::runtime::Handle> {
+    type Threads = std::sync::OnceLock<Option<tokio::runtime::Runtime>>;
+    static MAPS: Threads = Threads::new();
+    static DATA: Threads = Threads::new();
+    let (threads, name) = match work {
+        control_flow::Work::Maps => (&MAPS, "maps"),
+        control_flow::Work::Data => (&DATA, "data"),
+    };
+    threads
+        .get_or_init(|| {
+            tokio::runtime::Builder::new_multi_thread()
+                .thread_name(name)
+                .enable_all()
+                .build()
+                .ok()
+        })
+        .as_ref()
+        .map(tokio::runtime::Runtime::handle)
+}
+
+async fn run_apart(
+    work: control_flow::Work,
+    response: impl std::future::Future<Output = Response> + Send + 'static,
+) -> Response {
+    let Some(threads) = work_threads(work) else {
+        return response.await;
+    };
+    // Dropped with the request, so a client that leaves or a timeout still stops the work.
+    match tokio_util::task::AbortOnDropHandle::new(threads.spawn(response)).await {
+        Ok(response) => response.map(|body| stream_apart(threads, body)),
+        Err(error) if error.is_panic() => std::panic::resume_unwind(error.into_panic()),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "server shutting down").into_response(),
+    }
+}
+
+/// A streamed body is encoded while it is sent: that too belongs on the threads of the work.
+fn stream_apart(threads: &tokio::runtime::Handle, body: axum::body::Body) -> axum::body::Body {
+    use futures_util::StreamExt as _;
+    if axum::body::HttpBody::size_hint(&body).exact().is_some() {
+        return body;
+    }
+    // Encoders write a few hundred bytes at a time; handing each to another thread costs more than
+    // encoding it, so what is ready goes over together.
+    let mut parts = body.into_data_stream().ready_chunks(256);
+    let (sender, receiver) = tokio::sync::mpsc::channel(4);
+    threads.spawn(async move {
+        loop {
+            let ready = tokio::select! {
+                ready = parts.next() => ready,
+                // The client left or the response was given up.
+                () = sender.closed() => return,
+            };
+            let Some(ready) = ready else { return };
+            let mut gathered = Vec::new();
+            let mut failure = None;
+            for part in ready {
+                match part {
+                    Ok(bytes) => gathered.extend_from_slice(&bytes),
+                    Err(error) => {
+                        failure = Some(error);
+                        break;
+                    }
+                }
+            }
+            if !gathered.is_empty()
+                && sender
+                    .send(Ok(axum::body::Bytes::from(gathered)))
+                    .await
+                    .is_err()
+            {
+                return;
+            }
+            if let Some(error) = failure {
+                let _ = sender.send(Err(error)).await;
+                return;
+            }
+        }
+    });
+    axum::body::Body::from_stream(futures_util::stream::unfold(
+        receiver,
+        |mut receiver| async move { receiver.recv().await.map(|part| (part, receiver)) },
+    ))
+}
+
+async fn run_with_permits(
+    _permits: Vec<OwnedSemaphorePermit>,
     request: axum::extract::Request,
     next: Next,
 ) -> Response {
@@ -18376,7 +18494,7 @@ async fn run_seed(
                     column,
                 );
                 let (handler, task, principal) = (handler.clone(), task.clone(), principal.clone());
-                running.spawn(async move {
+                let render = async move {
                     let rendered = match RequestContext::from_query_with_service_hint(
                         format!("seed-{}", task.id),
                         query.as_bytes(),
@@ -18393,7 +18511,11 @@ async fn run_seed(
                     }
                     task.done.fetch_add(1, Ordering::AcqRel);
                     drop(permit);
-                });
+                };
+                match work_threads(control_flow::Work::Maps) {
+                    Some(threads) => running.spawn_on(render, threads),
+                    None => running.spawn(render),
+                };
             }
         }
     }
@@ -38181,7 +38303,6 @@ mod tests {
                 chunks.push(data);
             }
         }
-        assert_eq!(chunks.len(), 3, "prefix, feature, and count suffix frames");
         let json = String::from_utf8(
             chunks
                 .into_iter()
@@ -38223,7 +38344,6 @@ mod tests {
                 chunks.push(data);
             }
         }
-        assert_eq!(chunks.len(), 3, "prefix, member, and closing frames");
         let gml = String::from_utf8(
             chunks
                 .into_iter()

@@ -53,6 +53,12 @@ createServer((request, response) => {
   if (path === '/wfs' && url.searchParams.get('TYPENAMES') === 'migrate:roads') { response.writeHead(200, { 'content-type': 'application/xml' }); return response.end('<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="3" numberReturned="0"/>'); }
   if (path === '/rest/layers.json') return json(response, 200, { layers: { layer: [{ name: 'topp:layers-1' }] } });
   // 요청 제한(TASTEGEO) — fast 가 든 줄을 문제로 본다.
+  if (path === '/admin/state') {
+    const state = { schema_version: 1, catalog: { workspaces: { demo: {} }, stores: {}, resources: {}, styles: {}, layers: { 'demo:roads': {} }, layer_groups: {} } };
+    if (request.method !== 'POST') return json(response, 200, state);
+    request.resume();
+    return json(response, 200, { summary: { workspaces: 1, stores: 0, resources: 0, styles: 0, layers: 1, layerGroups: 0 } });
+  }
   if (path === '/admin/control-flow') {
     const answer = () => json(response, 200, {
       configurable: true, file: 'controlflow.properties', text: flowText, timeoutSeconds: null, requestTimeoutSeconds: 60, problems: [],

@@ -18,6 +18,8 @@ export type BackupBundle = {
   source: { name: string; kind: string; baseUrl: string } | null;
   /** TASTEGEO 의 상태 문서(schema_version · catalog · wms · wfs · wmts · wcs). */
   state: Record<string, unknown> | null;
+  /** 요청 제한 규칙(controlflow.properties 본문). 이 항목이 없는 백업과 이 기능이 없는 서버는 null. */
+  controlFlow: string | null;
   connections: BackupConnection[];
 };
 
@@ -25,6 +27,7 @@ export type StateSummary = { workspaces: number; stores: number; resources: numb
 
 export function makeBundle(input: {
   state: Record<string, unknown> | null;
+  controlFlow?: string | null;
   source: BackupBundle['source'];
   connections: ServerConnectionView[] | null;
   now?: Date;
@@ -35,6 +38,7 @@ export function makeBundle(input: {
     createdAt: (input.now ?? new Date()).toISOString(),
     source: input.source,
     state: input.state,
+    controlFlow: input.controlFlow ?? null,
     connections: (input.connections ?? []).filter((one) => !one.builtin).map((one) => ({
       name: one.name, kind: one.kind, baseUrl: one.baseUrl, authMode: one.authMode, username: one.username, timeoutMs: one.timeoutMs, hadSecret: one.hasSecret,
     })),
@@ -54,7 +58,7 @@ export function parseBundle(text: string): { bundle: BackupBundle } | { error: s
   let value: unknown;
   try { value = JSON.parse(text); } catch { return { error: k('JSON 파일이 아닙니다.') }; }
   if (isRecord(value) && 'schema_version' in value && isRecord(value.catalog)) {
-    return { bundle: { kind: BACKUP_KIND, version: BACKUP_VERSION, createdAt: '', source: null, state: value, connections: [] } };
+    return { bundle: { kind: BACKUP_KIND, version: BACKUP_VERSION, createdAt: '', source: null, state: value, controlFlow: null, connections: [] } };
   }
   if (!isRecord(value) || value.kind !== BACKUP_KIND) return { error: k('TASTEGEO 관리 콘솔 백업 파일이 아닙니다.') };
   if (typeof value.version !== 'number' || value.version > BACKUP_VERSION) return { error: k('이 관리 콘솔보다 새 판의 백업입니다.') };
@@ -64,7 +68,8 @@ export function parseBundle(text: string): { bundle: BackupBundle } | { error: s
   return {
     bundle: {
       kind: BACKUP_KIND, version: value.version, createdAt: typeof value.createdAt === 'string' ? value.createdAt : '',
-      source: isRecord(value.source) ? value.source as BackupBundle['source'] : null, state, connections,
+      source: isRecord(value.source) ? value.source as BackupBundle['source'] : null, state,
+      controlFlow: state && typeof value.controlFlow === 'string' ? value.controlFlow : null, connections,
     },
   };
 }

@@ -22,6 +22,14 @@ async function errorOf(response: Response): Promise<string> {
   try { return (JSON.parse(text) as ApiErrorBody).message || `HTTP ${response.status}`; } catch { return text.trim().slice(0, 300) || `HTTP ${response.status}`; }
 }
 
+async function restoreControlFlow(text: string): Promise<Response> {
+  const current = await fetch('/api/tastegeo/control-flow', { cache: 'no-store' });
+  if (!current.ok) return current;
+  const previous = (await current.clone().json() as { text: string }).text;
+  if (previous === text) return current;
+  return fetch('/api/tastegeo/control-flow', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, previous }) });
+}
+
 function Summary({ summary }: { summary: StateSummary }) {
   const t = useT();
   return (
@@ -58,13 +66,19 @@ export function Backup() {
     setBusy('download'); setNotice(null);
     try {
       let state: Record<string, unknown> | null = null;
+      let controlFlow: string | null = null;
       if (withState && tastegeo) {
         const response = await fetch('/api/tastegeo/state', { cache: 'no-store' });
         if (!response.ok) { setNotice({ tone: 'danger', text: t('카탈로그를 받지 못했습니다 — {0}', await errorOf(response)) }); return; }
         state = await response.json() as Record<string, unknown>;
+        const limits = await fetch('/api/tastegeo/control-flow', { cache: 'no-store' });
+        if (limits.ok) controlFlow = (await limits.json() as { text: string }).text;
+        // 404 는 요청 제한이 없는 이전 서버다.
+        else if (limits.status !== 404) { setNotice({ tone: 'danger', text: t('요청 제한을 받지 못했습니다 — {0}', await errorOf(limits)) }); return; }
       }
       const bundle = makeBundle({
         state,
+        controlFlow,
         source: state && server ? { name: server.name, kind: server.kind, baseUrl: server.baseUrl } : null,
         connections: withConnections ? servers.servers : null,
       });
@@ -109,6 +123,11 @@ export function Backup() {
         if (!response.ok) { setNotice({ tone: 'danger', text: t('카탈로그를 복원하지 못했습니다 — {0}', await errorOf(response)) }); return; }
         const summary = summarizeState(loaded.bundle.state);
         done.push(t('카탈로그(레이어 {0}개)', summary?.layers ?? 0));
+        if (loaded.bundle.controlFlow !== null) {
+          const limits = await restoreControlFlow(loaded.bundle.controlFlow);
+          if (!limits.ok) { setNotice({ tone: 'danger', text: t('카탈로그는 복원했지만 요청 제한은 복원하지 못했습니다 — {0}', await errorOf(limits)) }); return; }
+          done.push(t('요청 제한'));
+        }
       }
       if (restoreConnections && loaded.bundle.connections.length) {
         const { add, skip } = connectionsToRestore(loaded.bundle.connections, servers.servers);
@@ -141,7 +160,7 @@ export function Backup() {
           <div className="flex flex-col gap-3 text-sm">
             <label className="inline-flex items-start gap-2">
               <input type="checkbox" checked={withState && tastegeo} disabled={!tastegeo} onChange={(event) => setWithState(event.target.checked)} className="mt-1" />
-              <span>{t('서버 카탈로그 · 서비스 설정')}<span className="block text-xs text-muted">{tastegeo ? t('워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹과 WMS · WFS · WMTS · WCS 설정. 저장소 비밀은 환경 변수 이름만 담깁니다.') : t('GeoServer 는 REST 로 카탈로그 전체를 내주지 않습니다(GeoServer 의 백업 · 복원 확장이나 data_dir 복사를 쓰세요).')}</span></span>
+              <span>{t('서버 카탈로그 · 서비스 설정')}<span className="block text-xs text-muted">{tastegeo ? t('워크스페이스 · 저장소 · 레이어 · 스타일 · 그룹과 WMS · WFS · WMTS · WCS 설정, 요청 제한. 저장소 비밀은 환경 변수 이름만 담깁니다.') : t('GeoServer 는 REST 로 카탈로그 전체를 내주지 않습니다(GeoServer 의 백업 · 복원 확장이나 data_dir 복사를 쓰세요).')}</span></span>
             </label>
             <label className="inline-flex items-start gap-2">
               <input type="checkbox" checked={withConnections} onChange={(event) => setWithConnections(event.target.checked)} className="mt-1" />

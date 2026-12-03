@@ -33,6 +33,14 @@ describe('backup', () => {
     assert.ok('error' in parseBundle(JSON.stringify({ ...bundle, version: 9 })));
   });
 
+  it('keeps the request limits with the catalog', () => {
+    const back = parseBundle(JSON.stringify(makeBundle({ state, controlFlow: 'ows.global=10\n', source: null, connections: null })));
+    assert.ok('bundle' in back);
+    assert.equal(back.bundle.controlFlow, 'ows.global=10\n');
+    const old = parseBundle(JSON.stringify({ ...makeBundle({ state, source: null, connections: null }), controlFlow: undefined }));
+    assert.ok('bundle' in old && old.bundle.controlFlow === null, 'a backup without limits leaves those of the server alone');
+  });
+
   it('counts the catalog and skips connections whose names exist', () => {
     assert.deepEqual(summarizeState(state), { workspaces: 1, stores: 1, resources: 0, styles: 1, layers: 2, layerGroups: 0 });
     assert.equal(summarizeState(null), null);

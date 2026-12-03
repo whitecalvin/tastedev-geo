@@ -526,6 +526,32 @@ impl Operation {
     }
 }
 
+/// Requests that keep the processor busy for long and must not hold up the others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Work {
+    /// Draws maps or tiles.
+    Maps,
+    /// Reads and writes features, coverages and records.
+    Data,
+}
+
+impl Work {
+    pub(super) fn of(uri: &http::Uri) -> Option<Self> {
+        if uri.path() == "/rest/print" {
+            return Some(Self::Maps);
+        }
+        let mut operation = Operation::of_path(uri.path())?;
+        if operation.services.is_empty() {
+            operation.read_parameters(uri.query().unwrap_or_default().as_bytes());
+        }
+        let maps = operation
+            .services
+            .iter()
+            .any(|one| matches!(one.as_str(), "wms" | "gwc" | "wmts" | "tiles"));
+        Some(if maps { Self::Maps } else { Self::Data })
+    }
+}
+
 /// What an admitted request holds until its response has been sent.
 pub(super) struct Admission {
     permits: Vec<OwnedSemaphorePermit>,
@@ -898,6 +924,85 @@ pub(super) async fn update(
 mod tests {
     use super::super::{RequestLimits, global_concurrency};
     use super::*;
+
+    #[test]
+    fn long_work_is_told_from_the_other_requests() {
+        for (uri, expected) in [
+            ("/wms?request=GetMap", Some(Work::Maps)),
+            ("/demo/wms", Some(Work::Maps)),
+            ("/ows?service=WMS&request=GetMap", Some(Work::Maps)),
+            ("/ows?service=WFS", Some(Work::Data)),
+            ("/ows", Some(Work::Data)),
+            ("/gwc/service/wmts/rest/a/b/c/0/0/0", Some(Work::Maps)),
+            (
+                "/ogc/tiles/v1/collections/a/map/tiles/WebMercatorQuad/0/0/0",
+                Some(Work::Maps),
+            ),
+            ("/ogc/features/v1", Some(Work::Data)),
+            ("/rest/print", Some(Work::Maps)),
+            ("/rest/layers.json", None),
+            ("/wfs", Some(Work::Data)),
+            ("/health/live", None),
+        ] {
+            assert_eq!(Work::of(&uri.parse().unwrap()), expected, "{uri}");
+        }
+    }
+
+    #[tokio::test]
+    async fn maps_leave_room_for_other_requests_and_health_never_waits() {
+        let state = AppState::new(RequestLimits {
+            max_concurrency: 2,
+            ..RequestLimits::default()
+        });
+        let arrived = Arc::new(tokio::sync::Semaphore::new(0));
+        let hold = || {
+            let arrived = Arc::clone(&arrived);
+            axum::routing::get(move || async move {
+                arrived.add_permits(1);
+                std::future::pending::<()>().await;
+            })
+        };
+        let app = axum::Router::new()
+            .route("/wms", hold())
+            .route("/wfs", hold())
+            .route("/health/live", axum::routing::get(|| async { "live" }))
+            .with_state(state.clone())
+            .layer(axum::middleware::from_fn_with_state(
+                state,
+                global_concurrency,
+            ));
+        let call = |uri: &'static str| {
+            tower::ServiceExt::oneshot(
+                app.clone(),
+                http::Request::get(uri).body(Body::empty()).unwrap(),
+            )
+        };
+        let waiting = ["/wms", "/wms", "/wms"].map(|uri| tokio::spawn(call(uri)));
+        arrived.acquire().await.unwrap().forget();
+        let other = tokio::spawn(call("/wfs"));
+        let limit = Duration::from_secs(5);
+        tokio::time::timeout(limit, arrived.acquire())
+            .await
+            .expect("the second place is kept for other requests")
+            .unwrap()
+            .forget();
+        let health = tokio::time::timeout(limit, call("/health/live"))
+            .await
+            .expect("every place is taken, the health check still answers")
+            .unwrap();
+        assert_eq!(health.status(), StatusCode::OK);
+        assert_eq!(arrived.available_permits(), 0, "one map at a time");
+        // A client that leaves frees its place for the next map.
+        waiting[0].abort();
+        waiting[1].abort();
+        tokio::time::timeout(limit, arrived.acquire())
+            .await
+            .expect("the last map gets its turn")
+            .unwrap()
+            .forget();
+        waiting[2].abort();
+        other.abort();
+    }
     use axum::routing::{get, post};
     use tower::ServiceExt as _;
 
