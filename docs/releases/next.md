@@ -17,6 +17,9 @@
 - CSW 레코드를 ISO 19139 형식으로도 제공합니다.
 - 워크스페이스 하나의 레이어만 제공하는 CSW 주소(/워크스페이스/csw)를 추가했습니다.
 - 새 레이어의 범위와 기본 스타일을 자동으로 지정합니다. 자료가 바뀌면 레이어 화면의 「범위 다시 계산」으로 범위를 갱신할 수 있습니다.
+- PostGIS 레이어의 작은 요청이 더 빨라졌고, 요청이 몰려도 데이터베이스 연결 한도를 넘어 실패하지 않습니다.
+- 점이나 작은 도형이 많은 지도를 더 빠르게 그립니다.
+- PostGIS의 실수 열을 정수와 비교하는 조건이 오류가 나던 문제를 수정했습니다.
 
 ## What's new [en]
 
@@ -31,6 +34,9 @@
 - CSW records are now also available in ISO 19139 format.
 - Added CSW addresses that offer the layers of a single workspace (/workspace/csw).
 - New layers get their bounds and default style automatically. After the data changes, use the recalculate button on the layer page to update the bounds.
+- Small requests to PostGIS layers are faster, and bursts of requests no longer fail by exceeding the database's connection limit.
+- Maps with many points or small shapes are drawn faster.
+- Fixed filters that compare a PostGIS floating-point column with a whole number returning an error.
 
 ## What's new [ja]
 
@@ -45,6 +51,9 @@
 - CSW レコードを ISO 19139 形式でも提供します。
 - 1 つのワークスペースのレイヤーだけを提供する CSW アドレス（/ワークスペース/csw）を追加しました。
 - 新しいレイヤーの範囲と既定のスタイルを自動で設定します。データが変わったら、レイヤー画面の「範囲を再計算」で範囲を更新できます。
+- PostGIS レイヤーへの小さなリクエストが速くなり、リクエストが集中してもデータベースの接続数の上限を超えて失敗しなくなりました。
+- 点や小さな図形が多い地図をより速く描画します。
+- PostGIS の実数列を整数と比較する条件がエラーになる問題を修正しました。
 
 ## What's new [zh]
 
@@ -59,6 +68,9 @@
 - CSW 记录现在也可以 ISO 19139 格式提供。
 - 新增只提供单个工作区图层的 CSW 地址（/工作区/csw）。
 - 新图层的范围和默认样式会自动设置。数据变化后，可在图层页面重新计算范围。
+- PostGIS 图层的小型请求更快，请求集中时也不再因超出数据库连接上限而失败。
+- 包含大量点或小图形的地图绘制更快。
+- 修复了将 PostGIS 浮点列与整数比较的条件报错的问题。
 
 ## What's new [zh-hant]
 
@@ -73,6 +85,9 @@
 - CSW 記錄現在也可以 ISO 19139 格式提供。
 - 新增只提供單一工作區圖層的 CSW 位址（/工作區/csw）。
 - 新圖層的範圍與預設樣式會自動設定。資料變更後，可在圖層頁面重新計算範圍。
+- PostGIS 圖層的小型請求更快，請求集中時也不再因超出資料庫連線上限而失敗。
+- 包含大量點或小圖形的地圖繪製更快。
+- 修正了將 PostGIS 浮點欄位與整數比較的條件發生錯誤的問題。
 
 ## What's new [de]
 
@@ -87,6 +102,9 @@
 - CSW-Datensätze stehen jetzt auch im Format ISO 19139 bereit.
 - CSW-Adressen hinzugefügt, die nur die Layer eines Arbeitsbereichs anbieten (/Arbeitsbereich/csw).
 - Neue Layer erhalten Ausdehnung und Standardstil automatisch. Nach Datenänderungen lässt sich die Ausdehnung auf der Layer-Seite neu berechnen.
+- Kleine Anfragen an PostGIS-Layer sind schneller, und Anfragespitzen scheitern nicht mehr am Verbindungslimit der Datenbank.
+- Karten mit vielen Punkten oder kleinen Formen werden schneller gezeichnet.
+- Filter, die eine PostGIS-Gleitkommaspalte mit einer ganzen Zahl vergleichen, liefern keinen Fehler mehr.
 
 ## What's new [fr]
 
@@ -101,6 +119,9 @@
 - Les enregistrements CSW sont désormais aussi disponibles au format ISO 19139.
 - Ajout d’adresses CSW proposant les couches d’un seul espace de travail (/espace/csw).
 - Les nouvelles couches reçoivent automatiquement leur emprise et leur style par défaut. Après une modification des données, recalculez l’emprise sur la page de la couche.
+- Les petites requêtes sur les couches PostGIS sont plus rapides et les pics de requêtes n’échouent plus en dépassant la limite de connexions de la base.
+- Les cartes comportant beaucoup de points ou de petites formes sont dessinées plus vite.
+- Correction des filtres comparant une colonne PostGIS à virgule flottante à un entier, qui renvoyaient une erreur.
 
 ## What's new [es]
 
@@ -115,6 +136,9 @@
 - Los registros CSW ahora también están disponibles en formato ISO 19139.
 - Se han añadido direcciones CSW que ofrecen las capas de un solo espacio de trabajo (/espacio/csw).
 - Las capas nuevas reciben automáticamente su extensión y su estilo predeterminado. Si cambian los datos, se puede recalcular la extensión en la página de la capa.
+- Las peticiones pequeñas a capas PostGIS son más rápidas y los picos de peticiones ya no fallan por superar el límite de conexiones de la base de datos.
+- Los mapas con muchos puntos o formas pequeñas se dibujan más rápido.
+- Corregidos los filtros que comparan una columna PostGIS de coma flotante con un número entero y daban error.
 
 ## What's new [pt]
 
@@ -129,6 +153,9 @@
 - Os registos CSW estão agora também disponíveis no formato ISO 19139.
 - Adicionados endereços CSW que oferecem as camadas de um único espaço de trabalho (/espaço/csw).
 - As novas camadas recebem automaticamente a extensão e o estilo predefinido. Se os dados mudarem, é possível recalcular a extensão na página da camada.
+- Os pedidos pequenos a camadas PostGIS são mais rápidos e os picos de pedidos já não falham por excederem o limite de ligações da base de dados.
+- Os mapas com muitos pontos ou formas pequenas são desenhados mais depressa.
+- Corrigidos os filtros que comparam uma coluna PostGIS de vírgula flutuante com um número inteiro e davam erro.
 
 ## What's new [it]
 
@@ -143,6 +170,9 @@
 - I record CSW sono ora disponibili anche in formato ISO 19139.
 - Aggiunti indirizzi CSW che offrono i livelli di una sola area di lavoro (/area/csw).
 - I nuovi layer ricevono automaticamente estensione e stile predefinito. Se i dati cambiano, l’estensione si può ricalcolare nella pagina del layer.
+- Le piccole richieste ai layer PostGIS sono più veloci e i picchi di richieste non falliscono più superando il limite di connessioni del database.
+- Le mappe con molti punti o piccole forme vengono disegnate più velocemente.
+- Corretti i filtri che confrontano una colonna PostGIS in virgola mobile con un numero intero e restituivano un errore.
 
 ## What's new [ru]
 
@@ -157,6 +187,9 @@
 - Записи CSW теперь доступны и в формате ISO 19139.
 - Добавлены адреса CSW, предоставляющие слои одной рабочей области (/область/csw).
 - Для новых слоёв охват и стиль по умолчанию задаются автоматически. После изменения данных охват можно пересчитать на странице слоя.
+- Небольшие запросы к слоям PostGIS выполняются быстрее, а всплески запросов больше не завершаются ошибкой из-за лимита подключений к базе данных.
+- Карты с множеством точек или мелких фигур рисуются быстрее.
+- Исправлена ошибка в условиях, сравнивающих столбец PostGIS с плавающей точкой с целым числом.
 
 ## What's new [uk]
 
@@ -171,6 +204,9 @@
 - Записи CSW тепер доступні й у форматі ISO 19139.
 - Додано адреси CSW, що надають шари однієї робочої області (/область/csw).
 - Для нових шарів охоплення та типовий стиль задаються автоматично. Після зміни даних охоплення можна перерахувати на сторінці шару.
+- Невеликі запити до шарів PostGIS виконуються швидше, а сплески запитів більше не завершуються помилкою через ліміт підключень до бази даних.
+- Карти з великою кількістю точок або дрібних фігур малюються швидше.
+- Виправлено помилку в умовах, що порівнюють стовпець PostGIS із рухомою комою з цілим числом.
 
 ## What's new [pl]
 
@@ -185,6 +221,9 @@
 - Rekordy CSW są teraz dostępne także w formacie ISO 19139.
 - Dodano adresy CSW udostępniające warstwy jednego obszaru roboczego (/obszar/csw).
 - Nowe warstwy automatycznie otrzymują zasięg i styl domyślny. Po zmianie danych zasięg można przeliczyć na stronie warstwy.
+- Małe żądania do warstw PostGIS są szybsze, a spiętrzenia żądań nie kończą się już błędem z powodu limitu połączeń bazy danych.
+- Mapy z wieloma punktami lub małymi kształtami są rysowane szybciej.
+- Naprawiono błąd warunków porównujących zmiennoprzecinkową kolumnę PostGIS z liczbą całkowitą.
 
 ## What's new [cs]
 
@@ -199,6 +238,9 @@
 - Záznamy CSW jsou nyní k dispozici i ve formátu ISO 19139.
 - Přidány adresy CSW nabízející vrstvy jediného pracovního prostoru (/prostor/csw).
 - Nové vrstvy automaticky dostanou rozsah a výchozí styl. Po změně dat lze rozsah přepočítat na stránce vrstvy.
+- Malé požadavky na vrstvy PostGIS jsou rychlejší a nápor požadavků už neselhává kvůli limitu připojení k databázi.
+- Mapy s mnoha body nebo malými tvary se kreslí rychleji.
+- Opravena chyba podmínek porovnávajících sloupec PostGIS s plovoucí čárkou s celým číslem.
 
 ## What's new [hu]
 
@@ -213,6 +255,9 @@
 - A CSW-rekordok mostantól ISO 19139 formátumban is elérhetők.
 - Új CSW-címek, amelyek egyetlen munkaterület rétegeit kínálják (/munkaterület/csw).
 - Az új rétegek automatikusan megkapják kiterjedésüket és alapértelmezett stílusukat. Adatváltozás után a kiterjedés a réteg oldalán újraszámítható.
+- A PostGIS-rétegek kis kérései gyorsabbak, és a kérések torlódása többé nem okoz hibát az adatbázis kapcsolati korlátja miatt.
+- A sok pontot vagy kis alakzatot tartalmazó térképek gyorsabban rajzolódnak ki.
+- Javítva: a PostGIS lebegőpontos oszlopát egész számmal összehasonlító feltételek hibát adtak.
 
 ## What's new [ro]
 
@@ -227,6 +272,9 @@
 - Înregistrările CSW sunt acum disponibile și în format ISO 19139.
 - Au fost adăugate adrese CSW care oferă straturile unui singur spațiu de lucru (/spațiu/csw).
 - Straturile noi primesc automat întinderea și stilul implicit. După modificarea datelor, întinderea poate fi recalculată în pagina stratului.
+- Cererile mici către straturile PostGIS sunt mai rapide, iar vârfurile de cereri nu mai eșuează din cauza limitei de conexiuni a bazei de date.
+- Hărțile cu multe puncte sau forme mici sunt desenate mai repede.
+- Remediată eroarea condițiilor care compară o coloană PostGIS cu virgulă mobilă cu un număr întreg.
 
 ## What's new [nl]
 
@@ -241,6 +289,9 @@
 - CSW-records zijn nu ook beschikbaar in ISO 19139-indeling.
 - CSW-adressen toegevoegd die de lagen van één werkruimte aanbieden (/werkruimte/csw).
 - Nieuwe lagen krijgen automatisch hun bereik en standaardstijl. Na een gegevenswijziging kan het bereik op de laagpagina opnieuw worden berekend.
+- Kleine verzoeken aan PostGIS-lagen zijn sneller, en pieken in verzoeken mislukken niet meer door de verbindingslimiet van de database.
+- Kaarten met veel punten of kleine vormen worden sneller getekend.
+- Opgelost: filters die een PostGIS-kolom met drijvende komma met een geheel getal vergelijken, gaven een fout.
 
 ## What's new [sv]
 
@@ -255,6 +306,9 @@
 - CSW-poster finns nu även i formatet ISO 19139.
 - CSW-adresser som erbjuder lagren i en enda arbetsyta har lagts till (/arbetsyta/csw).
 - Nya lager får automatiskt utbredning och standardstil. När data har ändrats kan utbredningen räknas om på lagersidan.
+- Små förfrågningar till PostGIS-lager går snabbare, och toppar av förfrågningar misslyckas inte längre på grund av databasens anslutningsgräns.
+- Kartor med många punkter eller små former ritas snabbare.
+- Åtgärdat: filter som jämför en PostGIS-flyttalskolumn med ett heltal gav fel.
 
 ## What's new [da]
 
@@ -269,6 +323,9 @@
 - CSW-poster er nu også tilgængelige i ISO 19139-format.
 - Tilføjet CSW-adresser, der tilbyder lagene i et enkelt arbejdsområde (/arbejdsområde/csw).
 - Nye lag får automatisk udstrækning og standardstil. Når data ændres, kan udstrækningen genberegnes på lagsiden.
+- Små forespørgsler til PostGIS-lag er hurtigere, og spidsbelastninger fejler ikke længere på grund af databasens forbindelsesgrænse.
+- Kort med mange punkter eller små figurer tegnes hurtigere.
+- Rettet: filtre, der sammenligner en PostGIS-flydekommakolonne med et heltal, gav fejl.
 
 ## What's new [nb]
 
@@ -283,6 +340,9 @@
 - CSW-poster er nå også tilgjengelige i ISO 19139-format.
 - La til CSW-adresser som tilbyr lagene i ett enkelt arbeidsområde (/arbeidsområde/csw).
 - Nye lag får automatisk utstrekning og standardstil. Når dataene endres, kan utstrekningen beregnes på nytt på lagsiden.
+- Små forespørsler til PostGIS-lag er raskere, og topper i forespørsler mislykkes ikke lenger på grunn av databasens tilkoblingsgrense.
+- Kart med mange punkter eller små former tegnes raskere.
+- Rettet: filtre som sammenligner en PostGIS-flyttallskolonne med et heltall, ga feil.
 
 ## What's new [fi]
 
@@ -297,6 +357,9 @@
 - CSW-tietueet ovat nyt saatavilla myös ISO 19139 -muodossa.
 - Lisätty CSW-osoitteet, jotka tarjoavat yhden työtilan tasot (/työtila/csw).
 - Uudet tasot saavat laajuuden ja oletustyylin automaattisesti. Kun tiedot muuttuvat, laajuuden voi laskea uudelleen tason sivulla.
+- Pienet pyynnöt PostGIS-tasoihin ovat nopeampia, eivätkä pyyntöruuhkat enää epäonnistu tietokannan yhteysrajan vuoksi.
+- Kartat, joissa on paljon pisteitä tai pieniä kuvioita, piirtyvät nopeammin.
+- Korjattu virhe ehdoissa, jotka vertaavat PostGIS-liukulukusaraketta kokonaislukuun.
 
 ## What's new [el]
 
@@ -311,6 +374,9 @@
 - Οι εγγραφές CSW διατίθενται πλέον και σε μορφή ISO 19139.
 - Προστέθηκαν διευθύνσεις CSW που προσφέρουν τα επίπεδα ενός μόνο χώρου εργασίας (/χώρος/csw).
 - Τα νέα επίπεδα αποκτούν αυτόματα έκταση και προεπιλεγμένο στυλ. Μετά από αλλαγή δεδομένων, η έκταση υπολογίζεται ξανά από τη σελίδα του επιπέδου.
+- Τα μικρά αιτήματα σε επίπεδα PostGIS είναι ταχύτερα και οι αιχμές αιτημάτων δεν αποτυγχάνουν πλέον λόγω του ορίου συνδέσεων της βάσης.
+- Οι χάρτες με πολλά σημεία ή μικρά σχήματα σχεδιάζονται ταχύτερα.
+- Διορθώθηκε σφάλμα σε συνθήκες που συγκρίνουν στήλη κινητής υποδιαστολής του PostGIS με ακέραιο.
 
 ## What's new [tr]
 
@@ -325,6 +391,9 @@
 - CSW kayıtları artık ISO 19139 biçiminde de sunuluyor.
 - Tek bir çalışma alanının katmanlarını sunan CSW adresleri eklendi (/çalışma-alanı/csw).
 - Yeni katmanların kapsamı ve varsayılan stili otomatik ayarlanır. Veriler değiştiğinde kapsam, katman sayfasından yeniden hesaplanabilir.
+- PostGIS katmanlarına yapılan küçük istekler daha hızlı; yoğun istekler artık veritabanının bağlantı sınırı nedeniyle başarısız olmuyor.
+- Çok sayıda nokta veya küçük şekil içeren haritalar daha hızlı çizilir.
+- PostGIS ondalıklı sayı sütununu tam sayıyla karşılaştıran koşulların hata vermesi düzeltildi.
 
 ## What's new [id]
 
@@ -339,6 +408,9 @@
 - Rekaman CSW kini juga tersedia dalam format ISO 19139.
 - Menambahkan alamat CSW yang menyediakan lapisan dari satu ruang kerja saja (/ruang-kerja/csw).
 - Lapisan baru otomatis mendapatkan cakupan dan gaya bawaan. Setelah data berubah, cakupan dapat dihitung ulang di halaman lapisan.
+- Permintaan kecil ke lapisan PostGIS lebih cepat, dan lonjakan permintaan tidak lagi gagal karena batas koneksi basis data.
+- Peta dengan banyak titik atau bentuk kecil digambar lebih cepat.
+- Memperbaiki kesalahan pada kondisi yang membandingkan kolom pecahan PostGIS dengan bilangan bulat.
 
 ## What's new [vi]
 
@@ -353,3 +425,6 @@
 - Bản ghi CSW nay cũng có ở định dạng ISO 19139.
 - Đã thêm địa chỉ CSW chỉ cung cấp các lớp của một không gian làm việc (/không-gian/csw).
 - Lớp mới tự động có phạm vi và kiểu mặc định. Khi dữ liệu thay đổi, có thể tính lại phạm vi trên trang của lớp.
+- Các yêu cầu nhỏ tới lớp PostGIS nhanh hơn, và khi yêu cầu dồn dập không còn lỗi do vượt giới hạn kết nối của cơ sở dữ liệu.
+- Bản đồ có nhiều điểm hoặc hình nhỏ được vẽ nhanh hơn.
+- Đã sửa lỗi ở điều kiện so sánh cột số thực của PostGIS với số nguyên.

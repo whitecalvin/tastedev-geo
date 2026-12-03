@@ -1,12 +1,12 @@
 //! Marlin-compatible straight-edge coverage without a 2048-point pixel loop.
 use super::{
     DashPattern, Envelope, Geometry, RasterLimits, RenderError, StrokeJoinShape, StrokeLineCap,
-    StrokeLineJoin, Viewport, blend_coverage, project_float, visit_geometry_paths,
+    StrokeLineJoin, Viewport, blend_coverage, column_hits, project_float, visit_geometry_paths,
 };
-use std::collections::BTreeMap;
 
 type Point = (f64, f64);
-type Spans = BTreeMap<i32, Vec<(f64, f64)>>;
+/// Subrow, left and right.
+type Spans = Vec<(i32, f64, f64)>;
 
 fn charge(operations: &mut u64, limits: RasterLimits) -> Result<(), RenderError> {
     *operations = operations.saturating_add(1);
@@ -27,11 +27,12 @@ fn polygon(
 ) -> Result<(), RenderError> {
     let min = points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
     let max = points.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+    let mut crossings = Vec::with_capacity(4);
     for row in ((min * 8.0 - 0.5).ceil() as i32).max(0)
         ..((max * 8.0 - 0.5).ceil() as i32).min(i32::try_from(rows * 8).unwrap_or(i32::MAX))
     {
         let y = (f64::from(row) + 0.5) / 8.0;
-        let mut crossings = Vec::with_capacity(4);
+        crossings.clear();
         for i in 0..points.len() {
             charge(operations, limits)?;
             let (a, b) = (points[i], points[(i + 1) % points.len()]);
@@ -41,7 +42,7 @@ fn polygon(
         }
         crossings.sort_by(f64::total_cmp);
         for pair in crossings.as_chunks::<2>().0 {
-            spans.entry(row).or_default().push((pair[0], pair[1]));
+            spans.push((row, pair[0], pair[1]));
         }
     }
     Ok(())
@@ -211,32 +212,36 @@ pub(super) fn stroke(
         })();
     });
     result?;
-    let width = usize::try_from(viewport.width).map_err(|_| RenderError::PixelLimit)?;
-    let mut hits = vec![0u32; width];
+    let columns = i32::try_from(viewport.width).unwrap_or(i32::MAX);
+    let (first_column, mut hits) = column_hits(
+        spans.iter().flat_map(|span| [span.1, span.2]),
+        viewport.width,
+    );
+    spans.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
     let mut previous_row = None;
-    for (subrow, mut intervals) in spans {
-        let row = subrow / 8;
+    for intervals in spans.chunk_by(|a, b| a.0 == b.0) {
+        let row = intervals[0].0 / 8;
         if let Some(previous) = previous_row
             && previous != row
         {
-            paint_row(buffer, viewport.width, previous, &hits, ink);
+            paint_row(buffer, viewport.width, previous, first_column, &hits, ink);
             hits.fill(0);
         }
         previous_row = Some(row);
-        intervals.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut merged: Option<(f64, f64)> = None;
         let mut accumulate = |left: f64, right: f64| -> Result<(), RenderError> {
             let start = (left.floor() as i32).max(0);
-            let end = (right.ceil() as i32).min(i32::try_from(width).unwrap_or(i32::MAX));
+            let end = (right.ceil() as i32).min(columns);
             for x in start..end {
                 charge(operations, limits)?;
                 let first = (((left - f64::from(x)) * 256.0 - 0.5).ceil() as i32).clamp(0, 256);
                 let last = (((right - f64::from(x)) * 256.0 - 0.5).ceil() as i32).clamp(0, 256);
-                hits[usize::try_from(x).unwrap_or(0)] += u32::try_from(last - first).unwrap_or(0);
+                hits[usize::try_from(x - first_column).unwrap_or(0)] +=
+                    u32::try_from(last - first).unwrap_or(0);
             }
             Ok(())
         };
-        for (left, right) in intervals {
+        for &(_, left, right) in intervals {
             if let Some((start, end)) = merged {
                 if left <= end {
                     merged = Some((start, end.max(right)));
@@ -253,18 +258,25 @@ pub(super) fn stroke(
         }
     }
     if let Some(row) = previous_row {
-        paint_row(buffer, viewport.width, row, &hits, ink);
+        paint_row(buffer, viewport.width, row, first_column, &hits, ink);
     }
     Ok(())
 }
 
-fn paint_row(buffer: &mut [u8], width: u32, row: i32, hits: &[u32], ink: ([u8; 3], u8)) {
-    for (x, &count) in hits.iter().enumerate().filter(|(_, count)| **count > 0) {
+fn paint_row(
+    buffer: &mut [u8],
+    width: u32,
+    row: i32,
+    first: i32,
+    hits: &[u32],
+    ink: ([u8; 3], u8),
+) {
+    for (x, &count) in (first..).zip(hits).filter(|(_, count)| **count > 0) {
         let coverage = (255 * count + 512) / 2048;
         blend_coverage(
             buffer,
             width,
-            i32::try_from(x).unwrap_or(0),
+            x,
             row,
             ink,
             u8::try_from(coverage).unwrap_or(255),

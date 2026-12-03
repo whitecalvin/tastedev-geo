@@ -9,6 +9,7 @@ use std::{io::Read as _, path::Path};
 use rustls::pki_types::{CertificateDer, pem::PemObject as _};
 use rustls::{ClientConfig, RootCertStore};
 use tokio_postgres::config::SslMode;
+use tokio_postgres::error::SqlState;
 use tokio_postgres::{CancelToken, Client, Config, NoTls};
 use tokio_postgres_rustls::MakeRustlsConnect;
 
@@ -24,6 +25,7 @@ pub struct TransportError;
 const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 const CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
+const BUSY_RETRY: Duration = Duration::from_millis(100);
 
 fn connection_timeout(config: &Config) -> Duration {
     config
@@ -77,31 +79,53 @@ pub async fn connect_with_policy(
         TransportPolicy::ExplicitCleartext => SslMode::Disable,
     });
     let timeout = connection_timeout(&config);
-    let client = tokio::time::timeout(timeout, async {
-        match selected {
-            TransportPolicy::VerifiedTls => {
-                let (client, connection) = config
-                    .connect(tls_connector()?)
-                    .await
-                    .map_err(|_| TransportError)?;
+    let client = tokio::time::timeout(timeout, connect_when_free(&config, selected))
+        .await
+        .map_err(|_| TransportError)??;
+    Ok((client, selected))
+}
+
+/// A database whose connections are all taken answers again as soon as another reader ends.
+async fn connect_when_free(
+    config: &Config,
+    selected: TransportPolicy,
+) -> Result<Client, TransportError> {
+    loop {
+        match connect_once(config, selected).await? {
+            Ok(client) => return Ok(client),
+            Err(error) if error.code() == Some(&SqlState::TOO_MANY_CONNECTIONS) => {
+                tokio::time::sleep(BUSY_RETRY).await;
+            }
+            Err(_) => return Err(TransportError),
+        }
+    }
+}
+
+async fn connect_once(
+    config: &Config,
+    selected: TransportPolicy,
+) -> Result<Result<Client, tokio_postgres::Error>, TransportError> {
+    Ok(match selected {
+        TransportPolicy::VerifiedTls => {
+            config
+                .connect(tls_connector()?)
+                .await
+                .map(|(client, connection)| {
+                    tokio::spawn(async move {
+                        let _ = connection.await;
+                    });
+                    client
+                })
+        }
+        TransportPolicy::ExplicitCleartext => {
+            config.connect(NoTls).await.map(|(client, connection)| {
                 tokio::spawn(async move {
                     let _ = connection.await;
                 });
-                Ok::<_, TransportError>(client)
-            }
-            TransportPolicy::ExplicitCleartext => {
-                let (client, connection) =
-                    config.connect(NoTls).await.map_err(|_| TransportError)?;
-                tokio::spawn(async move {
-                    let _ = connection.await;
-                });
-                Ok(client)
-            }
+                client
+            })
         }
     })
-    .await
-    .map_err(|_| TransportError)??;
-    Ok((client, selected))
 }
 
 /// Cancels a query over the same verified or explicitly clear transport class.

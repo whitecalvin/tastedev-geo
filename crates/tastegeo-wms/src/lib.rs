@@ -1445,8 +1445,9 @@ enum LayerSlot {
     Raster(usize),
 }
 
-/// Further batches of one map are read for this long; what is left then stays out.
-const BATCH_TIME: std::time::Duration = std::time::Duration::from_secs(30);
+/// Further batches of one map are read for this long; what is left then stays out. Ends well
+/// before the server's 30 second request limit, so the client still gets what was drawn.
+const BATCH_TIME: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Draws the layers one after the other onto one canvas, and a large layer batch by batch, so
 /// no more than one batch of it is in memory. The renderer draws feature by feature and places

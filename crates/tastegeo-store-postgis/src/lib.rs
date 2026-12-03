@@ -29,6 +29,7 @@ use tokio_postgres::{Client, Row, RowStream};
 use zeroize::Zeroizing;
 
 mod edit_receipts;
+mod pool;
 mod recovery_manifest;
 mod recovery_sets;
 mod view;
@@ -2194,6 +2195,10 @@ fn typed_literal_parameter(
         Ok(SqlParameter::Float64(
             value.to_f64().ok_or(StoreError::InvalidQuery)?,
         ))
+    } else if let (DataType::Float64, Literal::Int64(value)) = (data_type, literal) {
+        // PostgreSQL reads a bound value as the column's type.
+        #[allow(clippy::cast_precision_loss)]
+        Ok(SqlParameter::Float64(*value as f64))
     } else {
         Ok(literal_parameter(literal))
     }
@@ -2334,7 +2339,7 @@ impl VectorStore for PostgisStore {
             let (client, transport_policy) =
                 connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                     .await?;
-            execute_query(
+            let rows = execute_query(
                 &client,
                 transport_policy,
                 &self.relation,
@@ -2342,7 +2347,8 @@ impl VectorStore for PostgisStore {
                 context,
                 query,
             )
-            .await
+            .await?;
+            Ok(client.after_rows(rows))
         } else {
             execute_query(
                 &self.client,
@@ -2365,7 +2371,7 @@ impl VectorStore for PostgisStore {
             let (client, transport_policy) =
                 connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                     .await?;
-            execute_count(
+            let count = execute_count(
                 &client,
                 transport_policy,
                 &self.relation,
@@ -2373,7 +2379,8 @@ impl VectorStore for PostgisStore {
                 context,
                 query,
             )
-            .await
+            .await;
+            client.after(count)
         } else {
             execute_count(
                 &self.client,
@@ -2398,14 +2405,15 @@ impl VectorStore for PostgisStore {
         let (client, transport_policy) =
             connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                 .await?;
-        execute_extent(
+        let extent = execute_extent(
             &client,
             transport_policy,
             &self.relation,
             &self.schema,
             context,
         )
-        .await
+        .await;
+        client.after(extent)
     }
 
     async fn begin(
@@ -2522,7 +2530,9 @@ impl VectorStore for PostgisCatalogStore {
         let (client, transport_policy) =
             connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                 .await?;
-        execute_query(&client, transport_policy, relation, schema, context, query).await
+        let rows =
+            execute_query(&client, transport_policy, relation, schema, context, query).await?;
+        Ok(client.after_rows(rows))
     }
 
     async fn metadata_feature_count(
@@ -2537,7 +2547,9 @@ impl VectorStore for PostgisCatalogStore {
         let (client, transport_policy) =
             connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                 .await?;
-        execute_count(&client, transport_policy, relation, schema, context, query).await
+        let answer =
+            execute_count(&client, transport_policy, relation, schema, context, query).await;
+        client.after(answer)
     }
 
     async fn native_extent(
@@ -2552,7 +2564,8 @@ impl VectorStore for PostgisCatalogStore {
         let (client, transport_policy) =
             connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                 .await?;
-        execute_extent(&client, transport_policy, relation, schema, context).await
+        let answer = execute_extent(&client, transport_policy, relation, schema, context).await;
+        client.after(answer)
     }
 
     async fn join(
@@ -2563,7 +2576,9 @@ impl VectorStore for PostgisCatalogStore {
         let (client, transport_policy) =
             connect_stream_client(context, self.connection_url.as_str(), self.transport_policy)
                 .await?;
-        execute_join_query(&client, transport_policy, &self.relations, context, query).await
+        let rows =
+            execute_join_query(&client, transport_policy, &self.relations, context, query).await?;
+        Ok(client.after_rows(rows))
     }
 
     async fn begin(
@@ -2633,9 +2648,9 @@ async fn connect_stream_client(
     context: &QueryContext,
     connection_url: &str,
     expected_policy: TransportPolicy,
-) -> Result<(Client, TransportPolicy), StoreError> {
+) -> Result<(pool::ReadClient, TransportPolicy), StoreError> {
     check_cancelled(context)?;
-    let acquire = async {
+    let connect = async {
         let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
             .await
             .map_err(|_| StoreError::Backend)?;
@@ -2646,12 +2661,13 @@ async fn connect_stream_client(
             .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
             .await
             .map_err(|_| StoreError::Backend)?;
-        Ok((client, transport_policy))
+        Ok(client)
     };
+    let acquire = pool::ReadClient::acquire(connection_url, connect);
     tokio::select! {
         biased;
         () = context.cancellation.cancelled() => Err(StoreError::Cancelled),
-        result = tokio::time::timeout(INITIALIZE_TIMEOUT, acquire) => result.map_err(|_| StoreError::Backend)?,
+        result = tokio::time::timeout(INITIALIZE_TIMEOUT, acquire) => Ok((result.map_err(|_| StoreError::Backend)??, expected_policy)),
     }
 }
 
@@ -4299,6 +4315,11 @@ mod tests {
                 property: "name".into(),
                 lower: Literal::Decimal("0.1".parse().unwrap()),
                 upper: Literal::Decimal("0.2".parse().unwrap()),
+            },
+            Predicate::Compare {
+                property: "name".into(),
+                operator: Comparison::Greater,
+                literal: Literal::Int64(50_000),
             },
         ] {
             let query = Query {

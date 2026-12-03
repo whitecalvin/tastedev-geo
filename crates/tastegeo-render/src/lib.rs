@@ -2244,11 +2244,12 @@ fn fill_polygons_with(
     let horizontal = if limits.antialias { 256 } else { 1 };
     let columns = i32::try_from(viewport.width).unwrap_or(i32::MAX);
     let rows = i32::try_from(viewport.height).unwrap_or(i32::MAX);
-    let mut hits = vec![0u32; usize::try_from(viewport.width).unwrap_or(0)];
+    let (first_column, mut hits) =
+        column_hits(rings.iter().flatten().map(|point| point.0), viewport.width);
     // Bucket crossings once per intersected subrow instead of rescanning every
     // edge for each row. This keeps outline-label work proportional to glyph
     // area and active edges, while retaining the same sample coordinates.
-    let mut edge_rows = std::collections::BTreeMap::<i32, Vec<(f64, i32)>>::new();
+    let mut crossings = Vec::<(i32, f64, i32)>::new();
     for ring in &rings {
         for pair in ring.windows(2) {
             *operations = operations.saturating_add(1);
@@ -2269,7 +2270,8 @@ fn fill_polygons_with(
                 let sy = subrow % samples;
                 let py = f64::from(y) + (f64::from(sy) + 0.5) / f64::from(samples);
                 if (ay > py) != (by > py) {
-                    edge_rows.entry(subrow).or_default().push((
+                    crossings.push((
+                        subrow,
                         (bx - ax) * (py - ay) / (by - ay) + ax,
                         if by > ay { 1 } else { -1 },
                     ));
@@ -2277,20 +2279,16 @@ fn fill_polygons_with(
             }
         }
     }
-    let start_y = edge_rows.keys().next().map_or(0, |row| row / samples);
-    let end_y = edge_rows
-        .keys()
-        .next_back()
-        .map_or(0, |row| row / samples + 1);
-    for y in start_y..end_y {
+    crossings.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let mut intervals = Vec::new();
+    for row in crossings.chunk_by(|a, b| a.0 / samples == b.0 / samples) {
+        let y = row[0].0 / samples;
         hits.fill(0);
-        for sy in 0..samples {
-            let mut crossings = edge_rows.remove(&(y * samples + sy)).unwrap_or_default();
-            crossings.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for crossings in row.chunk_by(|a, b| a.0 == b.0) {
             let mut winding = 0;
             let mut left = 0.0;
-            let mut intervals = Vec::new();
-            for (x, direction) in crossings {
+            intervals.clear();
+            for &(_, x, direction) in crossings {
                 let was_inside = winding != 0;
                 winding = if non_zero {
                     winding + direction
@@ -2304,7 +2302,7 @@ fn fill_polygons_with(
                     intervals.push([left, x]);
                 }
             }
-            for pair in intervals {
+            for pair in &intervals {
                 #[allow(clippy::cast_possible_truncation)]
                 let (left, right) = (
                     (pair[0].floor() as i32).max(0),
@@ -2326,21 +2324,21 @@ fn fill_polygons_with(
                     let last = (((pair[1] - f64::from(x)) * f64::from(horizontal) - 0.5).ceil()
                         as i32)
                         .clamp(0, horizontal);
-                    hits[usize::try_from(x).unwrap_or(0)] +=
+                    hits[usize::try_from(x - first_column).unwrap_or(0)] +=
                         u32::try_from(last - first).unwrap_or(0);
                 }
             }
         }
         let total = u32::try_from(samples * horizontal).unwrap_or(2048);
-        for (x, &count) in hits.iter().enumerate() {
+        for (x, &count) in (first_column..).zip(&hits) {
             if count > 0
-                && let Some(ink) = shade(i32::try_from(x).unwrap_or(0), y)
+                && let Some(ink) = shade(x, y)
             {
                 let coverage = (255 * count + total / 4) / total;
                 blend_coverage(
                     buffer,
                     viewport.width,
-                    i32::try_from(x).unwrap_or(0),
+                    x,
                     y,
                     ink,
                     u8::try_from(coverage).unwrap_or(255),
@@ -2349,6 +2347,23 @@ fn fill_polygons_with(
         }
     }
     Ok(())
+}
+
+/// The first map column a shape with these device x positions can touch, and one counter per
+/// column from there: a small shape must not cost a whole map row for each row it covers.
+#[allow(clippy::cast_possible_truncation)]
+fn column_hits(xs: impl Iterator<Item = f64>, width: u32) -> (i32, Vec<u32>) {
+    let (min, max) = xs.fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), x| {
+        (min.min(x), max.max(x))
+    });
+    let columns = i32::try_from(width).unwrap_or(i32::MAX);
+    // One more column on each side: an interpolated crossing may round past an end point.
+    let first = (min.floor() as i32).saturating_sub(1).clamp(0, columns);
+    let end = (max.ceil() as i32).saturating_add(1).clamp(first, columns);
+    (
+        first,
+        vec![0; usize::try_from(end - first).unwrap_or_default()],
+    )
 }
 
 // ── Fill · stroke presence, widths and graphic patterns ─────────────────────────────────────

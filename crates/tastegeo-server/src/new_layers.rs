@@ -258,19 +258,17 @@ async fn geometry_style(
 }
 
 /// The catalog's style of that name (the workspace's own first), added when there is none.
-/// Features that may be of different kinds get `generic`, where the catalog has it.
+/// Features that may be of different kinds get `generic`, which draws each kind its own way.
 fn default_style(
     catalog: &mut Catalog,
     resource: &str,
     (name, certain): (&'static str, bool),
 ) -> String {
     let workspace = resource.split_once(':').map_or("", |(name, _)| name);
-    let preferred = (!certain).then_some("generic");
-    for name in preferred.into_iter().chain([name]) {
-        for style in [format!("{workspace}:{name}"), name.to_owned()] {
-            if catalog.styles.contains_key(&style) {
-                return style;
-            }
+    let name = if certain { name } else { "generic" };
+    for style in [format!("{workspace}:{name}"), name.to_owned()] {
+        if catalog.styles.contains_key(&style) {
+            return style;
         }
     }
     catalog.styles.insert(
@@ -286,7 +284,30 @@ fn default_style(
 }
 
 fn style_source(name: &str) -> String {
-    let symbolizer = match name {
+    let dimension = |value: u8| {
+        format!(
+            "<ogc:Filter><ogc:PropertyIsEqualTo><ogc:Function name=\"dimension\"><ogc:Function name=\"geometry\"/></ogc:Function><ogc:Literal>{value}</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>"
+        )
+    };
+    let rules = if name == "generic" {
+        format!(
+            "<Rule>{}{}</Rule><Rule>{}{}</Rule><Rule><ElseFilter/>{}</Rule>",
+            dimension(2),
+            symbolizer("polygon"),
+            dimension(1),
+            symbolizer("line"),
+            symbolizer("point")
+        )
+    } else {
+        format!("<Rule>{}</Rule>", symbolizer(name))
+    };
+    format!(
+        "<StyledLayerDescriptor version=\"1.0.0\" xmlns=\"http://www.opengis.net/sld\" xmlns:ogc=\"http://www.opengis.net/ogc\"><NamedLayer><Name>{name}</Name><UserStyle><FeatureTypeStyle>{rules}</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"
+    )
+}
+
+fn symbolizer(name: &str) -> &'static str {
+    match name {
         "point" => {
             "<PointSymbolizer><Graphic><Mark><WellKnownName>square</WellKnownName><Fill><CssParameter name=\"fill\">#e0453a</CssParameter></Fill></Mark><Size>6</Size></Graphic></PointSymbolizer>"
         }
@@ -297,8 +318,5 @@ fn style_source(name: &str) -> String {
         _ => {
             "<PolygonSymbolizer><Fill><CssParameter name=\"fill\">#aaaaaa</CssParameter></Fill><Stroke><CssParameter name=\"stroke\">#000000</CssParameter></Stroke></PolygonSymbolizer>"
         }
-    };
-    format!(
-        "<StyledLayerDescriptor version=\"1.0.0\" xmlns=\"http://www.opengis.net/sld\"><NamedLayer><Name>{name}</Name><UserStyle><FeatureTypeStyle><Rule>{symbolizer}</Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"
-    )
+    }
 }
