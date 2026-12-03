@@ -508,6 +508,7 @@
   "담당자 정보를 저장했습니다.": "Kontaktdaten gespeichert.",
   "대기": "Wartet",
   "대상": "Ziel",
+  "대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.": "Der Zielserver nimmt keine Kontaktdaten an. Aktualisieren Sie den Server auf eine neuere Version.",
   "대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.": "Der Zielserver akzeptiert keine Datenzugriffsregeln (ältere TASTEGEO-Version). Aktualisieren Sie den Server.",
   "대상 서버에 맞는 연결 정보를 넣으세요.": "Geben Sie die Verbindungsdaten für den Zielserver ein.",
   "대상 TASTEGEO": "Ziel-TASTEGEO",

@@ -667,6 +667,10 @@ fn validate_filter_node_namespace(
     let valid = if is_gml_node {
         match filter_namespace {
             Some(FES20) => node.namespace.as_deref() == Some(GML32),
+            // Filter 1.1 declares this element itself; only its identifier is of GML.
+            Some(OGC) if node.name == "GmlObjectId" => {
+                matches!(node.namespace.as_deref(), Some(OGC | GML))
+            }
             Some(OGC) => node.namespace.as_deref() == Some(GML),
             None => matches!(node.namespace.as_deref(), None | Some(GML | GML32)),
             Some(_) => false,
@@ -705,6 +709,8 @@ fn validate_filter_attribute_namespaces(
     for (name, namespace) in &node.attribute_namespaces {
         let valid = if name == "id" && matches!(node.namespace.as_deref(), Some(GML | GML32)) {
             namespace == &node.namespace
+        } else if node.name == "GmlObjectId" && name == "id" && node.namespace.is_some() {
+            namespace.as_deref() == Some(GML)
         } else if node.name == "GmlObjectId" && name == "id" && filter_namespace.is_none() {
             matches!(namespace.as_deref(), None | Some(GML | GML32))
         } else {
@@ -2921,7 +2927,15 @@ mod tests {
         )
         .unwrap();
         assert!(matches!(many, Expression::Or(children) if children.len() == 2));
+        assert_eq!(
+            parse_filter_xml(
+                br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml"><ogc:GmlObjectId gml:id="roads.2"/></ogc:Filter>"#,
+                FilterLimits::default(),
+            ),
+            Ok(Expression::ResourceId("roads.2".to_owned()))
+        );
         for invalid in [
+            br#"<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc"><ogc:GmlObjectId id="roads.1"/></ogc:Filter>"#.as_slice(),
             br#"<Filter><ResourceId rid="../secret"/></Filter>"#.as_slice(),
             br#"<Filter><FeatureId rid="roads.1"/></Filter>"#.as_slice(),
             br#"<Filter><GmlObjectId fid="roads.1"/></Filter>"#.as_slice(),

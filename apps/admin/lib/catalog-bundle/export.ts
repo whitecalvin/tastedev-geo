@@ -5,7 +5,7 @@ import {
   layerFromRest, layerGroupFromRest, localName, type BundleRoot, type CatalogBundle,
 } from './model';
 import {
-  BUILTIN_GRIDSETS, GEOSERVER_STOCK_GRIDSET, SERVICES, dataRulesFromRest, gridSetFromGeoServerXml, gridSetFromTasteGeo, gridSetNames, gridSetsOfTileLayer, serviceFromRest,
+  BUILTIN_GRIDSETS, GEOSERVER_STOCK_GRIDSET, SERVICES, contactFromRest, dataRulesFromRest, gridSetFromGeoServerXml, gridSetFromTasteGeo, gridSetNames, gridSetsOfTileLayer, serviceFromRest,
   tileLayerFromGeoServerXml, tileLayerFromTasteGeo,
 } from './extras';
 
@@ -174,7 +174,7 @@ export async function exportBundle(reader: RestReader, source: CatalogBundle['so
 const gwcLayer = (workspace: string, name: string) => `${enc(workspace)}:${enc(name)}`;
 
 /**
- * 카탈로그 밖의 설정 — 서버 전체면 서비스 설정 · 사용자 정의 타일 격자 · 접근 규칙 전부, 그 밖에는 담은 레이어의
+ * 카탈로그 밖의 설정 — 서버 전체면 서비스 설정 · 담당자 정보 · 사용자 정의 타일 격자 · 접근 규칙 전부, 그 밖에는 담은 레이어의
  * 타일 캐시 정책과 그 레이어(워크스페이스)의 접근 규칙. 접근 규칙은 GeoServer 에만 있다.
  */
 async function addExtras(reader: RestReader, bundle: CatalogBundle, root: BundleRoot, safe: <T>(label: string, run: () => Promise<T>) => Promise<T | null>) {
@@ -197,6 +197,9 @@ async function addExtras(reader: RestReader, bundle: CatalogBundle, root: Bundle
       const one = serviceFromRest(service, await safe(kf('{0} 서비스 설정', service.toUpperCase()), () => reader.json(`/rest/services/${service}/settings.json`)));
       if (one) bundle.services.push(one);
     }
+    // 담당자 정보 — 옛 TASTEGEO 에는 없다(404 는 빈 값).
+    const contact = contactFromRest(await reader.json('/rest/settings/contact.json').catch(() => null));
+    if (Object.keys(contact).length) bundle.contact = contact;
     const names = geoserver
       ? gridSetNames(await reader.text('/gwc/rest/gridsets').catch(() => ''))
       : gridSetNames(await reader.json('/gwc/rest/gridsets.json').catch(() => null));

@@ -1,4 +1,5 @@
 import { emptyBundle, localName, type CatalogBundle } from './model';
+import { contactDocument } from './extras';
 import type { PlanCategory } from './import';
 
 // 두 연결의 설정 차이 — 같은 범위(서버 · 워크스페이스)에서 내보낸 묶음 둘을 맞대어, 원본에만 있는 것 · 다른 것 ·
@@ -49,10 +50,11 @@ function itemsOf(bundle: CatalogBundle): Record<PlanCategory, Item[]> {
     gridset: bundle.gridSets.map((one) => ({ key: one.name, fields: { epsg: one.epsg, originX: one.originX, originY: one.originY, tilesWide: one.tilesWide, tilesHigh: one.tilesHigh, resolution: one.resolution, maxLevel: one.maxLevel } })),
     tilelayer: bundle.tileLayers.map((one) => ({ key: one.layer, fields: { expireSeconds: one.expireSeconds, quotaBytes: one.quotaBytes } })),
     datarule: bundle.dataRules.map((one) => ({ key: one.rule, fields: { roles: one.roles } })),
+    contact: bundle.contact ? [{ key: 'contact', fields: contactDocument(bundle.contact).contact }] : [],
   };
 }
 
-const CATEGORIES: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup', 'service', 'gridset', 'tilelayer', 'datarule'];
+const CATEGORIES: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup', 'service', 'gridset', 'tilelayer', 'datarule', 'contact'];
 
 /** 원본 → 대상 차이. 한쪽이 모르는 값(null)은 다르다고 보지 않는다(옛 서버 · 읽지 못한 칸). */
 export function diffBundles(source: CatalogBundle, target: CatalogBundle): DiffEntry[] {
@@ -116,6 +118,7 @@ export function pickBundle(source: CatalogBundle, diff: DiffEntry[], selected: S
     gridSets: source.gridSets.filter((one) => has('gridset', one.name)),
     tileLayers: source.tileLayers.filter((one) => has('tilelayer', one.layer)),
     dataRules: source.dataRules.filter((one) => has('datarule', one.rule)),
+    ...(source.contact && has('contact', 'contact') ? { contact: source.contact } : {}),
   };
   const used = new Set<string>();
   for (const one of [...bundle.dataStores, ...bundle.coverageStores, ...bundle.featureTypes, ...bundle.coverages, ...bundle.layers]) used.add(one.workspace);

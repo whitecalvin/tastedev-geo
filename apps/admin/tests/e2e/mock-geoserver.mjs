@@ -143,7 +143,7 @@ createServer((request, response) => {
     let size = 0; request.on('data', (chunk) => { size += chunk.length; });
     request.on('end', () => {
       console.log('UPLOAD', path, size);
-      const store = path.split('/')[5];
+      const store = decodeURIComponent(path.split('/')[5]);
       if (path.includes('/coveragestores/')) return json(response, 201, { store, coverages: [store] });
       json(response, 201, { store, featureTypes: ['roads'] });
     });

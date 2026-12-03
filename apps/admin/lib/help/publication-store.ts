@@ -61,8 +61,12 @@ export async function withPublicationLock<T>(directory: string, id: string, run:
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const path = join(await realpath(directory), id + '.lock');
   const gate = createServer(socket => socket.destroy());
-  const port = 40000 + createHash('sha256').update(path.toLowerCase()).digest().readUInt16BE(0) % 20000;
-  await new Promise<void>((ok, fail) => { gate.once('error', () => fail(new PublicationError(409, '다른 실행이 진행 중이거나 로컬 잠금을 사용할 수 없습니다.'))); gate.listen({ port, host: '127.0.0.1', exclusive: true }, ok); });
+  const digest = createHash('sha256').update(path.toLowerCase()).digest();
+  // A named socket: a port of the range outgoing connections use is taken at random. macOS has no such names, so a port below that range.
+  const address = process.platform === 'win32' ? { path: `\\\\.\\pipe\\tastegeo-${digest.toString('hex')}` }
+    : process.platform === 'linux' ? { path: `\0tastegeo-${digest.toString('hex')}` }
+      : { port: 20000 + digest.readUInt16BE(0) % 20000, host: '127.0.0.1' };
+  await new Promise<void>((ok, fail) => { gate.once('error', () => fail(new PublicationError(409, '다른 실행이 진행 중이거나 로컬 잠금을 사용할 수 없습니다.'))); gate.listen({ ...address, exclusive: true }, ok); });
   let acquired = false, recovered = false;
   const nonce = randomUUID();
   try {

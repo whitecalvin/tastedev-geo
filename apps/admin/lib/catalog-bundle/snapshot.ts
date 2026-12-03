@@ -2,7 +2,7 @@ import { k, kf } from '@/lib/i18n/format';
 import type { RestReader } from './export';
 import { diffBundles, type DiffEntry } from './diff';
 import {
-  dataRulesFromRest, gridSetFromGeoServerXml, gridSetFromTasteGeo, serviceFromRest, tileLayerFromGeoServerXml, tileLayerFromTasteGeo, type ServiceId,
+  contactFromRest, dataRulesFromRest, gridSetFromGeoServerXml, gridSetFromTasteGeo, serviceFromRest, tileLayerFromGeoServerXml, tileLayerFromTasteGeo, type ServiceId,
 } from './extras';
 import { applyImport, planImport, type ApplyResult, type PlanCategory, type PlanItem, type RestTarget } from './import';
 import {
@@ -121,6 +121,12 @@ export async function captureBefore(bundle: CatalogBundle, plan: PlanItem[], rea
         before.dataRules.push(...dataRulesFromRest(rules).filter((one) => one.rule === item.key));
         break;
       }
+      case 'contact': {
+        const contact = await safe(k('담당자 정보'), () => reader.json('/rest/settings/contact.json'));
+        // 비어 있던 것도 남겨, 되돌리면 다시 비운다.
+        if (contact) before.contact = contactFromRest(contact);
+        break;
+      }
       case 'workspace': break;
     }
   }
@@ -151,7 +157,7 @@ export function createdItems(bundle: CatalogBundle, results: ApplyResult[], targ
       case 'layergroup': path = workspace ? `${ws(workspace)}/layergroups/${enc(name)}.json` : `/rest/layergroups/${enc(name)}.json`; break;
       case 'gridset': path = `/gwc/rest/gridsets/${enc(result.key)}.${target === 'geoserver' ? 'xml' : 'json'}`; break;
       case 'datarule': path = `/rest/security/acl/layers/${enc(result.key)}`; break;
-      case 'layer': case 'service': case 'tilelayer': break;
+      case 'layer': case 'service': case 'tilelayer': case 'contact': break;
     }
     if (path) items.push({ category: result.category, key: result.key, path });
   }
@@ -159,7 +165,7 @@ export function createdItems(bundle: CatalogBundle, results: ApplyResult[], targ
 }
 
 /** 지우는 차례 — 그룹 → 리소스 → 저장소 → 스타일 → 워크스페이스(딸린 것부터). */
-const DELETE_ORDER: PlanCategory[] = ['datarule', 'tilelayer', 'service', 'layergroup', 'layer', 'coverage', 'featuretype', 'coveragestore', 'datastore', 'style', 'gridset', 'workspace'];
+const DELETE_ORDER: PlanCategory[] = ['contact', 'datarule', 'tilelayer', 'service', 'layergroup', 'layer', 'coverage', 'featuretype', 'coveragestore', 'datastore', 'style', 'gridset', 'workspace'];
 
 /** 되돌리기 — 만든 것을 지우고, 바꾼 것을 남긴 상태로 덮어쓴다. */
 export async function undoImport(record: SnapshotRecord, rest: UndoTarget): Promise<UndoResult[]> {
@@ -203,6 +209,7 @@ export async function snapshotChanges(record: SnapshotRecord, reader: RestReader
     ...before.gridSets.map((one) => ({ category: 'gridset' as const, key: one.name })),
     ...before.tileLayers.map((one) => ({ category: 'tilelayer' as const, key: one.layer })),
     ...before.dataRules.map((one) => ({ category: 'datarule' as const, key: one.rule })),
+    ...(before.contact ? [{ category: 'contact' as const, key: 'contact' }] : []),
   ].map((one) => ({ ...one, action: 'update' as const }));
   const now = await captureBefore(before, plan, reader, before.source);
   const created = await Promise.all(record.created.map(async (one) => ({ ...one, exists: await rest.exists(one.path.split('?')[0]).catch(() => false) })));

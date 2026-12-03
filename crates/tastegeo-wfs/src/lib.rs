@@ -1099,6 +1099,8 @@ impl Default for TransactionXmlLimits {
 struct TransactionXmlNode {
     name: String,
     raw_name: String,
+    /// The `xmlns="…"` of the element itself.
+    own_default_namespace: Option<String>,
     attributes: std::collections::BTreeMap<String, String>,
     has_unqualified_fid: bool,
     text: String,
@@ -1927,7 +1929,7 @@ fn parse_transaction_insert(
         std::collections::BTreeMap::<(String, InsertIdentity), usize>::new();
     for feature_node in &node.children {
         let published =
-            resolve_transaction_published_type(context, catalog, &feature_node.raw_name)?;
+            resolve_transaction_published_type(context, catalog, &feature_node.type_name(context))?;
         let identity = requested_identity;
         *generated_id = generated_id.checked_add(1).ok_or(WfsError::InvalidQuery)?;
         let explicit_id = transaction_insert_identifier(feature_node, version)?;
@@ -2174,7 +2176,8 @@ fn parse_transaction_replace(
     if filter_node.name != "Filter" {
         return Err(WfsError::InvalidQuery);
     }
-    let published = resolve_transaction_published_type(context, catalog, &feature_node.raw_name)?;
+    let published =
+        resolve_transaction_published_type(context, catalog, &feature_node.type_name(context))?;
     let id = feature_node
         .attributes
         .get("id")
@@ -2726,6 +2729,43 @@ fn general_reference_char(reference: &quick_xml::events::BytesRef<'_>) -> Result
     })
 }
 
+fn own_default_namespace(
+    reader: &Reader<&[u8]>,
+    element: &BytesStart<'_>,
+) -> Result<Option<String>, WfsError> {
+    element
+        .try_get_attribute("xmlns")
+        .map_err(|_| WfsError::InvalidQuery)?
+        .map(|attribute| {
+            attribute
+                .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
+                .map(std::borrow::Cow::into_owned)
+                .map_err(|_| WfsError::InvalidQuery)
+        })
+        .transpose()
+}
+
+/// The prefix the request context binds to the namespace a feature element declares for itself
+/// (`<roads xmlns="…">`, as QGIS and `OpenLayers` write them).
+fn own_namespace_prefix(namespace: &str) -> String {
+    use std::hash::{Hash as _, Hasher as _};
+    let mut hasher = std::hash::DefaultHasher::new();
+    namespace.hash(&mut hasher);
+    format!("_own{:x}", hasher.finish())
+}
+
+impl TransactionXmlNode {
+    /// The type a feature element names, as the request context has bound it.
+    fn type_name(&self, context: Option<&RequestContext>) -> String {
+        match &self.own_default_namespace {
+            Some(namespace) if context.is_some() && !self.raw_name.contains(':') => {
+                format!("{}:{}", own_namespace_prefix(namespace), self.raw_name)
+            }
+            _ => self.raw_name.clone(),
+        }
+    }
+}
+
 fn transaction_xml_node(
     reader: &Reader<&[u8]>,
     element: &quick_xml::events::BytesStart<'_>,
@@ -2740,6 +2780,10 @@ fn transaction_xml_node(
         }
         has_unqualified_fid |= raw_name == "fid";
         let name = local_xml_name(attribute.key.as_ref())?;
+        // `xsi:schemaLocation` only tells where schemas are.
+        if name == "schemaLocation" {
+            continue;
+        }
         let value = attribute
             .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
             .map_err(|_| WfsError::InvalidQuery)?
@@ -2751,6 +2795,7 @@ fn transaction_xml_node(
     Ok(TransactionXmlNode {
         name: local_xml_name(element.name().as_ref())?,
         raw_name: raw_xml_name(element.name().as_ref())?.to_owned(),
+        own_default_namespace: own_default_namespace(reader, element)?,
         attributes,
         has_unqualified_fid,
         text: String::new(),
@@ -5721,11 +5766,31 @@ fn record_mutation_child_identity(
         )
         && local_name != "Filter"
     {
-        record_mutation_envelope_namespaces(reader, element, &mut identities.xml_namespaces)?;
-        push_mutation_type_name(
-            &mut identities.type_names,
-            raw_xml_name(element.name().as_ref())?.to_owned(),
-        )?;
+        // Its own `xmlns` replaces the one of the request inside this element only.
+        for attribute in element.attributes() {
+            let attribute = attribute.map_err(|_| WfsError::InvalidQuery)?;
+            let raw_key = raw_xml_name(attribute.key.as_ref())?;
+            if raw_key == "xmlns" {
+                continue;
+            }
+            let value = attribute
+                .decoded_and_normalized_value(quick_xml::XmlVersion::Implicit1_0, reader.decoder())
+                .map_err(|_| WfsError::InvalidQuery)?;
+            record_xml_namespace(&mut identities.xml_namespaces, raw_key, &value)?;
+        }
+        let mut type_name = raw_xml_name(element.name().as_ref())?.to_owned();
+        if !type_name.contains(':')
+            && let Some(namespace) = own_default_namespace(reader, element)?
+        {
+            let prefix = own_namespace_prefix(&namespace);
+            record_xml_namespace(
+                &mut identities.xml_namespaces,
+                &format!("xmlns:{prefix}"),
+                &namespace,
+            )?;
+            type_name = format!("{prefix}:{type_name}");
+        }
+        push_mutation_type_name(&mut identities.type_names, type_name)?;
     }
     Ok(())
 }
@@ -5910,7 +5975,8 @@ fn mutation_envelope_root(
                 }
             }
             "handle" | "expiry" | "lockAction" | "outputFormat" | "count" | "startIndex"
-            | "resultType" | "resolve" | "resolveDepth" | "resolveTimeout" | "id" | "language" => {}
+            | "resultType" | "resolve" | "resolveDepth" | "resolveTimeout" | "id" | "language"
+            | "schemaLocation" => {}
             _ => return Err(WfsError::InvalidQuery),
         }
     }
@@ -12756,7 +12822,8 @@ pub fn canonical_describe_feature_type_names(
     negotiate_version(context)?;
     let plural = scalar(context, "TYPENAMES")?;
     let singular = scalar(context, "TYPENAME")?;
-    if plural.is_some() && singular.is_some() {
+    // QGIS sends both names with the same value.
+    if plural.is_some() && singular.is_some() && plural != singular {
         return Err(WfsError::InvalidParameter("TYPENAMES"));
     }
     let Some(requested) = plural.or(singular) else {
@@ -12826,7 +12893,8 @@ pub fn describe_feature_type_with_identifiers(
     validate_describe_feature_type_output_format(context, version)?;
     let plural = scalar(context, "TYPENAMES")?;
     let singular = scalar(context, "TYPENAME")?;
-    if plural.is_some() && singular.is_some() {
+    // QGIS sends both names with the same value.
+    if plural.is_some() && singular.is_some() && plural != singular {
         return Err(WfsError::InvalidParameter("TYPENAMES"));
     }
     let requested = plural.or(singular);
@@ -14732,6 +14800,16 @@ mod tests {
             assert!(xml.contains("tenant=safe&amp;request=DescribeFeatureType"));
         }
 
+        let both = b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAME=demo:roads&TYPENAMES=demo:roads";
+        assert!(
+            describe_feature_type(
+                &context(both),
+                &catalog,
+                "https://example.invalid/wfs",
+                64 * 1024
+            )
+            .is_ok()
+        );
         for request in [
             b"SERVICE=WFS&REQUEST=DescribeFeatureType&TYPENAME=demo:roads&TYPENAMES=aux:branches"
                 .as_slice(),
@@ -16877,6 +16955,42 @@ mod tests {
             features[0].values.get("name"),
             Some(&Value::String("New <road>".into()))
         );
+    }
+
+    /// QGIS and `OpenLayers` declare the namespace of a feature on its own element.
+    #[test]
+    fn parses_an_insert_whose_feature_declares_its_own_default_namespace() {
+        let parse = |namespace: &str| {
+            let xml = format!(
+                r#"<Transaction xmlns="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="{namespace} http://localhost/wfs" service="WFS" version="1.1.0"><Insert xmlns="http://www.opengis.net/wfs"><roads xmlns="{namespace}"><name xmlns="{namespace}">New road</name><geom xmlns="{namespace}"><Point xmlns="http://www.opengis.net/gml" srsName="EPSG:4326"><pos>127 37</pos></Point></geom></roads></Insert></Transaction>"#
+            );
+            let context = request_context_from_xml("own".into(), xml.as_bytes(), 16_384)?;
+            assert_eq!(
+                canonical_transaction_type_names(&context, &catalog())?,
+                ["demo:roads"]
+            );
+            parse_transaction_xml_with_context(
+                xml.as_bytes(),
+                &catalog(),
+                Some(&context),
+                TransactionXmlLimits::default(),
+            )
+        };
+        let plan = parse("urn:demo&amp;roads").unwrap();
+        let TransactionOperation::Insert {
+            type_name,
+            features,
+            ..
+        } = &plan.operations[0]
+        else {
+            panic!("insert expected");
+        };
+        assert_eq!(type_name, "demo:roads");
+        assert_eq!(
+            features[0].values.get("name"),
+            Some(&Value::String("New road".into()))
+        );
+        assert!(parse("urn:another").is_err());
     }
 
     #[test]

@@ -45,6 +45,24 @@ export function serviceDocument(one: BundleService, target: 'geoserver' | 'taste
   return { [one.service]: body };
 }
 
+// ── 담당자 정보 ───────────────────────────────────────────────────────────
+
+const CONTACT_NAMES = [
+  'contactOrganization', 'contactPerson', 'contactPosition', 'contactEmail', 'contactVoice', 'contactFacsimile',
+  'addressCountry', 'addressState', 'addressCity', 'addressDeliveryPoint', 'addressPostalCode',
+];
+/** 서버 하나의 담당자 정보 — 이름은 GeoServer · TASTEGEO 의 /rest/settings/contact 와 같다. */
+export type BundleContact = Record<string, string>;
+
+/** 적힌 값만. 하나도 없으면 빈 객체. */
+export function contactFromRest(document: unknown): BundleContact {
+  const body = (document as { contact?: Record<string, unknown> } | null)?.contact;
+  return Object.fromEntries(CONTACT_NAMES.map((name) => [name, text(body?.[name])]).filter((one): one is [string, string] => one[1] !== null));
+}
+
+/** PUT 본문 — 없는 값은 비워, 덮어쓰거나 되돌릴 때 대상의 옛 값과 섞이지 않게 한다. */
+export const contactDocument = (contact: BundleContact) => ({ contact: Object.fromEntries(CONTACT_NAMES.map((name) => [name, contact[name] ?? ''])) });
+
 // ── 타일 격자 ─────────────────────────────────────────────────────────────
 
 const TILE = 256;

@@ -508,6 +508,7 @@
   "담당자 정보를 저장했습니다.": "Datele de contact au fost salvate.",
   "대기": "În așteptare",
   "대상": "Țintă",
+  "대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.": "Serverul țintă nu acceptă informații de contact. Actualizați serverul la o versiune mai nouă.",
   "대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.": "Serverul țintă nu acceptă reguli de acces la date (versiune veche de TASTEGEO). Actualizați serverul.",
   "대상 서버에 맞는 연결 정보를 넣으세요.": "Introduceți datele de conectare pentru serverul țintă.",
   "대상 TASTEGEO": "TASTEGEO țintă",

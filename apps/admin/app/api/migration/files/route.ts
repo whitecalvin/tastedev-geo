@@ -2,6 +2,7 @@ import { Readable } from 'node:stream';
 import { getAdminSession } from '@/lib/auth/session';
 import { apiErrorResponse, auditRequest, bounded, requireApiUser } from '@/lib/tastegeo/auth';
 import { coverageStoreFromRest, dataStoreFromRest } from '@/lib/catalog-bundle/model';
+import { charsetFor } from '@/lib/catalog-bundle/import';
 import { storedZip } from '@/lib/http/stored-zip';
 import { translatorFor } from '@/lib/i18n/server';
 import { connectionById } from '@/lib/servers/compare-server';
@@ -42,6 +43,7 @@ export const POST = bounded(async (request: Request) => {
 
   let upload: string;
   let source: AsyncIterable<Uint8Array>;
+  let charset: string | undefined;
   try {
     const document = await tasteGeoJson<unknown>(`/rest/workspaces/${encodeURIComponent(workspace)}/${category}s/${encodeURIComponent(store)}.json`, undefined, undefined, connection);
     const found = category === 'datastore' ? dataStoreFromRest(workspace, document) : coverageStoreFromRest(workspace, document);
@@ -51,6 +53,7 @@ export const POST = bounded(async (request: Request) => {
     const path = uploadPath(workspace, store, file.kind);
     if (!path) return invalid();
     upload = path;
+    charset = 'params' in found ? charsetFor(found, 'tastegeo') : undefined;
     const directory = transferParts(file, [])?.directory;
     if (directory === undefined) source = download(file.path);
     else {
@@ -71,7 +74,8 @@ export const POST = bounded(async (request: Request) => {
         body: Readable.toWeb(Readable.from(bytes())),
         // 본문을 흘려보내는 요청(Node fetch 가 요구한다).
         duplex: 'half',
-      } as unknown as RequestInit, new URLSearchParams({ configure: 'none' }), target, 'document', { version });
+        // GeoServer 에서 저장소에 정해 둔 문자 집합은 파일에 없으므로 함께 보낸다.
+      } as unknown as RequestInit, new URLSearchParams({ configure: 'none', ...(charset ? { charset } : {}) }), target, 'document', { version });
       auditRequest(request, user, 201, `transfer ${workspace}:${store} ${sent} bytes`);
       return { done: true };
     } catch (caught) {

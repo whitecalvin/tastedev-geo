@@ -1,6 +1,6 @@
 import { connectionParameter } from '@/lib/tastegeo/migration';
 import { parseLayerGroup } from '@/lib/tastegeo/layer-group';
-import type { BundleDataRule, BundleGridSet, BundleService, BundleTileLayer } from './extras';
+import type { BundleContact, BundleDataRule, BundleGridSet, BundleService, BundleTileLayer } from './extras';
 
 // 카탈로그 설정 묶음 — GeoServer · TASTEGEO 사이에 설정을 옮기는 중립 꼴. 내보내기(lib/catalog-bundle/export.ts)는
 // 어느 서버의 REST 문서든 이 꼴로 바꾸고, 가져오기는 대상 서버의 REST 꼴로 다시 쓴다. 브라우저 · 서버 모두에서 쓴다.
@@ -63,6 +63,8 @@ export type CatalogBundle = {
   gridSets: BundleGridSet[];
   tileLayers: BundleTileLayer[];
   dataRules: BundleDataRule[];
+  /** 서버 전체를 내보냈을 때만 — 옛 묶음이나 담당자를 적지 않은 서버에는 없다. */
+  contact?: BundleContact;
   /** 내보내며 읽지 못한 것(권한 · 오류) — 묶음은 그래도 만든다. */
   warnings: string[];
 };
@@ -73,7 +75,7 @@ export function emptyBundle(source: CatalogBundle['source'], root: BundleRoot, c
 
 export function bundleSize(bundle: CatalogBundle): number {
   return bundle.workspaces.length + bundle.styles.length + bundle.dataStores.length + bundle.featureTypes.length + bundle.coverageStores.length + bundle.coverages.length + bundle.layers.length + bundle.layerGroups.length
-    + bundle.services.length + bundle.gridSets.length + bundle.tileLayers.length + bundle.dataRules.length;
+    + bundle.services.length + bundle.gridSets.length + bundle.tileLayers.length + bundle.dataRules.length + (bundle.contact ? 1 : 0);
 }
 
 // ── REST 문서 → 중립 꼴 ───────────────────────────────────────────────────
@@ -102,13 +104,13 @@ export function dataStoreFromRest(workspace: string, document: unknown): BundleD
   if (!store || !name) return null;
   const type = text(store.type) ?? 'unknown';
   const params: Record<string, string> = {};
-  for (const key of ['host', 'port', 'database', 'schema', 'user', 'url']) {
+  for (const key of ['host', 'port', 'database', 'schema', 'user', 'url', 'charset']) {
     const value = connectionParameter(store, key);
     if (value) params[key] = value;
   }
-  // TASTEGEO 꼴({schema:{string}} · {url:{string}}).
+  // TASTEGEO 꼴({schema:{string}} · {url:{string}} · {charset:{string}}).
   const own = inner(store, 'connectionParameters');
-  for (const key of ['schema', 'url']) {
+  for (const key of ['schema', 'url', 'charset']) {
     const value = text(inner(own, key)?.string);
     if (value && !params[key]) params[key] = value;
   }
@@ -236,6 +238,7 @@ export function parseBundle(value: unknown): CatalogBundle | null {
   if (!bundle.source || !bundle.root) return null;
   const extras = ['services', 'gridSets', 'tileLayers', 'dataRules'] as const;
   if (extras.some((key) => bundle[key] !== undefined && !Array.isArray(bundle[key]))) return null;
+  if (bundle.contact !== undefined && (!bundle.contact || typeof bundle.contact !== 'object')) return null;
   const filled = { ...bundle, services: bundle.services ?? [], gridSets: bundle.gridSets ?? [], tileLayers: bundle.tileLayers ?? [], dataRules: bundle.dataRules ?? [], warnings: Array.isArray(bundle.warnings) ? bundle.warnings : [] } as CatalogBundle;
   if (bundleSize(filled) > MAX_BUNDLE_ITEMS) return null;
   return filled;

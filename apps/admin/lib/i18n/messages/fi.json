@@ -508,6 +508,7 @@
   "담당자 정보를 저장했습니다.": "Yhteystiedot tallennettu.",
   "대기": "Odottaa",
   "대상": "Kohde",
+  "대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.": "Kohdepalvelin ei hyväksy yhteystietoja. Päivitä palvelin uudempaan versioon.",
   "대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.": "Kohdepalvelin ei hyväksy tietojen käyttösääntöjä (vanha TASTEGEO). Päivitä palvelin.",
   "대상 서버에 맞는 연결 정보를 넣으세요.": "Anna kohdepalvelimen yhteystiedot.",
   "대상 TASTEGEO": "Kohde-TASTEGEO",

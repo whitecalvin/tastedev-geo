@@ -508,6 +508,7 @@
   "담당자 정보를 저장했습니다.": "Contactgegevens opgeslagen.",
   "대기": "Wacht",
   "대상": "Doel",
+  "대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.": "De doelserver accepteert geen contactgegevens. Werk de server bij naar een nieuwere versie.",
   "대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.": "De doelserver accepteert geen regels voor gegevenstoegang (oudere TASTEGEO). Werk de server bij.",
   "대상 서버에 맞는 연결 정보를 넣으세요.": "Voer de verbindingsgegevens van de doelserver in.",
   "대상 TASTEGEO": "Doel-TASTEGEO",

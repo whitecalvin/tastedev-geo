@@ -508,6 +508,7 @@
   "담당자 정보를 저장했습니다.": "A kapcsolattartási adatok mentve.",
   "대기": "Várakozik",
   "대상": "Cél",
+  "대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.": "A célkiszolgáló nem fogad kapcsolattartási adatokat. Frissítse a kiszolgálót újabb verzióra.",
   "대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.": "A célszerver nem fogad adathozzáférési szabályokat (régi TASTEGEO). Frissítse a szervert.",
   "대상 서버에 맞는 연결 정보를 넣으세요.": "Adja meg a célkiszolgáló kapcsolati adatait.",
   "대상 TASTEGEO": "Cél TASTEGEO",

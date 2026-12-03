@@ -1,7 +1,7 @@
 import { k } from '@/lib/i18n/format';
 import { groupPayload } from '@/lib/tastegeo/layer-group';
 import type { BundleCoverageStore, BundleDataStore, CatalogBundle, ServerKindName } from './model';
-import { dataRuleDocument, gridSetGeoServerXml, gridSetTasteGeoDocument, serviceDocument, tileLayerTasteGeoDocument, withGeoServerExpiry } from './extras';
+import { contactDocument, contactFromRest, dataRuleDocument, gridSetGeoServerXml, gridSetTasteGeoDocument, serviceDocument, tileLayerTasteGeoDocument, withGeoServerExpiry } from './extras';
 
 // 가져오기 — 중립 묶음(model.ts)을 대상 서버(GeoServer · TASTEGEO)의 REST 꼴로 쓴다. 먼저 planImport 로 항목마다
 // 만들기 · 바꾸기 · 건너뛰기 · 막힘을 정하고(대상에 있는지 읽기만), applyImport 가 의존 차례대로 쓴다.
@@ -12,7 +12,7 @@ import { dataRuleDocument, gridSetGeoServerXml, gridSetTasteGeoDocument, service
 export type StoreSettings = { secretReference?: string; url?: string; host?: string; port?: string; database?: string; schema?: string; user?: string; password?: string };
 export type ImportOptions = { conflict: 'skip' | 'overwrite'; stores: Record<string, StoreSettings> };
 export type PlanCategory = 'workspace' | 'style' | 'datastore' | 'featuretype' | 'coveragestore' | 'coverage' | 'layer' | 'layergroup'
-  | 'service' | 'gridset' | 'tilelayer' | 'datarule';
+  | 'service' | 'gridset' | 'tilelayer' | 'datarule' | 'contact';
 export type PlanAction = 'create' | 'update' | 'skip' | 'blocked';
 export type PlanItem = {
   category: PlanCategory;
@@ -34,7 +34,7 @@ export type RestTarget = {
   send(method: 'POST' | 'PUT', path: string, body: string, contentType: string): Promise<{ ok: boolean; status: number; message: string }>;
 };
 
-export const CATEGORY_ORDER: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup', 'service', 'gridset', 'tilelayer', 'datarule'];
+export const CATEGORY_ORDER: PlanCategory[] = ['workspace', 'style', 'datastore', 'coveragestore', 'featuretype', 'coverage', 'layer', 'layergroup', 'service', 'gridset', 'tilelayer', 'datarule', 'contact'];
 
 const enc = encodeURIComponent;
 const ws = (workspace: string) => `/rest/workspaces/${enc(workspace)}`;
@@ -204,6 +204,13 @@ export async function planImport(bundle: CatalogBundle, target: ServerKindName, 
       plan.push({ category: 'datarule', key: one.rule, action, ...already(action) });
     }
   }
+  if (bundle.contact) {
+    // 서버마다 하나뿐이다. 대상이 비어 있으면 채우고, 이미 적혀 있으면 덮어쓰기를 골랐을 때만 바꾼다.
+    const current = await rest.read?.('/rest/settings/contact.json').catch(() => null);
+    const empty = !Object.keys(contactFromRest(parseRules(current))).length;
+    const action: PlanAction = !current ? 'blocked' : empty ? 'update' : decide(true, true);
+    plan.push({ category: 'contact', key: 'contact', action, ...(action === 'blocked' ? { reason: k('대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.') } : already(action)) });
+  }
   return plan;
 }
 
@@ -214,6 +221,15 @@ function parseRules(text: string | null | undefined): Record<string, string> {
 }
 
 const json = (value: unknown) => JSON.stringify(value);
+/**
+ * 대상에 정할 Shapefile 문자 집합. ISO-8859-1 은 GeoServer 가 저절로 적는 값이라 옮기지 않고(대상이 .cpg 나 글자를 보고 정한다),
+ * TASTEGEO 가 읽지 못하는 문자 집합도 옮기지 않는다.
+ */
+export function charsetFor(store: BundleDataStore, target: ServerKindName): string | undefined {
+  const { charset } = store.params;
+  if (store.kind !== 'shapefile' || !charset) return undefined;
+  return target === 'geoserver' || /^(utf-?8|euc-kr|cp949|ms949|(x-)?windows-949|windows-1252)$/i.test(charset) ? charset : undefined;
+}
 const entry = (values: Record<string, string | undefined>) => Object.entries(values).filter(([, value]) => value !== undefined && value !== '').map(([key, value]) => ({ '@key': key, $: value }));
 
 function dataStoreDocument(store: BundleDataStore, target: ServerKindName, settings: StoreSettings): Record<string, unknown> {
@@ -222,7 +238,8 @@ function dataStoreDocument(store: BundleDataStore, target: ServerKindName, setti
     if (store.kind === 'postgis') {
       return { dataStore: { name: store.name, type: 'PostGIS', connectionParameters: { secretReference: { string: settings.secretReference }, ...(settings.schema ? { schema: { string: settings.schema } } : {}) } } };
     }
-    return { dataStore: { name: store.name, type: fileType, connectionParameters: { url: { string: settings.url } } } };
+    const charset = charsetFor(store, target);
+    return { dataStore: { name: store.name, type: fileType, connectionParameters: { url: { string: settings.url }, ...(charset ? { charset: { string: charset } } : {}) } } };
   }
   if (store.kind === 'postgis') {
     return { dataStore: { name: store.name, type: 'PostGIS', enabled: true, connectionParameters: { entry: entry({ dbtype: 'postgis', host: settings.host, port: settings.port ?? '5432', database: settings.database, schema: settings.schema, user: settings.user, passwd: settings.password }) } } };
@@ -230,7 +247,7 @@ function dataStoreDocument(store: BundleDataStore, target: ServerKindName, setti
   return {
     dataStore: {
       name: store.name, type: fileType, enabled: true,
-      connectionParameters: { entry: store.kind === 'geopackage' ? entry({ dbtype: 'geopkg', database: settings.url?.replace(/^file:/, '') }) : entry({ url: settings.url }) },
+      connectionParameters: { entry: store.kind === 'geopackage' ? entry({ dbtype: 'geopkg', database: settings.url?.replace(/^file:/, '') }) : entry({ url: settings.url, charset: charsetFor(store, target) }) },
     },
   };
 }
@@ -346,6 +363,7 @@ export async function applyImport(bundle: CatalogBundle, target: ServerKindName,
       for (const one of rules) results.push({ ...actionOf('datarule', one.rule)!, ok: false, message: error instanceof Error ? error.message : String(error) });
     }
   }
+  if (bundle.contact) await run(actionOf('contact', 'contact'), 'PUT', '/rest/settings/contact', json(contactDocument(bundle.contact)));
   return results;
 }
 

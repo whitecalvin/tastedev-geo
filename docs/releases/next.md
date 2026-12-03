@@ -25,6 +25,10 @@
 - 워크스페이스, 저장소, 레이어, 테이블, 열, 스타일 이름에 한글을 비롯한 모든 언어의 글자를 쓸 수 있습니다. 공백은 쓸 수 없습니다.
 - 글자 집합 정보(.cpg)가 없는 한글 Shapefile을 올려도 글자가 깨지지 않습니다.
 - 글꼴을 지정하지 않은 스타일에 한글 라벨이 있으면 지도를 그리지 못하던 문제를 수정했습니다.
+- QGIS와 OpenLayers에서 피처를 추가하지 못하고, QGIS에서 WFS 2.0 레이어를 열지 못하던 문제를 수정했습니다.
+- 최신 QGIS·GDAL로 만든 GeoPackage 가운데 메타데이터가 든 파일을 열지 못하던 문제를 수정했습니다.
+- GeoServer 전환 마법사가 담당자 정보와 Shapefile의 문자 집합 설정도 옮깁니다.
+- 관리 콘솔에서 연결을 추가하거나 설정을 저장할 때 「다른 요청이 사용 중」이라며 가끔 실패하던 문제를 수정했습니다.
 
 ## What's new [en]
 
@@ -47,6 +51,10 @@
 - Names of workspaces, stores, layers, tables, columns and styles can use letters of any language. Spaces are not allowed.
 - Korean Shapefiles uploaded without character set information (.cpg) keep their text intact.
 - Fixed maps failing to draw when a style without a font had labels with non-Latin text.
+- Fixed QGIS and OpenLayers being unable to add features, and QGIS being unable to open WFS 2.0 layers.
+- Fixed GeoPackages with metadata made by recent QGIS and GDAL versions not opening.
+- The GeoServer migration wizard now also moves the contact information and the character set of Shapefiles.
+- Fixed adding connections or saving settings in the admin console occasionally failing because “another request” was in progress.
 
 ## What's new [ja]
 
@@ -69,6 +77,10 @@
 - ワークスペース、ストア、レイヤー、テーブル、列、スタイルの名前に、日本語を含むすべての言語の文字を使えます。空白は使えません。
 - 文字コード情報(.cpg)のない韓国語の Shapefile をアップロードしても文字化けしません。
 - フォントを指定していないスタイルに英字以外のラベルがあると地図を描画できない問題を修正しました。
+- QGIS と OpenLayers でフィーチャーを追加できない問題と、QGIS で WFS 2.0 レイヤーを開けない問題を修正しました。
+- 最近の QGIS・GDAL で作成した、メタデータを含む GeoPackage を開けない問題を修正しました。
+- GeoServer 移行ウィザードが連絡先情報と Shapefile の文字セット設定も移行します。
+- 管理コンソールで接続の追加や設定の保存が「別のリクエストが使用中」としてまれに失敗する問題を修正しました。
 
 ## What's new [zh]
 
@@ -91,6 +103,10 @@
 - 工作区、存储、图层、数据表、列和样式的名称可以使用任何语言的文字，但不能使用空格。
 - 上传没有字符集信息（.cpg）的韩文 Shapefile 时，文字不再乱码。
 - 修复了未指定字体的样式包含非拉丁文字标注时无法绘制地图的问题。
+- 修复了在 QGIS 和 OpenLayers 中无法添加要素，以及 QGIS 无法打开 WFS 2.0 图层的问题。
+- 修复了无法打开由新版 QGIS、GDAL 创建且包含元数据的 GeoPackage 的问题。
+- GeoServer 迁移向导现在还会迁移联系人信息和 Shapefile 的字符集设置。
+- 修复了在管理控制台中添加连接或保存设置时，偶尔因“其他请求正在使用”而失败的问题。
 
 ## What's new [zh-hant]
 
@@ -113,6 +129,10 @@
 - 工作區、儲存區、圖層、資料表、欄位和樣式的名稱可以使用任何語言的文字，但不能使用空格。
 - 上傳沒有字元集資訊（.cpg）的韓文 Shapefile 時，文字不再亂碼。
 - 修正了未指定字型的樣式含有非拉丁文字標註時無法繪製地圖的問題。
+- 修正了在 QGIS 與 OpenLayers 中無法新增圖徵，以及 QGIS 無法開啟 WFS 2.0 圖層的問題。
+- 修正了無法開啟由新版 QGIS、GDAL 建立且含有中繼資料的 GeoPackage 的問題。
+- GeoServer 移轉精靈現在也會移轉聯絡人資訊與 Shapefile 的字元集設定。
+- 修正了在管理主控台新增連線或儲存設定時，偶爾因「其他要求正在使用」而失敗的問題。
 
 ## What's new [de]
 
@@ -135,6 +155,10 @@
 - Namen von Arbeitsbereichen, Speichern, Layern, Tabellen, Spalten und Stilen können Buchstaben jeder Sprache enthalten. Leerzeichen sind nicht erlaubt.
 - Koreanische Shapefiles ohne Zeichensatzangabe (.cpg) werden beim Hochladen korrekt gelesen.
 - Karten wurden nicht gezeichnet, wenn ein Stil ohne Schriftart nichtlateinische Beschriftungen enthielt. Das ist behoben.
+- In QGIS und OpenLayers ließen sich keine Objekte hinzufügen, und QGIS konnte WFS-2.0-Layer nicht öffnen. Beides ist behoben.
+- GeoPackages mit Metadaten aus neueren Versionen von QGIS und GDAL lassen sich wieder öffnen.
+- Der GeoServer-Migrationsassistent übernimmt nun auch die Kontaktdaten und den Zeichensatz von Shapefiles.
+- Das Hinzufügen von Verbindungen oder Speichern von Einstellungen in der Verwaltungskonsole schlug gelegentlich wegen einer „anderen Anfrage“ fehl. Das ist behoben.
 
 ## What's new [fr]
 
@@ -157,6 +181,10 @@
 - Les noms des espaces de travail, entrepôts, couches, tables, colonnes et styles acceptent les lettres de toutes les langues. Les espaces ne sont pas autorisés.
 - Les Shapefiles coréens importés sans indication de jeu de caractères (.cpg) conservent leur texte intact.
 - Correction des cartes qui ne s’affichaient pas lorsqu’un style sans police contenait des étiquettes en caractères non latins.
+- Correction de l’impossibilité d’ajouter des entités depuis QGIS et OpenLayers et d’ouvrir des couches WFS 2.0 dans QGIS.
+- Correction de l’ouverture des GeoPackage contenant des métadonnées créés par les versions récentes de QGIS et GDAL.
+- L’assistant de migration GeoServer transfère aussi les coordonnées de contact et le jeu de caractères des Shapefiles.
+- Correction de l’échec occasionnel de l’ajout de connexions ou de l’enregistrement des réglages dans la console d’administration, dû à une « autre requête » en cours.
 
 ## What's new [es]
 
@@ -179,6 +207,10 @@
 - Los nombres de espacios de trabajo, almacenes, capas, tablas, columnas y estilos admiten letras de cualquier idioma. No se permiten espacios.
 - Los Shapefile coreanos subidos sin información del juego de caracteres (.cpg) conservan su texto correctamente.
 - Se corrigió el fallo al dibujar mapas cuando un estilo sin fuente tenía etiquetas con caracteres no latinos.
+- Se corrigió que QGIS y OpenLayers no pudieran añadir entidades y que QGIS no pudiera abrir capas WFS 2.0.
+- Se corrigió que no se abrieran los GeoPackage con metadatos creados por versiones recientes de QGIS y GDAL.
+- El asistente de migración de GeoServer también traslada los datos de contacto y el juego de caracteres de los Shapefile.
+- Se corrigió que a veces fallara añadir conexiones o guardar ajustes en la consola de administración por «otra solicitud» en curso.
 
 ## What's new [pt]
 
@@ -201,6 +233,10 @@
 - Os nomes de espaços de trabalho, armazenamentos, camadas, tabelas, colunas e estilos aceitam letras de qualquer idioma. Espaços não são permitidos.
 - Shapefiles coreanos enviados sem informação do conjunto de caracteres (.cpg) mantêm o texto correto.
 - Corrigida a falha ao desenhar mapas quando um estilo sem fonte tinha rótulos com caracteres não latinos.
+- Corrigida a impossibilidade de adicionar feições no QGIS e no OpenLayers e de abrir camadas WFS 2.0 no QGIS.
+- Corrigida a abertura de GeoPackages com metadados criados por versões recentes do QGIS e do GDAL.
+- O assistente de migração do GeoServer também transfere os dados de contato e o conjunto de caracteres dos Shapefiles.
+- Corrigida a falha ocasional ao adicionar conexões ou salvar configurações no console de administração por causa de “outra solicitação” em andamento.
 
 ## What's new [it]
 
@@ -223,6 +259,10 @@
 - I nomi di aree di lavoro, archivi, layer, tabelle, colonne e stili possono usare le lettere di qualsiasi lingua. Gli spazi non sono ammessi.
 - Gli Shapefile coreani caricati senza informazioni sul set di caratteri (.cpg) mantengono il testo corretto.
 - Corretto l’errore per cui le mappe non venivano disegnate se uno stile senza font aveva etichette in caratteri non latini.
+- Corretta l’impossibilità di aggiungere elementi da QGIS e OpenLayers e di aprire layer WFS 2.0 in QGIS.
+- Corretta l’apertura dei GeoPackage con metadati creati da versioni recenti di QGIS e GDAL.
+- La procedura guidata di migrazione da GeoServer trasferisce anche i dati di contatto e il set di caratteri degli Shapefile.
+- Corretto il fallimento occasionale dell’aggiunta di connessioni o del salvataggio delle impostazioni nella console di amministrazione per «un’altra richiesta» in corso.
 
 ## What's new [ru]
 
@@ -245,6 +285,10 @@
 - В именах рабочих областей, хранилищ, слоёв, таблиц, столбцов и стилей можно использовать буквы любого языка. Пробелы не допускаются.
 - Текст корейских Shapefile, загруженных без сведений о кодировке (.cpg), больше не искажается.
 - Исправлена ошибка, из-за которой карта не рисовалась, если в стиле без шрифта были подписи нелатинскими символами.
+- Исправлено: в QGIS и OpenLayers нельзя было добавлять объекты, а QGIS не открывал слои WFS 2.0.
+- Исправлено открытие файлов GeoPackage с метаданными, созданных новыми версиями QGIS и GDAL.
+- Мастер перехода с GeoServer теперь переносит также контактные данные и кодировку Shapefile.
+- Исправлено: добавление подключений и сохранение настроек в консоли администратора иногда завершалось ошибкой из-за «другого запроса».
 
 ## What's new [uk]
 
@@ -267,6 +311,10 @@
 - В іменах робочих областей, сховищ, шарів, таблиць, стовпців і стилів можна використовувати літери будь-якої мови. Пробіли не допускаються.
 - Текст корейських Shapefile, завантажених без відомостей про кодування (.cpg), більше не спотворюється.
 - Виправлено помилку, через яку карта не малювалася, якщо у стилі без шрифту були підписи нелатинськими символами.
+- Виправлено: у QGIS та OpenLayers не можна було додавати об’єкти, а QGIS не відкривав шари WFS 2.0.
+- Виправлено відкриття файлів GeoPackage з метаданими, створених новими версіями QGIS і GDAL.
+- Майстер переходу з GeoServer тепер переносить також контактні дані та кодування Shapefile.
+- Виправлено: додавання підключень і збереження налаштувань у консолі адміністратора іноді завершувалося помилкою через «інший запит».
 
 ## What's new [pl]
 
@@ -289,6 +337,10 @@
 - Nazwy obszarów roboczych, magazynów, warstw, tabel, kolumn i stylów mogą zawierać litery dowolnego języka. Spacje są niedozwolone.
 - Koreańskie pliki Shapefile przesłane bez informacji o zestawie znaków (.cpg) zachowują poprawny tekst.
 - Naprawiono błąd, przez który mapa nie była rysowana, gdy styl bez czcionki miał etykiety ze znakami innymi niż łacińskie.
+- Naprawiono brak możliwości dodawania obiektów w QGIS i OpenLayers oraz otwierania warstw WFS 2.0 w QGIS.
+- Naprawiono otwieranie plików GeoPackage z metadanymi utworzonych w nowych wersjach QGIS i GDAL.
+- Kreator migracji z GeoServera przenosi teraz także dane kontaktowe i zestaw znaków plików Shapefile.
+- Naprawiono sporadyczne błędy dodawania połączeń i zapisywania ustawień w konsoli administracyjnej z powodu „innego żądania”.
 
 ## What's new [cs]
 
@@ -311,6 +363,10 @@
 - Názvy pracovních prostorů, úložišť, vrstev, tabulek, sloupců a stylů mohou obsahovat písmena libovolného jazyka. Mezery nejsou povoleny.
 - Korejské soubory Shapefile nahrané bez údaje o znakové sadě (.cpg) si zachovají správný text.
 - Opraveno selhání kreslení mapy, když měl styl bez písma popisky v jiném než latinském písmu.
+- Opraveno: v QGIS a OpenLayers nešlo přidávat prvky a QGIS neotevřel vrstvy WFS 2.0.
+- Opraveno otevírání souborů GeoPackage s metadaty vytvořených novými verzemi QGIS a GDAL.
+- Průvodce přechodem z GeoServeru nyní přenáší také kontaktní údaje a znakovou sadu souborů Shapefile.
+- Opraveno občasné selhání přidání připojení nebo uložení nastavení v administrační konzoli kvůli „jinému požadavku“.
 
 ## What's new [hu]
 
@@ -333,6 +389,10 @@
 - A munkaterületek, tárolók, rétegek, táblák, oszlopok és stílusok neve bármely nyelv betűit tartalmazhatja. Szóköz nem használható.
 - A karakterkészlet-információ (.cpg) nélkül feltöltött koreai Shapefile-ok szövege hibátlan marad.
 - Javítottuk, hogy a térkép nem rajzolódott ki, ha egy betűtípus nélküli stílus nem latin betűs feliratokat tartalmazott.
+- Javítva: a QGIS-ben és az OpenLayersben nem lehetett elemeket hozzáadni, és a QGIS nem nyitotta meg a WFS 2.0 rétegeket.
+- Javítva az új QGIS- és GDAL-verziókkal készült, metaadatot tartalmazó GeoPackage-fájlok megnyitása.
+- A GeoServer-áttérési varázsló mostantól a kapcsolattartási adatokat és a Shapefile-ok karakterkészletét is átviszi.
+- Javítva, hogy a felügyeleti konzolon a kapcsolatok hozzáadása vagy a beállítások mentése néha „másik kérés” miatt meghiúsult.
 
 ## What's new [ro]
 
@@ -355,6 +415,10 @@
 - Numele spațiilor de lucru, depozitelor, straturilor, tabelelor, coloanelor și stilurilor pot folosi litere din orice limbă. Spațiile nu sunt permise.
 - Fișierele Shapefile coreene încărcate fără informații despre setul de caractere (.cpg) își păstrează textul corect.
 - S-a remediat eroarea prin care harta nu se desena când un stil fără font avea etichete cu caractere nelatine.
+- S-a remediat imposibilitatea de a adăuga entități din QGIS și OpenLayers și de a deschide straturi WFS 2.0 în QGIS.
+- S-a remediat deschiderea fișierelor GeoPackage cu metadate create de versiuni recente QGIS și GDAL.
+- Asistentul de migrare GeoServer transferă acum și datele de contact și setul de caractere al fișierelor Shapefile.
+- S-a remediat eșecul ocazional la adăugarea conexiunilor sau salvarea setărilor în consola de administrare din cauza „altei cereri”.
 
 ## What's new [nl]
 
@@ -377,6 +441,10 @@
 - Namen van werkruimten, opslagen, lagen, tabellen, kolommen en stijlen mogen letters uit elke taal bevatten. Spaties zijn niet toegestaan.
 - Koreaanse Shapefiles die zonder tekensetinformatie (.cpg) worden geüpload, behouden hun tekst correct.
 - Opgelost dat kaarten niet werden getekend wanneer een stijl zonder lettertype labels met niet-Latijnse tekens had.
+- Opgelost dat in QGIS en OpenLayers geen objecten konden worden toegevoegd en dat QGIS geen WFS 2.0-lagen kon openen.
+- Opgelost dat GeoPackages met metadata uit recente versies van QGIS en GDAL niet openden.
+- De GeoServer-migratiewizard neemt nu ook de contactgegevens en de tekenset van Shapefiles over.
+- Opgelost dat het toevoegen van verbindingen of opslaan van instellingen in de beheerconsole soms mislukte door een “ander verzoek”.
 
 ## What's new [sv]
 
@@ -399,6 +467,10 @@
 - Namn på arbetsytor, lager, kartlager, tabeller, kolumner och stilar kan innehålla bokstäver från alla språk. Mellanslag är inte tillåtna.
 - Koreanska Shapefiler som laddas upp utan uppgift om teckenuppsättning (.cpg) behåller sin text korrekt.
 - Åtgärdade att kartor inte ritades när en stil utan typsnitt hade etiketter med icke-latinska tecken.
+- Åtgärdade att objekt inte kunde läggas till från QGIS och OpenLayers och att QGIS inte kunde öppna WFS 2.0-lager.
+- Åtgärdade att GeoPackage-filer med metadata från nyare versioner av QGIS och GDAL inte öppnades.
+- GeoServer-migreringsguiden flyttar nu även kontaktuppgifter och teckenuppsättning för Shapefiler.
+- Åtgärdade att det ibland misslyckades att lägga till anslutningar eller spara inställningar i administrationskonsolen på grund av ”en annan begäran”.
 
 ## What's new [da]
 
@@ -421,6 +493,10 @@
 - Navne på arbejdsområder, datalagre, lag, tabeller, kolonner og stilarter kan bruge bogstaver fra alle sprog. Mellemrum er ikke tilladt.
 - Koreanske Shapefiler, der uploades uden oplysning om tegnsæt (.cpg), bevarer deres tekst korrekt.
 - Rettede, at kort ikke blev tegnet, når en stil uden skrifttype havde etiketter med ikke-latinske tegn.
+- Rettede, at objekter ikke kunne tilføjes fra QGIS og OpenLayers, og at QGIS ikke kunne åbne WFS 2.0-lag.
+- Rettede, at GeoPackage-filer med metadata fra nyere versioner af QGIS og GDAL ikke kunne åbnes.
+- GeoServer-migreringsguiden flytter nu også kontaktoplysninger og tegnsæt for Shapefiler.
+- Rettede, at tilføjelse af forbindelser eller lagring af indstillinger i administrationskonsollen af og til mislykkedes på grund af "en anden anmodning".
 
 ## What's new [nb]
 
@@ -443,6 +519,10 @@
 - Navn på arbeidsområder, lagre, kartlag, tabeller, kolonner og stiler kan bruke bokstaver fra alle språk. Mellomrom er ikke tillatt.
 - Koreanske Shapefiler som lastes opp uten opplysning om tegnsett (.cpg), beholder teksten riktig.
 - Rettet at kart ikke ble tegnet når en stil uten skrift hadde etiketter med ikke-latinske tegn.
+- Rettet at objekter ikke kunne legges til fra QGIS og OpenLayers, og at QGIS ikke kunne åpne WFS 2.0-lag.
+- Rettet at GeoPackage-filer med metadata fra nyere versjoner av QGIS og GDAL ikke kunne åpnes.
+- GeoServer-migreringsveiviseren flytter nå også kontaktinformasjon og tegnsett for Shapefiler.
+- Rettet at det av og til mislyktes å legge til tilkoblinger eller lagre innstillinger i administrasjonskonsollen på grunn av «en annen forespørsel».
 
 ## What's new [fi]
 
@@ -465,6 +545,10 @@
 - Työtilojen, varastojen, tasojen, taulujen, sarakkeiden ja tyylien nimissä voi käyttää minkä tahansa kielen kirjaimia. Välilyöntejä ei sallita.
 - Ilman merkistötietoa (.cpg) ladattujen korealaisten Shapefile-tiedostojen teksti säilyy oikein.
 - Korjattu virhe, jossa karttaa ei piirretty, jos fontittomassa tyylissä oli muita kuin latinalaisia merkkejä sisältäviä nimiöitä.
+- Korjattu: kohteita ei voinut lisätä QGIS:stä ja OpenLayersista, eikä QGIS avannut WFS 2.0 -tasoja.
+- Korjattu uusilla QGIS- ja GDAL-versioilla tehtyjen metatietoja sisältävien GeoPackage-tiedostojen avaaminen.
+- GeoServerin siirtoavustaja siirtää nyt myös yhteystiedot ja Shapefile-tiedostojen merkistön.
+- Korjattu: yhteyksien lisääminen tai asetusten tallennus hallintakonsolissa epäonnistui joskus ”toisen pyynnön” vuoksi.
 
 ## What's new [el]
 
@@ -487,6 +571,10 @@
 - Τα ονόματα χώρων εργασίας, αποθηκών, επιπέδων, πινάκων, στηλών και στυλ μπορούν να περιέχουν γράμματα κάθε γλώσσας. Δεν επιτρέπονται κενά.
 - Τα κορεατικά Shapefile που μεταφορτώνονται χωρίς πληροφορία συνόλου χαρακτήρων (.cpg) διατηρούν σωστά το κείμενό τους.
 - Διορθώθηκε η αποτυχία σχεδίασης χαρτών όταν ένα στυλ χωρίς γραμματοσειρά είχε ετικέτες με μη λατινικούς χαρακτήρες.
+- Διορθώθηκε η αδυναμία προσθήκης αντικειμένων από QGIS και OpenLayers και ανοίγματος επιπέδων WFS 2.0 στο QGIS.
+- Διορθώθηκε το άνοιγμα αρχείων GeoPackage με μεταδεδομένα από νεότερες εκδόσεις των QGIS και GDAL.
+- Ο οδηγός μετάβασης από GeoServer μεταφέρει πλέον και τα στοιχεία επικοινωνίας και το σύνολο χαρακτήρων των Shapefile.
+- Διορθώθηκε η περιστασιακή αποτυχία προσθήκης συνδέσεων ή αποθήκευσης ρυθμίσεων στην κονσόλα διαχείρισης λόγω «άλλου αιτήματος».
 
 ## What's new [tr]
 
@@ -509,6 +597,10 @@
 - Çalışma alanı, depo, katman, tablo, sütun ve stil adlarında her dilin harfleri kullanılabilir. Boşluk kullanılamaz.
 - Karakter kümesi bilgisi (.cpg) olmadan yüklenen Korece Shapefile dosyalarının metni bozulmaz.
 - Yazı tipi belirtilmemiş bir stilde Latin alfabesi dışındaki etiketler olduğunda haritanın çizilememesi sorunu giderildi.
+- QGIS ve OpenLayers’ta nesne eklenememesi ve QGIS’in WFS 2.0 katmanlarını açamaması giderildi.
+- Yeni QGIS ve GDAL sürümleriyle oluşturulan, meta veri içeren GeoPackage dosyalarının açılmaması giderildi.
+- GeoServer geçiş sihirbazı artık iletişim bilgilerini ve Shapefile karakter kümesini de taşıyor.
+- Yönetim konsolunda bağlantı eklemenin veya ayar kaydetmenin bazen “başka bir istek” nedeniyle başarısız olması giderildi.
 
 ## What's new [id]
 
@@ -531,6 +623,10 @@
 - Nama ruang kerja, penyimpanan, layer, tabel, kolom, dan gaya dapat memakai huruf dari bahasa apa pun. Spasi tidak diperbolehkan.
 - Teks Shapefile berbahasa Korea yang diunggah tanpa informasi set karakter (.cpg) tidak lagi rusak.
 - Memperbaiki peta yang gagal digambar ketika gaya tanpa font memiliki label dengan aksara non-Latin.
+- Memperbaiki QGIS dan OpenLayers yang tidak dapat menambah fitur, dan QGIS yang tidak dapat membuka layer WFS 2.0.
+- Memperbaiki GeoPackage berisi metadata dari versi terbaru QGIS dan GDAL yang tidak dapat dibuka.
+- Wizard migrasi GeoServer kini juga memindahkan informasi kontak dan set karakter Shapefile.
+- Memperbaiki penambahan koneksi atau penyimpanan pengaturan di konsol admin yang sesekali gagal karena “permintaan lain”.
 
 ## What's new [vi]
 
@@ -553,3 +649,7 @@
 - Tên không gian làm việc, kho, lớp, bảng, cột và kiểu hiển thị có thể dùng chữ cái của mọi ngôn ngữ. Không được dùng dấu cách.
 - Shapefile tiếng Hàn được tải lên mà không có thông tin bộ ký tự (.cpg) vẫn giữ đúng văn bản.
 - Đã sửa lỗi không vẽ được bản đồ khi kiểu hiển thị không chỉ định phông chữ có nhãn dùng ký tự không phải Latinh.
+- Đã sửa lỗi không thêm được đối tượng từ QGIS và OpenLayers, và QGIS không mở được lớp WFS 2.0.
+- Đã sửa lỗi không mở được GeoPackage có siêu dữ liệu do các phiên bản QGIS và GDAL mới tạo ra.
+- Trình hướng dẫn chuyển từ GeoServer nay chuyển cả thông tin liên hệ và bộ ký tự của Shapefile.
+- Đã sửa lỗi thêm kết nối hoặc lưu cài đặt trong bảng quản trị đôi khi thất bại do “yêu cầu khác” đang chạy.

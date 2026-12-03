@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { applyImport, planImport, storeKeyOf, type ImportOptions, type RestTarget } from '@/lib/catalog-bundle/import';
-import { coverageFromRest, emptyBundle, featureTypeFromRest, type CatalogBundle } from '@/lib/catalog-bundle/model';
+import { exportBundle } from '@/lib/catalog-bundle/export';
+import { applyImport, charsetFor, planImport, storeKeyOf, type ImportOptions, type RestTarget } from '@/lib/catalog-bundle/import';
+import { coverageFromRest, emptyBundle, featureTypeFromRest, parseBundle, type CatalogBundle } from '@/lib/catalog-bundle/model';
+import { captureBefore, snapshotChanges, undoImport } from '@/lib/catalog-bundle/snapshot';
 
 type Sent = { method: string; path: string; body: string; contentType: string };
 const target = (existing: string[] = [], fail: string[] = []) => {
@@ -215,6 +217,45 @@ describe('settings beyond the catalog on import', () => {
     assert.deepEqual(actions(plan), ['datarule topp.roads.r create']);
     await applyImport(bundle, 'tastegeo', overwrite(), plan, rest);
     assert.deepEqual(sent.map((one) => [one.method, one.path, JSON.parse(one.body)]), [['POST', '/rest/security/acl/layers.json', { 'topp.roads.r': 'ROLE_A' }]]);
+  });
+
+  it('carries the contact: fills an empty one, keeps or replaces another, and undoes it', async () => {
+    let stored: Record<string, string> = {};
+    const rest = {
+      exists: async () => false,
+      read: async (path: string) => (path === '/rest/settings/contact.json' ? JSON.stringify({ contact: stored }) : null),
+      send: async (method: string, path: string, body: string) => {
+        assert.equal(`${method} ${path}`, 'PUT /rest/settings/contact');
+        stored = Object.fromEntries(Object.entries(JSON.parse(body).contact as Record<string, string>).filter(([, value]) => value));
+        return { ok: true, status: 200, message: '' };
+      },
+      remove: async () => ({ ok: true, status: 200, message: '' }),
+    };
+    const reader = { json: async () => ({ contact: stored }), text: async () => '' };
+    const source = { json: async (path: string) => { if (path === '/rest/settings/contact.json') return { contact: { contactOrganization: '지도과', addressCity: ' ', welcome: 'hi' } }; throw new Error('404'); }, text: async () => '' };
+    const bundle = parseBundle(JSON.parse(JSON.stringify(await exportBundle(source, { name: 'gs', kind: 'geoserver' }, { kind: 'server' }))))!;
+    assert.deepEqual(bundle.contact, { contactOrganization: '지도과' });
+    const plan = await planImport(bundle, 'tastegeo', skip(), rest);
+    assert.deepEqual(actions(plan), ['contact contact update']);
+    const before = await captureBefore(bundle, plan, reader, { name: 'tg', kind: 'tastegeo' });
+    await applyImport(bundle, 'tastegeo', skip(), plan, rest);
+    assert.deepEqual(stored, { contactOrganization: '지도과' });
+    const record = { id: 'x', createdAt: '', user: null, server: { id: 'tg', name: 'tg', kind: 'tastegeo' as const }, label: '', created: [], before, summary: { ok: 1, failed: 0 }, undoneAt: null };
+    assert.deepEqual((await snapshotChanges(record, reader, rest)).diff.map((one) => [one.key, one.state, one.fields]), [['contact', 'changed', ['contactOrganization']]]);
+    assert.equal((await undoImport(record, rest)).every((one) => one.ok), true);
+    assert.deepEqual(stored, {});
+
+    stored = { contactOrganization: '다른 기관', contactVoice: '02' };
+    assert.deepEqual(actions(await planImport(bundle, 'tastegeo', skip(), rest)), ['contact contact skip']);
+    await applyImport(bundle, 'tastegeo', overwrite(), await planImport(bundle, 'tastegeo', overwrite(), rest), rest);
+    assert.deepEqual(stored, { contactOrganization: '지도과' });
+    assert.deepEqual(actions(await planImport(bundle, 'tastegeo', skip(), { ...rest, read: async () => null })), ['contact contact blocked']);
+  });
+
+  it('carries the charset a Shapefile store was given, but not the one GeoServer fills in', () => {
+    const store = (charset?: string) => ({ workspace: 'topp', name: 's', kind: 'shapefile' as const, type: 'Shapefile', params: { url: 'file:a.shp', ...(charset ? { charset } : {}) } });
+    assert.deepEqual(['EUC-KR', 'x-windows-949', 'UTF-8', 'ISO-8859-1', 'Shift_JIS', undefined].map((one) => charsetFor(store(one), 'tastegeo')), ['EUC-KR', 'x-windows-949', 'UTF-8', undefined, undefined, undefined]);
+    assert.equal(charsetFor(store('Shift_JIS'), 'geoserver'), 'Shift_JIS');
   });
 
   it('writes services, gridsets and tile policies into TASTEGEO, and blocks data rules on an old one', async () => {

@@ -12,12 +12,10 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, NaiveDateTime};
-use quick_xml::{Reader, XmlVersion, events::Event};
 use rusqlite::{
     Connection, OpenFlags, OptionalExtension, params, params_from_iter, types::Value as SqlValue,
     types::ValueRef,
 };
-use serde::{Deserialize, de::IgnoredAny};
 use tastegeo_crs::CrsId;
 use tastegeo_datastore_api::local_source::{
     LocalSourceFingerprint, LocalSourceSnapshot, MAX_PINNED_BYTES,
@@ -46,13 +44,6 @@ const MAX_CRS_WKT_DEPTH: usize = 64;
 const MAX_SRS_ROWS: usize = 10_000;
 const MAX_SCHEMA_ROWS: usize = 10_000;
 const MAX_SCHEMA_TEXT_BYTES: usize = 4_096;
-const MAX_METADATA_ROWS: usize = 10_000;
-const MAX_METADATA_BYTES: usize = 8 * 1024 * 1024;
-const MAX_METADATA_JSON_DEPTH: usize = 128;
-const MAX_METADATA_JSON_TOKENS: usize = 100_000;
-const MAX_METADATA_XML_DEPTH: usize = 128;
-const MAX_METADATA_XML_NODES: usize = 100_000;
-const MAX_METADATA_XML_ATTRIBUTES: usize = 256;
 const MAX_TILE_MATRIX_ROWS: usize = 10_000;
 const MAX_TILE_ROWS: usize = 100_000;
 const MAX_ATTRIBUTE_ROWS: usize = 100_000;
@@ -142,28 +133,6 @@ const LEGACY_DATA_CONSTRAINT_COLUMNS: &[CoreColumnDefinition] = &[
     core_column("max", "NUMERIC", false, 0, None),
     core_column("maxIsInclusive", "BOOLEAN", false, 0, None),
     core_column("description", "TEXT", false, 0, None),
-];
-const METADATA_COLUMNS: &[CoreColumnDefinition] = &[
-    core_column("id", "INTEGER", false, 1, None),
-    core_column("md_scope", "TEXT", true, 0, Some("'dataset'")),
-    core_column("md_standard_uri", "TEXT", true, 0, None),
-    core_column("mime_type", "TEXT", true, 0, Some("'text/xml'")),
-    core_column("metadata", "TEXT", true, 0, Some("''")),
-];
-const METADATA_REFERENCE_COLUMNS: &[CoreColumnDefinition] = &[
-    core_column("reference_scope", "TEXT", true, 0, None),
-    core_column("table_name", "TEXT", false, 0, None),
-    core_column("column_name", "TEXT", false, 0, None),
-    core_column("row_id_value", "INTEGER", false, 0, None),
-    core_column(
-        "timestamp",
-        "DATETIME",
-        true,
-        0,
-        Some("strftime('%Y-%m-%dT%H:%M:%fZ','now')"),
-    ),
-    core_column("md_file_id", "INTEGER", true, 0, None),
-    core_column("md_parent_id", "INTEGER", false, 0, None),
 ];
 const TILE_MATRIX_SET_COLUMNS: &[CoreColumnDefinition] = &[
     core_column("table_name", "TEXT", true, 1, None),
@@ -518,7 +487,6 @@ fn validate_metadata_contracts(connection: &Connection) -> Result<(), StoreError
     validate_crs_wkt_extension(connection)?;
     validate_rtree_extensions(connection)?;
     validate_schema_extension(connection)?;
-    validate_metadata_extension(connection)?;
     validate_feature_metadata_references(connection)
 }
 
@@ -8770,212 +8738,6 @@ fn require_single_constraint_name(connection: &Connection, name: &str) -> Result
     }
 }
 
-fn validate_metadata_extension(connection: &Connection) -> Result<(), StoreError> {
-    let metadata = schema_table_exists(connection, "gpkg_metadata")?;
-    let references = schema_table_exists(connection, "gpkg_metadata_reference")?;
-    let extensions = schema_table_exists(connection, "gpkg_extensions")?;
-    let extension_rows = if extensions {
-        connection
-            .query_row(
-                "SELECT count(*) FROM gpkg_extensions WHERE extension_name='gpkg_metadata'",
-                [],
-                |row| row.get::<_, i64>(0),
-            )
-            .map_err(|_| StoreError::InvalidSchema)?
-    } else {
-        0
-    };
-    if !metadata && !references && extension_rows == 0 {
-        return Ok(());
-    }
-    if !metadata || !references {
-        return Err(StoreError::InvalidSchema);
-    }
-    let user_version = connection
-        .query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))
-        .map_err(|_| StoreError::InvalidSchema)?;
-    validate_metadata_declarations(connection, user_version, extension_rows)?;
-    validate_metadata_table_definition(connection)?;
-    validate_metadata_reference_definition(connection)?;
-    validate_metadata_rows(connection)?;
-    validate_metadata_reference_rows(connection)
-}
-
-fn validate_metadata_declarations(
-    connection: &Connection,
-    user_version: u32,
-    extension_rows: i64,
-) -> Result<(), StoreError> {
-    if (user_version >= 10_201 && extension_rows != 2) || extension_rows > 2 {
-        return Err(StoreError::InvalidSchema);
-    }
-    if extension_rows == 0 {
-        return Ok(());
-    }
-    let mut statement = connection
-        .prepare(
-            "SELECT table_name, column_name, scope FROM gpkg_extensions
-             WHERE extension_name='gpkg_metadata' ORDER BY table_name",
-        )
-        .map_err(|_| StoreError::InvalidSchema)?;
-    let rows = statement
-        .query_map([], |row| {
-            Ok((
-                row.get::<_, Option<String>>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, String>(2)?,
-            ))
-        })
-        .map_err(|_| StoreError::InvalidSchema)?;
-    let mut seen_metadata = false;
-    let mut seen_reference = false;
-    for row in rows {
-        let (Some(table), column, scope) = row.map_err(|_| StoreError::InvalidSchema)? else {
-            return Err(StoreError::InvalidSchema);
-        };
-        if column.is_some() || scope != "read-write" {
-            return Err(StoreError::InvalidSchema);
-        }
-        match table.as_str() {
-            "gpkg_metadata" if !seen_metadata => seen_metadata = true,
-            "gpkg_metadata_reference" if !seen_reference => seen_reference = true,
-            _ => return Err(StoreError::InvalidSchema),
-        }
-    }
-    if user_version >= 10_201 && (!seen_metadata || !seen_reference) {
-        Err(StoreError::InvalidSchema)
-    } else {
-        Ok(())
-    }
-}
-
-fn validate_metadata_table_definition(connection: &Connection) -> Result<(), StoreError> {
-    validate_core_columns(connection, "gpkg_metadata", METADATA_COLUMNS)?;
-    let sql = connection
-        .query_row(
-            "SELECT sql FROM sqlite_schema WHERE type='table' AND name='gpkg_metadata'",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .map_err(|_| StoreError::InvalidSchema)?;
-    if normalize_schema_sql(&sql).contains("idintegerprimarykeyautoincrement") {
-        Ok(())
-    } else {
-        Err(StoreError::InvalidSchema)
-    }
-}
-
-fn validate_metadata_reference_definition(connection: &Connection) -> Result<(), StoreError> {
-    validate_core_columns(
-        connection,
-        "gpkg_metadata_reference",
-        METADATA_REFERENCE_COLUMNS,
-    )?;
-    require_foreign_key(
-        connection,
-        "gpkg_metadata_reference",
-        "md_file_id",
-        "gpkg_metadata",
-        "id",
-    )?;
-    require_foreign_key(
-        connection,
-        "gpkg_metadata_reference",
-        "md_parent_id",
-        "gpkg_metadata",
-        "id",
-    )
-}
-
-fn validate_metadata_rows(connection: &Connection) -> Result<(), StoreError> {
-    let mut statement = connection
-        .prepare(
-            "SELECT id, md_scope, md_standard_uri, mime_type,
-                    typeof(metadata), length(CAST(metadata AS BLOB)), metadata
-             FROM gpkg_metadata ORDER BY id",
-        )
-        .map_err(|_| StoreError::InvalidSchema)?;
-    let rows = statement
-        .query_map([], |row| {
-            let mime_type = row.get::<_, String>(3)?;
-            let payload_valid = match row.get_ref(6)? {
-                ValueRef::Text(payload) => valid_metadata_payload(&mime_type, payload),
-                _ => false,
-            };
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, String>(2)?,
-                mime_type,
-                row.get::<_, String>(4)?,
-                row.get::<_, i64>(5)?,
-                payload_valid,
-            ))
-        })
-        .map_err(|_| StoreError::InvalidSchema)?;
-    for (index, row) in rows.enumerate() {
-        if index == MAX_METADATA_ROWS {
-            return Err(StoreError::InvalidSchema);
-        }
-        let (_, scope, standard_uri, mime_type, metadata_type, metadata_bytes, payload_valid) =
-            row.map_err(|_| StoreError::InvalidSchema)?;
-        let oversized =
-            usize::try_from(metadata_bytes).map_or(true, |bytes| bytes > MAX_METADATA_BYTES);
-        if !valid_metadata_scope(&scope)
-            || !valid_metadata_uri(&standard_uri)
-            || !valid_mime_type(&mime_type)
-            || metadata_type != "text"
-            || metadata_bytes < 0
-            || oversized
-            || !payload_valid
-        {
-            return Err(StoreError::InvalidSchema);
-        }
-    }
-    Ok(())
-}
-
-fn valid_metadata_scope(value: &str) -> bool {
-    matches!(
-        value,
-        "undefined"
-            | "fieldSession"
-            | "collectionSession"
-            | "series"
-            | "dataset"
-            | "featureType"
-            | "feature"
-            | "attributeType"
-            | "attribute"
-            | "tile"
-            | "model"
-            | "catalog"
-            | "schema"
-            | "taxonomy"
-            | "software"
-            | "service"
-            | "collectionHardware"
-            | "nonGeographicDataset"
-            | "dimensionGroup"
-            | "style"
-    )
-}
-
-fn valid_metadata_uri(value: &str) -> bool {
-    value.len() <= MAX_SCHEMA_TEXT_BYTES
-        && !value.chars().any(char::is_control)
-        && value.split_once(':').is_some_and(|(scheme, rest)| {
-            !rest.is_empty()
-                && scheme
-                    .bytes()
-                    .next()
-                    .is_some_and(|byte| byte.is_ascii_alphabetic())
-                && scheme
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'))
-        })
-}
-
 fn valid_mime_type(value: &str) -> bool {
     if value.is_empty() || value.len() > 256 || value.chars().any(char::is_control) {
         return false;
@@ -8992,245 +8754,6 @@ fn valid_mime_type(value: &str) -> bool {
         && kind.bytes().all(mime_token_byte)
         && subtype.bytes().all(mime_token_byte)
         && parts.all(valid_mime_parameter)
-}
-
-fn valid_metadata_payload(mime_type: &str, payload: &[u8]) -> bool {
-    let media_type = mime_type
-        .split(';')
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_ascii_lowercase();
-    let Some((_, subtype)) = media_type.split_once('/') else {
-        return false;
-    };
-    if subtype == "json" || subtype.ends_with("+json") {
-        valid_json_metadata(payload)
-    } else if subtype == "xml" || subtype.ends_with("+xml") {
-        valid_xml_metadata(payload)
-    } else {
-        true
-    }
-}
-
-fn valid_json_metadata(payload: &[u8]) -> bool {
-    if !valid_json_shape_limits(payload) {
-        return false;
-    }
-    let mut deserializer = serde_json::Deserializer::from_slice(payload);
-    IgnoredAny::deserialize(&mut deserializer).is_ok() && deserializer.end().is_ok()
-}
-
-fn valid_json_shape_limits(payload: &[u8]) -> bool {
-    let mut depth = 0_usize;
-    let mut tokens = 0_usize;
-    let mut in_string = false;
-    let mut escaped = false;
-    for byte in payload {
-        if in_string {
-            if escaped {
-                escaped = false;
-            } else if *byte == b'\\' {
-                escaped = true;
-            } else if *byte == b'"' {
-                in_string = false;
-            }
-            continue;
-        }
-        match *byte {
-            b'"' => in_string = true,
-            b'{' | b'[' => {
-                depth = depth.saturating_add(1);
-                tokens = tokens.saturating_add(1);
-                if depth > MAX_METADATA_JSON_DEPTH {
-                    return false;
-                }
-            }
-            b'}' | b']' => {
-                let Some(next_depth) = depth.checked_sub(1) else {
-                    return false;
-                };
-                depth = next_depth;
-            }
-            b',' | b':' => {
-                tokens = tokens.saturating_add(1);
-            }
-            _ => {}
-        }
-        if tokens > MAX_METADATA_JSON_TOKENS {
-            return false;
-        }
-    }
-    !in_string && !escaped && depth == 0
-}
-
-fn valid_xml_metadata(payload: &[u8]) -> bool {
-    if payload.is_empty() {
-        return false;
-    }
-    let mut reader = Reader::from_reader(payload);
-    reader.config_mut().trim_text(false);
-    let mut depth = 0_usize;
-    let mut nodes = 0_usize;
-    let mut root_seen = false;
-    let mut root_closed = false;
-    let mut declaration_seen = false;
-    let mut xml_version = XmlVersion::Implicit1_0;
-    loop {
-        let Ok(event) = reader.read_event() else {
-            return false;
-        };
-        match event {
-            Event::Start(element) => {
-                if !valid_metadata_xml_element(&reader, &element, xml_version)
-                    || !start_metadata_xml_node(&mut depth, &mut nodes, &mut root_seen, root_closed)
-                {
-                    return false;
-                }
-            }
-            Event::Empty(element) => {
-                if !valid_metadata_xml_element(&reader, &element, xml_version)
-                    || !empty_metadata_xml_node(depth, &mut nodes, &mut root_seen, &mut root_closed)
-                {
-                    return false;
-                }
-            }
-            Event::End(_) => {
-                let Some(next_depth) = depth.checked_sub(1) else {
-                    return false;
-                };
-                depth = next_depth;
-                if depth == 0 {
-                    root_closed = true;
-                }
-            }
-            Event::Text(text) => {
-                let Ok(value) = text.decode() else {
-                    return false;
-                };
-                if depth == 0 && !value.trim().is_empty() {
-                    return false;
-                }
-            }
-            Event::CData(text) => {
-                if depth == 0 || text.decode().is_err() {
-                    return false;
-                }
-            }
-            Event::GeneralRef(reference) => {
-                if depth == 0 || !valid_metadata_xml_reference(reference.as_ref(), xml_version) {
-                    return false;
-                }
-            }
-            Event::Decl(declaration) if !declaration_seen && !root_seen && depth == 0 => {
-                let Ok(version) = declaration.xml_version() else {
-                    return false;
-                };
-                if !valid_metadata_xml_encoding(&declaration) {
-                    return false;
-                }
-                xml_version = version;
-                declaration_seen = true;
-            }
-            Event::Comment(_) | Event::PI(_) => {}
-            Event::DocType(_) | Event::Decl(_) => return false,
-            Event::Eof => return root_seen && root_closed && depth == 0,
-        }
-    }
-}
-
-fn valid_metadata_xml_element(
-    reader: &Reader<&[u8]>,
-    element: &quick_xml::events::BytesStart<'_>,
-    xml_version: XmlVersion,
-) -> bool {
-    let mut count = 0_usize;
-    for attribute in element.attributes().with_checks(true) {
-        count = count.saturating_add(1);
-        let Ok(attribute) = attribute else {
-            return false;
-        };
-        if count > MAX_METADATA_XML_ATTRIBUTES
-            || attribute
-                .decoded_and_normalized_value(xml_version, reader.decoder())
-                .is_err()
-        {
-            return false;
-        }
-    }
-    true
-}
-
-fn start_metadata_xml_node(
-    depth: &mut usize,
-    nodes: &mut usize,
-    root_seen: &mut bool,
-    root_closed: bool,
-) -> bool {
-    if root_closed || (*depth == 0 && *root_seen) {
-        return false;
-    }
-    if *depth == 0 {
-        *root_seen = true;
-    }
-    *nodes = nodes.saturating_add(1);
-    *depth = depth.saturating_add(1);
-    *nodes <= MAX_METADATA_XML_NODES && *depth <= MAX_METADATA_XML_DEPTH
-}
-
-fn empty_metadata_xml_node(
-    depth: usize,
-    nodes: &mut usize,
-    root_seen: &mut bool,
-    root_closed: &mut bool,
-) -> bool {
-    if *root_closed || (depth == 0 && *root_seen) {
-        return false;
-    }
-    *nodes = nodes.saturating_add(1);
-    if depth == 0 {
-        *root_seen = true;
-        *root_closed = true;
-    }
-    *nodes <= MAX_METADATA_XML_NODES && depth < MAX_METADATA_XML_DEPTH
-}
-
-fn valid_metadata_xml_encoding(declaration: &quick_xml::events::BytesDecl<'_>) -> bool {
-    match declaration.encoding() {
-        None => true,
-        Some(Ok(encoding)) => {
-            encoding.eq_ignore_ascii_case(b"utf-8") || encoding.eq_ignore_ascii_case(b"utf8")
-        }
-        Some(Err(_)) => false,
-    }
-}
-
-fn valid_metadata_xml_reference(reference: &[u8], xml_version: XmlVersion) -> bool {
-    if matches!(reference, b"amp" | b"lt" | b"gt" | b"apos" | b"quot") {
-        return true;
-    }
-    let Some(numeric) = reference.strip_prefix(b"#") else {
-        return false;
-    };
-    let parsed = numeric.strip_prefix(b"x").map_or_else(
-        || std::str::from_utf8(numeric).ok()?.parse::<u32>().ok(),
-        |hex| u32::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok(),
-    );
-    parsed
-        .and_then(char::from_u32)
-        .is_some_and(|character| valid_xml_char(character, xml_version))
-}
-
-fn valid_xml_char(character: char, xml_version: XmlVersion) -> bool {
-    let common = ('\u{E000}'..='\u{FFFD}').contains(&character)
-        || ('\u{10000}'..='\u{10FFFF}').contains(&character);
-    if xml_version == XmlVersion::Explicit1_1 {
-        ('\u{1}'..='\u{D7FF}').contains(&character) || common
-    } else {
-        matches!(character, '\u{9}' | '\u{A}' | '\u{D}')
-            || ('\u{20}'..='\u{D7FF}').contains(&character)
-            || common
-    }
 }
 
 fn valid_mime_parameter(value: &str) -> bool {
@@ -9288,170 +8811,6 @@ fn mime_token_byte(byte: u8) -> bool {
                 | b'|'
                 | b'~'
         )
-}
-
-fn validate_metadata_reference_rows(connection: &Connection) -> Result<(), StoreError> {
-    let mut statement = connection
-        .prepare(
-            "SELECT reference_scope, table_name, column_name, row_id_value,
-                    timestamp, md_file_id, md_parent_id
-             FROM gpkg_metadata_reference
-             ORDER BY timestamp, md_file_id, reference_scope, table_name, column_name, row_id_value",
-        )
-        .map_err(|_| StoreError::InvalidSchema)?;
-    let rows = statement
-        .query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<i64>>(3)?,
-                row.get::<_, String>(4)?,
-                row.get::<_, i64>(5)?,
-                row.get::<_, Option<i64>>(6)?,
-            ))
-        })
-        .map_err(|_| StoreError::InvalidSchema)?;
-    let mut hierarchy = BTreeMap::<i64, BTreeSet<i64>>::new();
-    for (index, row) in rows.enumerate() {
-        if index == MAX_METADATA_ROWS {
-            return Err(StoreError::InvalidSchema);
-        }
-        let (scope, table, column, row_id, timestamp, file_id, parent_id) =
-            row.map_err(|_| StoreError::InvalidSchema)?;
-        validate_metadata_reference_target(
-            connection,
-            &scope,
-            table.as_deref(),
-            column.as_deref(),
-            row_id,
-        )?;
-        let parent_valid = match parent_id {
-            None => true,
-            Some(parent) => parent != file_id && metadata_id_exists(connection, parent)?,
-        };
-        if !is_valid_geopackage_datetime(&timestamp)
-            || !metadata_id_exists(connection, file_id)?
-            || !parent_valid
-        {
-            return Err(StoreError::InvalidSchema);
-        }
-        hierarchy.entry(file_id).or_default();
-        if let Some(parent_id) = parent_id {
-            hierarchy.entry(file_id).or_default().insert(parent_id);
-            hierarchy.entry(parent_id).or_default();
-        }
-    }
-    validate_metadata_hierarchy(&hierarchy)
-}
-
-fn validate_metadata_hierarchy(hierarchy: &BTreeMap<i64, BTreeSet<i64>>) -> Result<(), StoreError> {
-    let mut incoming = hierarchy
-        .keys()
-        .copied()
-        .map(|id| (id, 0_usize))
-        .collect::<BTreeMap<_, _>>();
-    for parents in hierarchy.values() {
-        for parent in parents {
-            let degree = incoming.get_mut(parent).ok_or(StoreError::InvalidSchema)?;
-            *degree = degree.checked_add(1).ok_or(StoreError::InvalidSchema)?;
-        }
-    }
-    let mut ready = incoming
-        .iter()
-        .filter_map(|(id, degree)| (*degree == 0).then_some(*id))
-        .collect::<BTreeSet<_>>();
-    let mut visited = 0_usize;
-    while let Some(id) = ready.pop_first() {
-        visited = visited.checked_add(1).ok_or(StoreError::InvalidSchema)?;
-        let parents = hierarchy.get(&id).ok_or(StoreError::InvalidSchema)?;
-        for parent in parents {
-            let degree = incoming.get_mut(parent).ok_or(StoreError::InvalidSchema)?;
-            *degree = degree.checked_sub(1).ok_or(StoreError::InvalidSchema)?;
-            if *degree == 0 {
-                ready.insert(*parent);
-            }
-        }
-    }
-    if visited == hierarchy.len() {
-        Ok(())
-    } else {
-        Err(StoreError::InvalidSchema)
-    }
-}
-
-fn validate_metadata_reference_target(
-    connection: &Connection,
-    scope: &str,
-    table: Option<&str>,
-    column: Option<&str>,
-    row_id: Option<i64>,
-) -> Result<(), StoreError> {
-    let (requires_table, requires_column, requires_row) = match scope {
-        "geopackage" => (false, false, false),
-        "table" => (true, false, false),
-        "column" => (true, true, false),
-        "row" => (true, false, true),
-        "row/col" => (true, true, true),
-        _ => return Err(StoreError::InvalidSchema),
-    };
-    if table.is_some() != requires_table
-        || column.is_some() != requires_column
-        || row_id.is_some() != requires_row
-    {
-        return Err(StoreError::InvalidSchema);
-    }
-    let Some(table) = table else {
-        return Ok(());
-    };
-    let registered = connection
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM gpkg_contents WHERE table_name=?1)",
-            [table],
-            |row| row.get::<_, bool>(0),
-        )
-        .map_err(|_| StoreError::InvalidSchema)?;
-    if !registered {
-        return Err(StoreError::InvalidSchema);
-    }
-    if let Some(column) = column {
-        let exists = connection
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?1) WHERE name=?2)",
-                params![table, column],
-                |row| row.get::<_, bool>(0),
-            )
-            .map_err(|_| StoreError::InvalidSchema)?;
-        if !exists {
-            return Err(StoreError::InvalidSchema);
-        }
-    }
-    if let Some(row_id) = row_id {
-        let exists = connection
-            .query_row(
-                &format!(
-                    "SELECT EXISTS(SELECT 1 FROM {} WHERE rowid=?1)",
-                    quote(table)
-                ),
-                [row_id],
-                |row| row.get::<_, bool>(0),
-            )
-            .map_err(|_| StoreError::InvalidSchema)?;
-        if !exists {
-            return Err(StoreError::InvalidSchema);
-        }
-    }
-    Ok(())
-}
-
-fn metadata_id_exists(connection: &Connection, id: i64) -> Result<bool, StoreError> {
-    connection
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM gpkg_metadata WHERE id=?1)",
-            [id],
-            |row| row.get::<_, bool>(0),
-        )
-        .map_err(|_| StoreError::InvalidSchema)
 }
 
 fn validate_feature_metadata_references(connection: &Connection) -> Result<(), StoreError> {
@@ -11129,25 +10488,6 @@ mod tests {
             description TEXT,
             CONSTRAINT gdcc_ntv UNIQUE (constraint_name, constraint_type, value)
         );";
-    const METADATA_EXTENSION_SCHEMA: &str = "
-        CREATE TABLE gpkg_metadata (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            md_scope TEXT NOT NULL DEFAULT 'dataset',
-            md_standard_uri TEXT NOT NULL,
-            mime_type TEXT NOT NULL DEFAULT 'text/xml',
-            metadata TEXT NOT NULL DEFAULT ''
-        );
-        CREATE TABLE gpkg_metadata_reference (
-            reference_scope TEXT NOT NULL,
-            table_name TEXT,
-            column_name TEXT,
-            row_id_value INTEGER,
-            timestamp DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-            md_file_id INTEGER NOT NULL,
-            md_parent_id INTEGER,
-            CONSTRAINT crmr_mfi_fk FOREIGN KEY (md_file_id) REFERENCES gpkg_metadata(id),
-            CONSTRAINT crmr_mpi_fk FOREIGN KEY (md_parent_id) REFERENCES gpkg_metadata(id)
-        );";
     const TILE_METADATA_SCHEMA: &str = "
         CREATE TABLE gpkg_tile_matrix_set (
             table_name TEXT NOT NULL PRIMARY KEY,
@@ -11268,30 +10608,6 @@ mod tests {
                     ('roads', 'name', 'road_name', 'Road name', NULL, NULL, 'roadclass'),
                     ('roads', 'payload', 'payload', 'Payload', NULL,
                      'application/octet-stream; profile=\"binary\"', NULL);",
-            )
-            .unwrap();
-    }
-
-    fn enable_metadata_extension(connection: &Connection) {
-        create_extensions(connection);
-        connection.execute_batch(METADATA_EXTENSION_SCHEMA).unwrap();
-        connection
-            .execute_batch(
-                "INSERT INTO gpkg_extensions VALUES
-                    ('gpkg_metadata', NULL, 'gpkg_metadata',
-                     'https://www.geopackage.org/spec140/#extension_metadata', 'read-write'),
-                    ('gpkg_metadata_reference', NULL, 'gpkg_metadata',
-                     'https://www.geopackage.org/spec140/#extension_metadata', 'read-write');
-                 INSERT INTO gpkg_metadata
-                    (id, md_scope, md_standard_uri, mime_type, metadata) VALUES
-                    (1, 'dataset', 'https://example.invalid/metadata', 'application/xml', '<root/>'),
-                    (2, 'feature', 'urn:example:feature', 'application/json', '{}');
-                 INSERT INTO gpkg_metadata_reference VALUES
-                    ('geopackage', NULL, NULL, NULL, '2024-01-01T00:00:00.000Z', 1, NULL),
-                    ('table', 'roads', NULL, NULL, '2024-01-01T00:00:00.001Z', 1, NULL),
-                    ('column', 'roads', 'name', NULL, '2024-01-01T00:00:00.002Z', 1, NULL),
-                    ('row', 'roads', NULL, 1, '2024-01-01T00:00:00.003Z', 2, 1),
-                    ('row/col', 'roads', 'lanes', 2, '2024-01-01T00:00:00.004Z', 2, 1);",
             )
             .unwrap();
     }
@@ -12893,84 +12209,6 @@ mod tests {
     }
 
     #[test]
-    fn validates_structured_metadata_payload_semantics_and_limits() {
-        for (mime_type, payload) in [
-            (
-                "application/json",
-                br#"{"name":"roads","count":2}"#.as_slice(),
-            ),
-            (
-                "application/vnd.example+json; charset=utf-8",
-                b"[true,null,3]",
-            ),
-            (
-                "application/xml",
-                b"<?xml version=\"1.0\"?><root a=\"1\">ok</root>",
-            ),
-            ("text/xml", b"<root>&amp;&#65;&#x41;</root>"),
-            (
-                "application/xml",
-                b"<?xml version=\"1.1\" encoding=\"UTF-8\"?><root>&#1;</root>",
-            ),
-            ("application/xml", b"<?profile safe?><root/>"),
-            ("application/vnd.example+xml", b"<root><child/></root>"),
-            (
-                "application/octet-stream",
-                b"opaque non-structured metadata",
-            ),
-        ] {
-            assert!(valid_metadata_payload(mime_type, payload), "{mime_type}");
-        }
-        for (mime_type, payload) in [
-            ("application/json", b"{".as_slice()),
-            ("application/geo+json", b"{} true"),
-            ("application/xml", b"<root>"),
-            ("application/xml", b"<first/><second/>"),
-            ("application/xml", b"<!DOCTYPE root><root/>"),
-            ("application/xml", b"<root>&custom;</root>"),
-            ("application/xml", b"<root>&#1;</root>"),
-            (
-                "application/xml",
-                b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><root/>",
-            ),
-        ] {
-            assert!(!valid_metadata_payload(mime_type, payload), "{mime_type}");
-        }
-
-        let deep_json = format!("{}0{}", "[".repeat(129), "]".repeat(129));
-        assert!(!valid_metadata_payload(
-            "application/json",
-            deep_json.as_bytes()
-        ));
-        let excessive_json_tokens = format!("[{}0]", "0,".repeat(MAX_METADATA_JSON_TOKENS));
-        assert!(!valid_metadata_payload(
-            "application/json",
-            excessive_json_tokens.as_bytes()
-        ));
-        let deep_xml = format!("{}{}", "<n>".repeat(129), "</n>".repeat(129));
-        assert!(!valid_metadata_payload(
-            "application/xml",
-            deep_xml.as_bytes()
-        ));
-        let excessive_attributes = format!(
-            "<root {}/>",
-            (0..=MAX_METADATA_XML_ATTRIBUTES)
-                .map(|index| format!("a{index}=\"v\""))
-                .collect::<Vec<_>>()
-                .join(" ")
-        );
-        assert!(!valid_metadata_payload(
-            "application/xml",
-            excessive_attributes.as_bytes()
-        ));
-        let excessive_nodes = format!("<root>{}</root>", "<n/>".repeat(MAX_METADATA_XML_NODES));
-        assert!(!valid_metadata_payload(
-            "application/xml",
-            excessive_nodes.as_bytes()
-        ));
-    }
-
-    #[test]
     fn rejects_schema_extension_table_definition_drift() {
         for (needle, replacement) in [
             ("column_name TEXT NOT NULL", "column_name BLOB NOT NULL"),
@@ -13008,138 +12246,40 @@ mod tests {
     }
 
     #[test]
-    fn validates_metadata_extension_scopes_references_and_limits() {
+    fn opens_the_metadata_tables_gdal_and_qgis_write() {
         let (_directory, path) = fixture();
         let connection = Connection::open(&path).unwrap();
-        enable_metadata_extension(&connection);
-        drop(connection);
-        assert!(GeoPackageStore::open(path).is_ok());
-
-        for mutation in [
-            "DELETE FROM gpkg_extensions WHERE table_name='gpkg_metadata_reference'",
-            "UPDATE gpkg_extensions SET scope='write-only' WHERE extension_name='gpkg_metadata'",
-            "UPDATE gpkg_extensions SET column_name='metadata' WHERE table_name='gpkg_metadata'",
-            "UPDATE gpkg_metadata SET md_scope='Dataset' WHERE id=1",
-            "UPDATE gpkg_metadata SET md_standard_uri='not-a-uri' WHERE id=1",
-            "UPDATE gpkg_metadata SET mime_type='invalid' WHERE id=1",
-            "UPDATE gpkg_metadata SET metadata=X'00' WHERE id=1",
-            "UPDATE gpkg_metadata SET metadata='{' WHERE id=2",
-            "UPDATE gpkg_metadata SET metadata='<root>' WHERE id=1",
-            "UPDATE gpkg_metadata SET metadata='<!DOCTYPE root><root/>' WHERE id=1",
-            "UPDATE gpkg_metadata SET metadata='<first/><second/>' WHERE id=1",
-            "UPDATE gpkg_metadata_reference SET reference_scope='package' WHERE reference_scope='geopackage'",
-            "UPDATE gpkg_metadata_reference SET table_name='roads' WHERE reference_scope='geopackage'",
-            "UPDATE gpkg_metadata_reference SET column_name='name' WHERE reference_scope='table'",
-            "UPDATE gpkg_metadata_reference SET column_name='missing' WHERE reference_scope='column'",
-            "UPDATE gpkg_metadata_reference SET row_id_value=9999 WHERE reference_scope='row'",
-            "UPDATE gpkg_metadata_reference SET timestamp='2024-01-01T00:00:00Z' WHERE reference_scope='table'",
-            "UPDATE gpkg_metadata_reference SET md_file_id=9999 WHERE reference_scope='table'",
-            "UPDATE gpkg_metadata_reference SET md_parent_id=md_file_id WHERE reference_scope='row'",
-            "UPDATE gpkg_metadata_reference SET md_parent_id=9999 WHERE reference_scope='row'",
-            "INSERT INTO gpkg_metadata
-                (id, md_scope, md_standard_uri, mime_type, metadata) VALUES
-                (3, 'dataset', 'urn:example:third', 'application/json', '{}');
-             UPDATE gpkg_metadata_reference SET md_parent_id=3
-                WHERE reference_scope='geopackage';
-             INSERT INTO gpkg_metadata_reference VALUES
-                ('geopackage', NULL, NULL, NULL, '2024-01-01T00:00:00.005Z', 3, 2)",
-        ] {
-            let (_directory, path) = fixture();
-            let connection = Connection::open(&path).unwrap();
-            enable_metadata_extension(&connection);
-            connection
-                .pragma_update(None, "foreign_keys", false)
-                .unwrap();
-            connection.execute_batch(mutation).unwrap();
-            drop(connection);
-            assert!(
-                matches!(GeoPackageStore::open(path), Err(StoreError::InvalidSchema)),
-                "{mutation}"
-            );
-        }
-
-        let (_directory, oversized_path) = fixture();
-        let connection = Connection::open(&oversized_path).unwrap();
-        enable_metadata_extension(&connection);
+        create_extensions(&connection);
         connection
-            .execute(
-                "UPDATE gpkg_metadata SET metadata=?1 WHERE id=1",
-                ["x".repeat(MAX_METADATA_BYTES + 1)],
+            .execute_batch(
+                "CREATE TABLE gpkg_metadata (
+                    id INTEGER CONSTRAINT m_pk PRIMARY KEY ASC NOT NULL,
+                    md_scope TEXT NOT NULL DEFAULT 'dataset',
+                    md_standard_uri TEXT NOT NULL,
+                    mime_type TEXT NOT NULL DEFAULT 'text/xml',
+                    metadata TEXT NOT NULL DEFAULT ''
+                );
+                CREATE TABLE gpkg_metadata_reference (
+                    reference_scope TEXT NOT NULL, table_name TEXT, column_name TEXT,
+                    row_id_value INTEGER,
+                    timestamp DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                    md_file_id INTEGER NOT NULL, md_parent_id INTEGER,
+                    CONSTRAINT crmr_mfi_fk FOREIGN KEY (md_file_id) REFERENCES gpkg_metadata(id),
+                    CONSTRAINT crmr_mpi_fk FOREIGN KEY (md_parent_id) REFERENCES gpkg_metadata(id)
+                );
+                INSERT INTO gpkg_extensions VALUES
+                    ('gpkg_metadata', NULL, 'gpkg_metadata',
+                     'http://www.geopackage.org/spec120/#extension_metadata', 'read-write'),
+                    ('gpkg_metadata_reference', NULL, 'gpkg_metadata',
+                     'http://www.geopackage.org/spec120/#extension_metadata', 'read-write');
+                INSERT INTO gpkg_metadata VALUES (1, 'dataset', 'http://mrcc.com/qgis.dtd', 'text/xml',
+                    '<!DOCTYPE qgis PUBLIC ''http://mrcc.com/qgis.dtd'' ''SYSTEM''><qgis/>');
+                INSERT INTO gpkg_metadata_reference VALUES
+                    ('table', 'roads', NULL, NULL, '2024-01-01T00:00:00.000Z', 1, NULL);",
             )
             .unwrap();
         drop(connection);
-        assert!(matches!(
-            GeoPackageStore::open(oversized_path),
-            Err(StoreError::InvalidSchema)
-        ));
-
-        let mut connection = Connection::open_in_memory().unwrap();
-        create_core_metadata(&connection);
-        create_extensions(&connection);
-        connection.execute_batch(METADATA_EXTENSION_SCHEMA).unwrap();
-        let transaction = connection.transaction().unwrap();
-        for index in 0..=MAX_METADATA_ROWS {
-            transaction
-                .execute(
-                    "INSERT INTO gpkg_metadata
-                     (md_scope, md_standard_uri, mime_type, metadata)
-                     VALUES ('dataset', 'urn:test', 'text/plain', ?1)",
-                    [index.to_string()],
-                )
-                .unwrap();
-        }
-        transaction.commit().unwrap();
-        assert_eq!(
-            validate_metadata_extension(&connection),
-            Err(StoreError::InvalidSchema)
-        );
-    }
-
-    #[test]
-    fn rejects_metadata_extension_definition_drift_and_accepts_legacy_registration_gap() {
-        for (needle, replacement) in [
-            (
-                "id INTEGER PRIMARY KEY AUTOINCREMENT",
-                "id INTEGER PRIMARY KEY",
-            ),
-            ("md_scope TEXT NOT NULL", "md_scope TEXT"),
-            ("DEFAULT 'dataset'", "DEFAULT 'series'"),
-            ("mime_type TEXT NOT NULL", "mime_type BLOB NOT NULL"),
-            ("reference_scope TEXT NOT NULL", "reference_scope TEXT"),
-            ("row_id_value INTEGER", "row_id_value TEXT"),
-            (
-                "CONSTRAINT crmr_mfi_fk FOREIGN KEY (md_file_id) REFERENCES gpkg_metadata(id),",
-                "",
-            ),
-        ] {
-            let connection = Connection::open_in_memory().unwrap();
-            create_core_metadata(&connection);
-            create_extensions(&connection);
-            connection
-                .execute_batch(&METADATA_EXTENSION_SCHEMA.replacen(needle, replacement, 1))
-                .unwrap();
-            connection
-                .execute_batch(
-                    "INSERT INTO gpkg_extensions VALUES
-                        ('gpkg_metadata',NULL,'gpkg_metadata','Extension Title','read-write'),
-                        ('gpkg_metadata_reference',NULL,'gpkg_metadata','Extension Title','read-write');",
-                )
-                .unwrap();
-            assert_eq!(
-                validate_metadata_extension(&connection),
-                Err(StoreError::InvalidSchema),
-                "{needle}"
-            );
-        }
-
-        let (_directory, legacy_path) = fixture();
-        let connection = Connection::open(&legacy_path).unwrap();
-        connection
-            .pragma_update(None, "user_version", 10_200_u32)
-            .unwrap();
-        connection.execute_batch(METADATA_EXTENSION_SCHEMA).unwrap();
-        drop(connection);
-        assert!(GeoPackageStore::open(legacy_path).is_ok());
+        GeoPackageStore::open(path).unwrap();
     }
 
     #[test]
@@ -17189,10 +16329,6 @@ mod tests {
             ("CRS WKT", validate_crs_wkt_extension(&connection)),
             ("RTree", validate_rtree_extensions(&connection)),
             ("schema extension", validate_schema_extension(&connection)),
-            (
-                "metadata extension",
-                validate_metadata_extension(&connection),
-            ),
             (
                 "feature references",
                 validate_feature_metadata_references(&connection),

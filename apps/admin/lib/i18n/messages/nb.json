@@ -508,6 +508,7 @@
   "담당자 정보를 저장했습니다.": "Kontaktinformasjonen er lagret.",
   "대기": "Venter",
   "대상": "Mål",
+  "대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.": "Målserveren godtar ikke kontaktinformasjon. Oppdater serveren til en nyere versjon.",
   "대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.": "Målserveren godtar ikke regler for datatilgang (eldre TASTEGEO). Oppgrader serveren.",
   "대상 서버에 맞는 연결 정보를 넣으세요.": "Angi tilkoblingsinformasjon for målserveren.",
   "대상 TASTEGEO": "Mål-TASTEGEO",

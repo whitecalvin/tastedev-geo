@@ -244,7 +244,7 @@ impl ShapefileStore {
     }
 
     /// Opens a GeoServer-compatible source: explicit charset wins over CPG;
-    /// otherwise CPG is used, with ISO-8859-1 as the source default.
+    /// otherwise CPG is used, then what the text looks like, with ISO-8859-1 as the source default.
     ///
     /// # Errors
     /// Returns the same bounded path, sidecar, schema and backend errors as `open_within`.
@@ -321,7 +321,7 @@ impl ShapefileStore {
         sidecar(&path, "shx")?;
         let encoding = match explicit_encoding {
             Some(encoding) => encoding,
-            None => cpg_encoding(&path)?.unwrap_or(fallback_encoding),
+            None => detected_encoding(&path, &dbf)?.unwrap_or(fallback_encoding),
         };
         let mut schema_type_hints = read_schema_type_hints(&path, &dbf, encoding)?;
         let dbase = encoded_dbase_reader(&dbf, encoding)?;
@@ -642,10 +642,76 @@ impl ShapefileEncoding {
             "UTF8" | "65001" => Ok(Self::Utf8),
             "WINDOWS1252" | "CP1252" | "1252" => Ok(Self::Windows1252),
             "ISO88591" | "LATIN1" | "88591" => Ok(Self::Iso8859_1),
-            "EUCKR" | "CP949" | "WINDOWS949" | "949" => Ok(Self::EucKr),
+            "EUCKR" | "CP949" | "MS949" | "WINDOWS949" | "XWINDOWS949" | "949" => Ok(Self::EucKr),
             _ => Err(StoreError::InvalidSchema),
         }
     }
+}
+
+/// The `.cpg` label for the text of a `.dbf` without one, which would be read as ISO-8859-1.
+/// shortcut: looks at the first MiB only, read it all when Korean text starts later in a file.
+///
+/// # Errors
+/// Returns what prevents the file from being read.
+pub fn guess_charset(dbf: &Path) -> std::io::Result<Option<&'static str>> {
+    let mut head = Vec::new();
+    File::open(dbf)?.take(1024 * 1024).read_to_end(&mut head)?;
+    Ok(dbf_charset(&head))
+}
+
+/// UTF-8 or the CP949 most Korean data is in; nothing for other text.
+fn dbf_charset(dbf: &[u8]) -> Option<&'static str> {
+    let records = usize::from(u16::from_le_bytes([*dbf.get(8)?, *dbf.get(9)?]));
+    let names = dbf
+        .get(32..records)?
+        .chunks(32)
+        .filter_map(|field| field.get(..11));
+    let text = [
+        names.collect::<Vec<_>>().concat().as_slice(),
+        dbf.get(records..)?,
+    ]
+    .concat();
+    let (mut unicode, mut broken) = (0_usize, 0_usize);
+    for character in String::from_utf8_lossy(&text).chars() {
+        unicode += usize::from(!character.is_ascii() && character != char::REPLACEMENT_CHARACTER);
+        broken += usize::from(character == char::REPLACEMENT_CHARACTER);
+    }
+    // Names and values may be cut inside a character, so a tenth may be broken.
+    if unicode > 0 && broken * 9 <= unicode {
+        return Some("UTF-8");
+    }
+    let (mut hangul, mut extended, mut other, mut at) = (0_usize, 0_usize, 0_usize, 0);
+    while let Some(byte) = text.get(at) {
+        // The KS X 1001 rows of Hangul syllables.
+        if matches!(byte, 0xb0..=0xc8) && text.get(at + 1).is_some_and(|next| *next >= 0xa1) {
+            hangul += 1;
+            at += 1;
+        // The syllables CP949 adds to them are rare, and Shift_JIS uses the same bytes.
+        } else if matches!(byte, 0x81..=0xa0)
+            && matches!(
+                text.get(at + 1),
+                Some(0x41..=0x5a | 0x61..=0x7a | 0x81..=0xfe)
+            )
+        {
+            extended += 1;
+            at += 1;
+        } else if !byte.is_ascii() {
+            other += 1;
+        }
+        at += 1;
+    }
+    (hangul > 0 && extended <= hangul && other * 9 <= hangul).then_some("CP949")
+}
+
+/// The encoding a `.cpg` names, else the one the text looks like.
+fn detected_encoding(path: &Path, dbf: &Path) -> Result<Option<ShapefileEncoding>, StoreError> {
+    if let Some(encoding) = cpg_encoding(path)? {
+        return Ok(Some(encoding));
+    }
+    guess_charset(dbf)
+        .map_err(|_| StoreError::Backend)?
+        .map(ShapefileEncoding::from_label)
+        .transpose()
 }
 
 fn encoded_dbase_reader(
@@ -1761,6 +1827,33 @@ mod tests {
             .unwrap();
         assert_eq!(shape_values.len(), 1);
         assert_eq!(shape_values[0].values, package_values[0].values);
+    }
+
+    #[test]
+    fn guesses_the_text_of_a_dbf_without_a_cpg() {
+        let dbf = |name: &[u8], value: &[u8]| {
+            let mut out = vec![0; 64];
+            out[8] = 65;
+            out[32..32 + name.len()].copy_from_slice(name);
+            [out.as_slice(), b"\r ", value].concat()
+        };
+        let korean = |text| encoding_rs::EUC_KR.encode(text).0.into_owned();
+        let name = korean("명칭");
+        assert_eq!(dbf_charset(&dbf(&name, b"a")), Some("CP949"));
+        let value = korean("서울특별시 종로구");
+        assert_eq!(dbf_charset(&dbf(b"NAME", &value)), Some("CP949"));
+        let value = korean("똠방각하");
+        assert_eq!(dbf_charset(&dbf(b"NAME", &value)), Some("CP949"));
+        assert_eq!(dbf_charset(&dbf("명칭".as_bytes(), b"a")), Some("UTF-8"));
+        // ASCII, Latin-1 and Shift_JIS stay as they are.
+        for value in [
+            &b"Seoul"[..],
+            b"Z\xfcrich Gen\xe8ve",
+            b"\x93\x8c\x8b\x9e\x82\xcc",
+        ] {
+            assert_eq!(dbf_charset(&dbf(b"NAME", value)), None);
+        }
+        assert_eq!(dbf_charset(b"short"), None);
     }
 
     #[tokio::test]

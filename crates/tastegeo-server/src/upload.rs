@@ -1,6 +1,7 @@
 //! Uploading data files over REST, as `GeoServer` does:
 //!
-//! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.shp` — a zip holding one or more shapefiles,
+//! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.shp` — a zip holding one or more shapefiles
+//!   (`charset` names the character set of their text),
 //! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.gpkg` — a `GeoPackage`,
 //! - `PUT /rest/workspaces/{ws}/datastores/{store}/file.parquet` — a `GeoParquet` file, kept as a
 //!   `GeoPackage`,
@@ -108,55 +109,24 @@ fn entry_name(bytes: &[u8]) -> String {
     )
 }
 
-/// The `.cpg` label for the text of a `.dbf` without one, which would be read as ISO-8859-1:
-/// UTF-8 or the CP949 most Korean data is in; nothing for other text.
-fn dbf_charset(dbf: &[u8]) -> Option<&'static str> {
-    let records = usize::from(u16::from_le_bytes([*dbf.get(8)?, *dbf.get(9)?]));
-    let names = dbf
-        .get(32..records)?
-        .chunks(32)
-        .filter_map(|field| field.get(..11));
-    let text = [
-        names.collect::<Vec<_>>().concat().as_slice(),
-        dbf.get(records..)?,
-    ]
-    .concat();
-    let (mut unicode, mut broken) = (0_usize, 0_usize);
-    for character in String::from_utf8_lossy(&text).chars() {
-        unicode += usize::from(!character.is_ascii() && character != char::REPLACEMENT_CHARACTER);
-        broken += usize::from(character == char::REPLACEMENT_CHARACTER);
-    }
-    // Names and values may be cut inside a character, so a tenth may be broken.
-    if unicode > 0 && broken * 9 <= unicode {
-        return Some("UTF-8");
-    }
-    let (mut hangul, mut other, mut at) = (0_usize, 0_usize, 0);
-    while let Some(byte) = text.get(at) {
-        // The KS X 1001 rows of Hangul syllables.
-        if matches!(byte, 0xb0..=0xc8) && text.get(at + 1).is_some_and(|next| *next >= 0xa1) {
-            hangul += 1;
-            at += 1;
-        } else if !byte.is_ascii() {
-            other += 1;
-        }
-        at += 1;
-    }
-    (hangul > 0 && other * 9 <= hangul).then_some("CP949")
-}
-
-/// Writes a `.cpg` next to each shapefile that came without one and holds Korean or UTF-8 text.
-fn write_charsets(directory: &Path, names: &[String]) -> std::io::Result<()> {
+/// Writes `charset` to the `.cpg` of each shapefile; without one, only to those that came without a
+/// `.cpg` and hold Korean or UTF-8 text.
+fn write_charsets(
+    directory: &Path,
+    names: &[String],
+    charset: Option<&str>,
+) -> std::io::Result<()> {
     for name in names.iter().filter(|name| extension_of(name) == "dbf") {
         let path = directory.join(name);
         let label = path.with_extension("cpg");
+        if let Some(charset) = charset {
+            std::fs::write(label, charset)?;
+            continue;
+        }
         if label.exists() {
             continue;
         }
-        let mut head = Vec::new();
-        std::fs::File::open(&path)?
-            .take(1024 * 1024)
-            .read_to_end(&mut head)?;
-        if let Some(charset) = dbf_charset(&head) {
+        if let Some(charset) = tastegeo_store_shapefile::guess_charset(&path)? {
             std::fs::write(label, charset)?;
         }
     }
@@ -279,6 +249,19 @@ fn store_only(raw: Option<&str>) -> bool {
     form_urlencoded::parse(raw.unwrap_or_default().as_bytes()).any(|(key, value)| {
         key.eq_ignore_ascii_case("configure") && value.eq_ignore_ascii_case("none")
     })
+}
+
+/// The `charset` the text of a shapefile is in, as `GeoServer` takes it.
+fn charset_of(raw: Option<&str>) -> Result<Option<String>, &'static str> {
+    let charset = form_urlencoded::parse(raw.unwrap_or_default().as_bytes())
+        .find(|(key, _)| key.eq_ignore_ascii_case("charset"))
+        .map(|(_, value)| value.into_owned());
+    match &charset {
+        Some(label) if tastegeo_store_shapefile::ShapefileEncoding::from_label(label).is_err() => {
+            Err("the charset is not supported")
+        }
+        _ => Ok(charset),
+    }
 }
 
 /// The folder an upload is written to. Unless the store made of it is in the catalog, it is removed
@@ -501,6 +484,10 @@ pub(crate) async fn upload_data_store_file(
         "file.parquet" | "file.geoparquet" => state.limits.max_upload_bytes.min(MAX_PARQUET_BYTES),
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
+    let charset = match charset_of(raw.as_deref()) {
+        Ok(charset) => charset,
+        Err(message) => return bad(message),
+    };
     let upload = match Upload::claim(&state, &runtime, &workspace, &store) {
         Ok(upload) => upload,
         Err(response) => return response,
@@ -520,7 +507,7 @@ pub(crate) async fn upload_data_store_file(
             Ok(names) => names,
             Err(response) => return response,
         };
-        if write_charsets(&directory, &names).is_err() {
+        if write_charsets(&directory, &names, charset.as_deref()).is_err() {
             return unwritten();
         }
         let mut shapefiles = names.iter().filter(|name| extension_of(name) == "shp");
@@ -571,7 +558,10 @@ pub(crate) async fn upload_data_store_file(
             for (name, srs) in &types {
                 generation = staged
                     .create_feature_type(&workspace, &store, name, name.clone(), srs.clone(), None)
-                    .map_err(|_| StoreMutationError::Invalid)?;
+                    .map_err(|error| match error {
+                        super::FeatureTypeMutationError::Conflict => StoreMutationError::Conflict,
+                        _ => StoreMutationError::Invalid,
+                    })?;
             }
         }
         Ok::<u64, StoreMutationError>(generation)
@@ -716,7 +706,10 @@ pub(crate) async fn upload_coverage_store_file(
         if publish {
             generation = staged
                 .create_coverage(&workspace, &store, &store, store.clone(), srs.clone())
-                .map_err(|_| StoreMutationError::Invalid)?;
+                .map_err(|error| match error {
+                    super::CoverageMutationError::Conflict => StoreMutationError::Conflict,
+                    _ => StoreMutationError::Invalid,
+                })?;
         }
         Ok::<u64, StoreMutationError>(generation)
     })
@@ -793,31 +786,6 @@ pub(crate) mod tests {
         out.extend_from_slice(&start.to_le_bytes());
         out.extend_from_slice(&0_u16.to_le_bytes());
         out
-    }
-
-    #[test]
-    fn guesses_the_text_of_a_dbf_without_a_cpg() {
-        let dbf = |name: &[u8], value: &[u8]| {
-            let mut out = vec![0; 64];
-            out[8] = 65;
-            out[32..32 + name.len()].copy_from_slice(name);
-            [out.as_slice(), b"\r ", value].concat()
-        };
-        let korean = |text| encoding_rs::EUC_KR.encode(text).0.into_owned();
-        let name = korean("명칭");
-        assert_eq!(dbf_charset(&dbf(&name, b"a")), Some("CP949"));
-        let value = korean("서울특별시 종로구");
-        assert_eq!(dbf_charset(&dbf(b"NAME", &value)), Some("CP949"));
-        assert_eq!(dbf_charset(&dbf("명칭".as_bytes(), b"a")), Some("UTF-8"));
-        // ASCII, Latin-1 and Shift_JIS stay as they are.
-        for value in [
-            &b"Seoul"[..],
-            b"Z\xfcrich Gen\xe8ve",
-            b"\x93\x8c\x8b\x9e\x82\xcc",
-        ] {
-            assert_eq!(dbf_charset(&dbf(b"NAME", value)), None);
-        }
-        assert_eq!(dbf_charset(b"short"), None);
     }
 
     #[test]

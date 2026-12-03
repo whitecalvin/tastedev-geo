@@ -410,7 +410,7 @@ test('레이어 상세에서 형식을 골라 피처를 내려받는다', async 
     await expect(link).toHaveAttribute('href', '/api/tastegeo/features/download?layer=topp%3Alayers-1&format=geopackage', { timeout: 1000 });
   }).toPass();
   const response = await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=kml');
-  expect(response.headers()['content-disposition']).toBe('attachment; filename=layers-1.kml');
+  expect(response.headers()['content-disposition']).toBe("attachment; filename*=UTF-8''layers-1.kml");
   expect((await page.request.get('/api/tastegeo/features/download?layer=topp%3Alayers-1&format=exe')).status()).toBe(400);
 });
 
@@ -508,6 +508,10 @@ test('데이터 올리기는 파일 종류에 맞는 REST 로 보내고 만든 �
   await page.getByRole('button', { name: '올리기' }).click();
   await expect(page.getByRole('status')).toContainText('seoul_roads');
   await expect(page.getByRole('link', { name: /:roads$/ })).toBeVisible();
+  await page.getByLabel('올릴 파일').setInputFiles({ name: '도로 중심선.zip', mimeType: 'application/zip', buffer: Buffer.from('PK fake zip') });
+  await expect(page.getByLabel('저장소 이름')).toHaveValue('도로_중심선');
+  await page.getByRole('button', { name: '올리기' }).click();
+  await expect(page.getByRole('status')).toContainText('도로_중심선');
   await page.getByLabel('올릴 파일').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
   await expect(page.getByText('.zip(Shapefile) · .gpkg · .parquet · .tif 파일만 올릴 수 있습니다.')).toBeVisible();
   await expect(page.getByRole('button', { name: '올리기' })).toBeDisabled();

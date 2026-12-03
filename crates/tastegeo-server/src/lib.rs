@@ -50338,7 +50338,7 @@ EOF
         let written = data_dir.path().join("data/demo/usa");
         assert!(written.join("states.shp").is_file() && !written.join("readme.txt").exists());
 
-        let (status, _) = put("/rest/workspaces/demo/datastores/usa/file.shp", zip).await;
+        let (status, _) = put("/rest/workspaces/demo/datastores/usa/file.shp", zip.clone()).await;
         assert_eq!(status, StatusCode::CONFLICT);
         let (status, body) = put(
             "/rest/workspaces/demo/datastores/empty/file.shp",
@@ -50429,6 +50429,32 @@ EOF
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert!(!data_dir.path().join("data/demo/bad").exists());
+
+        // `charset` names the text of a shapefile, whatever came in the zip.
+        let (status, body) = put(
+            "/rest/workspaces/demo/datastores/cp949/file.shp?configure=none&charset=x-windows-949",
+            zip.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+        assert_eq!(
+            std::fs::read(data_dir.path().join("data/demo/cp949/states.cpg")).unwrap(),
+            b"x-windows-949"
+        );
+        // A layer of that name is there already.
+        let (status, body) = put(
+            "/rest/workspaces/demo/datastores/again/file.shp",
+            zip.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CONFLICT, "{body}");
+        assert!(!data_dir.path().join("data/demo/again").exists());
+        let (status, _) = put(
+            "/rest/workspaces/demo/datastores/unknown/file.shp?charset=klingon",
+            zip.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
 
         // A grid without a `.prj` makes a store; its coverage names the CRS later.
         let grid = upload::tests::zip(&[(

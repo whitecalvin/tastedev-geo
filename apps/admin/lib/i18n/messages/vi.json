@@ -508,6 +508,7 @@
   "담당자 정보를 저장했습니다.": "Đã lưu thông tin liên hệ.",
   "대기": "Đang chờ",
   "대상": "Đối tượng",
+  "대상 서버가 담당자 정보를 받지 않습니다. 서버를 새 버전으로 올리세요.": "Máy chủ đích không nhận thông tin liên hệ. Hãy cập nhật máy chủ lên phiên bản mới hơn.",
   "대상 서버가 데이터 접근 규칙을 받지 않습니다(옛 TASTEGEO). 서버를 새 판으로 올리세요.": "Máy chủ đích không nhận quy tắc truy cập dữ liệu (TASTEGEO phiên bản cũ). Hãy nâng cấp máy chủ lên phiên bản mới.",
   "대상 서버에 맞는 연결 정보를 넣으세요.": "Nhập thông tin kết nối của máy chủ đích.",
   "대상 TASTEGEO": "TASTEGEO đích",
