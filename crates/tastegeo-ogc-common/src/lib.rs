@@ -12,7 +12,7 @@ use thiserror::Error;
 pub const COMPONENT: &str = "ogc_common";
 
 /// Protocol-neutral OWS provider/contact metadata imported from the catalog.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServiceProvider {
     pub name: String,
     pub individual_name: String,

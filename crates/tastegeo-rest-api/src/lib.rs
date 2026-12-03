@@ -1262,6 +1262,49 @@ pub fn parse_url_check_xml(
     })
 }
 
+/// Parses a `GeoServer` contact document into its values by name. Fields that are not text are
+/// left out, as `GeoServer` writes an identifier and nested documents along with the values.
+///
+/// # Errors
+/// Returns [`ContractError::InvalidDocument`] for malformed or oversized input.
+pub fn parse_contact_json(
+    input: &[u8],
+    max_bytes: usize,
+) -> Result<Vec<(String, String)>, ContractError> {
+    if input.len() > max_bytes {
+        return Err(ContractError::InvalidDocument);
+    }
+    let document: serde_json::Value =
+        serde_json::from_slice(input).map_err(|_| ContractError::InvalidDocument)?;
+    let contact = document["contact"]
+        .as_object()
+        .ok_or(ContractError::InvalidDocument)?;
+    Ok(contact
+        .iter()
+        .filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())))
+        .collect())
+}
+
+/// The same as [`parse_contact_json`] for XML.
+///
+/// # Errors
+/// Returns [`ContractError::InvalidDocument`] for malformed, unsafe or oversized input.
+pub fn parse_contact_xml(
+    input: &[u8],
+    max_bytes: usize,
+) -> Result<Vec<(String, String)>, ContractError> {
+    let root = parse_bounded_xml_tree(input, max_bytes, 4, 64)?;
+    if root.name != "contact" {
+        return Err(ContractError::InvalidDocument);
+    }
+    Ok(root
+        .children
+        .into_iter()
+        .filter(|node| node.children.is_empty())
+        .map(|node| (node.name, node.text))
+        .collect())
+}
+
 #[must_use]
 pub fn url_check_list(names: impl IntoIterator<Item = String>, base: &str) -> UrlCheckList {
     UrlCheckList {

@@ -2836,6 +2836,7 @@ name = "tastegeo-catalog"
 version = "0.1.0"
 dependencies = [
  "arc-swap",
+ "chrono",
  "quick-xml",
  "regex",
  "serde",
@@ -2894,6 +2895,7 @@ dependencies = [
  "tastegeo-crs",
  "tastegeo-datastore-api",
  "tastegeo-filter",
+ "tastegeo-ogc-common",
 ]
 
 [[package]]

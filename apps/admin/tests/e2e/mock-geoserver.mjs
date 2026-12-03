@@ -26,6 +26,8 @@ const written = new Set(['/rest/styles/line.json']);
 
 let flowText = 'ows.global=100\n';
 
+let contact = { contactOrganization: '이전 기관' };
+
 createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1');
   const target = url.pathname.startsWith('/target/geoserver/');
@@ -58,6 +60,13 @@ createServer((request, response) => {
     if (request.method !== 'POST') return json(response, 200, state);
     request.resume();
     return json(response, 200, { summary: { workspaces: 1, stores: 0, resources: 0, styles: 0, layers: 1, layerGroups: 0 } });
+  }
+  if (path === '/rest/settings.json') return json(response, 200, { global: { settings: { charset: 'UTF-8' } } });
+  if (path === '/rest/settings/contact.json') return json(response, 200, { contact });
+  if (path === '/rest/settings/contact' && request.method === 'PUT') {
+    const chunks = []; request.on('data', (chunk) => chunks.push(chunk));
+    request.on('end', () => { contact = JSON.parse(Buffer.concat(chunks).toString()).contact; response.writeHead(200); response.end(); });
+    return;
   }
   if (path === '/admin/control-flow') {
     const answer = () => json(response, 200, {

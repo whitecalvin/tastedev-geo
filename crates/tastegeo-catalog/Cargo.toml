@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 [dependencies]
 arc-swap.workspace = true
+chrono.workspace = true
 tastegeo-config = { path = "../tastegeo-config", version = "0.1.0" }
 tastegeo-style = { path = "../tastegeo-style", version = "0.1.0" }
 quick-xml.workspace = true

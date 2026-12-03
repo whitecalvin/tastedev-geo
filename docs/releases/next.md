@@ -20,6 +20,8 @@
 - PostGIS 레이어의 작은 요청이 더 빨라졌고, 요청이 몰려도 데이터베이스 연결 한도를 넘어 실패하지 않습니다.
 - 점이나 작은 도형이 많은 지도를 더 빠르게 그립니다.
 - PostGIS의 실수 열을 정수와 비교하는 조건이 오류가 나던 문제를 수정했습니다.
+- CSW 레코드에 담당자, 변경 시각, 좌표계를 넣었습니다. 변경 시각과 기관 이름으로 레코드를 검색할 수 있습니다.
+- 관리 콘솔의 「시스템 → 전역 설정」에서 서비스 담당자 정보를 편집할 수 있습니다. 설정을 바꾸면 GetCapabilities에서 담당자 정보가 사라지던 문제를 고쳤습니다.
 
 ## What's new [en]
 
@@ -37,6 +39,8 @@
 - Small requests to PostGIS layers are faster, and bursts of requests no longer fail by exceeding the database's connection limit.
 - Maps with many points or small shapes are drawn faster.
 - Fixed filters that compare a PostGIS floating-point column with a whole number returning an error.
+- CSW records now include the contact, the time of the last change and the coordinate system. Records can be searched by change time and organization.
+- Service contact information can be edited in the admin console under System → Global settings. Fixed contact information disappearing from GetCapabilities after a configuration change.
 
 ## What's new [ja]
 
@@ -54,6 +58,8 @@
 - PostGIS レイヤーへの小さなリクエストが速くなり、リクエストが集中してもデータベースの接続数の上限を超えて失敗しなくなりました。
 - 点や小さな図形が多い地図をより速く描画します。
 - PostGIS の実数列を整数と比較する条件がエラーになる問題を修正しました。
+- CSW レコードに担当者、変更日時、座標系を追加しました。変更日時と組織名でレコードを検索できます。
+- 管理コンソールのグローバル設定でサービスの担当者情報を編集できます。設定を変更すると GetCapabilities から担当者情報が消える問題を修正しました。
 
 ## What's new [zh]
 
@@ -71,6 +77,8 @@
 - PostGIS 图层的小型请求更快，请求集中时也不再因超出数据库连接上限而失败。
 - 包含大量点或小图形的地图绘制更快。
 - 修复了将 PostGIS 浮点列与整数比较的条件报错的问题。
+- CSW 记录现包含联系人、修改时间和坐标系，并可按修改时间和机构名称搜索。
+- 可在管理控制台的全局设置中编辑服务联系信息。修复了更改配置后 GetCapabilities 中的联系信息消失的问题。
 
 ## What's new [zh-hant]
 
@@ -88,6 +96,8 @@
 - PostGIS 圖層的小型請求更快，請求集中時也不再因超出資料庫連線上限而失敗。
 - 包含大量點或小圖形的地圖繪製更快。
 - 修正了將 PostGIS 浮點欄位與整數比較的條件發生錯誤的問題。
+- CSW 記錄現包含聯絡人、修改時間與座標系統，並可依修改時間和機構名稱搜尋。
+- 可在管理主控台的全域設定中編輯服務聯絡資訊。修正了變更設定後 GetCapabilities 中的聯絡資訊消失的問題。
 
 ## What's new [de]
 
@@ -105,6 +115,8 @@
 - Kleine Anfragen an PostGIS-Layer sind schneller, und Anfragespitzen scheitern nicht mehr am Verbindungslimit der Datenbank.
 - Karten mit vielen Punkten oder kleinen Formen werden schneller gezeichnet.
 - Filter, die eine PostGIS-Gleitkommaspalte mit einer ganzen Zahl vergleichen, liefern keinen Fehler mehr.
+- CSW-Datensätze enthalten jetzt Kontakt, Änderungszeit und Koordinatensystem. Nach Änderungszeit und Organisation kann gesucht werden.
+- Die Kontaktdaten der Dienste lassen sich in der Verwaltungskonsole unter den globalen Einstellungen bearbeiten. Behoben: Nach einer Konfigurationsänderung fehlten die Kontaktdaten in GetCapabilities.
 
 ## What's new [fr]
 
@@ -122,6 +134,8 @@
 - Les petites requêtes sur les couches PostGIS sont plus rapides et les pics de requêtes n’échouent plus en dépassant la limite de connexions de la base.
 - Les cartes comportant beaucoup de points ou de petites formes sont dessinées plus vite.
 - Correction des filtres comparant une colonne PostGIS à virgule flottante à un entier, qui renvoyaient une erreur.
+- Les enregistrements CSW incluent désormais le contact, la date de modification et le système de coordonnées. La recherche par date de modification et par organisation est possible.
+- Les coordonnées des services se modifient dans les paramètres globaux de la console d’administration. Correction : elles disparaissaient des GetCapabilities après un changement de configuration.
 
 ## What's new [es]
 
@@ -139,6 +153,8 @@
 - Las peticiones pequeñas a capas PostGIS son más rápidas y los picos de peticiones ya no fallan por superar el límite de conexiones de la base de datos.
 - Los mapas con muchos puntos o formas pequeñas se dibujan más rápido.
 - Corregidos los filtros que comparan una columna PostGIS de coma flotante con un número entero y daban error.
+- Los registros CSW incluyen ahora el contacto, la fecha de modificación y el sistema de coordenadas. Se pueden buscar por fecha de modificación y organización.
+- Los datos de contacto de los servicios se editan en la configuración global de la consola de administración. Corregido: desaparecían de GetCapabilities tras un cambio de configuración.
 
 ## What's new [pt]
 
@@ -156,6 +172,8 @@
 - Os pedidos pequenos a camadas PostGIS são mais rápidos e os picos de pedidos já não falham por excederem o limite de ligações da base de dados.
 - Os mapas com muitos pontos ou formas pequenas são desenhados mais depressa.
 - Corrigidos os filtros que comparam uma coluna PostGIS de vírgula flutuante com um número inteiro e davam erro.
+- Os registos CSW incluem agora o contacto, a data de modificação e o sistema de coordenadas. É possível pesquisar por data de modificação e organização.
+- Os dados de contacto dos serviços podem ser editados nas definições globais da consola de administração. Corrigido: desapareciam do GetCapabilities após uma alteração da configuração.
 
 ## What's new [it]
 
@@ -173,6 +191,8 @@
 - Le piccole richieste ai layer PostGIS sono più veloci e i picchi di richieste non falliscono più superando il limite di connessioni del database.
 - Le mappe con molti punti o piccole forme vengono disegnate più velocemente.
 - Corretti i filtri che confrontano una colonna PostGIS in virgola mobile con un numero intero e restituivano un errore.
+- I record CSW includono ora il contatto, la data di modifica e il sistema di coordinate. È possibile cercarli per data di modifica e organizzazione.
+- Le informazioni di contatto dei servizi si modificano nelle impostazioni globali della console di amministrazione. Corretto: scomparivano da GetCapabilities dopo una modifica della configurazione.
 
 ## What's new [ru]
 
@@ -190,6 +210,8 @@
 - Небольшие запросы к слоям PostGIS выполняются быстрее, а всплески запросов больше не завершаются ошибкой из-за лимита подключений к базе данных.
 - Карты с множеством точек или мелких фигур рисуются быстрее.
 - Исправлена ошибка в условиях, сравнивающих столбец PostGIS с плавающей точкой с целым числом.
+- Записи CSW теперь содержат контакт, время изменения и систему координат. Их можно искать по времени изменения и организации.
+- Контактные данные служб можно изменить в глобальных настройках консоли администрирования. Исправлено исчезновение контактных данных из GetCapabilities после изменения конфигурации.
 
 ## What's new [uk]
 
@@ -207,6 +229,8 @@
 - Невеликі запити до шарів PostGIS виконуються швидше, а сплески запитів більше не завершуються помилкою через ліміт підключень до бази даних.
 - Карти з великою кількістю точок або дрібних фігур малюються швидше.
 - Виправлено помилку в умовах, що порівнюють стовпець PostGIS із рухомою комою з цілим числом.
+- Записи CSW тепер містять контакт, час зміни та систему координат. Їх можна шукати за часом зміни й організацією.
+- Контактні дані служб можна редагувати в глобальних налаштуваннях консолі адміністрування. Виправлено зникнення контактних даних із GetCapabilities після зміни конфігурації.
 
 ## What's new [pl]
 
@@ -224,6 +248,8 @@
 - Małe żądania do warstw PostGIS są szybsze, a spiętrzenia żądań nie kończą się już błędem z powodu limitu połączeń bazy danych.
 - Mapy z wieloma punktami lub małymi kształtami są rysowane szybciej.
 - Naprawiono błąd warunków porównujących zmiennoprzecinkową kolumnę PostGIS z liczbą całkowitą.
+- Rekordy CSW zawierają teraz kontakt, czas zmiany i układ współrzędnych. Można je wyszukiwać według czasu zmiany i organizacji.
+- Dane kontaktowe usług można edytować w ustawieniach globalnych konsoli administracyjnej. Naprawiono znikanie danych kontaktowych z GetCapabilities po zmianie konfiguracji.
 
 ## What's new [cs]
 
@@ -241,6 +267,8 @@
 - Malé požadavky na vrstvy PostGIS jsou rychlejší a nápor požadavků už neselhává kvůli limitu připojení k databázi.
 - Mapy s mnoha body nebo malými tvary se kreslí rychleji.
 - Opravena chyba podmínek porovnávajících sloupec PostGIS s plovoucí čárkou s celým číslem.
+- Záznamy CSW nyní obsahují kontakt, čas změny a souřadnicový systém. Lze je vyhledávat podle času změny a organizace.
+- Kontaktní údaje služeb lze upravit v globálních nastaveních konzoly pro správu. Opraveno mizení kontaktních údajů z GetCapabilities po změně konfigurace.
 
 ## What's new [hu]
 
@@ -258,6 +286,8 @@
 - A PostGIS-rétegek kis kérései gyorsabbak, és a kérések torlódása többé nem okoz hibát az adatbázis kapcsolati korlátja miatt.
 - A sok pontot vagy kis alakzatot tartalmazó térképek gyorsabban rajzolódnak ki.
 - Javítva: a PostGIS lebegőpontos oszlopát egész számmal összehasonlító feltételek hibát adtak.
+- A CSW-rekordok mostantól tartalmazzák a kapcsolattartót, a módosítás idejét és a koordináta-rendszert. A módosítás ideje és a szervezet szerint is kereshetők.
+- A szolgáltatások kapcsolattartási adatai a felügyeleti konzol globális beállításaiban szerkeszthetők. Javítva: a konfiguráció módosítása után eltűntek a GetCapabilities dokumentumból.
 
 ## What's new [ro]
 
@@ -275,6 +305,8 @@
 - Cererile mici către straturile PostGIS sunt mai rapide, iar vârfurile de cereri nu mai eșuează din cauza limitei de conexiuni a bazei de date.
 - Hărțile cu multe puncte sau forme mici sunt desenate mai repede.
 - Remediată eroarea condițiilor care compară o coloană PostGIS cu virgulă mobilă cu un număr întreg.
+- Înregistrările CSW includ acum contactul, data modificării și sistemul de coordonate. Pot fi căutate după data modificării și organizație.
+- Datele de contact ale serviciilor pot fi editate în setările globale ale consolei de administrare. Remediat: dispăreau din GetCapabilities după o modificare a configurației.
 
 ## What's new [nl]
 
@@ -292,6 +324,8 @@
 - Kleine verzoeken aan PostGIS-lagen zijn sneller, en pieken in verzoeken mislukken niet meer door de verbindingslimiet van de database.
 - Kaarten met veel punten of kleine vormen worden sneller getekend.
 - Opgelost: filters die een PostGIS-kolom met drijvende komma met een geheel getal vergelijken, gaven een fout.
+- CSW-records bevatten nu de contactpersoon, het wijzigingstijdstip en het coördinatensysteem. Zoeken op wijzigingstijdstip en organisatie is mogelijk.
+- De contactgegevens van de services zijn te bewerken in de algemene instellingen van de beheerconsole. Opgelost: ze verdwenen uit GetCapabilities na een configuratiewijziging.
 
 ## What's new [sv]
 
@@ -309,6 +343,8 @@
 - Små förfrågningar till PostGIS-lager går snabbare, och toppar av förfrågningar misslyckas inte längre på grund av databasens anslutningsgräns.
 - Kartor med många punkter eller små former ritas snabbare.
 - Åtgärdat: filter som jämför en PostGIS-flyttalskolumn med ett heltal gav fel.
+- CSW-poster innehåller nu kontakt, ändringstid och koordinatsystem. De kan sökas efter ändringstid och organisation.
+- Tjänsternas kontaktuppgifter kan redigeras i administrationskonsolens globala inställningar. Åtgärdat: de försvann från GetCapabilities efter en konfigurationsändring.
 
 ## What's new [da]
 
@@ -326,6 +362,8 @@
 - Små forespørgsler til PostGIS-lag er hurtigere, og spidsbelastninger fejler ikke længere på grund af databasens forbindelsesgrænse.
 - Kort med mange punkter eller små figurer tegnes hurtigere.
 - Rettet: filtre, der sammenligner en PostGIS-flydekommakolonne med et heltal, gav fejl.
+- CSW-poster indeholder nu kontakt, ændringstidspunkt og koordinatsystem. De kan søges efter ændringstidspunkt og organisation.
+- Tjenesternes kontaktoplysninger kan redigeres i administrationskonsollens globale indstillinger. Rettet: de forsvandt fra GetCapabilities efter en konfigurationsændring.
 
 ## What's new [nb]
 
@@ -343,6 +381,8 @@
 - Små forespørsler til PostGIS-lag er raskere, og topper i forespørsler mislykkes ikke lenger på grunn av databasens tilkoblingsgrense.
 - Kart med mange punkter eller små former tegnes raskere.
 - Rettet: filtre som sammenligner en PostGIS-flyttallskolonne med et heltall, ga feil.
+- CSW-poster inneholder nå kontakt, endringstidspunkt og koordinatsystem. De kan søkes etter endringstidspunkt og organisasjon.
+- Kontaktinformasjonen for tjenestene kan redigeres i de globale innstillingene i administrasjonskonsollen. Rettet: den forsvant fra GetCapabilities etter en konfigurasjonsendring.
 
 ## What's new [fi]
 
@@ -360,6 +400,8 @@
 - Pienet pyynnöt PostGIS-tasoihin ovat nopeampia, eivätkä pyyntöruuhkat enää epäonnistu tietokannan yhteysrajan vuoksi.
 - Kartat, joissa on paljon pisteitä tai pieniä kuvioita, piirtyvät nopeammin.
 - Korjattu virhe ehdoissa, jotka vertaavat PostGIS-liukulukusaraketta kokonaislukuun.
+- CSW-tietueet sisältävät nyt yhteystiedot, muutosajan ja koordinaattijärjestelmän. Niitä voi hakea muutosajan ja organisaation mukaan.
+- Palvelujen yhteystietoja voi muokata hallintakonsolin yleisissä asetuksissa. Korjattu: yhteystiedot katosivat GetCapabilities-dokumentista määritysten muutoksen jälkeen.
 
 ## What's new [el]
 
@@ -377,6 +419,8 @@
 - Τα μικρά αιτήματα σε επίπεδα PostGIS είναι ταχύτερα και οι αιχμές αιτημάτων δεν αποτυγχάνουν πλέον λόγω του ορίου συνδέσεων της βάσης.
 - Οι χάρτες με πολλά σημεία ή μικρά σχήματα σχεδιάζονται ταχύτερα.
 - Διορθώθηκε σφάλμα σε συνθήκες που συγκρίνουν στήλη κινητής υποδιαστολής του PostGIS με ακέραιο.
+- Οι εγγραφές CSW περιλαμβάνουν πλέον τα στοιχεία επικοινωνίας, την ώρα αλλαγής και το σύστημα συντεταγμένων. Αναζητούνται με βάση την ώρα αλλαγής και τον οργανισμό.
+- Τα στοιχεία επικοινωνίας των υπηρεσιών επεξεργάζονται στις καθολικές ρυθμίσεις της κονσόλας διαχείρισης. Διορθώθηκε η εξαφάνισή τους από το GetCapabilities μετά από αλλαγή ρυθμίσεων.
 
 ## What's new [tr]
 
@@ -394,6 +438,8 @@
 - PostGIS katmanlarına yapılan küçük istekler daha hızlı; yoğun istekler artık veritabanının bağlantı sınırı nedeniyle başarısız olmuyor.
 - Çok sayıda nokta veya küçük şekil içeren haritalar daha hızlı çizilir.
 - PostGIS ondalıklı sayı sütununu tam sayıyla karşılaştıran koşulların hata vermesi düzeltildi.
+- CSW kayıtları artık ilgili kişiyi, değişiklik zamanını ve koordinat sistemini içeriyor. Değişiklik zamanına ve kuruluşa göre aranabilir.
+- Hizmetlerin iletişim bilgileri yönetim konsolundaki genel ayarlardan düzenlenebilir. Yapılandırma değişikliğinden sonra iletişim bilgilerinin GetCapabilities içinden kaybolması düzeltildi.
 
 ## What's new [id]
 
@@ -411,6 +457,8 @@
 - Permintaan kecil ke lapisan PostGIS lebih cepat, dan lonjakan permintaan tidak lagi gagal karena batas koneksi basis data.
 - Peta dengan banyak titik atau bentuk kecil digambar lebih cepat.
 - Memperbaiki kesalahan pada kondisi yang membandingkan kolom pecahan PostGIS dengan bilangan bulat.
+- Rekaman CSW kini memuat kontak, waktu perubahan, dan sistem koordinat. Rekaman dapat dicari menurut waktu perubahan dan organisasi.
+- Informasi kontak layanan dapat diedit di setelan global konsol admin. Memperbaiki informasi kontak yang hilang dari GetCapabilities setelah perubahan konfigurasi.
 
 ## What's new [vi]
 
@@ -428,3 +476,5 @@
 - Các yêu cầu nhỏ tới lớp PostGIS nhanh hơn, và khi yêu cầu dồn dập không còn lỗi do vượt giới hạn kết nối của cơ sở dữ liệu.
 - Bản đồ có nhiều điểm hoặc hình nhỏ được vẽ nhanh hơn.
 - Đã sửa lỗi ở điều kiện so sánh cột số thực của PostGIS với số nguyên.
+- Bản ghi CSW nay có người liên hệ, thời gian thay đổi và hệ tọa độ. Có thể tìm theo thời gian thay đổi và tổ chức.
+- Có thể chỉnh sửa thông tin liên hệ của dịch vụ trong phần thiết lập chung của bảng điều khiển quản trị. Đã sửa lỗi thông tin liên hệ biến mất khỏi GetCapabilities sau khi thay đổi cấu hình.

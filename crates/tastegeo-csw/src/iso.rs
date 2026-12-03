@@ -1,9 +1,11 @@
 //! Records as ISO 19139 (`gmd:MD_Metadata`) documents.
 //!
-//! The catalog keeps no dates, contacts or languages. The schema asks for them, and lets a record
-//! say that a value is not known (`gco:nilReason`), so that is what these records do.
+//! The schema asks for values the catalog may not hold, such as the date of the data, its language
+//! or a contact, and lets a record say that a value is not known (`gco:nilReason`).
 
 use std::fmt::Write as _;
+
+use tastegeo_ogc_common::ServiceProvider;
 
 use crate::{Record, escape};
 
@@ -19,6 +21,59 @@ fn text(xml: &mut String, name: &str, value: &str) {
     );
 }
 
+/// Elements of text inside `around`, outermost first, or nothing without any text.
+fn texts(xml: &mut String, around: [&str; 2], values: &[(&str, &str)]) {
+    if values.iter().all(|(_, value)| value.is_empty()) {
+        return;
+    }
+    let _ = write!(xml, "<gmd:{}><gmd:{}>", around[0], around[1]);
+    for (name, value) in values.iter().filter(|(_, value)| !value.is_empty()) {
+        text(xml, name, value);
+    }
+    let _ = write!(xml, "</gmd:{}></gmd:{}>", around[1], around[0]);
+}
+
+fn write_contact(xml: &mut String, element: &str, contact: &ServiceProvider) {
+    let _ = write!(xml, "<gmd:{element}><gmd:CI_ResponsibleParty>");
+    for (name, value) in [
+        ("individualName", &contact.individual_name),
+        ("organisationName", &contact.name),
+        ("positionName", &contact.position_name),
+    ] {
+        if !value.is_empty() {
+            text(xml, name, value);
+        }
+    }
+    let mut info = String::new();
+    texts(
+        &mut info,
+        ["phone", "CI_Telephone"],
+        &[("voice", &contact.voice), ("facsimile", &contact.facsimile)],
+    );
+    texts(
+        &mut info,
+        ["address", "CI_Address"],
+        &[
+            ("deliveryPoint", &contact.delivery_point),
+            ("city", &contact.city),
+            ("administrativeArea", &contact.administrative_area),
+            ("postalCode", &contact.postal_code),
+            ("country", &contact.country),
+            ("electronicMailAddress", &contact.email),
+        ],
+    );
+    if !info.is_empty() {
+        let _ = write!(
+            xml,
+            "<gmd:contactInfo><gmd:CI_Contact>{info}</gmd:CI_Contact></gmd:contactInfo>"
+        );
+    }
+    let _ = write!(
+        xml,
+        "<gmd:role><gmd:CI_RoleCode codeList=\"{CODES}#CI_RoleCode\" codeListValue=\"pointOfContact\">pointOfContact</gmd:CI_RoleCode></gmd:role></gmd:CI_ResponsibleParty></gmd:{element}>"
+    );
+}
+
 pub(crate) fn write_record(xml: &mut String, record: &Record) {
     let _ = write!(
         xml,
@@ -27,14 +82,39 @@ pub(crate) fn write_record(xml: &mut String, record: &Record) {
     text(xml, "fileIdentifier", &record.id);
     let _ = write!(
         xml,
-        "<gmd:characterSet><gmd:MD_CharacterSetCode codeList=\"{CODES}#MD_CharacterSetCode\" codeListValue=\"utf8\">utf8</gmd:MD_CharacterSetCode></gmd:characterSet><gmd:hierarchyLevel><gmd:MD_ScopeCode codeList=\"{CODES}#MD_ScopeCode\" codeListValue=\"dataset\">dataset</gmd:MD_ScopeCode></gmd:hierarchyLevel><gmd:contact gco:nilReason=\"unknown\"/><gmd:dateStamp gco:nilReason=\"unknown\"/>"
+        "<gmd:characterSet><gmd:MD_CharacterSetCode codeList=\"{CODES}#MD_CharacterSetCode\" codeListValue=\"utf8\">utf8</gmd:MD_CharacterSetCode></gmd:characterSet><gmd:hierarchyLevel><gmd:MD_ScopeCode codeList=\"{CODES}#MD_ScopeCode\" codeListValue=\"dataset\">dataset</gmd:MD_ScopeCode></gmd:hierarchyLevel>"
     );
+    match &record.contact {
+        Some(contact) => write_contact(xml, "contact", contact),
+        None => xml.push_str("<gmd:contact gco:nilReason=\"unknown\"/>"),
+    }
+    match &record.modified {
+        Some(time) => {
+            let _ = write!(
+                xml,
+                "<gmd:dateStamp><gco:DateTime>{}</gco:DateTime></gmd:dateStamp>",
+                escape(time)
+            );
+        }
+        None => xml.push_str("<gmd:dateStamp gco:nilReason=\"unknown\"/>"),
+    }
     text(
         xml,
         "metadataStandardName",
         "ISO 19115:2003 Geographic information - Metadata",
     );
     text(xml, "metadataStandardVersion", "ISO 19139:2007");
+    if let Some(crs) = &record.crs {
+        xml.push_str("<gmd:referenceSystemInfo><gmd:MD_ReferenceSystem><gmd:referenceSystemIdentifier><gmd:RS_Identifier>");
+        match crs.split_once(':') {
+            Some((space, code)) => {
+                text(xml, "code", code);
+                text(xml, "codeSpace", space);
+            }
+            None => text(xml, "code", crs),
+        }
+        xml.push_str("</gmd:RS_Identifier></gmd:referenceSystemIdentifier></gmd:MD_ReferenceSystem></gmd:referenceSystemInfo>");
+    }
     xml.push_str(
         "<gmd:identificationInfo><gmd:MD_DataIdentification><gmd:citation><gmd:CI_Citation>",
     );
@@ -43,6 +123,9 @@ pub(crate) fn write_record(xml: &mut String, record: &Record) {
     match &record.abstract_text {
         Some(value) => text(xml, "abstract", value),
         None => xml.push_str("<gmd:abstract gco:nilReason=\"missing\"/>"),
+    }
+    if let Some(contact) = &record.contact {
+        write_contact(xml, "pointOfContact", contact);
     }
     if !record.subjects.is_empty() {
         xml.push_str("<gmd:descriptiveKeywords><gmd:MD_Keywords>");

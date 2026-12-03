@@ -7,13 +7,14 @@ import { Section } from '@/components/ui/section';
 import { Loading, Notice } from '@/components/ui/notice';
 import { buttonClass, dangerButtonClass, dangerSolidButtonClass, dialogClass, inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { JsonViewer } from './json-viewer';
+import { ContactSettings } from './contact-settings';
 import { useT } from '@/lib/i18n/client';
 import { k } from '@/lib/i18n/format';
 
 type SystemSection = 'status' | 'settings' | 'logging' | 'security' | 'operations';
 const labels: Record<SystemSection, { title: string; description: string }> = {
   status: { title: k('시스템 상태'), description: k('TASTEGEO 런타임과 의존성 상태를 확인합니다.') },
-  settings: { title: k('전역 설정'), description: k('서버가 공개하는 안전한 전역 설정을 조회합니다.') },
+  settings: { title: k('전역 설정'), description: k('서비스 담당자 정보를 편집하고 서버가 공개하는 전역 설정을 조회합니다.') },
   logging: { title: k('로깅'), description: k('현재 적용된 로깅 프로파일을 확인합니다.') },
   security: { title: k('보안'), description: k('카탈로그 접근 모드와 역할 정보를 확인합니다.') },
   operations: { title: k('운영 작업'), description: k('카탈로그 Reload 와 Reset 을 신중하게 실행합니다.') },
@@ -65,6 +66,7 @@ export function SystemPanel({ section }: { section: SystemSection }) {
 
       {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
 
+      {section === 'settings' ? <ContactSettings /> : null}
       {section === 'operations' ? (
         <div className="grid gap-8 md:grid-cols-2">
           {(['RELOAD', 'RESET'] as const).map((action) => (

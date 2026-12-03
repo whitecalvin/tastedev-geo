@@ -1447,7 +1447,7 @@ impl ReloadableOwsHandler {
 
     fn commit_staged_catalog(
         &self,
-        staged: StagedCatalogMutation,
+        mut staged: StagedCatalogMutation,
         handler: Arc<dyn OwsHandler>,
     ) -> Result<u64, CatalogCommitError> {
         let mut active = self
@@ -1456,6 +1456,11 @@ impl ReloadableOwsHandler {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if active.generation != staged.expected_generation {
             return Err(CatalogCommitError::Stale);
+        }
+        if let Some(before) = &active.catalog {
+            staged
+                .catalog
+                .note_changes(before, std::time::SystemTime::now());
         }
         let layer_rules = staged.layer_rules.as_ref().map_or_else(
             || self.layer_rules_map(),
@@ -12003,9 +12008,7 @@ async fn build_catalog_ows_handler(
                 "WFS".to_owned(),
                 "GEOSERVER".to_owned(),
             ],
-            provider: feature_service
-                .and_then(|metadata| metadata.provider.as_ref())
-                .map(service_provider),
+            provider: catalog.contact.as_ref().map(service_provider),
             namespace_imports,
             feature_types: published,
         },
@@ -12023,6 +12026,22 @@ async fn build_catalog_ows_handler(
         feature_handler = feature_handler.with_version_manager(feature_versions);
     }
     let map_service = service_metadata.get("WMS");
+    let contact = catalog
+        .contact
+        .as_ref()
+        .map(|provider| tastegeo_wms::ServiceContact {
+            person: provider.person.clone(),
+            organization: provider.organization.clone(),
+            position: provider.position.clone(),
+            address: provider.delivery_point.clone(),
+            city: provider.city.clone(),
+            administrative_area: provider.administrative_area.clone(),
+            postal_code: provider.postal_code.clone(),
+            country: provider.country.clone(),
+            voice: provider.voice.clone(),
+            facsimile: provider.facsimile.clone(),
+            email: provider.email.clone(),
+        });
     let map_handler = Arc::new(
         WmsOwsHandler::new(
             catalog,
@@ -12036,21 +12055,7 @@ async fn build_catalog_ows_handler(
                     |metadata| metadata.abstract_text.clone(),
                 ),
                 keywords: vec!["MAP".to_owned(), "WMS".to_owned(), "GEOSERVER".to_owned()],
-                contact: map_service
-                    .and_then(|metadata| metadata.provider.as_ref())
-                    .map(|provider| tastegeo_wms::ServiceContact {
-                        person: provider.person.clone(),
-                        organization: provider.organization.clone(),
-                        position: provider.position.clone(),
-                        address: provider.delivery_point.clone(),
-                        city: provider.city.clone(),
-                        administrative_area: provider.administrative_area.clone(),
-                        postal_code: provider.postal_code.clone(),
-                        country: provider.country.clone(),
-                        voice: provider.voice.clone(),
-                        facsimile: provider.facsimile.clone(),
-                        email: provider.email.clone(),
-                    }),
+                contact,
                 online_resource,
                 update_sequence: 1,
             },
@@ -12531,9 +12536,7 @@ async fn build_raster_service_handlers(
                 .map(|metadata| metadata.keywords.clone())
                 .unwrap_or_default(),
             online_resource: online_resource.to_owned(),
-            provider: tile_metadata
-                .and_then(|metadata| metadata.provider.as_ref())
-                .map(service_provider),
+            provider: catalog.contact.as_ref().map(service_provider),
         },
         layers,
         get_tile,
@@ -12557,9 +12560,7 @@ async fn build_raster_service_handlers(
                 .unwrap_or_default(),
             online_resource: online_resource.to_owned(),
             update_sequence: 0,
-            provider: coverage_metadata
-                .and_then(|metadata| metadata.provider.as_ref())
-                .map(service_provider),
+            provider: catalog.contact.as_ref().map(service_provider),
         },
         coverages,
         get_coverage,
@@ -13467,7 +13468,7 @@ fn extend_administrator_wfs_write_grants(grants: &mut Vec<tastegeo_security::Gra
 fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) {
     // gwc · backup · logs · migration: the tile cache, backup and restore (also samples and
     // cluster status), server log and migration screens of the admin console.
-    const READ_WRITE_COLLECTIONS: [&str; 18] = [
+    const READ_WRITE_COLLECTIONS: [&str; 19] = [
         "workspaces",
         "namespaces",
         "datastores",
@@ -13486,9 +13487,10 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         GWC_COLLECTION,
         BACKUP_COLLECTION,
         control_flow::COLLECTION,
+        "settings",
     ];
     // print: map printing (`POST /rest/print`) draws with the caller's own map rights.
-    const READ_ONLY_COLLECTIONS: [&str; 14] = [
+    const READ_ONLY_COLLECTIONS: [&str; 13] = [
         "print",
         "about-status",
         "about-version",
@@ -13499,7 +13501,6 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         "index",
         "logging",
         "resource",
-        "settings",
         "templates",
         LOG_COLLECTION,
         MIGRATION_COLLECTION,
@@ -14101,6 +14102,12 @@ pub fn router(state: AppState) -> Router {
         .route("/rest/settings.html", get(rest_global_settings))
         .route("/rest/settings.json", get(rest_global_settings))
         .route("/rest/settings.xml", get(rest_global_settings))
+        .route(
+            "/rest/settings/contact",
+            get(contact::read).put(contact::write),
+        )
+        .route("/rest/settings/contact.json", get(contact::read))
+        .route("/rest/settings/contact.xml", get(contact::read))
         .route(
             "/rest/feature-edit-operations/{key}",
             axum::routing::post(edit_operations::handle),
@@ -15216,6 +15223,7 @@ macro_rules! rest_principal {
 }
 
 mod cog;
+mod contact;
 mod control_flow;
 mod csw;
 mod edit_operations;
@@ -31314,7 +31322,6 @@ mod tests {
             "index",
             "logging",
             "resource",
-            "settings",
             "templates",
             "logs",
             "migration",
@@ -31334,7 +31341,7 @@ mod tests {
             ));
         }
         // The admin console's tile cache, backup, samples and cluster screens read and change these.
-        for collection in ["gwc", "backup"] {
+        for collection in ["gwc", "backup", "settings"] {
             let resource = SecuredResource {
                 service: "REST".to_owned(),
                 workspace: None,
@@ -44470,13 +44477,14 @@ mod tests {
         ));
         let grants = [Action::Read, Action::Write]
             .into_iter()
-            .map(|action| tastegeo_security::Grant {
+            .flat_map(|action| ["backup", "settings"].map(|collection| (action, collection)))
+            .map(|(action, collection)| tastegeo_security::Grant {
                 role: "reader".to_owned(),
                 action,
                 resource: SecuredResource {
                     service: "REST".to_owned(),
                     workspace: None,
-                    layer: Some("backup".to_owned()),
+                    layer: Some(collection.to_owned()),
                 },
             })
             .chain(std::iter::once(tastegeo_security::Grant {
@@ -44569,6 +44577,69 @@ mod tests {
             again["added"],
             serde_json::json!([]),
             "a second install adds nothing"
+        );
+
+        // The contact is in the service documents and records after every catalog change.
+        let before = runtime.catalog_snapshot().unwrap().1;
+        assert!(before.modified.contains_key("sf:roads"));
+        let put = |content_type: &str, body: &str| {
+            let request = Request::put("/rest/settings/contact")
+                .header("content-type", content_type)
+                .body(Body::from(body.to_owned()))
+                .unwrap();
+            let app = app.clone();
+            async move { app.oneshot(request).await.unwrap().status() }
+        };
+        let json = "application/json";
+        assert_eq!(
+            put(json, r#"{"contact":{"id":"c1","contactOrganization":"지도 & 자료과","contactPerson":"Kim","addressCity":"Seoul","other":{}}}"#).await,
+            StatusCode::OK
+        );
+        assert_eq!(
+            put(
+                "application/xml",
+                "<contact><contactPerson>Lee</contactPerson><addressCity/></contact>"
+            )
+            .await,
+            StatusCode::OK
+        );
+        for wrong in [
+            "{}".to_owned(),
+            format!(r#"{{"contact":{{"contactVoice":"{}"}}}}"#, "1".repeat(300)),
+        ] {
+            assert_eq!(put(json, &wrong).await, StatusCode::BAD_REQUEST);
+        }
+        let (_, body) = call("GET", "/rest/settings/contact.json").await;
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
+            serde_json::json!({"contact": {"contactOrganization": "지도 & 자료과", "contactPerson": "Lee"}})
+        );
+        let (_, body) = call("GET", "/rest/settings/contact.xml").await;
+        assert!(
+            String::from_utf8_lossy(&body)
+                .contains("<contactOrganization>지도 &amp; 자료과</contactOrganization>")
+        );
+        for uri in [
+            "/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities",
+            "/csw?SERVICE=CSW&REQUEST=GetCapabilities",
+            "/csw?SERVICE=CSW&VERSION=2.0.2&REQUEST=GetRecordById&ID=sf:roads&outputSchema=http://www.isotc211.org/2005/gmd",
+        ] {
+            let (status, body) = call("GET", uri).await;
+            let body = String::from_utf8_lossy(&body);
+            assert_eq!(status, StatusCode::OK, "{body}");
+            assert!(body.contains("지도 &amp; 자료과"), "{uri}: {body}");
+            assert_eq!(
+                body.contains(
+                    "<gmd:code><gco:CharacterString>26713</gco:CharacterString></gmd:code>"
+                ) && body.contains(&before.modified["sf:roads"]),
+                uri.contains("gmd"),
+                "{body}"
+            );
+        }
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.modified,
+            before.modified,
+            "no layer changed"
         );
     }
 

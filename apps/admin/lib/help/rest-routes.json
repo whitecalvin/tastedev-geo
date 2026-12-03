@@ -1,6 +1,6 @@
 {
   "source": "crates/tastegeo-server/src/lib.rs::router",
-  "sourceSha256": "007f7011ee75c2302626feb1cbde6924e7e3fe99e75f34c2b06e10c0252b4f46",
+  "sourceSha256": "8b2306343626b329b3bd8b8c1fcd75ed9f7ee9cc8d89dc941a3ab9a805c5e5a5",
   "routes": [
     {
       "path": "/rest/publication-operations/{key}",
@@ -310,6 +310,28 @@
     },
     {
       "path": "/rest/settings.xml",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/settings/contact",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/settings/contact.json",
+      "methods": [
+        "GET"
+      ],
+      "group": "시스템"
+    },
+    {
+      "path": "/rest/settings/contact.xml",
       "methods": [
         "GET"
       ],
@@ -933,6 +955,14 @@
       "group": "서비스"
     },
     {
+      "path": "/rest/workspaces",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
       "path": "/rest/workspaces.json",
       "methods": [
         "GET",
@@ -954,6 +984,14 @@
         "GET",
         "PUT",
         "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/namespaces",
+      "methods": [
+        "GET",
+        "POST"
       ],
       "group": "카탈로그"
     },
@@ -983,6 +1021,14 @@
       "group": "카탈로그"
     },
     {
+      "path": "/rest/workspaces/{workspace}/datastores",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
       "path": "/rest/workspaces/{workspace}/datastores.json",
       "methods": [
         "GET",
@@ -1004,6 +1050,21 @@
         "GET",
         "PUT",
         "DELETE"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{name}/edit-preparation.json",
+      "methods": [
+        "POST"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/datastores/{store}/featuretypes",
+      "methods": [
+        "GET",
+        "POST"
       ],
       "group": "카탈로그"
     },
@@ -1040,6 +1101,20 @@
       "group": "카탈로그"
     },
     {
+      "path": "/rest/workspaces/{workspace}/featuretypes/{name}",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
+      "path": "/rest/workspaces/{workspace}/coverages/{name}",
+      "methods": [
+        "GET"
+      ],
+      "group": "카탈로그"
+    },
+    {
       "path": "/rest/workspaces/{workspace}/layers.json",
       "methods": [
         "GET"
@@ -1070,7 +1145,9 @@
     {
       "path": "/rest/layers/{name}",
       "methods": [
-        "GET"
+        "GET",
+        "PUT",
+        "DELETE"
       ],
       "group": "카탈로그"
     },

@@ -1,3 +1,11 @@
+<!-- BEGIN CSW CONTACT 20261203 -->
+> 2026-12-03: CSW 레코드에 담당자 · 변경 시각 · 좌표계를 넣었다. ISO 레코드는 `gmd:contact` · `gmd:pointOfContact` · `gmd:dateStamp` · `gmd:referenceSystemInfo`, Dublin Core 레코드는 `dct:modified` · `dc:publisher`, GetCapabilities 는 `ows:ServiceProvider` 이다. 변경 시각과 기관 이름(`dc:publisher` · `apiso:OrganisationName`)으로 검색한다.
+> 담당자 정보는 카탈로그에 저장한다. 데이터 디렉터리의 `global.xml` 에서 가져오고, GeoServer 와 같은 `GET/PUT /rest/settings/contact`(JSON · XML)와 콘솔 「시스템 → 전역 설정」에서 편집한다. 카탈로그를 바꾸면 WMS · WFS · WCS · WMTS 의 GetCapabilities 에서 담당자 정보가 빠지던 결함도 함께 고쳤다. 관리자 역할에 전역 설정 쓰기 권한을 추가했다.
+> 변경 시각은 레이어(리소스 · 메타데이터 · 스타일 목록 포함)와 레이어 그룹의 설정이 바뀔 때 기록하고, 가져올 때는 `layer.xml` · 레이어 그룹 파일의 `dateModified`(없으면 `dateCreated`)를 쓴다.
+> 확인: 샘플 자료로 실행한 서버에서 담당자 저장 직후와 레이어 변경 · 재시작 뒤의 GetCapabilities 6종, 공식 CSW-discovery.xsd 와 gmd.xsd(레코드 28개), OWSLib 0.36 의 제공자 · ISO · 변경 시각 검색을 확인했다. Rust 시험 1,458개와 콘솔 단위 · 화면 시험을 통과했다. 근거: `resources/verification/csw-contact-20261203`.
+> 한계: 이전 버전의 상태 파일에는 담당자와 변경 시각이 없으므로 담당자는 한 번 입력해야 하고, 변경 시각은 다음에 설정을 바꿀 때부터 나온다. WFS-T 로 자료만 바뀐 것과 스타일 본문 변경은 변경 시각에 기록하지 않는다. 자료 자체의 날짜와 언어는 `nilReason="unknown"` 이다. 담당자는 서버 전체에 하나이고, 전환 마법사는 담당자를 옮기지 않는다. 레이어 그룹 레코드에는 좌표계가 없다.
+<!-- END CSW CONTACT 20261203 -->
+
 <!-- BEGIN POSTGIS LIVE 20261203 -->
 > 2026-12-03: 격리한 PostgreSQL 18 · PostGIS 3.6(면 25만, 점 150만)으로 새 레이어의 범위 · 기본 스타일, 건수 계산(전체 · 조건 · 공간 조건 · SQL 뷰), 큰 레이어 나눠 그리기를 실제로 확인했다. SQL 로 직접 계산한 값과 41개 항목이 모두 일치했다. 근거: `resources/verification/postgis-live-20261203`.
 > 이 확인에서 찾아 고친 것: 실수 열을 정수와 비교하는 조건의 오류, 여러 종류의 기하가 섞인 테이블의 기본 스타일(`generic`), 30초 요청 제한에 걸려 빈 응답이 되던 큰 지도(나눠 그리기를 20초에서 끝냄), 작은 도형마다 지도 너비 전체를 훑던 그리기(점 150만 개 30초 초과 → 14초 안팎, 샘플 56장의 화소 동일).

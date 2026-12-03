@@ -484,6 +484,12 @@ pub struct Catalog {
     pub layer_groups: BTreeMap<String, LayerGroup>,
     #[serde(default)]
     pub url_checks: UrlChecksConfiguration,
+    /// Who runs the server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact: Option<ImportedContactMetadata>,
+    /// When a layer or layer group last changed, by name; see [`Catalog::note_changes`].
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub modified: BTreeMap<String, String>,
 }
 
 impl Catalog {
@@ -495,6 +501,12 @@ impl Catalog {
             validate_entry(key, &workspace.name, "workspace")?;
         }
         Ok(())
+    }
+
+    fn validate_services(&self) -> Result<(), CatalogError> {
+        service_settings::validate(self)?;
+        contact::validate(self)?;
+        modified::validate(self)
     }
 
     /// Validates only the operator-defined WMTS gridsets (a gridset change touches nothing else).
@@ -512,7 +524,7 @@ impl Catalog {
     /// Returns the first stable integrity error without activating the graph.
     pub fn validate(&self) -> Result<(), CatalogError> {
         self.validate_workspaces()?;
-        service_settings::validate(self)?;
+        self.validate_services()?;
         for (key, namespace) in &self.namespaces {
             validate_entry(key, &namespace.prefix, "namespace")?;
             if namespace.uri.trim().is_empty() {
@@ -998,10 +1010,9 @@ pub struct ImportedServiceMetadata {
     pub title: String,
     pub abstract_text: String,
     pub keywords: Vec<String>,
-    pub provider: Option<ImportedContactMetadata>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportedContactMetadata {
     pub organization: String,
     pub person: String,
@@ -1058,6 +1069,7 @@ pub fn import_geoserver_data_dir(
     let mut catalog = Catalog::default();
     let mut issues = Vec::new();
     let service_metadata = import_service_metadata(&root, &analysis, max_xml_bytes, &mut issues)?;
+    contact::import(&root, &analysis, max_xml_bytes, &mut catalog)?;
     import_url_checks(&root, &analysis, max_xml_bytes, &mut catalog)?;
     import_styles(&root, &analysis, max_xml_bytes, &mut catalog, &mut issues)?;
     let style_ids = import_style_ids(&root, &analysis, max_xml_bytes, &catalog, &mut issues)?;
@@ -1352,7 +1364,6 @@ fn import_service_metadata(
     issues: &mut Vec<CatalogImportIssue>,
 ) -> Result<BTreeMap<String, ImportedServiceMetadata>, CatalogImportError> {
     let mut services = BTreeMap::new();
-    let provider = import_contact_metadata(root, analysis, max_bytes)?;
     for entry in &analysis.entries {
         let service = match entry.relative_path.as_str() {
             "wms.xml" => "WMS",
@@ -1401,7 +1412,6 @@ fn import_service_metadata(
                 title,
                 abstract_text,
                 keywords,
-                provider: provider.clone(),
             },
         );
     }
@@ -1634,56 +1644,6 @@ fn import_service_keywords(
         return Err(CatalogImportError::MalformedXml);
     }
     Ok(keywords)
-}
-
-fn import_contact_metadata(
-    root: &Path,
-    analysis: &tastegeo_config::DataDirAnalysis,
-    max_bytes: usize,
-) -> Result<Option<ImportedContactMetadata>, CatalogImportError> {
-    let Some(entry) = analysis
-        .entries
-        .iter()
-        .find(|entry| entry.relative_path == "global.xml")
-    else {
-        return Ok(None);
-    };
-    let values = xml_contact_values(&root.join(&entry.relative_path), max_bytes)?;
-    let value = |name: &str, limit: usize| {
-        values
-            .get(name)
-            .and_then(|value| bounded_optional_service_text(value, limit))
-            .unwrap_or_default()
-    };
-    let contact = ImportedContactMetadata {
-        organization: value("contactOrganization", 1024),
-        person: value("contactPerson", 1024),
-        position: value("contactPosition", 1024),
-        voice: value("contactVoice", 256),
-        facsimile: value("contactFacsimile", 256),
-        delivery_point: value("addressDeliveryPoint", 2048),
-        city: value("addressCity", 1024),
-        administrative_area: value("addressState", 1024),
-        postal_code: value("addressPostalCode", 256),
-        country: value("addressCountry", 1024),
-        email: value("contactEmail", 1024),
-    };
-    let populated = [
-        &contact.organization,
-        &contact.person,
-        &contact.position,
-        &contact.voice,
-        &contact.facsimile,
-        &contact.delivery_point,
-        &contact.city,
-        &contact.administrative_area,
-        &contact.postal_code,
-        &contact.country,
-        &contact.email,
-    ]
-    .iter()
-    .any(|value| !value.is_empty());
-    Ok(populated.then_some(contact))
 }
 
 fn xml_contact_values(
@@ -2448,6 +2408,7 @@ fn import_feature_types(
             .join("layer.xml");
         let (default_style, alternate_styles) = if layer_path.is_file() {
             let layer_values = xml_leaf_values(&layer_path, max_bytes)?;
+            modified::import(catalog, &name, &layer_values);
             (
                 resolve_layer_default_style(&layer_values, workspace, catalog, style_ids)
                     .or_else(|| resolve_implicit_default_style(workspace, catalog, "generic")),
@@ -2708,6 +2669,7 @@ fn import_coverages(
             .join("layer.xml");
         let (default_style, alternate_styles) = if layer_path.is_file() {
             let layer_values = xml_leaf_values(&layer_path, max_bytes)?;
+            modified::import(catalog, &name, &layer_values);
             (
                 resolve_layer_default_style(&layer_values, workspace, catalog, style_ids),
                 resolve_layer_styles(&layer_path, max_bytes, style_ids).map_err(|source| {
@@ -3353,6 +3315,8 @@ fn import_layer_groups(
             issues.push(issue(entry, "duplicate-layer-group-name"));
             continue;
         }
+        let path = root.join(&entry.relative_path);
+        modified::import(catalog, &name, &xml_leaf_values(&path, max_bytes)?);
         catalog.layer_groups.insert(
             name.clone(),
             LayerGroup {
@@ -5346,7 +5310,7 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
             imported.service_metadata["WMS"].abstract_text,
             "Public maps"
         );
-        let provider = imported.service_metadata["WMS"].provider.as_ref().unwrap();
+        let provider = imported.catalog.contact.as_ref().unwrap();
         assert_eq!(provider.organization, "OSGeo&Friends");
         assert_eq!(provider.person, "Map Operator");
         assert_eq!(provider.city, "Alexandria");
@@ -5365,7 +5329,6 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
             imported.service_metadata["WCS"].keywords,
             ["WCS & coverage", "raster"]
         );
-        assert!(imported.service_metadata["WCS"].provider.is_some());
         assert_eq!(imported.issues, [] as [CatalogImportIssue; 0]);
 
         fs::write(
@@ -5591,4 +5554,7 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
 mod service_versions_tests;
 
 mod service_settings;
+
+mod contact;
+mod modified;
 pub use service_settings::ServiceSettings;

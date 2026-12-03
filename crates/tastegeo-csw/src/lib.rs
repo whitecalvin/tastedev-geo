@@ -11,10 +11,12 @@ mod request;
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
+use std::sync::Arc;
 
 use tastegeo_crs::CrsId;
 use tastegeo_datastore_api::sql_like_matches;
 use tastegeo_filter::{ComparisonOperator, Expression, LiteralValue};
+use tastegeo_ogc_common::ServiceProvider;
 
 pub use request::{parse_kvp, parse_xml};
 
@@ -37,6 +39,12 @@ pub struct Record {
     pub references: Vec<(String, String)>,
     /// West, south, east, north in degrees.
     pub bounds: Option<[f64; 4]>,
+    /// The reference system of the data, such as `EPSG:5179`.
+    pub crs: Option<String>,
+    /// When the definition last changed, in RFC 3339 and UTC.
+    pub modified: Option<String>,
+    /// Who answers for the data.
+    pub contact: Option<Arc<ServiceProvider>>,
 }
 
 impl Record {
@@ -54,6 +62,13 @@ impl Record {
                 .iter()
                 .map(|(_, url)| url.as_str())
                 .collect(),
+            Queryable::Modified => self.modified.iter().map(String::as_str).collect(),
+            Queryable::Publisher => self
+                .contact
+                .as_deref()
+                .and_then(party)
+                .into_iter()
+                .collect(),
             Queryable::AnyText => [self.id.as_str(), &self.title]
                 .into_iter()
                 .chain(self.abstract_text.as_deref())
@@ -70,7 +85,9 @@ enum Queryable {
     Title,
     Type,
     Subject,
+    Modified,
     Abstract,
+    Publisher,
     References,
     AnyText,
     /// A Dublin Core element the records never carry: valid to ask for, always empty.
@@ -89,10 +106,10 @@ impl Queryable {
             "abstract" | "description" => Self::Abstract,
             "references" | "uri" => Self::References,
             "anytext" => Self::AnyText,
-            "creator" | "contributor" | "publisher" | "date" | "modified" | "format"
-            | "language" | "rights" | "source" | "relation" | "coverage" | "spatial" => {
-                Self::Unused
-            }
+            "modified" | "date" => Self::Modified,
+            "publisher" | "organisationname" => Self::Publisher,
+            "creator" | "contributor" | "format" | "language" | "rights" | "source"
+            | "relation" | "coverage" | "spatial" => Self::Unused,
             _ => return None,
         })
     }
@@ -377,10 +394,13 @@ fn matches(expression: &Expression, record: &Record) -> Result<bool, CswExceptio
 pub fn respond(
     request: &CswRequest,
     records: &[Record],
+    contact: Option<&ServiceProvider>,
     online_resource: &str,
 ) -> Result<String, CswException> {
     match request {
-        CswRequest::GetCapabilities(sections) => Ok(capabilities(sections, online_resource)),
+        CswRequest::GetCapabilities(sections) => {
+            Ok(capabilities(sections, contact, online_resource))
+        }
         CswRequest::DescribeRecord { record, metadata } => Ok(describe_record(*record, *metadata)),
         CswRequest::GetRecords(query) => get_records(query, records),
         CswRequest::GetRecordById {
@@ -465,14 +485,16 @@ fn get_records(query: &GetRecords, records: &[Record]) -> Result<String, CswExce
 }
 
 fn write_record(xml: &mut String, record: &Record, set: ElementSet, schema: OutputSchema) {
-    use Queryable::{Abstract, Identifier, References, Subject, Title, Type};
+    use Queryable::{Abstract, Identifier, Modified, Publisher, References, Subject, Title, Type};
     if schema == OutputSchema::Iso {
         return iso::write_record(xml, record);
     }
     let elements: &[Queryable] = match set {
         ElementSet::Brief => &[Identifier, Title, Type],
-        ElementSet::Summary => &[Identifier, Title, Type, Subject, Abstract],
-        ElementSet::Full => &[Identifier, Title, Type, Subject, Abstract, References],
+        ElementSet::Summary => &[Identifier, Title, Type, Subject, Modified, Abstract],
+        ElementSet::Full => &[
+            Identifier, Title, Type, Subject, Modified, Abstract, Publisher, References,
+        ],
     };
     let _ = write!(xml, "<csw:{}>", set.element());
     for element in elements {
@@ -499,7 +521,9 @@ fn write_element(xml: &mut String, record: &Record, element: Queryable) {
         Queryable::Title => "dc:title",
         Queryable::Type => "dc:type",
         Queryable::Subject => "dc:subject",
+        Queryable::Modified => "dct:modified",
         Queryable::Abstract => "dct:abstract",
+        Queryable::Publisher => "dc:publisher",
         Queryable::References | Queryable::AnyText | Queryable::Unused => return,
     };
     for value in record.values(element) {
@@ -552,7 +576,11 @@ fn describe_record(record: bool, metadata: bool) -> String {
     xml
 }
 
-fn capabilities(sections: &[String], online_resource: &str) -> String {
+fn capabilities(
+    sections: &[String],
+    contact: Option<&ServiceProvider>,
+    online_resource: &str,
+) -> String {
     let wanted = |name: &str| {
         sections.is_empty()
             || sections
@@ -564,6 +592,9 @@ fn capabilities(sections: &[String], online_resource: &str) -> String {
     );
     if wanted("ServiceIdentification") {
         xml.push_str("<ows:ServiceIdentification><ows:Title>TASTEGEO Catalogue Service</ows:Title><ows:Abstract>The layers and layer groups of this server as Dublin Core and ISO 19139 records.</ows:Abstract><ows:Keywords><ows:Keyword>CSW</ows:Keyword><ows:Keyword>catalogue</ows:Keyword></ows:Keywords><ows:ServiceType>CSW</ows:ServiceType><ows:ServiceTypeVersion>2.0.2</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification>");
+    }
+    if wanted("ServiceProvider") {
+        write_provider(&mut xml, contact);
     }
     if wanted("OperationsMetadata") {
         write_operations(&mut xml, online_resource);
@@ -589,6 +620,83 @@ fn capabilities(sections: &[String], online_resource: &str) -> String {
     xml
 }
 
+/// The name a provider goes by: the organization, or else the person.
+fn party(contact: &ServiceProvider) -> Option<&str> {
+    [&contact.name, &contact.individual_name]
+        .into_iter()
+        .map(String::as_str)
+        .find(|name| !name.is_empty())
+}
+
+/// An element around the values that are there, or nothing without any.
+fn group(xml: &mut String, name: &str, values: &[(&str, &str)]) {
+    if values.iter().all(|(_, value)| value.is_empty()) {
+        return;
+    }
+    let _ = write!(xml, "<{name}>");
+    for (name, value) in values.iter().filter(|(_, value)| !value.is_empty()) {
+        let _ = write!(xml, "<{name}>{}</{name}>", escape(value));
+    }
+    let _ = write!(xml, "</{name}>");
+}
+
+fn write_provider(xml: &mut String, contact: Option<&ServiceProvider>) {
+    let Some((contact, name)) = contact.and_then(|contact| Some((contact, party(contact)?))) else {
+        return;
+    };
+    let _ = write!(
+        xml,
+        "<ows:ServiceProvider><ows:ProviderName>{}</ows:ProviderName><ows:ServiceContact>",
+        escape(name)
+    );
+    for (name, value) in [
+        ("ows:IndividualName", &contact.individual_name),
+        ("ows:PositionName", &contact.position_name),
+    ] {
+        if !value.is_empty() {
+            let _ = write!(xml, "<{name}>{}</{name}>", escape(value));
+        }
+    }
+    let mut info = String::new();
+    group(
+        &mut info,
+        "ows:Phone",
+        &[
+            ("ows:Voice", &contact.voice),
+            ("ows:Facsimile", &contact.facsimile),
+        ],
+    );
+    group(
+        &mut info,
+        "ows:Address",
+        &[
+            ("ows:DeliveryPoint", &contact.delivery_point),
+            ("ows:City", &contact.city),
+            ("ows:AdministrativeArea", &contact.administrative_area),
+            ("ows:PostalCode", &contact.postal_code),
+            ("ows:Country", &contact.country),
+            ("ows:ElectronicMailAddress", &contact.email),
+        ],
+    );
+    if !info.is_empty() {
+        let _ = write!(xml, "<ows:ContactInfo>{info}</ows:ContactInfo>");
+    }
+    xml.push_str("</ows:ServiceContact></ows:ServiceProvider>");
+}
+
+const DUBLIN_CORE_QUERYABLES: [&str; 10] = [
+    "dc:identifier",
+    "dc:title",
+    "dc:type",
+    "dc:subject",
+    "dct:modified",
+    "dct:abstract",
+    "dc:publisher",
+    "dct:references",
+    "csw:AnyText",
+    "ows:BoundingBox",
+];
+
 fn write_operations(xml: &mut String, online_resource: &str) {
     const TYPES: [&str; 2] = ["csw:Record", "gmd:MD_Metadata"];
     const SCHEMAS: [&str; 2] = [NAMESPACE, iso::NAMESPACE];
@@ -600,6 +708,7 @@ fn write_operations(xml: &mut String, online_resource: &str) {
                 "sections",
                 &[
                     "ServiceIdentification",
+                    "ServiceProvider",
                     "OperationsMetadata",
                     "Filter_Capabilities",
                 ],
@@ -655,16 +764,7 @@ fn write_operations(xml: &mut String, online_resource: &str) {
                 xml,
                 "Constraint",
                 "SupportedDublinCoreQueryables",
-                &[
-                    "dc:identifier",
-                    "dc:title",
-                    "dc:type",
-                    "dc:subject",
-                    "dct:abstract",
-                    "dct:references",
-                    "csw:AnyText",
-                    "ows:BoundingBox",
-                ],
+                &DUBLIN_CORE_QUERYABLES,
             );
             values(
                 xml,
@@ -674,7 +774,9 @@ fn write_operations(xml: &mut String, online_resource: &str) {
                     "apiso:Identifier",
                     "apiso:Title",
                     "apiso:Subject",
+                    "apiso:Modified",
                     "apiso:Abstract",
+                    "apiso:OrganisationName",
                     "apiso:AnyText",
                     "apiso:BoundingBox",
                 ],
@@ -692,6 +794,15 @@ fn write_operations(xml: &mut String, online_resource: &str) {
 mod tests {
     use super::*;
 
+    fn contact() -> ServiceProvider {
+        ServiceProvider {
+            name: "지도 & 자료과".into(),
+            individual_name: "Map Operator".into(),
+            email: "map@example.invalid".into(),
+            ..ServiceProvider::default()
+        }
+    }
+
     fn records() -> Vec<Record> {
         vec![
             Record {
@@ -704,6 +815,9 @@ mod tests {
                     "http://h/wms?service=WMS&request=GetCapabilities".into(),
                 )],
                 bounds: Some([-103.9, 44.4, -103.6, 44.5]),
+                crs: Some("EPSG:26713".into()),
+                modified: Some("2026-04-08T22:05:57Z".into()),
+                contact: Some(Arc::new(contact())),
             },
             Record {
                 id: "topp:states".into(),
@@ -725,6 +839,7 @@ mod tests {
         respond(
             &parse_kvp(query.as_bytes())?,
             &records(),
+            Some(&contact()),
             "http://h/csw?a=1&b=2",
         )
     }
@@ -754,6 +869,7 @@ mod tests {
         respond(
             &parse_xml(body.as_bytes(), 1 << 20)?,
             &records(),
+            None,
             "http://h/csw",
         )
     }
@@ -768,6 +884,7 @@ mod tests {
         let one =
             ask("service=CSW&request=GetCapabilities&sections=ServiceIdentification").unwrap();
         assert!(one.contains("ServiceIdentification") && !one.contains("OperationsMetadata"));
+        assert!(all.contains("</ows:ServiceIdentification><ows:ServiceProvider><ows:ProviderName>지도 &amp; 자료과</ows:ProviderName><ows:ServiceContact><ows:IndividualName>Map Operator</ows:IndividualName><ows:ContactInfo><ows:Address><ows:ElectronicMailAddress>map@example.invalid</ows:ElectronicMailAddress></ows:Address></ows:ContactInfo></ows:ServiceContact></ows:ServiceProvider><ows:OperationsMetadata>"), "{all}");
         let refused = ask("service=CSW&request=GetCapabilities&acceptVersions=3.0.0").unwrap_err();
         assert_eq!(refused.code, "VersionNegotiationFailed");
     }
@@ -785,6 +902,9 @@ mod tests {
             found("NOT (title = 'USA Population') AND identifier <> 'kr:sido'"),
             ["sf:roads"]
         );
+        assert_eq!(found("modified >= '2026-04-08'"), ["sf:roads"]);
+        assert_eq!(found("dc:publisher LIKE '%자료과'"), ["sf:roads"]);
+        assert_eq!(found("dct:modified IS NULL"), ["topp:states", "kr:sido"]);
         for wrong in [
             "nothing = 'a'",
             "title = ",
@@ -816,6 +936,7 @@ mod tests {
         assert_eq!(ids(&first), ["topp:states", "sf:roads"]);
         assert!(first.contains("nextRecord=\"3\""));
         assert!(first.contains("<dct:references scheme=\"OGC:WMS\">http://h/wms?service=WMS&amp;request=GetCapabilities</dct:references>"));
+        assert!(first.contains("<dct:modified>2026-04-08T22:05:57Z</dct:modified><dct:abstract>Roads &amp; tracks</dct:abstract><dc:publisher>지도 &amp; 자료과</dc:publisher>"));
         assert!(first.contains("<ows:LowerCorner>44.4 -103.9</ows:LowerCorner>"));
         let last = ask(&format!(
             "{base}&resultType=results&maxRecords=2&startPosition=3"
@@ -859,6 +980,9 @@ mod tests {
             "<gmd:fileIdentifier><gco:CharacterString>sf:roads</gco:CharacterString>",
             "<gmd:abstract><gco:CharacterString>Roads &amp; tracks</gco:CharacterString>",
             "<gmd:keyword><gco:CharacterString>features</gco:CharacterString>",
+            "<gmd:contact><gmd:CI_ResponsibleParty><gmd:individualName><gco:CharacterString>Map Operator</gco:CharacterString></gmd:individualName><gmd:organisationName><gco:CharacterString>지도 &amp; 자료과</gco:CharacterString></gmd:organisationName><gmd:contactInfo>",
+            "<gmd:dateStamp><gco:DateTime>2026-04-08T22:05:57Z</gco:DateTime></gmd:dateStamp>",
+            "<gmd:code><gco:CharacterString>26713</gco:CharacterString></gmd:code><gmd:codeSpace><gco:CharacterString>EPSG</gco:CharacterString></gmd:codeSpace>",
             "<gmd:westBoundLongitude><gco:Decimal>-103.9</gco:Decimal>",
             "<gmd:URL>http://h/wms?service=WMS&amp;request=GetCapabilities</gmd:URL></gmd:linkage><gmd:protocol><gco:CharacterString>OGC:WMS</gco:CharacterString></gmd:protocol><gmd:name><gco:CharacterString>sf:roads</gco:CharacterString>",
         ] {
@@ -872,6 +996,7 @@ mod tests {
         assert_eq!(one.matches("<gmd:MD_Metadata ").count(), 1);
         assert!(
             one.contains("<gmd:abstract gco:nilReason=\"missing\"/>")
+                && one.contains("<gmd:contact gco:nilReason=\"unknown\"/><gmd:dateStamp gco:nilReason=\"unknown\"/>")
                 && !one.contains("distributionInfo")
         );
         let described =

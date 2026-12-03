@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { cswAddress, cswQuery, parseCswPage } from '../lib/tastegeo/csw.ts';
 
 const page = '<csw:GetRecordsResponse><csw:SearchResults numberOfRecordsMatched="21" numberOfRecordsReturned="2" nextRecord="3">'
-  + '<csw:Record><dc:identifier>sf:roads</dc:identifier><dc:title>Roads &amp; tracks</dc:title><dc:subject>a</dc:subject><dc:subject>b</dc:subject><dct:abstract>Text</dct:abstract>'
+  + '<csw:Record><dc:identifier>sf:roads</dc:identifier><dc:title>Roads &amp; tracks</dc:title><dc:subject>a</dc:subject><dc:subject>b</dc:subject><dct:modified>2026-04-08T22:05:57Z</dct:modified><dct:abstract>Text</dct:abstract>'
   + '<dct:references scheme="OGC:WMS">http://h/wms?service=WMS&amp;request=GetCapabilities</dct:references>'
   + '<ows:BoundingBox crs="urn:x-ogc:def:crs:EPSG:6.11:4326"><ows:LowerCorner>44.4 -103.9</ows:LowerCorner><ows:UpperCorner>44.5 -103.6</ows:UpperCorner></ows:BoundingBox></csw:Record>'
   + '<csw:Record><dc:identifier>group</dc:identifier></csw:Record></csw:SearchResults></csw:GetRecordsResponse>';
@@ -13,8 +13,8 @@ describe('CSW documents', () => {
     assert.deepEqual(parseCswPage(page), {
       matched: 21,
       records: [
-        { id: 'sf:roads', title: 'Roads & tracks', abstract: 'Text', subjects: ['a', 'b'], references: [{ scheme: 'OGC:WMS', url: 'http://h/wms?service=WMS&request=GetCapabilities' }], bounds: [-103.9, 44.4, -103.6, 44.5] },
-        { id: 'group', title: 'group', abstract: '', subjects: [], references: [], bounds: null },
+        { id: 'sf:roads', title: 'Roads & tracks', abstract: 'Text', subjects: ['a', 'b'], references: [{ scheme: 'OGC:WMS', url: 'http://h/wms?service=WMS&request=GetCapabilities' }], bounds: [-103.9, 44.4, -103.6, 44.5], modified: '2026-04-08T22:05:57Z' },
+        { id: 'group', title: 'group', abstract: '', subjects: [], references: [], bounds: null, modified: null },
       ],
     });
     assert.equal(parseCswPage('<ows:ExceptionReport/>'), null);

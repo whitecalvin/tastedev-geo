@@ -6,6 +6,7 @@
 //! capabilities of those services.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use axum::extract::{RawQuery, State};
 use axum::http::{HeaderMap, StatusCode, header};
@@ -67,7 +68,11 @@ pub(super) fn answer(
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     let root = super::ogc_features::public_root(state, headers);
-    let records = records(state, &principal, &catalog, &root, workspace);
+    let contact = catalog
+        .contact
+        .as_ref()
+        .map(|contact| Arc::new(super::service_provider(contact)));
+    let mut records = records(state, &principal, &catalog, &root, workspace);
     if records.is_empty()
         && !SERVICES
             .iter()
@@ -75,9 +80,14 @@ pub(super) fn answer(
     {
         return StatusCode::FORBIDDEN.into_response();
     }
+    for record in &mut records {
+        record.contact.clone_from(&contact);
+        record.modified = catalog.modified.get(&record.id).cloned();
+    }
     match tastegeo_csw::respond(
         &request,
         &records,
+        contact.as_deref(),
         &format!("{}/csw", scoped_root(&root, workspace)),
     ) {
         Ok(xml) if xml.len() > state.limits.max_output_bytes => refused(&CswException {
@@ -247,6 +257,7 @@ fn group_record(
                     one[3].max(two[3]),
                 ]
             }),
+        ..Record::default()
     }
 }
 
@@ -277,7 +288,25 @@ fn layer_record(
         bounds: metadata
             .and_then(|metadata| metadata.geographic_bounds.as_ref())
             .and_then(degrees),
+        crs: catalog
+            .resources
+            .get(resource)
+            .and_then(|resource| resource.native_crs.as_deref())
+            .and_then(reference_system),
+        ..Record::default()
     }
+}
+
+/// `EPSG:5179` from that or from a URN or address of it; nothing for a definition in full.
+fn reference_system(crs: &str) -> Option<String> {
+    let (space, code) = crs.trim().rsplit_once([':', '/'])?;
+    let space = if space.to_ascii_uppercase().contains("EPSG") {
+        "EPSG"
+    } else {
+        "CRS"
+    };
+    (!code.is_empty() && code.len() <= 8 && code.bytes().all(|byte| byte.is_ascii_alphanumeric()))
+        .then(|| format!("{space}:{code}"))
 }
 
 fn degrees(bounds: &CatalogBounds) -> Option<[f64; 4]> {

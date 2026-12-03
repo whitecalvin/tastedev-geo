@@ -61,7 +61,7 @@ export function CswPanel() {
             </form>
             {loaded.records.length === 0 ? <p className="text-sm text-muted">{t('검색된 레코드가 없습니다.')}</p> : (
               <TableWrap label={t('CSW 레코드')}>
-                <thead><tr><Th>{t('이름')}</Th><Th>{t('제목')}</Th><Th>{t('키워드')}</Th><Th>{t('범위(서 · 남 · 동 · 북)')}</Th><Th>{t('서비스')}</Th></tr></thead>
+                <thead><tr><Th>{t('이름')}</Th><Th>{t('제목')}</Th><Th>{t('키워드')}</Th><Th>{t('범위(서 · 남 · 동 · 북)')}</Th><Th>{t('변경일')}</Th><Th>{t('서비스')}</Th></tr></thead>
                 <tbody>
                   {loaded.records.map((record) => (
                     <tr key={record.id}>
@@ -69,6 +69,7 @@ export function CswPanel() {
                       <Td label={t('제목')}>{record.title}{record.abstract ? <span className="block max-w-[28rem] truncate text-xs text-muted" title={record.abstract}>{record.abstract}</span> : null}</Td>
                       <Td label={t('키워드')} className="text-xs">{record.subjects.join(', ') || '—'}</Td>
                       <Td label={t('범위(서 · 남 · 동 · 북)')} className="font-mono text-xs">{record.bounds?.map((one) => one.toFixed(3)).join(', ') ?? '—'}</Td>
+                      <Td label={t('변경일')} className="whitespace-nowrap font-mono text-xs">{record.modified?.slice(0, 10) ?? '—'}</Td>
                       <Td label={t('서비스')} className="text-xs">
                         <span className="flex flex-wrap gap-x-2">
                           {record.references.filter((one) => /^https?:\/\//i.test(one.url)).map((one) => (

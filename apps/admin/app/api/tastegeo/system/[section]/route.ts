@@ -2,12 +2,14 @@ import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { dangerConfirmationSchema } from '@/lib/tastegeo/schemas';
 import { translatorFor } from '@/lib/i18n/server';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
 const paths = {
   status: '/rest/about/system-status.json',
   settings: '/rest/settings.json',
+  contact: '/rest/settings/contact.json',
   logging: '/rest/logging.json',
   security: '/rest/security/acl/catalog.json',
   roles: '/rest/security/roles.json',
@@ -36,4 +38,19 @@ async function postHandler(request: Request, context: { params: Promise<{ sectio
   } catch (error) { return apiErrorResponse(error); }
 }
 
+const contactSchema = z.object({ contact: z.record(z.string().max(64), z.string().max(2048)) });
+
+async function putHandler(request: Request, context: { params: Promise<{ section: string }> }) {
+  const t = translatorFor(request);
+  const denied = await requireApiUser(request); if (denied) return denied;
+  try {
+    const { section } = await context.params;
+    if (section !== 'contact') return Response.json({ status: 405, code: 'METHOD_NOT_ALLOWED', message: t('지원하지 않는 작업입니다.'), details: [] }, { status: 405 });
+    const payload = contactSchema.parse(await request.json());
+    await tasteGeoRequest('/rest/settings/contact', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    return Response.json({ ok: true });
+  } catch (error) { return apiErrorResponse(error); }
+}
+
 export const POST = audited(postHandler);
+export const PUT = audited(putHandler);

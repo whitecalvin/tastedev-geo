@@ -13,6 +13,7 @@ quick-xml.workspace = true
 tastegeo-crs = { path = "../tastegeo-crs", version = "0.1.0" }
 tastegeo-datastore-api = { path = "../tastegeo-datastore-api", version = "0.1.0" }
 tastegeo-filter = { path = "../tastegeo-filter", version = "0.1.0" }
+tastegeo-ogc-common = { path = "../tastegeo-ogc-common", version = "0.1.0" }
 
 [lints]
 workspace = true

@@ -1,6 +1,6 @@
 // CSW 2.0.2 화면 — GetRecords 질의를 만들고 Dublin Core 레코드를 읽는다. node 모듈 없음.
 
-export type CswRecord = { id: string; title: string; abstract: string; subjects: string[]; references: Array<{ scheme: string; url: string }>; bounds: [number, number, number, number] | null };
+export type CswRecord = { id: string; title: string; abstract: string; subjects: string[]; references: Array<{ scheme: string; url: string }>; bounds: [number, number, number, number] | null; modified: string | null };
 export type CswPage = { matched: number; records: CswRecord[] };
 
 export const CSW_PAGE = 20;
@@ -46,6 +46,7 @@ export function parseCswPage(xml: string): CswPage | null {
       subjects: texts(text, 'subject'),
       references: elements(text, 'references').map((one) => ({ scheme: decode(/scheme="([^"]*)"/.exec(one.attributes)?.[1] ?? ''), url: decode(one.text) })),
       bounds: bounds.every(Number.isFinite) ? bounds as CswRecord['bounds'] : null,
+      modified: texts(text, 'modified')[0] ?? null,
     };
   });
   return { matched: Number(matched), records };

@@ -703,3 +703,18 @@ test('요청 제한 화면은 규칙을 양식으로 더하고, 틀린 줄을 �
   await open(page, '/admin/system/control-flow');
   await expect(text).toHaveValue('ows.global=100\nows.wms.getmap=8\n');
 });
+
+test('전역 설정 화면에서 담당자 정보를 저장하면 다시 열어도 남아 있다(모의 서버에만)', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await open(page, '/admin/system/settings');
+  const organization = page.getByLabel('기관', { exact: true });
+  await expect(organization).toHaveValue('이전 기관');
+  await organization.fill('지도 & 자료과');
+  await page.getByLabel('이메일', { exact: true }).fill('map@example.com');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByText('담당자 정보를 저장했습니다.')).toBeVisible();
+  await page.reload();
+  await expect(organization).toHaveValue('지도 & 자료과');
+  await expect(page.getByLabel('이메일', { exact: true })).toHaveValue('map@example.com');
+});
