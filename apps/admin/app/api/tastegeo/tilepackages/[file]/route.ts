@@ -1,3 +1,4 @@
+import { attachmentHeader } from '@/lib/tastegeo/names';
 import { copyDownloadHeaders } from '@/lib/servers/server-response-version';
 import { apiErrorResponse, audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
@@ -17,7 +18,7 @@ export async function GET(request: Request, context: Context) {
   if (!validPackageFile(file)) return invalid();
   try {
     const response = await tasteGeoRequest(`/rest/tilepackages/${file}`, { signal: request.signal, headers: { accept: '*/*' } }, undefined, undefined, 'download');
-    const headers = new Headers({ 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename=${file}`, 'cache-control': 'no-store' });
+    const headers = new Headers({ 'content-type': 'application/octet-stream', 'content-disposition': attachmentHeader(file), 'cache-control': 'no-store' });
     const length = response.headers.get('content-length');
     if (length) headers.set('content-length', length);
     copyDownloadHeaders(response, headers);

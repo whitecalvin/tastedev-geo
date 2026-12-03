@@ -1306,7 +1306,7 @@ pub fn parse_layer_rule_roles(value: &str) -> Result<BTreeSet<String>, LayerRule
         .map(|role| {
             (role.len() <= 128
                 && role.chars().all(|character| {
-                    character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | '*')
+                    character.is_alphanumeric() || matches!(character, '_' | '-' | '.' | '*')
                 }))
             .then(|| role.to_owned())
             .ok_or(LayerRuleError::InvalidRoles)

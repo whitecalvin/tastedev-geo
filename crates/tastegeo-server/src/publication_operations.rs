@@ -84,8 +84,10 @@ struct Operation {
 fn identifier(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 63
-        && value.bytes().enumerate().all(|(index, byte)| {
-            byte == b'_' || byte.is_ascii_alphabetic() || (index > 0 && byte.is_ascii_digit())
+        && value.chars().enumerate().all(|(index, character)| {
+            character == '_'
+                || character.is_alphabetic()
+                || (index > 0 && character.is_alphanumeric())
         })
 }
 

@@ -1,3 +1,4 @@
+import { LAYER_NAME } from '@/lib/tastegeo/names';
 import { requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { validFeatureId } from '@/lib/tastegeo/feature-edit';
@@ -5,10 +6,9 @@ import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-const LAYER = /^[A-Za-z_][\w.-]{0,159}:[A-Za-z_][\w.-]{0,159}$/;
 const BBOX = /^-?\d+(?:\.\d+)?(?:,-?\d+(?:\.\d+)?){3}$/;
 const SRS = /^EPSG:\d{4,6}$/;
-const IDS = /^[A-Za-z0-9_.:-]{1,512}(?:,[A-Za-z0-9_.:-]{1,512}){0,199}$/;
+const IDS = /^[\p{L}\p{N}_.:-]{1,512}(?:,[\p{L}\p{N}_.:-]{1,512}){0,199}$/u;
 
 // 속성 표 — 레이어 상세 화면이 처음 N개 피처를 GeoJSON 으로 받는다(WFS 2.0.0 GetFeature, 읽기만).
 // 래스터 레이어 등 WFS 로 낼 수 없는 레이어는 서버의 오류를 그대로 돌려준다(화면이 「속성 표 없음」으로 보인다).
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   if ((bbox && !BBOX.test(bbox)) || (srsName && !SRS.test(srsName)) || (ids && !IDS.test(ids))) {
     return Response.json({ status: 400, code: 'INVALID_REQUEST', message: t('요청이 올바르지 않습니다.'), details: [] }, { status: 400 });
   }
-  if (!LAYER.test(layer)) {
+  if (!LAYER_NAME.test(layer)) {
     return Response.json({ status: 400, code: 'INVALID_LAYER', message: t('레이어 이름은 워크스페이스:이름 꼴이어야 합니다.'), details: [] }, { status: 400 });
   }
   try {

@@ -236,7 +236,7 @@ export function StoreWizard() {
       ) : null}
 
       {step === 2 ? (
-        <Section title={t('저장소 이름')} description={t('워크스페이스 {0} 안에서 쓰는 이름입니다. 영문 · 숫자 · _ · . · - 만 쓸 수 있습니다.', input.workspace)}>
+        <Section title={t('저장소 이름')} description={t('워크스페이스 {0} 안에서 쓰는 이름입니다. 한글 · 영문 · 숫자 · _ · . · - 만 쓸 수 있습니다.', input.workspace)}>
           <label className={`${labelClass} max-w-sm`}>{t('이름')}<input value={input.storeName} onChange={(event) => set({ storeName: event.target.value })} className={`${inputClass} font-mono`} autoFocus /></label>
           <p className="mt-2 text-xs text-muted">{input.choice === 'postgis' ? t('PostGIS · 스키마 {0}', input.postgis.schema) : t('데이터 폴더 › {0}', input.path)}</p>
         </Section>

@@ -1,3 +1,4 @@
+import { CATALOG_NAME } from '@/lib/tastegeo/names';
 import { audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { connectionById } from '@/lib/servers/compare-server';
 import { TasteGeoClientError } from '@/lib/tastegeo/client';
@@ -12,7 +13,6 @@ import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-const WORKSPACE = /^[A-Za-z_][A-Za-z0-9_.-]{0,159}$/;
 const SETTING_KEYS = ['secretReference', 'url', 'host', 'port', 'database', 'schema', 'user', 'password'] as const;
 
 function optionsOf(value: unknown): ImportOptions {
@@ -47,7 +47,7 @@ export const POST = audited(async (request: Request) => {
   if (!bundle) return Response.json({ status: 400, code: 'INVALID_BUNDLE', message: t('설정 묶음 파일이 아닙니다.'), details: [] }, { status: 400 });
   if (typeof body?.targetWorkspace === 'string' && body.targetWorkspace) {
     const workspaces = bundleWorkspaces(bundle);
-    if (!WORKSPACE.test(body.targetWorkspace) || workspaces.length !== 1) {
+    if (!CATALOG_NAME.test(body.targetWorkspace) || workspaces.length !== 1) {
       return Response.json({ status: 400, code: 'INVALID_TARGET', message: t('워크스페이스 하나짜리 묶음만 다른 워크스페이스로 붙여넣습니다.'), details: [] }, { status: 400 });
     }
     bundle = retargetWorkspace(bundle, workspaces[0], body.targetWorkspace);

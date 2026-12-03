@@ -38,7 +38,7 @@ function PublicationPanel({ role, samples, serverId }: { role: Role; samples: bo
   const key = publicationProgressKey(owner, serverId);
   const persist = useCallback((next: PublicationProgress) => {
     const safe = publicationProgress(next, owner, serverId);
-    if (!safe) { setError('입력은 영문·숫자·밑줄63자 이하로 작성하세요. 비밀번호·연결 문자열은 보관하지 않습니다.'); return false; }
+    if (!safe) { setError('입력은 한글·영문·숫자·밑줄 63자 이하로 작성하세요. 비밀번호·연결 문자열은 보관하지 않습니다.'); return false; }
     setProgress(safe); progressRef.current = safe;
     try { sessionStorage.setItem(key, JSON.stringify(safe)); return true; }
     catch { setError('진행 상태를 브라우저에 보관하지 못했습니다. 요청을 보내지 않았습니다. 서버 기록 목록에서 확인하세요.'); return false; }

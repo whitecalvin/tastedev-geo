@@ -25,6 +25,7 @@ tastegeo-config = { path = "../tastegeo-config", version = "0.1.0" }
 tastegeo-crs = { path = "../tastegeo-crs", version = "0.1.0" }
 tastegeo-datastore-api = { path = "../tastegeo-datastore-api", version = "0.1.0" }
 tastegeo-external-services = { path = "../tastegeo-external-services", version = "0.1.0" }
+encoding_rs.workspace = true
 form_urlencoded.workspace = true
 futures-util.workspace = true
 tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }

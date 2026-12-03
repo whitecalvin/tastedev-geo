@@ -1,6 +1,8 @@
 // 데이터 올리기 — Shapefile(zip) · GeoPackage · GeoParquet · GeoTIFF 파일을 서버에 올려 저장소와 레이어를 만든다.
 // 서버의 GeoServer 호환 REST(PUT …/datastores/{저장소}/file.shp · file.gpkg · file.parquet, …/coveragestores/{저장소}/file.geotiff)로 보낸다. node 모듈 없음.
 
+import { nameText } from '@/lib/tastegeo/names';
+
 export type UploadKind = 'shapefile' | 'geopackage' | 'geoparquet' | 'geotiff';
 /** 전환 마법사가 여러 파일을 zip 으로 묶어 보내는 래스터 저장소까지. */
 export type TransferKind = UploadKind | 'arcgrid' | 'worldimage' | 'imagemosaic';
@@ -10,7 +12,7 @@ const REST_FILE: Record<TransferKind, string> = {
   geotiff: 'coveragestores/*/file.geotiff', arcgrid: 'coveragestores/*/file.arcgrid', worldimage: 'coveragestores/*/file.worldimage', imagemosaic: 'coveragestores/*/file.imagemosaic',
 };
 
-const NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,159}$/;
+const NAME = /^[\p{L}\p{N}_][\p{L}\p{N}_.-]{0,159}$/u;
 
 /** 파일 이름에서 종류를 정한다 — .zip 은 Shapefile 묶음, .gpkg 는 GeoPackage, .parquet 은 GeoParquet, .tif · .tiff 는 GeoTIFF. */
 export function uploadKindOf(fileName: string): UploadKind | null {
@@ -24,7 +26,7 @@ export function uploadKindOf(fileName: string): UploadKind | null {
 
 /** 파일 이름에서 저장소 이름을 제안한다(확장자를 떼고, 쓸 수 없는 글자는 _). */
 export function suggestStoreName(fileName: string): string {
-  const stem = fileName.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/_+/g, '_').replace(/^[^A-Za-z0-9]+|_+$/g, '');
+  const stem = nameText(fileName.replace(/\.[^.]+$/, '')).replace(/_+/g, '_').replace(/^[^\p{L}\p{N}]+|_+$/gu, '');
   return (stem || 'data').slice(0, 160);
 }
 

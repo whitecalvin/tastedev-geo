@@ -5,7 +5,7 @@ import { translatorFor } from '@/lib/i18n/server';
 export const dynamic = 'force-dynamic';
 
 // OGC API 화면이 서버의 /ogc/{features|tiles|styles}/v1 JSON 문서를 읽는다(읽기만).
-const PATH = /^\/(features|tiles|styles)\/v1(\/[\w:.-]+)*$/;
+const PATH = /^\/(features|tiles|styles)\/v1(\/[\p{L}\p{N}_:.-]+)*$/u;
 const KEYS = new Set(['limit', 'offset', 'f', 'bbox', 'filter', 'filter-lang', 'properties']);
 
 export async function GET(request: Request) {

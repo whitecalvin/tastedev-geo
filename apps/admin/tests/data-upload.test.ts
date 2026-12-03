@@ -10,7 +10,7 @@ describe('data upload', () => {
     assert.equal(uploadPath('topp', 'roads', 'geoparquet'), '/rest/workspaces/topp/datastores/roads/file.parquet');
     assert.equal(uploadKindOf('dem.tiff'), 'geotiff');
     assert.equal(uploadKindOf('a.txt'), null);
-    assert.equal(suggestStoreName('서울 도로 2026.zip'), '2026');
+    assert.equal(suggestStoreName('서울 도로 2026.zip'), '서울_도로_2026');
     assert.equal(suggestStoreName('seoul roads.zip'), 'seoul_roads');
     assert.equal(uploadPath('topp', 'roads', 'shapefile'), '/rest/workspaces/topp/datastores/roads/file.shp');
     assert.equal(uploadPath('topp', 'dem', 'geotiff'), '/rest/workspaces/topp/coveragestores/dem/file.geotiff');

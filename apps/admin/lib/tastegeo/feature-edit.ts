@@ -2,6 +2,7 @@
 // 스키마는 DescribeFeatureType(XSD)에서, 피처는 GetFeature(GeoJSON, EPSG:3857)에서 읽는다. 도형은 지도 좌표계(EPSG:3857)로
 // 보내고 서버가 레이어 좌표계로 바꾼다. 브라우저 · 서버 모두에서 쓰므로 DOM 이나 node 모듈을 쓰지 않는다.
 
+import { LAYER_NAME } from '@/lib/tastegeo/names';
 import { k, kf } from '@/lib/i18n/format';
 
 export const EDIT_SRS = 'EPSG:3857';
@@ -27,7 +28,7 @@ export const EMPTY_EDIT_STATE: EditState = { changes: [], undo: [], nextId: 1 };
 
 function attributesOf(tag: string): Record<string, string> {
   const found: Record<string, string> = {};
-  for (const match of tag.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)) found[match[1]] = match[2];
+  for (const match of tag.matchAll(/([\p{L}\p{N}_:.-]+)\s*=\s*"([^"]*)"/gu)) found[match[1]] = match[2];
   return found;
 }
 
@@ -292,7 +293,7 @@ function escapeXml(value: string): string {
 
 // 빈 값 — Property 는 이름과 값 둘을 갖는다.
 const NIL = '<wfs:Value xsi:nil="true"/>';
-const NAME = /^[A-Za-z_][\w.-]{0,127}$/;
+const NAME = /^[\p{L}_][\p{L}\p{N}_.-]{0,127}$/u;
 /** Same UTF-8 byte limit and literal identity policy as the Native datastore. */
 export function validFeatureId(id: string): boolean {
   return id.length > 0 && new TextEncoder().encode(id).length <= 512
@@ -303,7 +304,7 @@ export function validFeatureId(id: string): boolean {
 
 /** One XML attribute per ID avoids comma splitting and URI double decoding. */
 export function featureQueryXml(layer: string, ids: string[], count = ids.length, srsName = EDIT_SRS, namespace?: string): string {
-  if (!/^[A-Za-z_][\w.-]{0,159}:[A-Za-z_][\w.-]{0,159}$/.test(layer)
+  if (!LAYER_NAME.test(layer)
     || !ids.length || ids.length > 200 || !ids.every(validFeatureId)
     || !/^EPSG:\d{4,6}$/.test(srsName)) throw new Error(k('요청이 올바르지 않습니다.'));
   const declaration = namespace ? ` xmlns:f="${escapeXml(namespace)}"` : '';

@@ -11,17 +11,17 @@ export type PackageRequest = { name: string; layer: string; package: PackageKind
 export type PackageExport = { id: number; file: string; layer: string; status: 'waiting' | 'rendering' | 'writing' | 'done' | 'failed' | 'stopped'; message: string | null; total: number; done: number; failed: number; created: string };
 export type PackageFile = { file: string; name: string; package: PackageKind; size: number; modified: string | null; layer: string | null; format: string | null; minZoom: number | null; maxZoom: number | null };
 
-const NAME = /^[A-Za-z0-9_-]{1,64}$/;
+const NAME = /^[\p{L}\p{N}_-]{1,64}$/u;
 export const PACKAGE_FORMATS: PackageFormat[] = ['image/png', 'image/jpeg', 'application/vnd.mapbox-vector-tile'];
 
 /** 레이어 이름에서 패키지 이름을 제안한다(로컬 이름, 쓸 수 없는 글자는 _). */
 export function suggestPackageName(layer: string): string {
-  return (layer.split(':').pop() ?? '').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'tiles';
+  return (layer.split(':').pop() ?? '').replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'tiles';
 }
 
 /** 요청 검사 — 틀리면 까닭(한국어 원문), 맞으면 null. */
 export function packageRequestProblem(request: PackageRequest): string | null {
-  if (!NAME.test(request.name)) return k('패키지 이름은 영문 · 숫자 · _ · - 만, 64자까지입니다.');
+  if (!NAME.test(request.name)) return k('패키지 이름은 한글 · 영문 · 숫자 · _ · - 만, 64자까지입니다.');
   if (!request.layer || request.layer.length > 320) return k('레이어를 고르세요.');
   if (request.package !== 'mbtiles' && request.package !== 'pmtiles') return k('패키지 종류를 고르세요.');
   if (!PACKAGE_FORMATS.includes(request.format)) return k('타일 형식을 고르세요.');
@@ -38,7 +38,7 @@ export function worldTileCount(zoomStart: number, zoomStop: number): number {
 
 /** 패키지 파일 이름 꼴(`이름.mbtiles` · `이름.pmtiles`). */
 export function validPackageFile(file: string): boolean {
-  return /^[A-Za-z0-9_-]{1,64}\.(mbtiles|pmtiles)$/.test(file);
+  return /^[\p{L}\p{N}_-]{1,64}\.(mbtiles|pmtiles)$/u.test(file);
 }
 
 /** 서버 목록 문서를 화면 값으로. 모르는 값은 버린다. */
@@ -52,7 +52,7 @@ export function parsePackages(value: unknown): { exports: PackageExport[]; packa
 /** 서버의 XYZ 타일 주소 꼴(서버 주소 뒤에 붙는다). */
 export function xyzPath(file: PackageFile): string {
   const extension = file.format === 'image/jpeg' ? 'jpg' : file.format === 'image/png' ? 'png' : 'pbf';
-  return `/tiles/${file.name}/{z}/{x}/{y}.${extension}`;
+  return `/tiles/${encodeURIComponent(file.name)}/{z}/{x}/{y}.${extension}`;
 }
 
 export function readableSize(bytes: number): string {

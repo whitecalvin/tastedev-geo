@@ -2,6 +2,7 @@
 // (components/resource-manager.tsx 의 「양식」 탭, JSON 은 「고급」 탭). 문서(REST JSON)가 원본이고, 양식은 그 안의 정해 둔
 // 경로만 읽고 쓴다 — 양식에 없는 키는 그대로 남는다. 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
+import { CATALOG_NAME, IDENTIFIER } from '@/lib/tastegeo/names';
 import { k } from '@/lib/i18n/format';
 import type { ResourceId } from './resources';
 
@@ -32,8 +33,6 @@ export type FieldSpec = {
   help?: string;
 };
 
-const NAME = /^[A-Za-z_][\w.-]{0,159}$/;
-const IDENTIFIER = /^[A-Za-z_]\w{0,62}$/;
 
 /** GeoServer 가 SQL 뷰를 담는 메타데이터 키와, 피처 타입 문서 안의 경로. 경로의 `entry@키` 는 metadata.entry 중 @key 가 그 키인 항목이다. */
 export const VIRTUAL_TABLE_KEY = 'JDBC_VIRTUAL_TABLE';
@@ -94,7 +93,7 @@ export const RESOURCE_FORMS: Partial<Record<ResourceId, FieldSpec[]>> = {
     keywords('featureType'),
     enabled('featureType'),
     // SQL 뷰(GeoServer 가상 테이블) — PostGIS 저장소에서 표 대신 SELECT 로 레이어를 만든다. SQL 을 비우면 뷰가 빠진다.
-    { id: 'viewName', path: [...VIRTUAL_TABLE, 'name'], label: k('SQL 뷰 이름'), kind: 'text', help: k('PostGIS 저장소에서 표 대신 SQL 로 레이어를 만들 때만 씁니다. 영문 · 숫자 · _ 만.') },
+    { id: 'viewName', path: [...VIRTUAL_TABLE, 'name'], label: k('SQL 뷰 이름'), kind: 'text', help: k('PostGIS 저장소에서 표 대신 SQL 로 레이어를 만들 때만 씁니다. 한글 · 영문 · 숫자 · _ 만.') },
     { id: 'viewSql', path: [...VIRTUAL_TABLE, 'sql'], label: k('SQL 뷰 질의'), kind: 'sql', help: k('SELECT 하나. %이름% 자리는 요청의 VIEWPARAMS(이름:값;…) 나 기본값으로 채웁니다.') },
     { id: 'viewKey', path: [...VIRTUAL_TABLE, 'keyColumn'], label: k('키 컬럼'), kind: 'text', help: k('값이 겹치지 않는 컬럼 — 비우면 행 번호를 씁니다.') },
     { id: 'viewGeometry', path: [...VIRTUAL_TABLE, 'geometry', 'name'], label: k('도형 컬럼'), kind: 'text' },
@@ -313,13 +312,13 @@ export function formProblems(resource: ResourceId, values: FormValues, mode: 'cr
     if (field.kind === 'boolean') continue;
     if (field.required && !text && !(field.createOnly && mode === 'edit')) { problems.push({ field: field.id, message: k('값이 필요합니다.') }); continue; }
     if (!text) continue;
-    if ((field.id === 'name' || field.id === 'prefix') && mode === 'create' && !NAME.test(text)) problems.push({ field: field.id, message: k('영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로(160자까지).') });
+    if ((field.id === 'name' || field.id === 'prefix') && mode === 'create' && !CATALOG_NAME.test(text)) problems.push({ field: field.id, message: k('한글 · 영문 · 숫자 · _ · . · - 만, 첫 글자는 한글 · 영문이나 _ 로(160자까지).') });
     if (field.kind === 'url' && !/^[a-z][a-z0-9+.-]*:\S+$/i.test(text)) problems.push({ field: field.id, message: k('주소 꼴이 아닙니다(예: https://example.com/ns).') });
     if (field.kind === 'srs' && !/^(EPSG|CRS|urn:ogc:def:crs:EPSG::?)[:\d]/i.test(text)) problems.push({ field: field.id, message: k('좌표계는 EPSG:번호 꼴입니다.') });
     if (field.kind === 'select' && field.options && !field.options.includes(text)) problems.push({ field: field.id, message: k('목록에 있는 값을 고르세요.') });
-    if (['viewName', 'viewKey', 'viewGeometry', 'timeAttribute', 'timeEndAttribute', 'elevationAttribute'].includes(field.id) && !IDENTIFIER.test(text)) problems.push({ field: field.id, message: k('영문 · 숫자 · _ 만, 첫 글자는 영문이나 _ 로(63자까지).') });
+    if (['viewName', 'viewKey', 'viewGeometry', 'timeAttribute', 'timeEndAttribute', 'elevationAttribute'].includes(field.id) && !IDENTIFIER.test(text)) problems.push({ field: field.id, message: k('한글 · 영문 · 숫자 · _ 만, 첫 글자는 한글 · 영문이나 _ 로(63자까지).') });
     if (field.id === 'viewSrid' && !/^\d{1,9}$/.test(text)) problems.push({ field: field.id, message: k('SRID 는 숫자입니다.') });
-    if (field.kind === 'viewparams' && parseViewParameters(text).some((one) => !IDENTIFIER.test(one.name))) problems.push({ field: field.id, message: k('매개변수 이름은 영문 · 숫자 · _ 만 씁니다.') });
+    if (field.kind === 'viewparams' && parseViewParameters(text).some((one) => !IDENTIFIER.test(one.name))) problems.push({ field: field.id, message: k('매개변수 이름은 한글 · 영문 · 숫자 · _ 만 씁니다.') });
   }
   // SQL 뷰는 이름과 질의가 함께 있어야 한다.
   if (resource === 'feature-types') {

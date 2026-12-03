@@ -12,7 +12,7 @@ import { k } from '@/lib/i18n/format';
 //   GET  /gwc/rest/diskquota.json · gridsets.json  디스크 한도 · 격자 목록
 //   GET · PUT · DELETE /gwc/rest/gridsets/<이름>.json  (TASTEGEO) 격자 하나 — 사용자 격자 만들기 · 고치기 · 지우기
 
-const SEGMENT = /^[A-Za-z0-9_.:@-]{1,200}(?:\.json|\.xml)?$/;
+const SEGMENT = /^[\p{L}\p{N}_.:@-]{1,200}(?:\.json|\.xml)?$/u;
 const READ_ROOTS = new Set(['layers', 'seed', 'diskquota', 'gridsets', 'layers.json', 'seed.json', 'diskquota.json', 'gridsets.json']);
 
 /** 대리로 열 경로인지 — 읽기는 layers · seed · diskquota · gridsets 아래, 쓰기는 seed/<레이어> · masstruncate,

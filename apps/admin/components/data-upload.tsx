@@ -48,7 +48,7 @@ export function DataUpload() {
   };
   const drop = (event: DragEvent<HTMLLabelElement>) => { event.preventDefault(); setDragging(false); choose(event.dataTransfer.files[0]); };
 
-  const problem = !file ? null : !kind ? t('.zip(Shapefile) · .gpkg · .parquet · .tif 파일만 올릴 수 있습니다.') : !validName(store) ? t('저장소 이름은 영문 · 숫자 · _ · - · . 만 씁니다.') : null;
+  const problem = !file ? null : !kind ? t('.zip(Shapefile) · .gpkg · .parquet · .tif 파일만 올릴 수 있습니다.') : !validName(store) ? t('저장소 이름은 한글 · 영문 · 숫자 · _ · - · . 만 씁니다.') : null;
   const upload = async () => {
     if (!file || !kind || problem) return;
     setBusy(true); setError(null); setResult(null);

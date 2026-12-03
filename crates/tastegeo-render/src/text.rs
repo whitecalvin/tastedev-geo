@@ -21,6 +21,15 @@ const NOTO_SERIF_BOLD: &[u8] =
     include_bytes!("../../../resources/fonts/noto-serif-cjk/NotoSerifCJK-Bold.ttc");
 
 pub(super) fn uses_font(command: &DrawCommand) -> bool {
+    // The built-in bitmap glyphs are ASCII only.
+    if command.symbolizer == SymbolizerKind::Text
+        && command
+            .parameters
+            .iter()
+            .any(|parameter| matches!(parameter, StyleParameter::Label(text) if !text.is_ascii()))
+    {
+        return true;
+    }
     if command.parameters.iter().any(
         |parameter| matches!(parameter,StyleParameter::FontFamily(name) if name=="font8x8 Basic"),
     ) {

@@ -22,6 +22,9 @@
 - PostGIS의 실수 열을 정수와 비교하는 조건이 오류가 나던 문제를 수정했습니다.
 - CSW 레코드에 담당자, 변경 시각, 좌표계를 넣었습니다. 변경 시각과 기관 이름으로 레코드를 검색할 수 있습니다.
 - 관리 콘솔의 「시스템 → 전역 설정」에서 서비스 담당자 정보를 편집할 수 있습니다. 설정을 바꾸면 GetCapabilities에서 담당자 정보가 사라지던 문제를 고쳤습니다.
+- 워크스페이스, 저장소, 레이어, 테이블, 열, 스타일 이름에 한글을 비롯한 모든 언어의 글자를 쓸 수 있습니다. 공백은 쓸 수 없습니다.
+- 글자 집합 정보(.cpg)가 없는 한글 Shapefile을 올려도 글자가 깨지지 않습니다.
+- 글꼴을 지정하지 않은 스타일에 한글 라벨이 있으면 지도를 그리지 못하던 문제를 수정했습니다.
 
 ## What's new [en]
 
@@ -41,6 +44,9 @@
 - Fixed filters that compare a PostGIS floating-point column with a whole number returning an error.
 - CSW records now include the contact, the time of the last change and the coordinate system. Records can be searched by change time and organization.
 - Service contact information can be edited in the admin console under System → Global settings. Fixed contact information disappearing from GetCapabilities after a configuration change.
+- Names of workspaces, stores, layers, tables, columns and styles can use letters of any language. Spaces are not allowed.
+- Korean Shapefiles uploaded without character set information (.cpg) keep their text intact.
+- Fixed maps failing to draw when a style without a font had labels with non-Latin text.
 
 ## What's new [ja]
 
@@ -60,6 +66,9 @@
 - PostGIS の実数列を整数と比較する条件がエラーになる問題を修正しました。
 - CSW レコードに担当者、変更日時、座標系を追加しました。変更日時と組織名でレコードを検索できます。
 - 管理コンソールのグローバル設定でサービスの担当者情報を編集できます。設定を変更すると GetCapabilities から担当者情報が消える問題を修正しました。
+- ワークスペース、ストア、レイヤー、テーブル、列、スタイルの名前に、日本語を含むすべての言語の文字を使えます。空白は使えません。
+- 文字コード情報(.cpg)のない韓国語の Shapefile をアップロードしても文字化けしません。
+- フォントを指定していないスタイルに英字以外のラベルがあると地図を描画できない問題を修正しました。
 
 ## What's new [zh]
 
@@ -79,6 +88,9 @@
 - 修复了将 PostGIS 浮点列与整数比较的条件报错的问题。
 - CSW 记录现包含联系人、修改时间和坐标系，并可按修改时间和机构名称搜索。
 - 可在管理控制台的全局设置中编辑服务联系信息。修复了更改配置后 GetCapabilities 中的联系信息消失的问题。
+- 工作区、存储、图层、数据表、列和样式的名称可以使用任何语言的文字，但不能使用空格。
+- 上传没有字符集信息（.cpg）的韩文 Shapefile 时，文字不再乱码。
+- 修复了未指定字体的样式包含非拉丁文字标注时无法绘制地图的问题。
 
 ## What's new [zh-hant]
 
@@ -98,6 +110,9 @@
 - 修正了將 PostGIS 浮點欄位與整數比較的條件發生錯誤的問題。
 - CSW 記錄現包含聯絡人、修改時間與座標系統，並可依修改時間和機構名稱搜尋。
 - 可在管理主控台的全域設定中編輯服務聯絡資訊。修正了變更設定後 GetCapabilities 中的聯絡資訊消失的問題。
+- 工作區、儲存區、圖層、資料表、欄位和樣式的名稱可以使用任何語言的文字，但不能使用空格。
+- 上傳沒有字元集資訊（.cpg）的韓文 Shapefile 時，文字不再亂碼。
+- 修正了未指定字型的樣式含有非拉丁文字標註時無法繪製地圖的問題。
 
 ## What's new [de]
 
@@ -117,6 +132,9 @@
 - Filter, die eine PostGIS-Gleitkommaspalte mit einer ganzen Zahl vergleichen, liefern keinen Fehler mehr.
 - CSW-Datensätze enthalten jetzt Kontakt, Änderungszeit und Koordinatensystem. Nach Änderungszeit und Organisation kann gesucht werden.
 - Die Kontaktdaten der Dienste lassen sich in der Verwaltungskonsole unter den globalen Einstellungen bearbeiten. Behoben: Nach einer Konfigurationsänderung fehlten die Kontaktdaten in GetCapabilities.
+- Namen von Arbeitsbereichen, Speichern, Layern, Tabellen, Spalten und Stilen können Buchstaben jeder Sprache enthalten. Leerzeichen sind nicht erlaubt.
+- Koreanische Shapefiles ohne Zeichensatzangabe (.cpg) werden beim Hochladen korrekt gelesen.
+- Karten wurden nicht gezeichnet, wenn ein Stil ohne Schriftart nichtlateinische Beschriftungen enthielt. Das ist behoben.
 
 ## What's new [fr]
 
@@ -136,6 +154,9 @@
 - Correction des filtres comparant une colonne PostGIS à virgule flottante à un entier, qui renvoyaient une erreur.
 - Les enregistrements CSW incluent désormais le contact, la date de modification et le système de coordonnées. La recherche par date de modification et par organisation est possible.
 - Les coordonnées des services se modifient dans les paramètres globaux de la console d’administration. Correction : elles disparaissaient des GetCapabilities après un changement de configuration.
+- Les noms des espaces de travail, entrepôts, couches, tables, colonnes et styles acceptent les lettres de toutes les langues. Les espaces ne sont pas autorisés.
+- Les Shapefiles coréens importés sans indication de jeu de caractères (.cpg) conservent leur texte intact.
+- Correction des cartes qui ne s’affichaient pas lorsqu’un style sans police contenait des étiquettes en caractères non latins.
 
 ## What's new [es]
 
@@ -155,6 +176,9 @@
 - Corregidos los filtros que comparan una columna PostGIS de coma flotante con un número entero y daban error.
 - Los registros CSW incluyen ahora el contacto, la fecha de modificación y el sistema de coordenadas. Se pueden buscar por fecha de modificación y organización.
 - Los datos de contacto de los servicios se editan en la configuración global de la consola de administración. Corregido: desaparecían de GetCapabilities tras un cambio de configuración.
+- Los nombres de espacios de trabajo, almacenes, capas, tablas, columnas y estilos admiten letras de cualquier idioma. No se permiten espacios.
+- Los Shapefile coreanos subidos sin información del juego de caracteres (.cpg) conservan su texto correctamente.
+- Se corrigió el fallo al dibujar mapas cuando un estilo sin fuente tenía etiquetas con caracteres no latinos.
 
 ## What's new [pt]
 
@@ -174,6 +198,9 @@
 - Corrigidos os filtros que comparam uma coluna PostGIS de vírgula flutuante com um número inteiro e davam erro.
 - Os registos CSW incluem agora o contacto, a data de modificação e o sistema de coordenadas. É possível pesquisar por data de modificação e organização.
 - Os dados de contacto dos serviços podem ser editados nas definições globais da consola de administração. Corrigido: desapareciam do GetCapabilities após uma alteração da configuração.
+- Os nomes de espaços de trabalho, armazenamentos, camadas, tabelas, colunas e estilos aceitam letras de qualquer idioma. Espaços não são permitidos.
+- Shapefiles coreanos enviados sem informação do conjunto de caracteres (.cpg) mantêm o texto correto.
+- Corrigida a falha ao desenhar mapas quando um estilo sem fonte tinha rótulos com caracteres não latinos.
 
 ## What's new [it]
 
@@ -193,6 +220,9 @@
 - Corretti i filtri che confrontano una colonna PostGIS in virgola mobile con un numero intero e restituivano un errore.
 - I record CSW includono ora il contatto, la data di modifica e il sistema di coordinate. È possibile cercarli per data di modifica e organizzazione.
 - Le informazioni di contatto dei servizi si modificano nelle impostazioni globali della console di amministrazione. Corretto: scomparivano da GetCapabilities dopo una modifica della configurazione.
+- I nomi di aree di lavoro, archivi, layer, tabelle, colonne e stili possono usare le lettere di qualsiasi lingua. Gli spazi non sono ammessi.
+- Gli Shapefile coreani caricati senza informazioni sul set di caratteri (.cpg) mantengono il testo corretto.
+- Corretto l’errore per cui le mappe non venivano disegnate se uno stile senza font aveva etichette in caratteri non latini.
 
 ## What's new [ru]
 
@@ -212,6 +242,9 @@
 - Исправлена ошибка в условиях, сравнивающих столбец PostGIS с плавающей точкой с целым числом.
 - Записи CSW теперь содержат контакт, время изменения и систему координат. Их можно искать по времени изменения и организации.
 - Контактные данные служб можно изменить в глобальных настройках консоли администрирования. Исправлено исчезновение контактных данных из GetCapabilities после изменения конфигурации.
+- В именах рабочих областей, хранилищ, слоёв, таблиц, столбцов и стилей можно использовать буквы любого языка. Пробелы не допускаются.
+- Текст корейских Shapefile, загруженных без сведений о кодировке (.cpg), больше не искажается.
+- Исправлена ошибка, из-за которой карта не рисовалась, если в стиле без шрифта были подписи нелатинскими символами.
 
 ## What's new [uk]
 
@@ -231,6 +264,9 @@
 - Виправлено помилку в умовах, що порівнюють стовпець PostGIS із рухомою комою з цілим числом.
 - Записи CSW тепер містять контакт, час зміни та систему координат. Їх можна шукати за часом зміни й організацією.
 - Контактні дані служб можна редагувати в глобальних налаштуваннях консолі адміністрування. Виправлено зникнення контактних даних із GetCapabilities після зміни конфігурації.
+- В іменах робочих областей, сховищ, шарів, таблиць, стовпців і стилів можна використовувати літери будь-якої мови. Пробіли не допускаються.
+- Текст корейських Shapefile, завантажених без відомостей про кодування (.cpg), більше не спотворюється.
+- Виправлено помилку, через яку карта не малювалася, якщо у стилі без шрифту були підписи нелатинськими символами.
 
 ## What's new [pl]
 
@@ -250,6 +286,9 @@
 - Naprawiono błąd warunków porównujących zmiennoprzecinkową kolumnę PostGIS z liczbą całkowitą.
 - Rekordy CSW zawierają teraz kontakt, czas zmiany i układ współrzędnych. Można je wyszukiwać według czasu zmiany i organizacji.
 - Dane kontaktowe usług można edytować w ustawieniach globalnych konsoli administracyjnej. Naprawiono znikanie danych kontaktowych z GetCapabilities po zmianie konfiguracji.
+- Nazwy obszarów roboczych, magazynów, warstw, tabel, kolumn i stylów mogą zawierać litery dowolnego języka. Spacje są niedozwolone.
+- Koreańskie pliki Shapefile przesłane bez informacji o zestawie znaków (.cpg) zachowują poprawny tekst.
+- Naprawiono błąd, przez który mapa nie była rysowana, gdy styl bez czcionki miał etykiety ze znakami innymi niż łacińskie.
 
 ## What's new [cs]
 
@@ -269,6 +308,9 @@
 - Opravena chyba podmínek porovnávajících sloupec PostGIS s plovoucí čárkou s celým číslem.
 - Záznamy CSW nyní obsahují kontakt, čas změny a souřadnicový systém. Lze je vyhledávat podle času změny a organizace.
 - Kontaktní údaje služeb lze upravit v globálních nastaveních konzoly pro správu. Opraveno mizení kontaktních údajů z GetCapabilities po změně konfigurace.
+- Názvy pracovních prostorů, úložišť, vrstev, tabulek, sloupců a stylů mohou obsahovat písmena libovolného jazyka. Mezery nejsou povoleny.
+- Korejské soubory Shapefile nahrané bez údaje o znakové sadě (.cpg) si zachovají správný text.
+- Opraveno selhání kreslení mapy, když měl styl bez písma popisky v jiném než latinském písmu.
 
 ## What's new [hu]
 
@@ -288,6 +330,9 @@
 - Javítva: a PostGIS lebegőpontos oszlopát egész számmal összehasonlító feltételek hibát adtak.
 - A CSW-rekordok mostantól tartalmazzák a kapcsolattartót, a módosítás idejét és a koordináta-rendszert. A módosítás ideje és a szervezet szerint is kereshetők.
 - A szolgáltatások kapcsolattartási adatai a felügyeleti konzol globális beállításaiban szerkeszthetők. Javítva: a konfiguráció módosítása után eltűntek a GetCapabilities dokumentumból.
+- A munkaterületek, tárolók, rétegek, táblák, oszlopok és stílusok neve bármely nyelv betűit tartalmazhatja. Szóköz nem használható.
+- A karakterkészlet-információ (.cpg) nélkül feltöltött koreai Shapefile-ok szövege hibátlan marad.
+- Javítottuk, hogy a térkép nem rajzolódott ki, ha egy betűtípus nélküli stílus nem latin betűs feliratokat tartalmazott.
 
 ## What's new [ro]
 
@@ -307,6 +352,9 @@
 - Remediată eroarea condițiilor care compară o coloană PostGIS cu virgulă mobilă cu un număr întreg.
 - Înregistrările CSW includ acum contactul, data modificării și sistemul de coordonate. Pot fi căutate după data modificării și organizație.
 - Datele de contact ale serviciilor pot fi editate în setările globale ale consolei de administrare. Remediat: dispăreau din GetCapabilities după o modificare a configurației.
+- Numele spațiilor de lucru, depozitelor, straturilor, tabelelor, coloanelor și stilurilor pot folosi litere din orice limbă. Spațiile nu sunt permise.
+- Fișierele Shapefile coreene încărcate fără informații despre setul de caractere (.cpg) își păstrează textul corect.
+- S-a remediat eroarea prin care harta nu se desena când un stil fără font avea etichete cu caractere nelatine.
 
 ## What's new [nl]
 
@@ -326,6 +374,9 @@
 - Opgelost: filters die een PostGIS-kolom met drijvende komma met een geheel getal vergelijken, gaven een fout.
 - CSW-records bevatten nu de contactpersoon, het wijzigingstijdstip en het coördinatensysteem. Zoeken op wijzigingstijdstip en organisatie is mogelijk.
 - De contactgegevens van de services zijn te bewerken in de algemene instellingen van de beheerconsole. Opgelost: ze verdwenen uit GetCapabilities na een configuratiewijziging.
+- Namen van werkruimten, opslagen, lagen, tabellen, kolommen en stijlen mogen letters uit elke taal bevatten. Spaties zijn niet toegestaan.
+- Koreaanse Shapefiles die zonder tekensetinformatie (.cpg) worden geüpload, behouden hun tekst correct.
+- Opgelost dat kaarten niet werden getekend wanneer een stijl zonder lettertype labels met niet-Latijnse tekens had.
 
 ## What's new [sv]
 
@@ -345,6 +396,9 @@
 - Åtgärdat: filter som jämför en PostGIS-flyttalskolumn med ett heltal gav fel.
 - CSW-poster innehåller nu kontakt, ändringstid och koordinatsystem. De kan sökas efter ändringstid och organisation.
 - Tjänsternas kontaktuppgifter kan redigeras i administrationskonsolens globala inställningar. Åtgärdat: de försvann från GetCapabilities efter en konfigurationsändring.
+- Namn på arbetsytor, lager, kartlager, tabeller, kolumner och stilar kan innehålla bokstäver från alla språk. Mellanslag är inte tillåtna.
+- Koreanska Shapefiler som laddas upp utan uppgift om teckenuppsättning (.cpg) behåller sin text korrekt.
+- Åtgärdade att kartor inte ritades när en stil utan typsnitt hade etiketter med icke-latinska tecken.
 
 ## What's new [da]
 
@@ -364,6 +418,9 @@
 - Rettet: filtre, der sammenligner en PostGIS-flydekommakolonne med et heltal, gav fejl.
 - CSW-poster indeholder nu kontakt, ændringstidspunkt og koordinatsystem. De kan søges efter ændringstidspunkt og organisation.
 - Tjenesternes kontaktoplysninger kan redigeres i administrationskonsollens globale indstillinger. Rettet: de forsvandt fra GetCapabilities efter en konfigurationsændring.
+- Navne på arbejdsområder, datalagre, lag, tabeller, kolonner og stilarter kan bruge bogstaver fra alle sprog. Mellemrum er ikke tilladt.
+- Koreanske Shapefiler, der uploades uden oplysning om tegnsæt (.cpg), bevarer deres tekst korrekt.
+- Rettede, at kort ikke blev tegnet, når en stil uden skrifttype havde etiketter med ikke-latinske tegn.
 
 ## What's new [nb]
 
@@ -383,6 +440,9 @@
 - Rettet: filtre som sammenligner en PostGIS-flyttallskolonne med et heltall, ga feil.
 - CSW-poster inneholder nå kontakt, endringstidspunkt og koordinatsystem. De kan søkes etter endringstidspunkt og organisasjon.
 - Kontaktinformasjonen for tjenestene kan redigeres i de globale innstillingene i administrasjonskonsollen. Rettet: den forsvant fra GetCapabilities etter en konfigurasjonsendring.
+- Navn på arbeidsområder, lagre, kartlag, tabeller, kolonner og stiler kan bruke bokstaver fra alle språk. Mellomrom er ikke tillatt.
+- Koreanske Shapefiler som lastes opp uten opplysning om tegnsett (.cpg), beholder teksten riktig.
+- Rettet at kart ikke ble tegnet når en stil uten skrift hadde etiketter med ikke-latinske tegn.
 
 ## What's new [fi]
 
@@ -402,6 +462,9 @@
 - Korjattu virhe ehdoissa, jotka vertaavat PostGIS-liukulukusaraketta kokonaislukuun.
 - CSW-tietueet sisältävät nyt yhteystiedot, muutosajan ja koordinaattijärjestelmän. Niitä voi hakea muutosajan ja organisaation mukaan.
 - Palvelujen yhteystietoja voi muokata hallintakonsolin yleisissä asetuksissa. Korjattu: yhteystiedot katosivat GetCapabilities-dokumentista määritysten muutoksen jälkeen.
+- Työtilojen, varastojen, tasojen, taulujen, sarakkeiden ja tyylien nimissä voi käyttää minkä tahansa kielen kirjaimia. Välilyöntejä ei sallita.
+- Ilman merkistötietoa (.cpg) ladattujen korealaisten Shapefile-tiedostojen teksti säilyy oikein.
+- Korjattu virhe, jossa karttaa ei piirretty, jos fontittomassa tyylissä oli muita kuin latinalaisia merkkejä sisältäviä nimiöitä.
 
 ## What's new [el]
 
@@ -421,6 +484,9 @@
 - Διορθώθηκε σφάλμα σε συνθήκες που συγκρίνουν στήλη κινητής υποδιαστολής του PostGIS με ακέραιο.
 - Οι εγγραφές CSW περιλαμβάνουν πλέον τα στοιχεία επικοινωνίας, την ώρα αλλαγής και το σύστημα συντεταγμένων. Αναζητούνται με βάση την ώρα αλλαγής και τον οργανισμό.
 - Τα στοιχεία επικοινωνίας των υπηρεσιών επεξεργάζονται στις καθολικές ρυθμίσεις της κονσόλας διαχείρισης. Διορθώθηκε η εξαφάνισή τους από το GetCapabilities μετά από αλλαγή ρυθμίσεων.
+- Τα ονόματα χώρων εργασίας, αποθηκών, επιπέδων, πινάκων, στηλών και στυλ μπορούν να περιέχουν γράμματα κάθε γλώσσας. Δεν επιτρέπονται κενά.
+- Τα κορεατικά Shapefile που μεταφορτώνονται χωρίς πληροφορία συνόλου χαρακτήρων (.cpg) διατηρούν σωστά το κείμενό τους.
+- Διορθώθηκε η αποτυχία σχεδίασης χαρτών όταν ένα στυλ χωρίς γραμματοσειρά είχε ετικέτες με μη λατινικούς χαρακτήρες.
 
 ## What's new [tr]
 
@@ -440,6 +506,9 @@
 - PostGIS ondalıklı sayı sütununu tam sayıyla karşılaştıran koşulların hata vermesi düzeltildi.
 - CSW kayıtları artık ilgili kişiyi, değişiklik zamanını ve koordinat sistemini içeriyor. Değişiklik zamanına ve kuruluşa göre aranabilir.
 - Hizmetlerin iletişim bilgileri yönetim konsolundaki genel ayarlardan düzenlenebilir. Yapılandırma değişikliğinden sonra iletişim bilgilerinin GetCapabilities içinden kaybolması düzeltildi.
+- Çalışma alanı, depo, katman, tablo, sütun ve stil adlarında her dilin harfleri kullanılabilir. Boşluk kullanılamaz.
+- Karakter kümesi bilgisi (.cpg) olmadan yüklenen Korece Shapefile dosyalarının metni bozulmaz.
+- Yazı tipi belirtilmemiş bir stilde Latin alfabesi dışındaki etiketler olduğunda haritanın çizilememesi sorunu giderildi.
 
 ## What's new [id]
 
@@ -459,6 +528,9 @@
 - Memperbaiki kesalahan pada kondisi yang membandingkan kolom pecahan PostGIS dengan bilangan bulat.
 - Rekaman CSW kini memuat kontak, waktu perubahan, dan sistem koordinat. Rekaman dapat dicari menurut waktu perubahan dan organisasi.
 - Informasi kontak layanan dapat diedit di setelan global konsol admin. Memperbaiki informasi kontak yang hilang dari GetCapabilities setelah perubahan konfigurasi.
+- Nama ruang kerja, penyimpanan, layer, tabel, kolom, dan gaya dapat memakai huruf dari bahasa apa pun. Spasi tidak diperbolehkan.
+- Teks Shapefile berbahasa Korea yang diunggah tanpa informasi set karakter (.cpg) tidak lagi rusak.
+- Memperbaiki peta yang gagal digambar ketika gaya tanpa font memiliki label dengan aksara non-Latin.
 
 ## What's new [vi]
 
@@ -478,3 +550,6 @@
 - Đã sửa lỗi ở điều kiện so sánh cột số thực của PostGIS với số nguyên.
 - Bản ghi CSW nay có người liên hệ, thời gian thay đổi và hệ tọa độ. Có thể tìm theo thời gian thay đổi và tổ chức.
 - Có thể chỉnh sửa thông tin liên hệ của dịch vụ trong phần thiết lập chung của bảng điều khiển quản trị. Đã sửa lỗi thông tin liên hệ biến mất khỏi GetCapabilities sau khi thay đổi cấu hình.
+- Tên không gian làm việc, kho, lớp, bảng, cột và kiểu hiển thị có thể dùng chữ cái của mọi ngôn ngữ. Không được dùng dấu cách.
+- Shapefile tiếng Hàn được tải lên mà không có thông tin bộ ký tự (.cpg) vẫn giữ đúng văn bản.
+- Đã sửa lỗi không vẽ được bản đồ khi kiểu hiển thị không chỉ định phông chữ có nhãn dùng ký tự không phải Latinh.

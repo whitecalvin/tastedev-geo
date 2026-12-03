@@ -22,7 +22,7 @@ export function publicationProgress(value: unknown, owner: string, serverId: str
   if (!c || !['point', 'line', 'polygon'].includes(c.geometry)) return null;
   const config = { geometry: c.geometry } as PublicationConfig;
   for (const field of ['workspace', 'store', 'layer', 'schema', 'table'] as const) {
-    if (typeof c[field] !== 'string' || !/^[A-Za-z0-9_]{0,63}$/.test(c[field])) return null;
+    if (typeof c[field] !== 'string' || !/^[\p{L}\p{N}_]{0,63}$/u.test(c[field])) return null;
     config[field] = c[field];
   }
   // Whitelist public names/pointers only; never persist a transport, password,

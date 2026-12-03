@@ -234,13 +234,10 @@ fn extract_spatial_predicates(
                 }
                 index += 1;
             }
-            byte if byte.is_ascii_alphabetic()
-                && (index == 0
-                    || !(bytes[index - 1].is_ascii_alphanumeric() || bytes[index - 1] == b'_')) =>
-            {
+            byte if byte.is_ascii_alphabetic() && (index == 0 || !word_byte(bytes[index - 1])) => {
                 let end = bytes[index..]
                     .iter()
-                    .position(|byte| !(byte.is_ascii_alphanumeric() || *byte == b'_'))
+                    .position(|byte| !word_byte(*byte))
                     .map_or(bytes.len(), |length| index + length);
                 let word = &input[index..end];
                 let open = end
@@ -289,6 +286,11 @@ fn extract_spatial_predicates(
     Ok((out, predicates))
 }
 
+/// A byte of an unquoted word; every byte of a non-ASCII character belongs to it.
+fn word_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || !byte.is_ascii()
+}
+
 fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Expression>, FilterError> {
     let input = input.trim();
     let Some(open) = input.find('(') else {
@@ -325,11 +327,15 @@ fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Express
     }
     let separator = separator.ok_or(FilterError::Syntax)?;
     let property = arguments[..separator].trim();
+    let property = property
+        .strip_prefix('"')
+        .and_then(|quoted| quoted.strip_suffix('"'))
+        .unwrap_or(property);
     if property.is_empty()
         || property.len() > 256
         || !property
             .chars()
-            .all(|value| value == '_' || value == ':' || value.is_ascii_alphanumeric())
+            .all(|value| value == '_' || value == ':' || value.is_alphanumeric())
     {
         return Err(FilterError::Syntax);
     }
@@ -2058,21 +2064,13 @@ fn tokenize(input: &str, limits: FilterLimits) -> Result<Vec<Token>, FilterError
             position = next;
             continue;
         }
-        if byte.is_ascii_alphabetic() || byte == b'_' {
-            let start = position;
-            position += 1;
-            while position < bytes.len()
-                && (bytes[position].is_ascii_alphanumeric()
-                    || matches!(bytes[position], b'_' | b'.' | b':'))
-            {
-                position += 1;
-            }
-            tokens.push(Token::Word(
-                input
-                    .get(start..position)
-                    .ok_or(FilterError::Syntax)?
-                    .to_owned(),
-            ));
+        let rest = input.get(position..).ok_or(FilterError::Syntax)?;
+        if rest.starts_with(|first: char| first == '_' || first.is_alphabetic()) {
+            let length = rest
+                .find(|next: char| !(next.is_alphanumeric() || matches!(next, '_' | '.' | ':')))
+                .unwrap_or(rest.len());
+            tokens.push(Token::Word(rest[..length].to_owned()));
+            position += length;
             continue;
         }
         if byte.is_ascii_digit() || byte == b'.' {
@@ -2586,6 +2584,18 @@ mod tests {
             geometry_attribute: Some("geom".to_owned()),
             crs: Some(CrsId::Epsg(4326)),
         }
+    }
+
+    #[test]
+    fn reads_property_names_of_any_script() {
+        let limits = FilterLimits::default();
+        let plain = parse_cql("도로명 LIKE '세종%' AND 차로수 >= 3", limits).unwrap();
+        assert_eq!(
+            plain,
+            parse_cql("\"도로명\" LIKE '세종%' AND \"차로수\" >= 3", limits).unwrap()
+        );
+        assert!(parse_cql("INTERSECTS(도형, POINT(1 2)) AND 차로수 > 2", limits).is_ok());
+        assert!(parse_cql("도로명 '세종'", limits).is_err());
     }
 
     #[test]

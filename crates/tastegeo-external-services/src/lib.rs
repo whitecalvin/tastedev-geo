@@ -543,7 +543,7 @@ fn safe_local_name(name: &str) -> bool {
         && name.len() <= 256
         && name
             .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
+            .all(|character| character.is_alphanumeric() || matches!(character, '_' | '-'))
 }
 
 fn unique_named_child<'a>(
@@ -2229,7 +2229,7 @@ fn safe_native_name(name: &str) -> bool {
         && name.len() <= 512
         && !name.contains("..")
         && name.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+            character.is_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
         })
 }
 
@@ -2877,9 +2877,10 @@ fn qualified_catalog_name(workspace: &str, local: &str) -> Result<String, Extern
             .saturating_add(local.len())
             .saturating_add(1)
             > 128
-        || !workspace.chars().chain(local.chars()).all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.')
-        })
+        || !workspace
+            .chars()
+            .chain(local.chars())
+            .all(|character| character.is_alphanumeric() || matches!(character, '_' | '-' | '.'))
     {
         return Err(ExternalServiceError::CatalogPublication);
     }

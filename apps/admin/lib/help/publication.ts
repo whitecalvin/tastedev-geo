@@ -1,3 +1,5 @@
+import { IDENTIFIER } from '@/lib/tastegeo/names';
+
 export const publicationSteps = ['workspace', 'datastore', 'featuretype', 'style', 'apply', 'verify'] as const;
 export type PublicationStep = typeof publicationSteps[number];
 export const publicationLabels: Record<PublicationStep, string> = { workspace: '워크스페이스 생성', datastore: 'PostGIS 저장소 등록', featuretype: '피처 타입·레이어 발행', style: 'SLD 스타일 생성', apply: '레이어 스타일 적용', verify: '피처 조회·지도 확인' };
@@ -11,7 +13,7 @@ export function publicationConfig(value: unknown): PublicationConfig {
   if (!input || !['point', 'line', 'polygon'].includes(input.geometry)) throw new PublicationError(400, '도형 종류를 선택하세요.');
   const result = { geometry: input.geometry } as PublicationConfig;
   for (const key of ['workspace', 'store', 'layer', 'schema', 'table'] as const) {
-    if (typeof input[key] !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(input[key])) throw new PublicationError(400, `${key}: 영문·숫자·밑줄 이름(63자 이하)을 입력하세요.`);
+    if (typeof input[key] !== 'string' || !IDENTIFIER.test(input[key])) throw new PublicationError(400, `${key}: 한글·영문·숫자·밑줄 이름(63자 이하)을 입력하세요.`);
     result[key] = input[key];
   }
   return result;

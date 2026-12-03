@@ -29,7 +29,7 @@ export const POST = bounded(async (request: Request) => {
   if (target.kind !== 'tastegeo') return problem(400, 'NOT_TASTEGEO', t('대상은 TASTEGEO 연결이어야 합니다.'));
   const version = typeof body?.targetVersion === 'string' ? body.targetVersion : '';
   const { category, workspace, store } = body ?? {};
-  const invalid = () => problem(400, 'INVALID_STORE', t('TASTEGEO 로 파일을 옮길 저장소 이름에는 영문 · 숫자 · _ · - · . 만 쓸 수 있습니다.'));
+  const invalid = () => problem(400, 'INVALID_STORE', t('TASTEGEO 로 파일을 옮길 저장소 이름에는 한글 · 영문 · 숫자 · _ · - · . 만 쓸 수 있습니다.'));
   if ((category !== 'datastore' && category !== 'coveragestore') || typeof workspace !== 'string' || typeof store !== 'string') return invalid();
 
   const cancel = new AbortController();

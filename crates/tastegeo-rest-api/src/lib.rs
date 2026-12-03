@@ -1312,7 +1312,7 @@ pub fn url_check_list(names: impl IntoIterator<Item = String>, base: &str) -> Ur
             url_check: names
                 .into_iter()
                 .map(|name| UrlCheckRef {
-                    href: format!("{base}/rest/urlchecks/{name}.json"),
+                    href: web_address(format!("{base}/rest/urlchecks/{name}.json")),
                     name,
                 })
                 .collect(),
@@ -1357,7 +1357,7 @@ pub fn url_check_list_xml(
     let mut document = String::from("<urlChecks xmlns:atom=\"http://www.w3.org/2005/Atom\">");
     for name in names {
         let escaped_name = xml_escape(&name);
-        let href = xml_escape(&format!("{base}/rest/urlchecks/{name}.xml"));
+        let href = xml_escape(&web_address(format!("{base}/rest/urlchecks/{name}.xml")));
         let _ = write!(
             document,
             "<urlCheck><name>{escaped_name}</name><atom:link href=\"{href}\"/></urlCheck>"
@@ -1444,7 +1444,7 @@ pub fn workspace_list(names: impl IntoIterator<Item = String>, base: &str) -> Wo
             workspace: names
                 .into_iter()
                 .map(|name| WorkspaceRef {
-                    href: format!("{base}/rest/workspaces/{name}.json"),
+                    href: web_address(format!("{base}/rest/workspaces/{name}.json")),
                     name,
                 })
                 .collect(),
@@ -2014,6 +2014,23 @@ fn bounded_xml_document(xml: String, max_bytes: usize) -> Result<Vec<u8>, Contra
     }
 }
 
+/// An address with the characters outside ASCII (names of any script) percent-encoded.
+#[must_use]
+pub fn web_address(address: String) -> String {
+    if address.is_ascii() {
+        return address;
+    }
+    let mut out = String::with_capacity(address.len() * 3);
+    for byte in address.bytes() {
+        if byte.is_ascii() {
+            out.push(char::from(byte));
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+    }
+    out
+}
+
 fn xml_escape(value: &str) -> String {
     value
         .replace('&', "&amp;")
@@ -2029,7 +2046,7 @@ pub fn namespace_list(names: impl IntoIterator<Item = String>, base: &str) -> Na
             namespace: names
                 .into_iter()
                 .map(|name| NamespaceRef {
-                    href: format!("{base}/rest/namespaces/{name}.json"),
+                    href: web_address(format!("{base}/rest/namespaces/{name}.json")),
                     name,
                 })
                 .collect(),
@@ -2063,7 +2080,9 @@ pub fn data_store_list(
             data_store: names
                 .into_iter()
                 .map(|name| DataStoreRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/datastores/{name}.json"),
+                    href: web_address(format!(
+                        "{base}/rest/workspaces/{workspace}/datastores/{name}.json"
+                    )),
                     name,
                 })
                 .collect(),
@@ -2413,9 +2432,9 @@ pub fn feature_type_list(
             feature_type: names
                 .into_iter()
                 .map(|name| FeatureTypeRef {
-                    href: format!(
+                    href: web_address(format!(
                         "{base}/rest/workspaces/{workspace}/datastores/{store}/featuretypes/{name}.json"
-                    ),
+                    )),
                     name,
                 })
                 .collect(),
@@ -2524,7 +2543,9 @@ pub fn layer_list(
             layer: names
                 .into_iter()
                 .map(|name| LayerRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/layers/{name}.json"),
+                    href: web_address(format!(
+                        "{base}/rest/workspaces/{workspace}/layers/{name}.json"
+                    )),
                     name,
                 })
                 .collect(),
@@ -2542,11 +2563,11 @@ pub fn style_list(
             style: names
                 .into_iter()
                 .map(|name| StyleRef {
-                    href: if workspace.is_empty() {
+                    href: web_address(if workspace.is_empty() {
                         format!("{base}/rest/styles/{name}.json")
                     } else {
                         format!("{base}/rest/workspaces/{workspace}/styles/{name}.json")
-                    },
+                    }),
                     name,
                 })
                 .collect(),
@@ -2739,11 +2760,11 @@ pub fn layer_group_list(
             layer_group: names
                 .into_iter()
                 .map(|name| LayerGroupRef {
-                    href: if workspace.is_empty() {
+                    href: web_address(if workspace.is_empty() {
                         format!("{base}/rest/layergroups/{name}.json")
                     } else {
                         format!("{base}/rest/workspaces/{workspace}/layergroups/{name}.json")
-                    },
+                    }),
                     name,
                 })
                 .collect(),
@@ -3190,7 +3211,9 @@ pub fn coverage_store_list(
             coverage_store: names
                 .into_iter()
                 .map(|name| CoverageStoreRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/coveragestores/{name}.json"),
+                    href: web_address(format!(
+                        "{base}/rest/workspaces/{workspace}/coveragestores/{name}.json"
+                    )),
                     name,
                 })
                 .collect(),
@@ -3312,7 +3335,9 @@ pub fn wms_store_list(
             wms_store: names
                 .into_iter()
                 .map(|name| WmsStoreRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/wmsstores/{name}.json"),
+                    href: web_address(format!(
+                        "{base}/rest/workspaces/{workspace}/wmsstores/{name}.json"
+                    )),
                     name,
                 })
                 .collect(),
@@ -3349,7 +3374,9 @@ pub fn wms_layer_list(
             wms_layer: names
                 .into_iter()
                 .map(|name| WmsLayerRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/wmslayers/{name}.json"),
+                    href: web_address(format!(
+                        "{base}/rest/workspaces/{workspace}/wmslayers/{name}.json"
+                    )),
                     name,
                 })
                 .collect(),
@@ -3571,7 +3598,9 @@ pub fn wfs_store_list(
             wfs_store: names
                 .into_iter()
                 .map(|name| WfsStoreRef {
-                    href: format!("{base}/rest/workspaces/{workspace}/wfsstores/{name}.json"),
+                    href: web_address(format!(
+                        "{base}/rest/workspaces/{workspace}/wfsstores/{name}.json"
+                    )),
                     name,
                 })
                 .collect(),
@@ -3687,9 +3716,9 @@ pub fn coverage_list(
             coverage: names
                 .into_iter()
                 .map(|name| CoverageRef {
-                    href: format!(
+                    href: web_address(format!(
                         "{base}/rest/workspaces/{workspace}/coveragestores/{store}/coverages/{name}.json"
-                    ),
+                    )),
                     name,
                 })
                 .collect(),
@@ -3850,6 +3879,14 @@ pub fn layer_rules_xml(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn addresses_hold_ascii_only() {
+        assert_eq!(
+            super::web_address("http://h/rest/layers/도로:a.json?x=%20".to_owned()),
+            "http://h/rest/layers/%EB%8F%84%EB%A1%9C:a.json?x=%20"
+        );
+    }
+
     #[test]
     fn file_primary_key_visibility_is_explicit_boolean_in_json_and_xml() {
         for value in [true, false] {

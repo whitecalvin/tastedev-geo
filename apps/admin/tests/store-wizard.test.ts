@@ -71,8 +71,8 @@ describe('store wizard', () => {
     assert.ok(storeProblems({ ...base, path: '../x' }).length > 0);
     assert.ok(storeProblems({ ...base, choice: 'postgis', postgis: { ...EMPTY_POSTGIS, variable: 'env:POSTGIS_URL' } }).some((one) => one.includes('환경 변수')));
     assert.ok(storeProblems({ ...base, serverKind: 'geoserver', choice: 'postgis', postgis: EMPTY_POSTGIS }).some((one) => one.includes('호스트')));
-    assert.equal(nameProblem('1bad'), '이름은(는) 영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로(160자까지).');
-    assert.equal(suggestName('도로 roads 2024'), 'roads_2024');
+    assert.equal(nameProblem('1bad'), '이름은(는) 한글 · 영문 · 숫자 · _ · . · - 만, 첫 글자는 한글 · 영문이나 _ 로(160자까지).');
+    assert.equal(suggestName('도로 roads 2024'), '도로_roads_2024');
     assert.deepEqual(publishProblems([{ name: 'a', nativeName: 'a', srs: 'EPSG:5186' }]), []);
     assert.equal(publishProblems([{ name: 'a', nativeName: 'a', srs: '4326' }, { name: 'a', nativeName: '', srs: 'EPSG:4326' }]).length, 3);
   });

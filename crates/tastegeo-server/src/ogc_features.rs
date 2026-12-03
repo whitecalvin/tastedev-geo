@@ -75,7 +75,7 @@ pub(crate) fn problem(status: StatusCode, code: &str, description: &str) -> Resp
 }
 
 pub(crate) fn link(href: impl Into<String>, rel: &str, kind: &str, title: &str) -> Value {
-    let href = href.into();
+    let href = tastegeo_rest_api::web_address(href.into());
     json!({ "href": href, "rel": rel, "type": kind, "title": title })
 }
 

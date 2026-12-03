@@ -2439,12 +2439,9 @@ fn is_namespace_prefix(value: &str) -> bool {
     let mut characters = value.chars();
     characters
         .next()
-        .is_some_and(|character| character == '_' || character.is_ascii_alphabetic())
+        .is_some_and(|character| character == '_' || character.is_alphabetic())
         && characters.all(|character| {
-            character == '_'
-                || character == '-'
-                || character == '.'
-                || character.is_ascii_alphanumeric()
+            character == '_' || character == '-' || character == '.' || character.is_alphanumeric()
         })
         && !matches!(value.to_ascii_lowercase().as_str(), "xml" | "xmlns")
 }
@@ -5952,10 +5949,10 @@ fn record_xml_namespace(
             && prefix
                 .chars()
                 .next()
-                .is_some_and(|value| value == '_' || value.is_ascii_alphabetic())
+                .is_some_and(|value| value == '_' || value.is_alphabetic())
             && prefix
                 .chars()
-                .all(|value| value.is_ascii_alphanumeric() || matches!(value, '_' | '-' | '.')));
+                .all(|value| value.is_alphanumeric() || matches!(value, '_' | '-' | '.')));
     if !safe_prefix
         || value.is_empty()
         || value.len() > 2_048
@@ -7890,7 +7887,9 @@ fn request_properties(
     operation: &str,
 ) -> Result<Option<Vec<String>>, WfsError> {
     if operation != "GetPropertyValue" {
+        // `*` asks for every property; OWSLib sends it by default.
         return scalar(context, "PROPERTYNAME")?
+            .filter(|value| value.trim() != "*")
             .map(|value| parse_name_list(value, "PROPERTYNAME"))
             .transpose();
     }

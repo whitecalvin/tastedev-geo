@@ -206,7 +206,7 @@ pub(crate) async fn run_download(
         let attribute = geometry_attribute(state, client_ip, headers, layer).await?;
         let attribute = if attribute
             .chars()
-            .all(|character| character.is_ascii_alphanumeric() || character == '_')
+            .all(|character| character.is_alphanumeric() || character == '_')
         {
             attribute
         } else {
@@ -247,19 +247,16 @@ pub(crate) async fn run_download(
     let filename = response_headers
         .get(axum::http::header::CONTENT_DISPOSITION)
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split_once("filename="))
-        .map_or_else(
-            || {
-                let base = local.replace(
-                    |character: char| {
-                        !character.is_ascii_alphanumeric() && character != '_' && character != '-'
-                    },
-                    "_",
-                );
-                format!("{base}.{extension}")
-            },
-            |(_, name)| name.trim_matches('"').to_owned(),
-        );
+        .and_then(crate::attachment_name)
+        .unwrap_or_else(|| {
+            let base = local.replace(
+                |character: char| {
+                    !character.is_alphanumeric() && character != '_' && character != '-'
+                },
+                "_",
+            );
+            format!("{base}.{extension}")
+        });
     Ok(DownloadResult {
         bytes,
         content_type,
@@ -269,7 +266,7 @@ pub(crate) async fn run_download(
 
 /// The file as an HTTP download.
 pub(crate) fn file_response(result: &DownloadResult) -> Response {
-    let disposition = format!("attachment; filename={}", result.filename);
+    let disposition = crate::attachment(&result.filename);
     (
         StatusCode::OK,
         [

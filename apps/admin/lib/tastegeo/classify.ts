@@ -1,6 +1,7 @@
 // 주제도 자동 분류 — 서버의 sldService(/rest/sldservice/{레이어}/classify.json)로 속성 하나를 계급으로 나눠 SLD 를 만든다.
 // 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
+import { LAYER_NAME } from '@/lib/tastegeo/names';
 import { k } from '@/lib/i18n/format';
 
 export type ClassMethodId = 'equalInterval' | 'quantile' | 'jenks' | 'standardDeviation' | 'uniqueInterval';
@@ -38,14 +39,13 @@ export type ClassifyOptions = {
 export type ClassRule = { title: string; filter: string; color: string; count: number };
 export type ClassifyResult = { attribute: string; method: string; geometry: string; rules: ClassRule[]; sld: string };
 
-const LAYER = /^[A-Za-z_][\w.-]{0,159}:[A-Za-z_][\w.-]{0,159}$/;
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const METHODS = new Set(CLASS_METHODS.map((one) => one.id));
 const RAMP_IDS = new Set(RAMPS.map((one) => one.id));
 
 /** 서버 REST 의 물음 — 틀리면 null. */
 export function classifyQuery(options: ClassifyOptions): URLSearchParams | null {
-  if (!LAYER.test(options.layer) || !options.attribute.trim() || options.attribute.length > 256) return null;
+  if (!LAYER_NAME.test(options.layer) || !options.attribute.trim() || options.attribute.length > 256) return null;
   if (!METHODS.has(options.method) || !RAMP_IDS.has(options.ramp)) return null;
   if (!Number.isInteger(options.intervals) || options.intervals < 1 || options.intervals > 64) return null;
   const query = new URLSearchParams({ attribute: options.attribute.trim(), method: options.method, intervals: String(options.intervals), ramp: options.ramp });

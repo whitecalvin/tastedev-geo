@@ -64,16 +64,12 @@ impl Parser<'_> {
                 self.offset += 1;
             }
         }
-        let start = self.offset;
-        while self
-            .input
-            .as_bytes()
-            .get(self.offset)
-            .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.'))
-        {
-            self.offset += 1;
-        }
-        let name = self.input.get(start..self.offset)?;
+        let rest = self.input.get(self.offset..)?;
+        let length = rest
+            .find(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '.')))
+            .unwrap_or(rest.len());
+        let name = &rest[..length];
+        self.offset += length;
         if name.is_empty() || name.len() > 256 {
             return None;
         }
@@ -113,6 +109,14 @@ mod tests {
         assert_eq!(
             parse("${'a''b'}"),
             Some(LabelExpression::Literal("a'b".into()))
+        );
+    }
+
+    #[test]
+    fn reads_names_of_any_script() {
+        assert_eq!(
+            parse("${도로명}"),
+            Some(LabelExpression::Property("도로명".into()))
         );
     }
 

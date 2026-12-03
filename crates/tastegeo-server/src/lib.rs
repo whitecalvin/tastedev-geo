@@ -1668,7 +1668,7 @@ impl ReloadableOwsHandler {
                 name.clone(),
                 tastegeo_catalog::Namespace {
                     prefix: name.clone(),
-                    uri: format!("http://{name}"),
+                    uri: tastegeo_rest_api::web_address(format!("http://{name}")),
                     workspace: name,
                 },
             );
@@ -14921,10 +14921,13 @@ fn stream_apart(threads: &tokio::runtime::Handle, body: axum::body::Body) -> axu
             }
         }
     });
-    axum::body::Body::from_stream(futures_util::stream::unfold(
-        receiver,
-        |mut receiver| async move { receiver.recv().await.map(|part| (part, receiver)) },
-    ))
+    // Compression reads once more after the end, which `unfold` alone answers with a panic.
+    axum::body::Body::from_stream(
+        futures_util::stream::unfold(receiver, |mut receiver| async move {
+            receiver.recv().await.map(|part| (part, receiver))
+        })
+        .fuse(),
+    )
 }
 
 async fn run_with_permits(
@@ -22138,7 +22141,9 @@ async fn rest_create_url_check(
                 name.clone(),
             )
                 .into_response();
-            if let Ok(value) = format!("/rest/urlchecks/{name}").parse() {
+            if let Ok(value) =
+                tastegeo_rest_api::web_address(format!("/rest/urlchecks/{name}")).parse()
+            {
                 response
                     .headers_mut()
                     .insert(axum::http::header::LOCATION, value);
@@ -23956,13 +23961,12 @@ async fn style_create(
     if style_format(&headers).is_none() {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
-    let Some(name) = query
-        .as_deref()
-        .and_then(|value| value.strip_prefix("name="))
-    else {
+    let parameters =
+        form_urlencoded::parse(query.as_deref().unwrap_or_default().as_bytes()).collect::<Vec<_>>();
+    let Some((_, name)) = parameters.iter().find(|(key, _)| key == "name") else {
         return (StatusCode::BAD_REQUEST, "style name required").into_response();
     };
-    if name.is_empty() || name.contains('&') || name.contains('%') {
+    if name.is_empty() || parameters.len() > 1 {
         return (StatusCode::BAD_REQUEST, "invalid style name").into_response();
     }
     let source = match style_document(&headers, &body, name, state.limits.max_body_bytes) {
@@ -24227,7 +24231,9 @@ async fn rest_coverage_store(
             store_type: raster_store_type(&store.endpoint).to_owned(),
             enabled: true,
             url: "[redacted]".to_owned(),
-            coverages: format!("/rest/workspaces/{workspace}/coveragestores/{name}/coverages.json"),
+            coverages: tastegeo_rest_api::web_address(format!(
+                "/rest/workspaces/{workspace}/coveragestores/{name}/coverages.json"
+            )),
         },
     };
     emit_rest_success(
@@ -25389,7 +25395,7 @@ fn wms_layer_created_response(
         name,
     )
         .into_response();
-    if let Ok(value) = location.parse() {
+    if let Ok(value) = tastegeo_rest_api::web_address(location).parse() {
         response
             .headers_mut()
             .insert(axum::http::header::LOCATION, value);
@@ -28559,6 +28565,28 @@ fn raw_xml_is_wfs_200(
     }
 }
 
+/// `Content-Disposition` of a download; a name outside ASCII goes in `filename*` (RFC 6266).
+/// Names hold letters, digits, `_`, `-` and `.` only.
+pub(crate) fn attachment(filename: &str) -> String {
+    if filename.is_ascii() {
+        return format!("attachment; filename={filename}");
+    }
+    let plain = filename.replace(|character: char| !character.is_ascii(), "_");
+    let encoded = tastegeo_rest_api::web_address(filename.to_owned());
+    format!("attachment; filename={plain}; filename*=UTF-8''{encoded}")
+}
+
+/// The file name in a header of [`attachment`].
+pub(crate) fn attachment_name(header: &str) -> Option<String> {
+    if let Some((_, encoded)) = header.split_once("filename*=UTF-8''") {
+        return form_urlencoded::parse(encoded.as_bytes())
+            .next()
+            .map(|(name, _)| name.into_owned());
+    }
+    let (_, name) = header.split_once("filename=")?;
+    Some(name.trim_matches('"').to_owned())
+}
+
 fn apply_ows_download_headers(context: &RequestContext, response: &mut Response) {
     if context.service != tastegeo_ogc_common::Service::Wfs
         || !context.operation.eq_ignore_ascii_case("GetFeature")
@@ -28585,7 +28613,7 @@ fn apply_ows_download_headers(context: &RequestContext, response: &mut Response)
         "{}.{extension}",
         download_stem(context).unwrap_or_else(|| "features".to_owned())
     );
-    let Ok(value) = HeaderValue::from_str(&format!("attachment; filename={filename}")) else {
+    let Ok(value) = HeaderValue::from_str(&attachment(&filename)) else {
         return;
     };
     response.headers_mut().insert("content-disposition", value);
@@ -28619,7 +28647,7 @@ fn download_stem(context: &RequestContext) -> Option<String> {
         if local.is_empty()
             || !local
                 .chars()
-                .all(|value| value.is_ascii_alphanumeric() || matches!(value, '_' | '-' | '.'))
+                .all(|value| value.is_alphanumeric() || matches!(value, '_' | '-' | '.'))
         {
             return None;
         }
@@ -29894,6 +29922,27 @@ mod tests {
     use tastegeo_geometry::{Coordinate, Geometry};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::sync::Notify;
+
+    #[test]
+    fn download_names_outside_ascii_survive_the_header() {
+        for name in ["roads.zip", "도로_중심선.zip"] {
+            let header = attachment(name);
+            assert!(header.is_ascii());
+            assert_eq!(attachment_name(&header).as_deref(), Some(name));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_streamed_body_may_be_read_past_its_end() {
+        let body = stream_apart(
+            &tokio::runtime::Handle::current(),
+            Body::from_stream(stream::iter([Ok::<_, std::io::Error>("part")])),
+        );
+        let mut parts = body.into_data_stream();
+        assert_eq!(parts.next().await.unwrap().unwrap(), "part");
+        assert!(parts.next().await.is_none());
+        assert!(parts.next().await.is_none());
+    }
 
     #[test]
     fn wcs_20_validates_service_value_after_dispatcher_normalization() {

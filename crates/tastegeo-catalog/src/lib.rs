@@ -953,9 +953,9 @@ fn valid_external_native_name(value: &str) -> bool {
         && value.matches(':').count() <= 1
         && !value.starts_with(':')
         && !value.ends_with(':')
-        && value.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
-        })
+        && value
+            .chars()
+            .all(|character| name_character(character) || matches!(character, '-' | '.' | ':'))
 }
 
 fn validate_entry(key: &str, name: &str, kind: &'static str) -> Result<(), CatalogError> {
@@ -968,6 +968,16 @@ fn validate_entry(key: &str, name: &str, kind: &'static str) -> Result<(), Catal
     Ok(())
 }
 
+/// A letter or digit of any script, or `_`, that an XML element name may hold: layers and columns
+/// become elements in WFS. The excluded block holds circled letters, which are alphabetic.
+fn name_character(character: char) -> bool {
+    character == '_'
+        || character.is_ascii_alphanumeric()
+        || (character >= '\u{c0}'
+            && character.is_alphanumeric()
+            && !('\u{2190}'..='\u{2bff}').contains(&character))
+}
+
 fn valid_catalog_name(name: &str) -> bool {
     if name.is_empty() || name.len() > 128 {
         return false;
@@ -976,7 +986,7 @@ fn valid_catalog_name(name: &str) -> bool {
     for character in name.chars() {
         if character == ':' {
             colons += 1;
-        } else if !(character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.')) {
+        } else if !(name_character(character) || matches!(character, '-' | '.')) {
             return false;
         }
     }
@@ -4057,12 +4067,9 @@ fn qualify_name(workspace: &str, name: &str) -> Result<String, CatalogImportErro
 }
 
 fn valid_native_identifier(value: &str) -> bool {
-    let mut bytes = value.bytes();
-    value.len() <= 63
-        && bytes
-            .next()
-            .is_some_and(|byte| byte.is_ascii_alphabetic() || byte == b'_')
-        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    value.chars().count() <= 63
+        && value.chars().all(name_character)
+        && value.starts_with(|first: char| first == '_' || first.is_alphabetic())
 }
 
 fn issue(entry: &tastegeo_config::DataDirEntry, code: &'static str) -> CatalogImportIssue {
@@ -4232,6 +4239,32 @@ fn store_coverage_parameter(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_hold_letters_of_any_script_but_nothing_an_xml_name_refuses() {
+        for name in [
+            "서울시",
+            "서울시:도로_중심선",
+            "道路",
+            "Straße-2",
+            "2024_지적",
+        ] {
+            assert!(valid_catalog_name(name), "{name}");
+        }
+        for name in [
+            "도로 1",
+            "①구역",
+            "도로/1",
+            "도로%",
+            ":도로",
+            "가:나:다",
+            "도로\u{200b}",
+        ] {
+            assert!(!valid_catalog_name(name), "{name}");
+        }
+        assert!(valid_catalog_name(&"가".repeat(42)));
+        assert!(!valid_catalog_name(&"가".repeat(43)));
+    }
 
     #[test]
     fn a_coverage_takes_its_transparent_color_from_either_parameter() {

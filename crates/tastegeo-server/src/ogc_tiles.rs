@@ -165,10 +165,10 @@ pub(crate) async fn tile_matrix_set(AxumPath(id): AxumPath<String>) -> Response 
 }
 
 fn tileset_json(base: &str, collection: &str, set: &MatrixSet) -> Value {
-    let template = format!(
+    let template = tastegeo_rest_api::web_address(format!(
         "{base}/collections/{collection}/tiles/{}/{{tileMatrix}}/{{tileRow}}/{{tileCol}}",
         set.id
-    );
+    ));
     json!({
         "title": format!("{collection} in {}", set.id),
         "tileMatrixSetURI": set.uri,

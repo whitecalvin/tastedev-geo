@@ -1,6 +1,8 @@
 // 피처 내려받기 — 레이어의 피처 전체를 WFS GetFeature 로 받아 파일로 저장한다(레이어 상세 화면).
 // 형식 이름은 GeoServer 와 TASTEGEO 가 함께 받는 OUTPUTFORMAT 값을 쓴다.
 
+import { nameText } from '@/lib/tastegeo/names';
+
 export const FEATURE_FORMATS = [
   { key: 'geojson', label: 'GeoJSON', outputFormat: 'application/json', extension: 'geojson' },
   { key: 'csv', label: 'CSV', outputFormat: 'csv', extension: 'csv' },
@@ -22,7 +24,7 @@ export function featureDownload(layer: string, format: string): { query: URLSear
   if (!found) return null;
   const query = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: layer, OUTPUTFORMAT: found.outputFormat });
   const local = layer.split(':').pop() || 'features';
-  return { query, filename: `${local.replace(/[^\w.-]/g, '_')}.${found.extension}` };
+  return { query, filename: `${nameText(local)}.${found.extension}` };
 }
 
 /** 레이어 상세의 내려받기 링크 주소. */

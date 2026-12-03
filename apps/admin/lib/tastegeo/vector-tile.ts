@@ -3,7 +3,7 @@
 
 export const MVT_FORMAT = 'application/vnd.mapbox-vector-tile';
 
-const LAYER = /^[A-Za-z0-9_.:@-]{1,200}$/;
+const LAYER = /^[\p{L}\p{N}_.:@-]{1,200}$/u;
 
 /** 레이어 캐시 설정의 형식 목록에 MVT 가 있는가(TASTEGEO 는 벡터 레이어마다 준다). */
 export function hasVectorTiles(formats: string[]): boolean {

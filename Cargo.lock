@@ -3080,6 +3080,7 @@ dependencies = [
  "base64",
  "chrono",
  "crc32fast",
+ "encoding_rs",
  "flate2",
  "font8x8",
  "form_urlencoded",

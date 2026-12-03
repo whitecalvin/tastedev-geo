@@ -53,17 +53,16 @@ fn bad(message: &str) -> Response {
     (StatusCode::BAD_REQUEST, message.to_owned()).into_response()
 }
 
-/// A store or file name kept as typed: letters, digits, `_`, `-`, `.` — no paths.
+/// A store or file name kept as typed: letters and digits of any script, `_`, `-`, `.` — no paths.
 fn safe_name(name: &str) -> bool {
     let mut characters = name.chars();
     !name.is_empty()
         && name.len() <= 160
         && characters
             .next()
-            .is_some_and(|character| character.is_ascii_alphanumeric() || character == '_')
-        && characters.all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.')
-        })
+            .is_some_and(|character| character.is_alphanumeric() || character == '_')
+        && characters
+            .all(|character| character.is_alphanumeric() || matches!(character, '_' | '-' | '.'))
         && !name.contains("..")
 }
 
@@ -98,6 +97,70 @@ pub(crate) fn is_upload(method: &axum::http::Method, path: &str) -> bool {
         && parts.next().is_some()
         && parts.next().is_some_and(|file| file.starts_with("file."))
         && parts.next().is_none()
+}
+
+/// The name of a zip entry: UTF-8, else CP949, which Korean Windows writes without marking it.
+/// shortcut: other code pages are read as CP949 too, add them when someone uploads such a zip.
+fn entry_name(bytes: &[u8]) -> String {
+    std::str::from_utf8(bytes).map_or_else(
+        |_| encoding_rs::EUC_KR.decode(bytes).0.into_owned(),
+        str::to_owned,
+    )
+}
+
+/// The `.cpg` label for the text of a `.dbf` without one, which would be read as ISO-8859-1:
+/// UTF-8 or the CP949 most Korean data is in; nothing for other text.
+fn dbf_charset(dbf: &[u8]) -> Option<&'static str> {
+    let records = usize::from(u16::from_le_bytes([*dbf.get(8)?, *dbf.get(9)?]));
+    let names = dbf
+        .get(32..records)?
+        .chunks(32)
+        .filter_map(|field| field.get(..11));
+    let text = [
+        names.collect::<Vec<_>>().concat().as_slice(),
+        dbf.get(records..)?,
+    ]
+    .concat();
+    let (mut unicode, mut broken) = (0_usize, 0_usize);
+    for character in String::from_utf8_lossy(&text).chars() {
+        unicode += usize::from(!character.is_ascii() && character != char::REPLACEMENT_CHARACTER);
+        broken += usize::from(character == char::REPLACEMENT_CHARACTER);
+    }
+    // Names and values may be cut inside a character, so a tenth may be broken.
+    if unicode > 0 && broken * 9 <= unicode {
+        return Some("UTF-8");
+    }
+    let (mut hangul, mut other, mut at) = (0_usize, 0_usize, 0);
+    while let Some(byte) = text.get(at) {
+        // The KS X 1001 rows of Hangul syllables.
+        if matches!(byte, 0xb0..=0xc8) && text.get(at + 1).is_some_and(|next| *next >= 0xa1) {
+            hangul += 1;
+            at += 1;
+        } else if !byte.is_ascii() {
+            other += 1;
+        }
+        at += 1;
+    }
+    (hangul > 0 && other * 9 <= hangul).then_some("CP949")
+}
+
+/// Writes a `.cpg` next to each shapefile that came without one and holds Korean or UTF-8 text.
+fn write_charsets(directory: &Path, names: &[String]) -> std::io::Result<()> {
+    for name in names.iter().filter(|name| extension_of(name) == "dbf") {
+        let path = directory.join(name);
+        let label = path.with_extension("cpg");
+        if label.exists() {
+            continue;
+        }
+        let mut head = Vec::new();
+        std::fs::File::open(&path)?
+            .take(1024 * 1024)
+            .read_to_end(&mut head)?;
+        if let Some(charset) = dbf_charset(&head) {
+            std::fs::write(label, charset)?;
+        }
+    }
+    Ok(())
 }
 
 /// Writes the wanted entries of a zip (stored or deflated), read through its central directory, to
@@ -160,9 +223,7 @@ fn extract(
             return Err(DAMAGED);
         };
         let local = long(&central, at + 42).ok_or(DAMAGED)?;
-        let name =
-            String::from_utf8_lossy(central.get(at + 46..at + 46 + name_length).ok_or(DAMAGED)?)
-                .into_owned();
+        let name = entry_name(central.get(at + 46..at + 46 + name_length).ok_or(DAMAGED)?);
         at += 46 + name_length + extra + comment;
         let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
         if name.is_empty() || !wanted(name) {
@@ -459,6 +520,9 @@ pub(crate) async fn upload_data_store_file(
             Ok(names) => names,
             Err(response) => return response,
         };
+        if write_charsets(&directory, &names).is_err() {
+            return unwritten();
+        }
         let mut shapefiles = names.iter().filter(|name| extension_of(name) == "shp");
         match (shapefiles.next(), shapefiles.next()) {
             (None, _) => return bad("the zip holds no .shp file"),
@@ -732,6 +796,31 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn guesses_the_text_of_a_dbf_without_a_cpg() {
+        let dbf = |name: &[u8], value: &[u8]| {
+            let mut out = vec![0; 64];
+            out[8] = 65;
+            out[32..32 + name.len()].copy_from_slice(name);
+            [out.as_slice(), b"\r ", value].concat()
+        };
+        let korean = |text| encoding_rs::EUC_KR.encode(text).0.into_owned();
+        let name = korean("명칭");
+        assert_eq!(dbf_charset(&dbf(&name, b"a")), Some("CP949"));
+        let value = korean("서울특별시 종로구");
+        assert_eq!(dbf_charset(&dbf(b"NAME", &value)), Some("CP949"));
+        assert_eq!(dbf_charset(&dbf("명칭".as_bytes(), b"a")), Some("UTF-8"));
+        // ASCII, Latin-1 and Shift_JIS stay as they are.
+        for value in [
+            &b"Seoul"[..],
+            b"Z\xfcrich Gen\xe8ve",
+            b"\x93\x8c\x8b\x9e\x82\xcc",
+        ] {
+            assert_eq!(dbf_charset(&dbf(b"NAME", value)), None);
+        }
+        assert_eq!(dbf_charset(b"short"), None);
+    }
+
+    #[test]
     fn extracts_wanted_zip_entries_without_their_folders() {
         let directory = tempfile::tempdir().unwrap();
         let archive = directory.path().join(".upload.zip");
@@ -801,8 +890,10 @@ pub(crate) mod tests {
 
     #[test]
     fn accepts_plain_names_only() {
-        assert!(safe_name("roads_2026.shp") && safe_name("pg"));
-        for name in ["", "../x", "a/b", "도로", ".hidden", "a..b"] {
+        assert!(safe_name("roads_2026.shp") && safe_name("pg") && safe_name("도로_2026"));
+        assert_eq!(entry_name("도로.shp".as_bytes()), "도로.shp");
+        assert_eq!(entry_name(b"\xb5\xb5\xb7\xce.shp"), "도로.shp");
+        for name in ["", "../x", "a/b", "도로 1", ".hidden", "a..b"] {
             assert!(!safe_name(name), "{name}");
         }
         assert!(store_only(Some("configure=none")));

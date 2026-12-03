@@ -283,7 +283,7 @@ fn valid_name(name: &str) -> bool {
         && name.len() <= 256
         && name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '-'))
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | ':' | '-'))
 }
 
 /// Checks the request; the reason when it is refused.

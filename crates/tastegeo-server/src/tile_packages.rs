@@ -72,13 +72,13 @@ impl PackageKind {
     }
 }
 
-/// Package names: letters, digits, `_` and `-`, at most 64.
+/// Package names: letters and digits of any script, `_` and `-`, at most 64.
 fn valid_name(name: &str) -> bool {
     !name.is_empty()
-        && name.len() <= 64
+        && name.chars().count() <= 64
         && name
             .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
+            .all(|character| character.is_alphanumeric() || matches!(character, '_' | '-'))
 }
 
 // ── Tile formats ─────────────────────────────────────────────────────────────────────────────
@@ -1087,20 +1087,23 @@ pub(crate) async fn rest_download(
         Action::Read,
         "tilepackage-download",
     );
-    let stream = futures_util::stream::unfold(handle, |mut handle| async move {
-        use tokio::io::AsyncReadExt as _;
-        let mut buffer = vec![0; 256 * 1024];
-        match handle.read(&mut buffer).await {
-            Ok(0) | Err(_) => None,
-            Ok(read) => {
-                buffer.truncate(read);
-                Some((
-                    Ok::<_, std::io::Error>(axum::body::Bytes::from(buffer)),
-                    handle,
-                ))
+    let stream = futures_util::StreamExt::fuse(futures_util::stream::unfold(
+        handle,
+        |mut handle| async move {
+            use tokio::io::AsyncReadExt as _;
+            let mut buffer = vec![0; 256 * 1024];
+            match handle.read(&mut buffer).await {
+                Ok(0) | Err(_) => None,
+                Ok(read) => {
+                    buffer.truncate(read);
+                    Some((
+                        Ok::<_, std::io::Error>(axum::body::Bytes::from(buffer)),
+                        handle,
+                    ))
+                }
             }
-        }
-    });
+        },
+    ));
     (
         StatusCode::OK,
         [
@@ -1111,7 +1114,7 @@ pub(crate) async fn rest_download(
             (axum::http::header::CONTENT_LENGTH, length.to_string()),
             (
                 axum::http::header::CONTENT_DISPOSITION,
-                format!("attachment; filename={file}"),
+                crate::attachment(&file),
             ),
         ],
         Body::from_stream(stream),
@@ -1318,7 +1321,7 @@ pub(crate) async fn serve_tilejson(
             "scheme": "xyz",
             "minzoom": min_zoom,
             "maxzoom": max_zoom,
-            "tiles": [format!("http://{host}/tiles/{name}/{{z}}/{{x}}/{{y}}.{extension}")],
+            "tiles": [tastegeo_rest_api::web_address(format!("http://{host}/tiles/{name}/{{z}}/{{x}}/{{y}}.{extension}"))],
         }),
         state.limits.max_output_bytes,
     )

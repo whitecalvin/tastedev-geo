@@ -1,3 +1,4 @@
+import { CATALOG_NAME } from '@/lib/tastegeo/names';
 import { k, kf } from '@/lib/i18n/format';
 // SLD 스타일 편집기(components/sld-editor.tsx)의 규칙 — 시험이 함께 쓴다. 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 //
@@ -74,13 +75,11 @@ export function escapeXml(value: string): string {
   return value.replace(/[<>&"']/g, (character) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[character]!);
 }
 
-const NAME = /^[A-Za-z_][A-Za-z0-9_.-]{0,159}$/;
-
-/** 스타일 이름 — 영문 · 숫자 · _ · . · -(첫 글자는 영문이나 _). 미리보기용 이름은 쓸 수 없다. */
+/** 스타일 이름 — 글자 · 숫자 · _ · . · -(첫 글자는 글자나 _). 미리보기용 이름은 쓸 수 없다. */
 export function styleNameProblem(value: string): string | null {
   const name = value.trim();
   if (!name) return k('스타일 이름을 넣으세요.');
-  if (!NAME.test(name)) return k('스타일 이름은 영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로.');
+  if (!CATALOG_NAME.test(name)) return k('스타일 이름은 한글 · 영문 · 숫자 · _ · . · - 만, 첫 글자는 한글 · 영문이나 _ 로.');
   if (name === PREVIEW_STYLE) return kf('{0} 은(는) 미리보기에 쓰는 이름입니다.', PREVIEW_STYLE);
   return null;
 }

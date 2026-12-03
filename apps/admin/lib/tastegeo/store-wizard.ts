@@ -1,3 +1,4 @@
+import { CATALOG_NAME, nameText } from '@/lib/tastegeo/names';
 import type { ServerKind } from '@/lib/servers/kinds';
 import type { ResourceId } from './resources';
 import { k, kf } from '@/lib/i18n/format';
@@ -50,14 +51,13 @@ export type PublishItem = { name: string; nativeName: string; srs: string };
 
 export const EMPTY_POSTGIS: PostgisInput = { variable: 'POSTGIS_URL', schema: 'public', host: '', port: '5432', database: '', user: '', password: '' };
 
-const NAME = /^[A-Za-z_][A-Za-z0-9_.-]{0,159}$/;
 const ENV_NAME = /^[A-Z_][A-Z0-9_]{0,127}$/;
 const SRS = /^EPSG:\d{1,6}$/i;
 
-/** 저장소 · 레이어 이름 — 영문 · 숫자 · _ · . · -(첫 글자는 영문이나 _). GeoServer 와 TASTEGEO 모두 받는 꼴. */
+/** 저장소 · 레이어 이름 — 글자 · 숫자 · _ · . · -(첫 글자는 글자나 _). GeoServer 와 TASTEGEO 모두 받는 꼴. */
 export function nameProblem(value: string, what = k('이름')): string | null {
   if (!value.trim()) return kf('{0}을(를) 넣으세요.', what);
-  if (!NAME.test(value.trim())) return kf('{0}은(는) 영문 · 숫자 · _ · . · - 만, 첫 글자는 영문이나 _ 로(160자까지).', what);
+  if (!CATALOG_NAME.test(value.trim())) return kf('{0}은(는) 한글 · 영문 · 숫자 · _ · . · - 만, 첫 글자는 한글 · 영문이나 _ 로(160자까지).', what);
   return null;
 }
 
@@ -86,9 +86,9 @@ export function stem(fileName: string): string {
   return dot > 0 ? base.slice(0, dot) : base;
 }
 
-/** 이름으로 쓸 수 있게 다듬는다(영문 · 숫자 외에는 _). */
+/** 이름으로 쓸 수 있게 다듬는다(글자 · 숫자 외에는 _). */
 export function suggestName(value: string): string {
-  const cleaned = value.trim().replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^[^A-Za-z]+/, '');
+  const cleaned = nameText(value.trim()).replace(/^[^\p{L}]+/u, '');
   return (cleaned || 'store').slice(0, 160);
 }
 

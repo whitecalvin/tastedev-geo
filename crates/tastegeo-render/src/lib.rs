@@ -5008,19 +5008,18 @@ mod tests {
             ),
             Err(RenderError::WorkLimit)
         );
-        let unsupported = RenderPlan {
+        let unicode = RenderPlan {
             viewport: plan.viewport,
             commands: vec![label("unicode", 5.0, "한")],
         };
-        assert_eq!(
-            rasterize(
-                &unsupported,
-                tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
-                [255; 4],
-                RasterLimits::default(),
-            ),
-            Err(RenderError::InvalidLabel)
-        );
+        let image = rasterize(
+            &unicode,
+            tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 10.0),
+            [255; 4],
+            RasterLimits::default(),
+        )
+        .unwrap();
+        assert!(image.rgba.as_chunks::<4>().0.contains(&[0, 0, 0, 255]));
     }
 
     #[test]

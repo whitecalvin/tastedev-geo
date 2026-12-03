@@ -59,8 +59,8 @@ impl SqlView {
             value.len() <= 63
                 && characters
                     .next()
-                    .is_some_and(|character| character == '_' || character.is_ascii_alphabetic())
-                && characters.all(|character| character == '_' || character.is_ascii_alphanumeric())
+                    .is_some_and(|character| character == '_' || character.is_alphabetic())
+                && characters.all(|character| character == '_' || character.is_alphanumeric())
         };
         let sql = self.sql.trim();
         if !identifier(&self.name)
@@ -357,6 +357,20 @@ mod tests {
         assert_eq!(
             identifier.substitute(&BTreeMap::from([("low".into(), "1".into())])),
             Err(StoreError::InvalidQuery)
+        );
+    }
+
+    #[test]
+    fn takes_names_of_any_script() {
+        let mut view = sample("select * from 도시 where 인구 > %최소%");
+        view.name = "큰_도시".into();
+        view.key_column = Some("번호".into());
+        view.parameters[0].name = "최소".into();
+        view.validate().unwrap();
+        assert_eq!(
+            view.substitute(&BTreeMap::from([("최소".into(), "5".into())]))
+                .unwrap(),
+            "select * from 도시 where 인구 > 5"
         );
     }
 

@@ -1114,13 +1114,13 @@ fn safe_join_name(name: &str) -> bool {
         && !name.contains("..")
         && characters
             .next()
-            .is_some_and(|character| character == '_' || character.is_ascii_alphabetic())
+            .is_some_and(|character| character == '_' || character.is_alphabetic())
         && characters.all(|character| {
             if character == ':' {
                 colon_count += 1;
                 colon_count == 1
             } else {
-                character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.')
+                character.is_alphanumeric() || matches!(character, '_' | '-' | '.')
             }
         })
 }
@@ -2622,7 +2622,7 @@ fn safe_type_name(name: &str) -> bool {
         && name.len() <= 256
         && !name.contains("..")
         && name.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+            character.is_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
         })
 }
 

@@ -33,7 +33,7 @@ export function capabilitiesVersion(xml: string, id: ServiceId): string | null {
       source = source.slice(end + 1).trimStart();
     }
   }
-  const name = /^<([A-Za-z_][\w.:-]*)(?=[\s/>])/.exec(source);
+  const name = /^<([\p{L}_][\p{L}\p{N}_.:-]*)(?=[\s/>])/u.exec(source);
   if (!name) return null;
   const local = name[1].split(':').at(-1);
   const roots = { wms: ['WMS_Capabilities', 'WMT_MS_Capabilities'], wfs: ['WFS_Capabilities'], wcs: ['Capabilities', 'WCS_Capabilities'], wmts: ['Capabilities'] };
@@ -42,7 +42,7 @@ export function capabilitiesVersion(xml: string, id: ServiceId): string | null {
   while (rest.length) {
     rest = rest.trimStart();
     if (rest.startsWith('>') || rest.startsWith('/>')) return version;
-    const attribute = /^([A-Za-z_][\w.:-]*)\s*=\s*(["'])/.exec(rest);
+    const attribute = /^([\p{L}_][\p{L}\p{N}_.:-]*)\s*=\s*(["'])/u.exec(rest);
     if (!attribute) return null;
     rest = rest.slice(attribute[0].length);
     const end = rest.indexOf(attribute[2]); if (end < 0) return null;

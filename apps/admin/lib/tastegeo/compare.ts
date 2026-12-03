@@ -2,7 +2,7 @@ import { k } from '@/lib/i18n/format';
 // 서버 비교 — 두 연결에서 같은 레이어를 나란히 놓고 설정 · 피처 수 · 그린 지도를 맞대 본다(components/server-compare.tsx).
 // 읽기만 한다. 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
-export const LAYER_NAME = /^[A-Za-z_][\w.-]{0,159}:[A-Za-z_][\w.-]{0,159}$/;
+export { LAYER_NAME } from '@/lib/tastegeo/names';
 
 export type CompareSide = {
   server: { id: string; name: string; kind: string };

@@ -2,6 +2,7 @@
 // 백그라운드 실행(storeExecuteResponse)으로 보내고, 끝나면 GetExecutionResult 로 파일을 받는다.
 // 브라우저에서도 쓰므로 node 모듈을 가져오지 않는다.
 
+import { LAYER_NAME } from '@/lib/tastegeo/names';
 import { k } from '@/lib/i18n/format';
 
 export const EXTRACT_FORMATS = [
@@ -31,12 +32,11 @@ export type ExtractRequest = {
   roiCRS?: string;
 };
 
-const LAYER = /^[A-Za-z_][\w.-]{0,159}:[A-Za-z_][\w.-]{0,159}$/;
 const CRS = /^EPSG:\d{4,6}$/;
 
 /** 요청 검사 — 틀리면 까닭(한국어 원문), 맞으면 null. */
 export function extractProblem(request: ExtractRequest): string | null {
-  if (!LAYER.test(request.layer)) return k('레이어를 고르세요.');
+  if (!LAYER_NAME.test(request.layer)) return k('레이어를 고르세요.');
   if (!EXTRACT_FORMATS.some((one) => one.key === request.format)) return k('파일 형식을 고르세요.');
   if ((request.filter ?? '').length > 4000) return k('조건이 너무 깁니다.');
   if (request.targetCRS && !CRS.test(request.targetCRS)) return k('좌표계는 EPSG:번호 꼴입니다.');
