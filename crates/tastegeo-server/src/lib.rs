@@ -13980,6 +13980,10 @@ pub fn router(state: AppState) -> Router {
             get(workspace_services::endpoint).post(workspace_services::endpoint),
         )
         .route(
+            "/{workspace}/csw",
+            get(workspace_services::endpoint).post(workspace_services::endpoint),
+        )
+        .route(
             "/{workspace}/ows",
             get(workspace_services::endpoint).post(workspace_services::endpoint),
         )
@@ -49864,6 +49868,7 @@ EOF
 
     /// The catalogue lists the layers its caller may read, and no others.
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn csw_lists_the_layers_the_caller_may_read() {
         let samples =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
@@ -49935,6 +49940,36 @@ EOF
         let (status, wrong) = call(everything, get("/csw?service=CSW&request=Harvest")).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert!(wrong.contains("OperationNotSupported"));
+
+        // One workspace: its records, its service addresses, and nothing of the others.
+        for path in ["/topp/csw", "/topp/ows"] {
+            let (status, own) = call(
+                app(&[("WMS", None), ("WFS", None)]),
+                get(&format!("{path}?{query}")),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{own}");
+            assert!(own.contains("https://maps.example.invalid/topp/wfs?service=WFS&amp;"));
+            let names = own
+                .split("<dc:identifier>")
+                .skip(1)
+                .filter_map(|part| part.split('<').next())
+                .collect::<Vec<_>>();
+            assert!(names.contains(&"topp:states"), "{names:?}");
+            assert!(
+                names.iter().all(|name| name.starts_with("topp:")),
+                "{names:?}"
+            );
+            assert!(names.len() < xml.matches("<csw:Record>").count());
+        }
+        let (_, capabilities) = call(
+            app(&[("WMS", None)]),
+            get("/topp/csw?service=CSW&request=GetCapabilities"),
+        )
+        .await;
+        assert!(capabilities.contains("https://maps.example.invalid/topp/csw\""));
+        let (status, _) = call(app(&[("WMS", None)]), get(&format!("/none/csw?{query}"))).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
 
         let (status, scoped) = call(
             app(&[("WMS", Some("topp:states"))]),

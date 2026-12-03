@@ -1975,7 +1975,7 @@
   "PostGIS 연결": "PostGIS 接続",
   "PostGIS 저장소에서 표 대신 SQL 로 레이어를 만들 때만 씁니다. 영문 · 숫자 · _ 만.": "PostGIS ストアでテーブルの代わりに SQL でレイヤーを作るときだけ使います。英字・数字・_ のみ。",
   "PostGIS 접속 정보": "PostGIS の接続情報",
-  "QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다.": "QGIS の MetaSearch などのカタログクライアントにこのアドレスを登録します。",
+  "QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다. 레코드는 Dublin Core와 ISO 19139로 제공합니다. 워크스페이스 하나만 제공하려면 /csw 앞에 워크스페이스 이름을 넣습니다(예: /topp/csw).": "QGIS の MetaSearch などのカタログクライアントにこのアドレスを登録します。レコードは Dublin Core と ISO 19139 で提供します。ワークスペースを 1 つだけ提供するには、/csw の前にワークスペース名を入れます（例: /topp/csw）。",
   "REST 리소스": "REST リソース",
   "REST 설정 사용 가능": "REST 設定使用可能",
   "REST 속성": "REST プロパティ",

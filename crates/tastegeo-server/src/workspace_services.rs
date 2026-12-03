@@ -224,7 +224,14 @@ pub(super) async fn endpoint(
         }
         return response;
     }
-    let hint = match uri.path().rsplit('/').next() {
+    let service = uri.path().rsplit('/').next();
+    if service == Some("csw")
+        || service == Some("ows")
+            && is_service_request(query.as_deref(), &body, "CSW", tastegeo_csw::NAMESPACE)
+    {
+        return csw::answer(&state, query, &headers, &body, Some(&workspace));
+    }
+    let hint = match service {
         Some("wms") => Some(Service::Wms),
         Some("wfs") => Some(Service::Wfs),
         Some("wcs") => Some(Service::Wcs),

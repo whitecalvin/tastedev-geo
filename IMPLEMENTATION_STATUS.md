@@ -1,3 +1,9 @@
+<!-- BEGIN CSW ISO 20261203 -->
+> 2026-12-03: CSW 레코드를 ISO 19139(`outputSchema=http://www.isotc211.org/2005/gmd`, `typeNames=gmd:MD_Metadata`)로도 제공하고, 워크스페이스 하나의 레이어만 나오는 `/{워크스페이스}/csw` · `/{워크스페이스}/ows?service=CSW` 를 추가했다. 워크스페이스 주소의 레코드는 그 워크스페이스의 WMS · WFS · WCS 주소를 가리키며(WMTS 는 서버 전체 주소), 워크스페이스 서비스 설정과 레이어 규칙을 적용한다.
+> 확인: GeoServer 샘플 자료로 실행한 서버에서 공식 gmd.xsd(20060504)로 ISO 레코드를 주소 3곳에서 모두 검사했고 오류가 없었다. 기존 응답 7종은 CSW-discovery.xsd 검사를 통과했다. OWSLib 0.36 으로 ISO 검색 · 범위 · 식별자 조회를 했다.
+> 한계: 카탈로그에 없는 담당자 · 날짜 · 언어는 `gco:nilReason="unknown"` 으로 적는다. ISO 레코드는 요소 집합(brief · summary)과 관계없이 전체를 보낸다. 좌표계 항목과 INSPIRE 항목은 없다. QGIS 화면과 OGC CITE 시험으로는 확인하지 않았다.
+<!-- END CSW ISO 20261203 -->
+
 <!-- BEGIN LOAD ISOLATION 20261203 -->
 > 2026-12-03: 실제 부하를 걸어 보고 지도(WMS · 타일 · 인쇄)와 자료 서비스(WFS · WCS · CSW · WPS · OGC API Features)를 각각 전용 스레드에서 처리하게 바꿨다. 동시 요청 한도(256)에서 지도는 3/4, 지도와 자료 서비스를 합쳐 7/8까지만 쓰고, 상태 확인은 한도를 기다리지 않는다.
 > 측정(16코어 PC 한 대에서 서버와 부하 도구를 함께 실행, 수정 전 → 후): 지도 동시 300개일 때 상태 확인 95% 200 → 54 ms, 최대 3,199 → 247 ms, 작은 WFS 95% 810 → 103 ms, 연결 실패 61건 → 0건. 큰 WFS 동시 64개일 때 상태 확인 95% 308 → 27 ms. 처리량은 줄지 않았다. `controlflow.properties` 규칙(동시 100개, 한도 8 · 사용자 4, 대기 3초)은 한도를 넘은 요청을 503으로 거절하고 끝난 뒤 실행 중 수가 0으로 돌아왔다. 근거: `resources/verification/load-isolation-20261203`.
@@ -13,7 +19,7 @@
 <!-- BEGIN CSW 20261203 -->
 > 2026-12-03: CSW 2.0.2 카탈로그 서비스(`/csw`, `/ows?service=CSW`)를 추가했다. GetCapabilities · DescribeRecord · GetRecords · GetRecordById 를 KVP 와 XML 로 처리하고, 레이어와 레이어 그룹을 Dublin Core 레코드로 제공한다. 검색 조건은 CQL 과 OGC Filter(비교 · LIKE · BETWEEN · IN · NULL · BBOX · AND/OR/NOT)이다. 별도 권한은 없고, WMS · WFS · WCS · WMTS 중 하나로 읽을 수 있는 레이어만 나온다(서비스 권한과 레이어 규칙 적용). 관리 콘솔 「서비스 → CSW」에서 주소 확인과 검색을 한다.
 > 확인: 샘플 데이터로 실행한 서버에서 OWSLib 0.36(QGIS MetaSearch 가 쓰는 라이브러리)의 검색 · 범위 · CQL · 정렬 · 식별자 조회, 공식 CSW-discovery.xsd 로 응답 7종 검사.
-> 한계: 읽기 전용이다(Transaction · Harvest · GetDomain 없음). ISO 19139(gmd) 출력, 작업공간별 `/csw` 주소, BBOX 외 공간 연산자, 등록일 · 수정일 · 작성자 항목은 없다. 레코드 식별자는 레이어 이름이며 GeoServer 의 내부 ID 와 다르다. BBOX 는 EPSG:4326 · CRS84 만 받는다. QGIS 화면과 OGC CITE 시험으로는 확인하지 않았다.
+> 한계: 읽기 전용이다(Transaction · Harvest · GetDomain 없음). BBOX 외 공간 연산자, 등록일 · 수정일 · 작성자 항목은 없다. 레코드 식별자는 레이어 이름이며 GeoServer 의 내부 ID 와 다르다. BBOX 는 EPSG:4326 · CRS84 만 받는다. QGIS 화면과 OGC CITE 시험으로는 확인하지 않았다.
 <!-- END CSW 20261203 -->
 
 <!-- BEGIN GEOPARQUET 20261203 -->

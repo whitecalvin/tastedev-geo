@@ -494,7 +494,7 @@ impl Operation {
             ["ogc", service, _, ..] => vec![(*service).to_owned()],
             ["ows"] | [_, "ows"] => Vec::new(),
             [service @ ("wms" | "wfs" | "wcs" | "wps" | "csw")]
-            | [_, service @ ("wms" | "wfs" | "wcs")]
+            | [_, service @ ("wms" | "wfs" | "wcs" | "csw")]
                 if !matches!(parts[0], "rest" | "admin" | "health") =>
             {
                 vec![(*service).to_owned()]

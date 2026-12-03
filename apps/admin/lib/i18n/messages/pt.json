@@ -1975,7 +1975,7 @@
   "PostGIS 연결": "Conexão PostGIS",
   "PostGIS 저장소에서 표 대신 SQL 로 레이어를 만들 때만 씁니다. 영문 · 숫자 · _ 만.": "Só para camadas criadas por SQL em vez de uma tabela num armazenamento PostGIS. Apenas letras, dígitos e _.",
   "PostGIS 접속 정보": "Informações de conexão do PostGIS",
-  "QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다.": "Adicione este endereço a um cliente de catálogo, como o MetaSearch do QGIS.",
+  "QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다. 레코드는 Dublin Core와 ISO 19139로 제공합니다. 워크스페이스 하나만 제공하려면 /csw 앞에 워크스페이스 이름을 넣습니다(예: /topp/csw).": "Adicione este endereço a um cliente de catálogo, como o MetaSearch do QGIS. Os registos estão disponíveis em Dublin Core e ISO 19139. Para oferecer um único espaço de trabalho, coloque o nome antes de /csw (por exemplo, /topp/csw).",
   "REST 리소스": "Recursos REST",
   "REST 설정 사용 가능": "Configuração REST disponível",
   "REST 속성": "Propriedades REST",

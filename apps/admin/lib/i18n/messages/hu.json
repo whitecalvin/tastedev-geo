@@ -1975,7 +1975,7 @@
   "PostGIS 연결": "PostGIS-kapcsolat",
   "PostGIS 저장소에서 표 대신 SQL 로 레이어를 만들 때만 씁니다. 영문 · 숫자 · _ 만.": "Csak SQL-ből, tábla helyett készülő rétegekhez PostGIS-tárolóban. Csak betű, számjegy és _.",
   "PostGIS 접속 정보": "PostGIS-kapcsolat adatai",
-  "QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다.": "Adja hozzá ezt a címet egy katalógusklienshez, például a QGIS MetaSearch moduljához.",
+  "QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다. 레코드는 Dublin Core와 ISO 19139로 제공합니다. 워크스페이스 하나만 제공하려면 /csw 앞에 워크스페이스 이름을 넣습니다(예: /topp/csw).": "Adja hozzá ezt a címet egy katalógusklienshez, például a QGIS MetaSearch moduljához. A rekordok Dublin Core és ISO 19139 formátumban érhetők el. Egyetlen munkaterület közzétételéhez írja a nevét a /csw elé (például /topp/csw).",
   "REST 리소스": "REST-erőforrás",
   "REST 설정 사용 가능": "REST-beállítások elérhetők",
   "REST 속성": "REST-tulajdonságok",

@@ -14,6 +14,8 @@
 - 자기 교차 다각형이 있는 GeoPackage·PostGIS 레이어가 오류 없이 열립니다.
 - 지도나 큰 WFS 요청이 몰려도 관리 콘솔과 REST, 다른 서비스가 제때 응답합니다. 상태 확인은 동시 요청 한도를 기다리지 않습니다.
 - 백업 · 복원에 요청 제한 규칙이 포함됩니다.
+- CSW 레코드를 ISO 19139 형식으로도 제공합니다.
+- 워크스페이스 하나의 레이어만 제공하는 CSW 주소(/워크스페이스/csw)를 추가했습니다.
 
 ## What's new [en]
 
@@ -25,6 +27,8 @@
 - GeoPackage and PostGIS layers containing self-intersecting polygons open without errors.
 - The admin console, REST and other services keep responding promptly under bursts of map or large WFS requests. Health checks no longer wait for the concurrency limit.
 - Backup and restore now include the request limit rules.
+- CSW records are now also available in ISO 19139 format.
+- Added CSW addresses that offer the layers of a single workspace (/workspace/csw).
 
 ## What's new [ja]
 
@@ -36,6 +40,8 @@
 - 自己交差するポリゴンを含む GeoPackage・PostGIS レイヤーをエラーなく開けます。
 - 地図や大きな WFS リクエストが集中しても、管理コンソール・REST・他のサービスが遅れずに応答します。ヘルスチェックは同時リクエスト上限を待ちません。
 - バックアップと復元にリクエスト制限のルールが含まれます。
+- CSW レコードを ISO 19139 形式でも提供します。
+- 1 つのワークスペースのレイヤーだけを提供する CSW アドレス（/ワークスペース/csw）を追加しました。
 
 ## What's new [zh]
 
@@ -47,6 +53,8 @@
 - 包含自相交多边形的 GeoPackage 和 PostGIS 图层可以正常打开。
 - 即使地图或大型 WFS 请求集中到来，管理控制台、REST 和其他服务也能及时响应。健康检查不再等待并发上限。
 - 备份与恢复现在包含请求限制规则。
+- CSW 记录现在也可以 ISO 19139 格式提供。
+- 新增只提供单个工作区图层的 CSW 地址（/工作区/csw）。
 
 ## What's new [zh-hant]
 
@@ -58,6 +66,8 @@
 - 包含自相交多邊形的 GeoPackage 和 PostGIS 圖層可以正常開啟。
 - 即使地圖或大型 WFS 請求集中湧入，管理主控台、REST 和其他服務也能及時回應。健康檢查不再等待同時請求上限。
 - 備份與還原現在包含請求限制規則。
+- CSW 記錄現在也可以 ISO 19139 格式提供。
+- 新增只提供單一工作區圖層的 CSW 位址（/工作區/csw）。
 
 ## What's new [de]
 
@@ -69,6 +79,8 @@
 - GeoPackage- und PostGIS-Layer mit sich selbst schneidenden Polygonen öffnen sich ohne Fehler.
 - Verwaltungskonsole, REST und andere Dienste antworten auch bei vielen gleichzeitigen Karten- oder großen WFS-Anfragen zügig. Zustandsprüfungen warten nicht mehr auf das Limit gleichzeitiger Anfragen.
 - Sicherung und Wiederherstellung enthalten jetzt die Regeln der Anfragelimits.
+- CSW-Datensätze stehen jetzt auch im Format ISO 19139 bereit.
+- CSW-Adressen hinzugefügt, die nur die Layer eines Arbeitsbereichs anbieten (/Arbeitsbereich/csw).
 
 ## What's new [fr]
 
@@ -80,6 +92,8 @@
 - Les couches GeoPackage et PostGIS contenant des polygones auto-intersectants s’ouvrent sans erreur.
 - La console d’administration, REST et les autres services continuent de répondre rapidement lors d’un afflux de requêtes de cartes ou de grandes requêtes WFS. Les contrôles d’état n’attendent plus la limite de requêtes simultanées.
 - La sauvegarde et la restauration incluent désormais les règles de limites de requêtes.
+- Les enregistrements CSW sont désormais aussi disponibles au format ISO 19139.
+- Ajout d’adresses CSW proposant les couches d’un seul espace de travail (/espace/csw).
 
 ## What's new [es]
 
@@ -91,6 +105,8 @@
 - Las capas de GeoPackage y PostGIS con polígonos que se cruzan a sí mismos se abren sin errores.
 - La consola de administración, REST y los demás servicios siguen respondiendo con rapidez ante picos de solicitudes de mapas o de WFS grandes. Las comprobaciones de estado ya no esperan al límite de solicitudes simultáneas.
 - La copia de seguridad y la restauración incluyen ahora las reglas de límites de solicitudes.
+- Los registros CSW ahora también están disponibles en formato ISO 19139.
+- Se han añadido direcciones CSW que ofrecen las capas de un solo espacio de trabajo (/espacio/csw).
 
 ## What's new [pt]
 
@@ -102,6 +118,8 @@
 - As camadas GeoPackage e PostGIS com polígonos que se intersetam a si próprios abrem sem erros.
 - A consola de administração, o REST e os outros serviços continuam a responder rapidamente durante picos de pedidos de mapas ou de WFS grandes. As verificações de estado já não esperam pelo limite de pedidos simultâneos.
 - A cópia de segurança e o restauro incluem agora as regras de limites de pedidos.
+- Os registos CSW estão agora também disponíveis no formato ISO 19139.
+- Adicionados endereços CSW que oferecem as camadas de um único espaço de trabalho (/espaço/csw).
 
 ## What's new [it]
 
@@ -113,6 +131,8 @@
 - I layer GeoPackage e PostGIS con poligoni autointersecanti si aprono senza errori.
 - La console di amministrazione, REST e gli altri servizi continuano a rispondere prontamente anche con picchi di richieste di mappe o WFS di grandi dimensioni. I controlli di stato non attendono più il limite di richieste simultanee.
 - Backup e ripristino includono ora le regole dei limiti di richieste.
+- I record CSW sono ora disponibili anche in formato ISO 19139.
+- Aggiunti indirizzi CSW che offrono i livelli di una sola area di lavoro (/area/csw).
 
 ## What's new [ru]
 
@@ -124,6 +144,8 @@
 - Слои GeoPackage и PostGIS с самопересекающимися полигонами открываются без ошибок.
 - Консоль администрирования, REST и другие службы своевременно отвечают даже при наплыве запросов карт или больших запросов WFS. Проверки состояния больше не ждут лимита одновременных запросов.
 - Резервное копирование и восстановление теперь включают правила ограничений запросов.
+- Записи CSW теперь доступны и в формате ISO 19139.
+- Добавлены адреса CSW, предоставляющие слои одной рабочей области (/область/csw).
 
 ## What's new [uk]
 
@@ -135,6 +157,8 @@
 - Шари GeoPackage і PostGIS із самоперетинними полігонами відкриваються без помилок.
 - Консоль адміністрування, REST та інші служби вчасно відповідають навіть під час напливу запитів карт або великих запитів WFS. Перевірки стану більше не чекають на ліміт одночасних запитів.
 - Резервне копіювання та відновлення тепер містять правила обмежень запитів.
+- Записи CSW тепер доступні й у форматі ISO 19139.
+- Додано адреси CSW, що надають шари однієї робочої області (/область/csw).
 
 ## What's new [pl]
 
@@ -146,6 +170,8 @@
 - Warstwy GeoPackage i PostGIS z samoprzecinającymi się wielokątami otwierają się bez błędów.
 - Konsola administracyjna, REST i inne usługi odpowiadają na czas nawet przy natłoku żądań map lub dużych żądań WFS. Kontrole stanu nie czekają już na limit równoczesnych żądań.
 - Kopia zapasowa i przywracanie obejmują teraz reguły limitów żądań.
+- Rekordy CSW są teraz dostępne także w formacie ISO 19139.
+- Dodano adresy CSW udostępniające warstwy jednego obszaru roboczego (/obszar/csw).
 
 ## What's new [cs]
 
@@ -157,6 +183,8 @@
 - Vrstvy GeoPackage a PostGIS s polygony protínajícími samy sebe se otevírají bez chyb.
 - Konzole pro správu, REST a další služby odpovídají včas i při náporu požadavků na mapy nebo velkých požadavků WFS. Kontroly stavu už nečekají na limit souběžných požadavků.
 - Zálohování a obnovení nyní zahrnuje pravidla limitů požadavků.
+- Záznamy CSW jsou nyní k dispozici i ve formátu ISO 19139.
+- Přidány adresy CSW nabízející vrstvy jediného pracovního prostoru (/prostor/csw).
 
 ## What's new [hu]
 
@@ -168,6 +196,8 @@
 - Az önmagukat metsző sokszögeket tartalmazó GeoPackage- és PostGIS-rétegek hiba nélkül megnyílnak.
 - A felügyeleti konzol, a REST és a többi szolgáltatás akkor is időben válaszol, ha egyszerre sok térkép- vagy nagy WFS-kérés érkezik. Az állapotellenőrzés már nem vár az egyidejű kérések korlátjára.
 - A biztonsági mentés és visszaállítás mostantól a kéréskorlátok szabályait is tartalmazza.
+- A CSW-rekordok mostantól ISO 19139 formátumban is elérhetők.
+- Új CSW-címek, amelyek egyetlen munkaterület rétegeit kínálják (/munkaterület/csw).
 
 ## What's new [ro]
 
@@ -179,6 +209,8 @@
 - Straturile GeoPackage și PostGIS cu poligoane care se autointersectează se deschid fără erori.
 - Consola de administrare, REST și celelalte servicii răspund prompt chiar și la valuri de cereri de hărți sau cereri WFS mari. Verificările de stare nu mai așteaptă limita de cereri simultane.
 - Copia de rezervă și restaurarea includ acum regulile limitelor de cereri.
+- Înregistrările CSW sunt acum disponibile și în format ISO 19139.
+- Au fost adăugate adrese CSW care oferă straturile unui singur spațiu de lucru (/spațiu/csw).
 
 ## What's new [nl]
 
@@ -190,6 +222,8 @@
 - GeoPackage- en PostGIS-lagen met zichzelf snijdende polygonen openen zonder fouten.
 - De beheerconsole, REST en andere services blijven vlot reageren bij pieken in kaart- of grote WFS-verzoeken. Statuscontroles wachten niet meer op de limiet voor gelijktijdige verzoeken.
 - Back-up en herstel bevatten nu de regels voor verzoeklimieten.
+- CSW-records zijn nu ook beschikbaar in ISO 19139-indeling.
+- CSW-adressen toegevoegd die de lagen van één werkruimte aanbieden (/werkruimte/csw).
 
 ## What's new [sv]
 
@@ -201,6 +235,8 @@
 - GeoPackage- och PostGIS-lager med självkorsande polygoner öppnas utan fel.
 - Administrationskonsolen, REST och andra tjänster svarar snabbt även vid många samtidiga kartbegäranden eller stora WFS-begäranden. Hälsokontroller väntar inte längre på gränsen för samtidiga begäranden.
 - Säkerhetskopiering och återställning omfattar nu reglerna för begränsning av begäranden.
+- CSW-poster finns nu även i formatet ISO 19139.
+- CSW-adresser som erbjuder lagren i en enda arbetsyta har lagts till (/arbetsyta/csw).
 
 ## What's new [da]
 
@@ -212,6 +248,8 @@
 - GeoPackage- og PostGIS-lag med selvskærende polygoner åbnes uden fejl.
 - Administrationskonsollen, REST og andre tjenester svarer hurtigt, selv når der kommer mange kort- eller store WFS-forespørgsler på én gang. Tilstandskontroller venter ikke længere på grænsen for samtidige forespørgsler.
 - Sikkerhedskopiering og gendannelse omfatter nu reglerne for forespørgselsgrænser.
+- CSW-poster er nu også tilgængelige i ISO 19139-format.
+- Tilføjet CSW-adresser, der tilbyder lagene i et enkelt arbejdsområde (/arbejdsområde/csw).
 
 ## What's new [nb]
 
@@ -223,6 +261,8 @@
 - GeoPackage- og PostGIS-lag med selvkryssende polygoner åpnes uten feil.
 - Administrasjonskonsollen, REST og andre tjenester svarer raskt selv når det kommer mange kart- eller store WFS-forespørsler samtidig. Tilstandskontroller venter ikke lenger på grensen for samtidige forespørsler.
 - Sikkerhetskopiering og gjenoppretting omfatter nå reglene for forespørselsgrenser.
+- CSW-poster er nå også tilgjengelige i ISO 19139-format.
+- La til CSW-adresser som tilbyr lagene i ett enkelt arbeidsområde (/arbeidsområde/csw).
 
 ## What's new [fi]
 
@@ -234,6 +274,8 @@
 - GeoPackage- ja PostGIS-tasot, joissa on itseään leikkaavia monikulmioita, avautuvat ilman virheitä.
 - Hallintakonsoli, REST ja muut palvelut vastaavat ajallaan, vaikka kartta- tai suuria WFS-pyyntöjä tulisi ruuhkaksi asti. Tilatarkistukset eivät enää odota samanaikaisten pyyntöjen rajaa.
 - Varmuuskopiointi ja palautus sisältävät nyt pyyntörajojen säännöt.
+- CSW-tietueet ovat nyt saatavilla myös ISO 19139 -muodossa.
+- Lisätty CSW-osoitteet, jotka tarjoavat yhden työtilan tasot (/työtila/csw).
 
 ## What's new [el]
 
@@ -245,6 +287,8 @@
 - Τα επίπεδα GeoPackage και PostGIS με αυτοτεμνόμενα πολύγωνα ανοίγουν χωρίς σφάλματα.
 - Η κονσόλα διαχείρισης, το REST και οι άλλες υπηρεσίες ανταποκρίνονται έγκαιρα ακόμη και σε αιχμές αιτημάτων χαρτών ή μεγάλων αιτημάτων WFS. Οι έλεγχοι κατάστασης δεν περιμένουν πλέον το όριο ταυτόχρονων αιτημάτων.
 - Τα αντίγραφα ασφαλείας και η επαναφορά περιλαμβάνουν πλέον τους κανόνες ορίων αιτημάτων.
+- Οι εγγραφές CSW διατίθενται πλέον και σε μορφή ISO 19139.
+- Προστέθηκαν διευθύνσεις CSW που προσφέρουν τα επίπεδα ενός μόνο χώρου εργασίας (/χώρος/csw).
 
 ## What's new [tr]
 
@@ -256,6 +300,8 @@
 - Kendisiyle kesişen çokgenler içeren GeoPackage ve PostGIS katmanları hatasız açılır.
 - Harita veya büyük WFS istekleri yoğunlaştığında da yönetim konsolu, REST ve diğer hizmetler zamanında yanıt verir. Durum denetimleri artık eşzamanlı istek sınırını beklemez.
 - Yedekleme ve geri yükleme artık istek sınırı kurallarını da içerir.
+- CSW kayıtları artık ISO 19139 biçiminde de sunuluyor.
+- Tek bir çalışma alanının katmanlarını sunan CSW adresleri eklendi (/çalışma-alanı/csw).
 
 ## What's new [id]
 
@@ -267,6 +313,8 @@
 - Layer GeoPackage dan PostGIS yang berisi poligon berpotongan sendiri terbuka tanpa kesalahan.
 - Konsol admin, REST, dan layanan lain tetap merespons tepat waktu saat permintaan peta atau WFS besar melonjak. Pemeriksaan kesehatan tidak lagi menunggu batas permintaan bersamaan.
 - Pencadangan dan pemulihan kini mencakup aturan batas permintaan.
+- Rekaman CSW kini juga tersedia dalam format ISO 19139.
+- Menambahkan alamat CSW yang menyediakan lapisan dari satu ruang kerja saja (/ruang-kerja/csw).
 
 ## What's new [vi]
 
@@ -278,3 +326,5 @@
 - Các lớp GeoPackage và PostGIS có đa giác tự cắt mở được mà không báo lỗi.
 - Bảng điều khiển quản trị, REST và các dịch vụ khác vẫn phản hồi kịp thời khi có nhiều yêu cầu bản đồ hoặc yêu cầu WFS lớn dồn dập. Kiểm tra tình trạng không còn phải chờ giới hạn yêu cầu đồng thời.
 - Sao lưu và khôi phục nay bao gồm các quy tắc giới hạn yêu cầu.
+- Bản ghi CSW nay cũng có ở định dạng ISO 19139.
+- Đã thêm địa chỉ CSW chỉ cung cấp các lớp của một không gian làm việc (/không-gian/csw).

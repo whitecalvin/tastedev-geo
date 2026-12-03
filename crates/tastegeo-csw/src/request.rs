@@ -7,7 +7,9 @@ use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 use tastegeo_filter::{Expression, FilterLimits, parse_cql, parse_filter_xml};
 
-use crate::{CswException, CswRequest, ElementSet, GetRecords, NAMESPACE, VERSION};
+use crate::{
+    CswException, CswRequest, ElementSet, GetRecords, NAMESPACE, OutputSchema, VERSION, iso,
+};
 
 /// Records in one answer unless the request says otherwise.
 const DEFAULT_MAX: usize = 10;
@@ -104,9 +106,11 @@ fn cql(text: &str) -> Result<Expression, CswException> {
 /// Prefixes clients write in property names without declaring them.
 fn usual_prefixes() -> Vec<(String, String)> {
     [
+        ("xmlns:apiso", "http://www.opengis.net/cat/csw/apiso/1.0"),
         ("xmlns:csw", NAMESPACE),
         ("xmlns:dc", "http://purl.org/dc/elements/1.1/"),
         ("xmlns:dct", "http://purl.org/dc/terms/"),
+        ("xmlns:gmd", iso::NAMESPACE),
         ("xmlns:gml", "http://www.opengis.net/gml"),
         ("xmlns:ogc", "http://www.opengis.net/ogc"),
         ("xmlns:ows", "http://www.opengis.net/ows"),
@@ -180,15 +184,16 @@ fn build(
             format!("version is {VERSION}"),
         ));
     }
-    if parameters
-        .get("outputschema")
-        .is_some_and(|schema| !matches!(schema, NAMESPACE | "csw:Record"))
-    {
-        return Err(CswException::invalid(
-            "outputSchema",
-            format!("outputSchema is {NAMESPACE}"),
-        ));
-    }
+    let schema = match parameters.get("outputschema") {
+        None | Some(NAMESPACE | "csw:Record") => OutputSchema::DublinCore,
+        Some(iso::NAMESPACE | "gmd:MD_Metadata") => OutputSchema::Iso,
+        Some(_) => {
+            return Err(CswException::invalid(
+                "outputSchema",
+                format!("outputSchema is {NAMESPACE} or {}", iso::NAMESPACE),
+            ));
+        }
+    };
     if parameters
         .get("outputformat")
         .is_some_and(|format| !matches!(format, "application/xml" | "text/xml"))
@@ -203,8 +208,13 @@ fn build(
         .map_or(Ok(ElementSet::default()), ElementSet::parse)?;
     match request.to_ascii_lowercase().as_str() {
         "describerecord" => {
-            check_types("typeName", parameters.get("typename"))?;
-            Ok(CswRequest::DescribeRecord)
+            let types = parameters.get("typename");
+            check_types("typeName", types)?;
+            let asked = |name: &str| types.is_none_or(|types| types.contains(name));
+            Ok(CswRequest::DescribeRecord {
+                record: asked("Record"),
+                metadata: asked("MD_Metadata"),
+            })
         }
         "getrecordbyid" if parameters.ids.is_empty() => Err(CswException::new(
             "MissingParameterValue",
@@ -214,8 +224,9 @@ fn build(
         "getrecordbyid" => Ok(CswRequest::GetRecordById {
             ids: parameters.ids.clone(),
             element_set,
+            schema,
         }),
-        "getrecords" => records_request(parameters, element_set, constraint),
+        "getrecords" => records_request(parameters, element_set, schema, constraint),
         _ => Err(CswException::new(
             "OperationNotSupported",
             request,
@@ -227,6 +238,7 @@ fn build(
 fn records_request(
     parameters: &Parameters,
     element_set: ElementSet,
+    schema: OutputSchema,
     constraint: Option<Expression>,
 ) -> Result<CswRequest, CswException> {
     let types = parameters.get("typenames").ok_or_else(|| {
@@ -248,9 +260,16 @@ fn records_request(
         start: parameters.count("startPosition", 1)?.max(1),
         max: parameters.count("maxRecords", DEFAULT_MAX)?,
         element_set,
+        schema,
         constraint,
         ..GetRecords::default()
     };
+    if schema == OutputSchema::Iso && !parameters.elements.is_empty() {
+        return Err(CswException::invalid(
+            "ElementName",
+            "single elements are for csw:Record; ask for an element set",
+        ));
+    }
     for name in &parameters.elements {
         query.add_element(name)?;
     }
@@ -264,7 +283,7 @@ fn check_types(locator: &'static str, names: Option<&str>) -> Result<(), CswExce
     let known = |name: &str| {
         matches!(
             name.rsplit(':').next(),
-            Some("Record" | "BriefRecord" | "SummaryRecord")
+            Some("Record" | "BriefRecord" | "SummaryRecord" | "MD_Metadata")
         )
     };
     if names.is_some_and(|names| {
@@ -274,7 +293,7 @@ fn check_types(locator: &'static str, names: Option<&str>) -> Result<(), CswExce
     }) {
         return Err(CswException::invalid(
             locator,
-            "this catalogue holds csw:Record",
+            "this catalogue holds csw:Record and gmd:MD_Metadata",
         ));
     }
     Ok(())

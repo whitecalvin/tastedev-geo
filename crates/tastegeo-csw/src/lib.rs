@@ -1,4 +1,4 @@
-#![doc = "A read-only CSW 2.0.2 catalogue of the layers of this server, as Dublin Core records."]
+#![doc = "A read-only CSW 2.0.2 catalogue of the layers of this server, as Dublin Core or ISO 19139 records."]
 #![forbid(unsafe_code)]
 
 //! `GetCapabilities`, `DescribeRecord`, `GetRecords` and `GetRecordById` over KVP and XML. The
@@ -6,6 +6,7 @@
 //! Constraints are CQL or OGC filter documents over the Dublin Core queryables, `csw:AnyText` and
 //! `ows:BoundingBox`.
 
+mod iso;
 mod request;
 
 use std::collections::BTreeSet;
@@ -171,6 +172,24 @@ impl ElementSet {
     }
 }
 
+/// What the records are written as.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OutputSchema {
+    #[default]
+    DublinCore,
+    /// ISO 19139. These records are always complete, whatever element set is asked for.
+    Iso,
+}
+
+impl OutputSchema {
+    const fn namespace(self) -> &'static str {
+        match self {
+            Self::DublinCore => NAMESPACE,
+            Self::Iso => iso::NAMESPACE,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GetRecords {
     /// Return the records themselves and not only their number.
@@ -179,6 +198,7 @@ pub struct GetRecords {
     pub start: usize,
     pub max: usize,
     pub element_set: ElementSet,
+    pub schema: OutputSchema,
     /// Single elements to return in place of an element set.
     elements: BTreeSet<Queryable>,
     bounds_element: bool,
@@ -218,11 +238,16 @@ impl GetRecords {
 pub enum CswRequest {
     /// The sections asked for; empty for all.
     GetCapabilities(Vec<String>),
-    DescribeRecord,
+    /// Whether each of `csw:Record` and `gmd:MD_Metadata` is asked for.
+    DescribeRecord {
+        record: bool,
+        metadata: bool,
+    },
     GetRecords(Box<GetRecords>),
     GetRecordById {
         ids: Vec<String>,
         element_set: ElementSet,
+        schema: OutputSchema,
     },
 }
 
@@ -356,14 +381,18 @@ pub fn respond(
 ) -> Result<String, CswException> {
     match request {
         CswRequest::GetCapabilities(sections) => Ok(capabilities(sections, online_resource)),
-        CswRequest::DescribeRecord => Ok(describe_record()),
+        CswRequest::DescribeRecord { record, metadata } => Ok(describe_record(*record, *metadata)),
         CswRequest::GetRecords(query) => get_records(query, records),
-        CswRequest::GetRecordById { ids, element_set } => {
+        CswRequest::GetRecordById {
+            ids,
+            element_set,
+            schema,
+        } => {
             let mut xml = format!(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:GetRecordByIdResponse {NAMESPACES} {DISCOVERY_SCHEMA}>"
             );
             for record in records.iter().filter(|record| ids.contains(&record.id)) {
-                write_record(&mut xml, record, *element_set);
+                write_record(&mut xml, record, *element_set, *schema);
             }
             xml.push_str("</csw:GetRecordByIdResponse>");
             Ok(xml)
@@ -405,11 +434,12 @@ fn get_records(query: &GetRecords, records: &[Record]) -> Result<String, CswExce
     let next = if next > found.len() { 0 } else { next };
     let custom = !query.elements.is_empty() || query.bounds_element;
     let mut xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:GetRecordsResponse {NAMESPACES} {DISCOVERY_SCHEMA} version=\"{VERSION}\"><csw:SearchStatus timestamp=\"{}\"/><csw:SearchResults numberOfRecordsMatched=\"{}\" numberOfRecordsReturned=\"{}\" nextRecord=\"{next}\" recordSchema=\"{NAMESPACE}\"{}>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:GetRecordsResponse {NAMESPACES} {DISCOVERY_SCHEMA} version=\"{VERSION}\"><csw:SearchStatus timestamp=\"{}\"/><csw:SearchResults numberOfRecordsMatched=\"{}\" numberOfRecordsReturned=\"{}\" nextRecord=\"{next}\" recordSchema=\"{}\"{}>",
         chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
             .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
         found.len(),
         page.len(),
+        query.schema.namespace(),
         if custom {
             String::new()
         } else {
@@ -427,15 +457,18 @@ fn get_records(query: &GetRecords, records: &[Record]) -> Result<String, CswExce
             }
             xml.push_str("</csw:Record>");
         } else {
-            write_record(&mut xml, record, query.element_set);
+            write_record(&mut xml, record, query.element_set, query.schema);
         }
     }
     xml.push_str("</csw:SearchResults></csw:GetRecordsResponse>");
     Ok(xml)
 }
 
-fn write_record(xml: &mut String, record: &Record, set: ElementSet) {
+fn write_record(xml: &mut String, record: &Record, set: ElementSet, schema: OutputSchema) {
     use Queryable::{Abstract, Identifier, References, Subject, Title, Type};
+    if schema == OutputSchema::Iso {
+        return iso::write_record(xml, record);
+    }
     let elements: &[Queryable] = match set {
         ElementSet::Brief => &[Identifier, Title, Type],
         ElementSet::Summary => &[Identifier, Title, Type, Subject, Abstract],
@@ -496,10 +529,27 @@ fn escape(text: &str) -> String {
     quick_xml::escape::escape(&allowed).into_owned()
 }
 
-fn describe_record() -> String {
-    format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:DescribeRecordResponse {NAMESPACES} {DISCOVERY_SCHEMA}><csw:SchemaComponent targetNamespace=\"{NAMESPACE}\" schemaLanguage=\"http://www.w3.org/XML/Schema\"><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" targetNamespace=\"{NAMESPACE}\" elementFormDefault=\"qualified\" version=\"{VERSION}\"><xs:include schemaLocation=\"http://schemas.opengis.net/csw/2.0.2/record.xsd\"/></xs:schema></csw:SchemaComponent></csw:DescribeRecordResponse>"
-    )
+fn describe_record(record: bool, metadata: bool) -> String {
+    let mut xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:DescribeRecordResponse {NAMESPACES} {DISCOVERY_SCHEMA}>"
+    );
+    for (wanted, namespace, schema) in [
+        (
+            record,
+            NAMESPACE,
+            "http://schemas.opengis.net/csw/2.0.2/record.xsd",
+        ),
+        (metadata, iso::NAMESPACE, iso::SCHEMA),
+    ] {
+        if wanted {
+            let _ = write!(
+                xml,
+                "<csw:SchemaComponent targetNamespace=\"{namespace}\" schemaLanguage=\"http://www.w3.org/XML/Schema\"><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" targetNamespace=\"{namespace}\" elementFormDefault=\"qualified\"><xs:include schemaLocation=\"{schema}\"/></xs:schema></csw:SchemaComponent>"
+            );
+        }
+    }
+    xml.push_str("</csw:DescribeRecordResponse>");
+    xml
 }
 
 fn capabilities(sections: &[String], online_resource: &str) -> String {
@@ -513,7 +563,7 @@ fn capabilities(sections: &[String], online_resource: &str) -> String {
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:Capabilities {NAMESPACES} {DISCOVERY_SCHEMA} version=\"{VERSION}\">"
     );
     if wanted("ServiceIdentification") {
-        xml.push_str("<ows:ServiceIdentification><ows:Title>TASTEGEO Catalogue Service</ows:Title><ows:Abstract>The layers and layer groups of this server as Dublin Core records.</ows:Abstract><ows:Keywords><ows:Keyword>CSW</ows:Keyword><ows:Keyword>catalogue</ows:Keyword></ows:Keywords><ows:ServiceType>CSW</ows:ServiceType><ows:ServiceTypeVersion>2.0.2</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification>");
+        xml.push_str("<ows:ServiceIdentification><ows:Title>TASTEGEO Catalogue Service</ows:Title><ows:Abstract>The layers and layer groups of this server as Dublin Core and ISO 19139 records.</ows:Abstract><ows:Keywords><ows:Keyword>CSW</ows:Keyword><ows:Keyword>catalogue</ows:Keyword></ows:Keywords><ows:ServiceType>CSW</ows:ServiceType><ows:ServiceTypeVersion>2.0.2</ows:ServiceTypeVersion><ows:Fees>NONE</ows:Fees><ows:AccessConstraints>NONE</ows:AccessConstraints></ows:ServiceIdentification>");
     }
     if wanted("OperationsMetadata") {
         write_operations(&mut xml, online_resource);
@@ -540,6 +590,8 @@ fn capabilities(sections: &[String], online_resource: &str) -> String {
 }
 
 fn write_operations(xml: &mut String, online_resource: &str) {
+    const TYPES: [&str; 2] = ["csw:Record", "gmd:MD_Metadata"];
+    const SCHEMAS: [&str; 2] = [NAMESPACE, iso::NAMESPACE];
     type Parameters = &'static [(&'static str, &'static [&'static str])];
     const OPERATIONS: [(&str, Parameters); 4] = [
         (
@@ -556,7 +608,7 @@ fn write_operations(xml: &mut String, online_resource: &str) {
         (
             "DescribeRecord",
             &[
-                ("typeName", &["csw:Record"]),
+                ("typeName", &TYPES),
                 ("outputFormat", &["application/xml"]),
                 ("schemaLanguage", &["http://www.w3.org/XML/Schema"]),
             ],
@@ -564,8 +616,8 @@ fn write_operations(xml: &mut String, online_resource: &str) {
         (
             "GetRecords",
             &[
-                ("typeNames", &["csw:Record"]),
-                ("outputSchema", &[NAMESPACE]),
+                ("typeNames", &TYPES),
+                ("outputSchema", &SCHEMAS),
                 ("outputFormat", &["application/xml"]),
                 ("resultType", &["hits", "results"]),
                 ("ElementSetName", &["brief", "summary", "full"]),
@@ -575,7 +627,7 @@ fn write_operations(xml: &mut String, online_resource: &str) {
         (
             "GetRecordById",
             &[
-                ("outputSchema", &[NAMESPACE]),
+                ("outputSchema", &SCHEMAS),
                 ("outputFormat", &["application/xml"]),
                 ("ElementSetName", &["brief", "summary", "full"]),
             ],
@@ -614,11 +666,25 @@ fn write_operations(xml: &mut String, online_resource: &str) {
                     "ows:BoundingBox",
                 ],
             );
+            values(
+                xml,
+                "Constraint",
+                "SupportedISOQueryables",
+                &[
+                    "apiso:Identifier",
+                    "apiso:Title",
+                    "apiso:Subject",
+                    "apiso:Abstract",
+                    "apiso:AnyText",
+                    "apiso:BoundingBox",
+                ],
+            );
         }
         xml.push_str("</ows:Operation>");
     }
     values(xml, "Parameter", "service", &["CSW"]);
     values(xml, "Parameter", "version", &[VERSION]);
+    values(xml, "Constraint", "IsoProfiles", &[iso::NAMESPACE]);
     xml.push_str("</ows:OperationsMetadata>");
 }
 
@@ -760,10 +826,14 @@ mod tests {
         let titles = ask(&format!("{base}&resultType=results&ElementName=dc:title")).unwrap();
         assert!(titles.contains("<csw:Record><dc:title>Spearfish roads</dc:title></csw:Record>"));
         for (wrong, locator) in [
-            ("typeNames=gmd:MD_Metadata", "typeNames"),
+            ("typeNames=gmd:Other", "typeNames"),
             (
-                "typeNames=csw:Record&outputSchema=http://www.isotc211.org/2005/gmd",
+                "typeNames=csw:Record&outputSchema=urn:other",
                 "outputSchema",
+            ),
+            (
+                "typeNames=gmd:MD_Metadata&outputSchema=http://www.isotc211.org/2005/gmd&ElementName=dc:title",
+                "ElementName",
             ),
             ("typeNames=csw:Record&maxRecords=-1", "maxRecords"),
             ("typeNames=csw:Record&SortBy=nothing:A", "SortBy"),
@@ -774,6 +844,42 @@ mod tests {
             .unwrap_err();
             assert_eq!(error.locator.as_deref(), Some(locator), "{wrong}");
         }
+    }
+
+    #[test]
+    fn records_are_written_as_iso_metadata() {
+        let base = "service=CSW&version=2.0.2&outputSchema=http://www.isotc211.org/2005/gmd";
+        let xml = ask(&format!("{base}&request=GetRecords&typeNames=gmd:MD_Metadata&resultType=results&constraintLanguage=CQL_TEXT&constraint=apiso:AnyText LIKE '%25road%25' AND BBOX(apiso:BoundingBox,-104,44,-103,45)")).unwrap();
+        assert!(
+            xml.contains("numberOfRecordsMatched=\"1\"")
+                && xml.contains("recordSchema=\"http://www.isotc211.org/2005/gmd\""),
+            "{xml}"
+        );
+        for part in [
+            "<gmd:fileIdentifier><gco:CharacterString>sf:roads</gco:CharacterString>",
+            "<gmd:abstract><gco:CharacterString>Roads &amp; tracks</gco:CharacterString>",
+            "<gmd:keyword><gco:CharacterString>features</gco:CharacterString>",
+            "<gmd:westBoundLongitude><gco:Decimal>-103.9</gco:Decimal>",
+            "<gmd:URL>http://h/wms?service=WMS&amp;request=GetCapabilities</gmd:URL></gmd:linkage><gmd:protocol><gco:CharacterString>OGC:WMS</gco:CharacterString></gmd:protocol><gmd:name><gco:CharacterString>sf:roads</gco:CharacterString>",
+        ] {
+            assert!(xml.contains(part), "{part}\n{xml}");
+        }
+        assert!(!xml.contains("<dc:title>"));
+        let one = ask(&format!(
+            "{base}&request=GetRecordById&id=kr:sido&ElementSetName=brief"
+        ))
+        .unwrap();
+        assert_eq!(one.matches("<gmd:MD_Metadata ").count(), 1);
+        assert!(
+            one.contains("<gmd:abstract gco:nilReason=\"missing\"/>")
+                && !one.contains("distributionInfo")
+        );
+        let described =
+            ask("service=CSW&version=2.0.2&request=DescribeRecord&typeName=gmd:MD_Metadata")
+                .unwrap();
+        assert!(described.contains("iso/19139") && !described.contains("record.xsd"));
+        let both = ask("service=CSW&version=2.0.2&request=DescribeRecord").unwrap();
+        assert!(both.contains("iso/19139") && both.contains("record.xsd"));
     }
 
     #[test]

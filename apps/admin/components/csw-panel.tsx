@@ -47,7 +47,7 @@ export function CswPanel() {
       {loaded ? (
         <>
           {loaded.address ? (
-            <Section title={t('서비스 주소')} description={t('QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다.')}>
+            <Section title={t('서비스 주소')} description={t('QGIS의 MetaSearch 같은 카탈로그 클라이언트에 이 주소를 등록합니다. 레코드는 Dublin Core와 ISO 19139로 제공합니다. 워크스페이스 하나만 제공하려면 /csw 앞에 워크스페이스 이름을 넣습니다(예: /topp/csw).')}>
               <p className="break-all font-mono text-xs">{loaded.address}</p>
             </Section>
           ) : null}
