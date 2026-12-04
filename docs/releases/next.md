@@ -36,6 +36,7 @@
 - 클러스터에서는 GeoPackage와 Shapefile 저장소가 읽기 전용입니다. 편집할 레이어는 PostGIS에 두세요.
 - 데이터베이스가 끊긴 동안 설정을 바꾸면 레이어가 사라진 채로 남던 문제를 수정했습니다. 데이터베이스가 돌아오면 레이어도 자동으로 돌아옵니다.
 - 여러 사용자가 동시에 WFS로 편집할 때 편집이 가끔 거절되던 문제를 수정했습니다(잠금을 PostGIS에 저장하는 경우).
+- 서버를 오래 실행하면 접속 수에 비례해 메모리 사용량이 계속 늘어나던 문제를 수정했습니다.
 
 ## What's new [en]
 
@@ -69,6 +70,7 @@
 - GeoPackage and Shapefile stores are read-only in a cluster. Keep layers you edit in PostGIS.
 - Fixed layers staying missing after a configuration change made while the database was unreachable. They now return by themselves once the database answers again.
 - Fixed WFS edits being refused occasionally when several users edit at the same time (with locks stored in PostGIS).
+- Fixed memory use growing with every connection while the server kept running.
 
 ## What's new [ja]
 
@@ -102,6 +104,7 @@
 - クラスターでは GeoPackage と Shapefile のストアは読み取り専用です。編集するレイヤーは PostGIS に置いてください。
 - データベースに接続できない間に設定を変更すると、レイヤーが消えたままになる問題を修正しました。データベースが復旧すると、レイヤーも自動的に戻ります。
 - 複数のユーザーが同時に WFS で編集すると、編集がまれに拒否される問題を修正しました（ロックを PostGIS に保存する場合）。
+- サーバーを長時間動かすと、接続数に比例してメモリ使用量が増え続ける問題を修正しました。
 
 ## What's new [zh]
 
@@ -135,6 +138,7 @@
 - 在集群中，GeoPackage 和 Shapefile 存储为只读。需要编辑的图层请放在 PostGIS 中。
 - 修复了在数据库无法连接期间更改配置后图层一直缺失的问题。数据库恢复后，图层会自动恢复。
 - 修复了多个用户同时通过 WFS 编辑时编辑偶尔被拒绝的问题（锁存储在 PostGIS 中时）。
+- 修复了服务器长时间运行时内存占用随连接数不断增加的问题。
 
 ## What's new [zh-hant]
 
@@ -168,6 +172,7 @@
 - 在叢集中，GeoPackage 和 Shapefile 儲存區為唯讀。需要編輯的圖層請放在 PostGIS 中。
 - 修正了在資料庫無法連線期間變更設定後圖層一直缺少的問題。資料庫恢復後，圖層會自動恢復。
 - 修正了多位使用者同時透過 WFS 編輯時編輯偶爾被拒絕的問題（鎖定儲存在 PostGIS 時）。
+- 修正了伺服器長時間執行時記憶體用量隨連線數不斷增加的問題。
 
 ## What's new [de]
 
@@ -201,6 +206,7 @@
 - GeoPackage- und Shapefile-Speicher sind in einem Cluster schreibgeschützt. Layer, die Sie bearbeiten, gehören in PostGIS.
 - Behoben: Ebenen fehlten dauerhaft, wenn die Konfiguration geändert wurde, während die Datenbank nicht erreichbar war. Sie kehren nun von selbst zurück, sobald die Datenbank wieder antwortet.
 - Behoben: WFS-Bearbeitungen wurden gelegentlich abgelehnt, wenn mehrere Benutzer gleichzeitig bearbeiteten (bei in PostGIS gespeicherten Sperren).
+- Behoben: Der Speicherverbrauch stieg bei laufendem Server mit jeder Verbindung an.
 
 ## What's new [fr]
 
@@ -234,6 +240,7 @@
 - Les entrepôts GeoPackage et Shapefile sont en lecture seule dans un cluster. Placez dans PostGIS les couches à modifier.
 - Correction : des couches restaient absentes après une modification de la configuration effectuée pendant que la base de données était injoignable. Elles reviennent désormais d’elles-mêmes dès que la base répond.
 - Correction : des modifications WFS étaient parfois refusées lorsque plusieurs utilisateurs modifiaient en même temps (verrous enregistrés dans PostGIS).
+- Correction : l’utilisation de la mémoire augmentait à chaque connexion tant que le serveur fonctionnait.
 
 ## What's new [es]
 
@@ -267,6 +274,7 @@
 - Los almacenes GeoPackage y Shapefile son de solo lectura en un clúster. Guarde en PostGIS las capas que edite.
 - Corregido: las capas seguían sin aparecer tras cambiar la configuración mientras la base de datos no estaba accesible. Ahora vuelven solas cuando la base de datos responde de nuevo.
 - Corregido: las ediciones WFS se rechazaban a veces cuando varios usuarios editaban a la vez (con los bloqueos guardados en PostGIS).
+- Corregido: el uso de memoria crecía con cada conexión mientras el servidor seguía en marcha.
 
 ## What's new [pt]
 
@@ -300,6 +308,7 @@
 - Os armazenamentos GeoPackage e Shapefile são só de leitura num cluster. Mantenha no PostGIS as camadas que edita.
 - Corrigido: as camadas continuavam em falta após uma alteração da configuração feita enquanto a base de dados estava inacessível. Agora regressam automaticamente quando a base de dados volta a responder.
 - Corrigido: as edições WFS eram por vezes recusadas quando vários utilizadores editavam ao mesmo tempo (com os bloqueios guardados no PostGIS).
+- Corrigido: a utilização de memória aumentava a cada ligação enquanto o servidor estava em execução.
 
 ## What's new [it]
 
@@ -333,6 +342,7 @@
 - Gli archivi GeoPackage e Shapefile sono di sola lettura in un cluster. Conservare in PostGIS i layer da modificare.
 - Corretto: i layer restavano assenti dopo una modifica della configurazione eseguita mentre il database non era raggiungibile. Ora ritornano da soli quando il database risponde di nuovo.
 - Corretto: le modifiche WFS venivano talvolta rifiutate quando più utenti modificavano contemporaneamente (con i blocchi salvati in PostGIS).
+- Corretto: l’uso della memoria cresceva a ogni connessione finché il server restava in esecuzione.
 
 ## What's new [ru]
 
@@ -366,6 +376,7 @@
 - В кластере хранилища GeoPackage и Shapefile доступны только для чтения. Редактируемые слои размещайте в PostGIS.
 - Исправлено: слои оставались недоступными, если настройки меняли, пока база данных не отвечала. Теперь они возвращаются сами, когда база данных снова доступна.
 - Исправлено: правки через WFS иногда отклонялись, когда несколько пользователей редактировали одновременно (если блокировки хранятся в PostGIS).
+- Исправлено: при длительной работе сервера потребление памяти росло с каждым подключением.
 
 ## What's new [uk]
 
@@ -399,6 +410,7 @@
 - У кластері сховища GeoPackage і Shapefile доступні лише для читання. Шари для редагування розміщуйте в PostGIS.
 - Виправлено: шари залишалися відсутніми, якщо налаштування змінювали, коли база даних була недоступна. Тепер вони повертаються самі, щойно база даних знову відповідає.
 - Виправлено: правки через WFS іноді відхилялися, коли кілька користувачів редагували одночасно (якщо блокування зберігаються в PostGIS).
+- Виправлено: під час тривалої роботи сервера використання пам’яті зростало з кожним підключенням.
 
 ## What's new [pl]
 
@@ -432,6 +444,7 @@
 - W klastrze magazyny GeoPackage i Shapefile są tylko do odczytu. Edytowane warstwy przechowuj w PostGIS.
 - Naprawiono brak warstw utrzymujący się po zmianie konfiguracji wykonanej, gdy baza danych była niedostępna. Warstwy wracają teraz same, gdy baza znów odpowiada.
 - Naprawiono sporadyczne odrzucanie edycji WFS, gdy kilku użytkowników edytowało jednocześnie (przy blokadach zapisanych w PostGIS).
+- Naprawiono wzrost zużycia pamięci z każdym połączeniem podczas długiej pracy serwera.
 
 ## What's new [cs]
 
@@ -465,6 +478,7 @@
 - V clusteru jsou úložiště GeoPackage a Shapefile jen pro čtení. Upravované vrstvy uchovávejte v PostGIS.
 - Opraveno: vrstvy zůstávaly nedostupné po změně nastavení provedené v době, kdy byla databáze nedostupná. Nyní se samy vrátí, jakmile databáze znovu odpovídá.
 - Opraveno: úpravy přes WFS byly občas odmítnuty, když upravovalo více uživatelů současně (se zámky uloženými v PostGIS).
+- Opraveno: při dlouhém běhu serveru rostla spotřeba paměti s každým připojením.
 
 ## What's new [hu]
 
@@ -498,6 +512,7 @@
 - Fürtben a GeoPackage- és Shapefile-tárolók csak olvashatók. A szerkesztett rétegeket PostGIS-ben tárolja.
 - Javítva: a rétegek hiányoztak, ha a beállításokat az adatbázis elérhetetlensége közben módosították. Mostantól maguktól visszatérnek, amint az adatbázis újra válaszol.
 - Javítva: a WFS-szerkesztéseket a kiszolgáló időnként elutasította, ha több felhasználó egyszerre szerkesztett (PostGIS-ben tárolt zárolások esetén).
+- Javítva: a kiszolgáló hosszú futása során a memóriahasználat minden kapcsolattal nőtt.
 
 ## What's new [ro]
 
@@ -531,6 +546,7 @@
 - Într-un cluster, depozitele GeoPackage și Shapefile sunt doar pentru citire. Păstrați în PostGIS straturile pe care le editați.
 - S-a remediat problema prin care straturile rămâneau absente după o modificare a configurației făcută cât timp baza de date era inaccesibilă. Acum revin singure când baza de date răspunde din nou.
 - S-a remediat respingerea ocazională a editărilor WFS când mai mulți utilizatori editau simultan (cu blocările stocate în PostGIS).
+- S-a remediat creșterea consumului de memorie cu fiecare conexiune pe durata funcționării serverului.
 
 ## What's new [nl]
 
@@ -564,6 +580,7 @@
 - GeoPackage- en Shapefile-opslag is alleen-lezen in een cluster. Bewaar lagen die u bewerkt in PostGIS.
 - Opgelost: lagen bleven ontbreken na een configuratiewijziging terwijl de database onbereikbaar was. Ze komen nu vanzelf terug zodra de database weer antwoordt.
 - Opgelost: WFS-bewerkingen werden soms geweigerd wanneer meerdere gebruikers tegelijk bewerkten (met vergrendelingen opgeslagen in PostGIS).
+- Opgelost: het geheugengebruik nam bij elke verbinding toe zolang de server draaide.
 
 ## What's new [sv]
 
@@ -597,6 +614,7 @@
 - GeoPackage- och Shapefile-lager är skrivskyddade i ett kluster. Lägg kartlager som ska redigeras i PostGIS.
 - Åtgärdat: lager förblev borta efter en konfigurationsändring som gjordes medan databasen inte gick att nå. Nu kommer de tillbaka av sig själva när databasen svarar igen.
 - Åtgärdat: WFS-redigeringar nekades ibland när flera användare redigerade samtidigt (med lås sparade i PostGIS).
+- Åtgärdat: minnesanvändningen ökade för varje anslutning så länge servern var igång.
 
 ## What's new [da]
 
@@ -630,6 +648,7 @@
 - GeoPackage- og Shapefile-datalagre er skrivebeskyttede i en klynge. Opbevar lag, der redigeres, i PostGIS.
 - Rettet: lag forblev væk efter en konfigurationsændring, der blev foretaget, mens databasen ikke kunne nås. Nu vender de selv tilbage, når databasen svarer igen.
 - Rettet: WFS-redigeringer blev af og til afvist, når flere brugere redigerede samtidig (med låse gemt i PostGIS).
+- Rettet: hukommelsesforbruget steg for hver forbindelse, så længe serveren kørte.
 
 ## What's new [nb]
 
@@ -663,6 +682,7 @@
 - GeoPackage- og Shapefile-lagre er skrivebeskyttet i en klynge. Legg kartlag som skal redigeres, i PostGIS.
 - Rettet: lag forble borte etter en konfigurasjonsendring som ble gjort mens databasen ikke kunne nås. Nå kommer de tilbake av seg selv når databasen svarer igjen.
 - Rettet: WFS-redigeringer ble av og til avvist når flere brukere redigerte samtidig (med låser lagret i PostGIS).
+- Rettet: minnebruken økte for hver tilkobling så lenge serveren kjørte.
 
 ## What's new [fi]
 
@@ -696,6 +716,7 @@
 - GeoPackage- ja Shapefile-varastot ovat klusterissa vain luku -tilassa. Pidä muokattavat tasot PostGISissä.
 - Korjattu: tasot jäivät puuttumaan, jos asetuksia muutettiin tietokannan ollessa tavoittamattomissa. Ne palaavat nyt itsestään, kun tietokanta vastaa jälleen.
 - Korjattu: WFS-muokkauksia hylättiin toisinaan, kun useat käyttäjät muokkasivat samaan aikaan (kun lukitukset tallennetaan PostGISiin).
+- Korjattu: muistin käyttö kasvoi jokaisen yhteyden myötä palvelimen ollessa käynnissä.
 
 ## What's new [el]
 
@@ -729,6 +750,7 @@
 - Σε συστοιχία, οι αποθήκες GeoPackage και Shapefile είναι μόνο για ανάγνωση. Διατηρείτε στο PostGIS τα επίπεδα που επεξεργάζεστε.
 - Διορθώθηκε: τα επίπεδα παρέμεναν απόντα μετά από αλλαγή ρυθμίσεων όσο η βάση δεδομένων δεν ήταν προσβάσιμη. Τώρα επιστρέφουν αυτόματα μόλις η βάση απαντήσει ξανά.
 - Διορθώθηκε: οι επεξεργασίες WFS απορρίπτονταν μερικές φορές όταν πολλοί χρήστες επεξεργάζονταν ταυτόχρονα (με τα κλειδώματα αποθηκευμένα στο PostGIS).
+- Διορθώθηκε: η χρήση μνήμης αυξανόταν με κάθε σύνδεση όσο ο διακομιστής παρέμενε σε λειτουργία.
 
 ## What's new [tr]
 
@@ -762,6 +784,7 @@
 - Kümede GeoPackage ve Shapefile depoları salt okunurdur. Düzenlenecek katmanları PostGIS'te tutun.
 - Veritabanına ulaşılamazken yapılandırma değiştirildiğinde katmanların eksik kalması düzeltildi. Veritabanı yeniden yanıt verdiğinde katmanlar kendiliğinden geri gelir.
 - Birden çok kullanıcı aynı anda düzenleme yaptığında WFS düzenlemelerinin ara sıra reddedilmesi düzeltildi (kilitler PostGIS'te saklandığında).
+- Sunucu çalıştığı sürece bellek kullanımının her bağlantıyla artması düzeltildi.
 
 ## What's new [id]
 
@@ -795,6 +818,7 @@
 - Penyimpanan GeoPackage dan Shapefile bersifat hanya-baca dalam kluster. Simpan layer yang disunting di PostGIS.
 - Memperbaiki layer yang tetap hilang setelah konfigurasi diubah saat basis data tidak dapat dijangkau. Layer kini kembali dengan sendirinya setelah basis data merespons lagi.
 - Memperbaiki pengeditan WFS yang kadang ditolak saat beberapa pengguna mengedit bersamaan (dengan kunci yang disimpan di PostGIS).
+- Memperbaiki penggunaan memori yang terus bertambah pada setiap koneksi selama server berjalan.
 
 ## What's new [vi]
 
@@ -828,3 +852,4 @@
 - Trong cụm máy chủ, kho GeoPackage và Shapefile ở chế độ chỉ đọc. Hãy đặt các lớp cần chỉnh sửa trong PostGIS.
 - Đã sửa lỗi lớp bản đồ bị mất sau khi thay đổi cấu hình trong lúc không kết nối được cơ sở dữ liệu. Giờ đây các lớp tự trở lại khi cơ sở dữ liệu phản hồi.
 - Đã sửa lỗi thao tác chỉnh sửa WFS đôi khi bị từ chối khi nhiều người dùng chỉnh sửa cùng lúc (khi khóa được lưu trong PostGIS).
+- Đã sửa lỗi mức sử dụng bộ nhớ tăng theo từng kết nối trong khi máy chủ hoạt động.

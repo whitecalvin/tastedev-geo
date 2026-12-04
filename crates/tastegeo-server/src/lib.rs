@@ -30249,6 +30249,8 @@ pub async fn serve(
                 let _ = shutdown_sender.send(true);
                 break;
             }
+            // The set keeps every finished connection until it is taken out.
+            Some(_) = connections.join_next() => {}
             accepted = listener.accept() => {
                 let Ok((stream, peer)) = accepted else {
                     // Out of handles or a connection reset before it was accepted.
