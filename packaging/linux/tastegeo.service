@@ -27,8 +27,8 @@ ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
-ReadOnlyPaths=/opt/tastegeo /etc/tastegeo /srv/tastegeo/data
-ReadWritePaths=/var/cache/tastegeo /var/lib/tastegeo /var/log/tastegeo
+ReadOnlyPaths=/opt/tastegeo /etc/tastegeo
+ReadWritePaths=/srv/tastegeo/data /var/cache/tastegeo /var/lib/tastegeo /var/log/tastegeo
 
 [Install]
 WantedBy=multi-user.target

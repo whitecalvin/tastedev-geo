@@ -40,8 +40,13 @@ Settings and data
   /etc/tastegeo/native.json    server settings (data_dir, listen_address, ...)
   /etc/tastegeo/server.env     server bearer tokens
   /etc/tastegeo/admin.env      admin web settings (port, admin password hash, server token)
-  /srv/tastegeo/data           GeoServer data directory (read-only for the service)
+  /srv/tastegeo/data           GeoServer data directory; uploaded files and request limits are stored here too
   /var/lib/tastegeo            runtime state, /var/cache/tastegeo tile cache
+
+The service may write only to its own folders. For a data_dir elsewhere, give the user tastegeo write
+access to it and add the folder with "systemctl edit tastegeo-server":
+  [Service]
+  ReadWritePaths=/mnt/gis/data
 
 These files are created only when missing; upgrades keep them. Logs: journalctl -u tastegeo-server -u tastegeo-admin
 

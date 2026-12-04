@@ -7,99 +7,124 @@
 ## 이번 판에서 달라진 것
 
 - 타일 캐시의 파일을 읽거나 저장하지 못할 때(디스크가 가득 찬 경우 등) 지도 타일이 오류로 나오던 문제를 수정했습니다.
+- Linux 설치본에서 데이터 파일 올리기, 요청 제한 규칙 저장, 타일 패키지 만들기가 실패하던 문제를 수정했습니다.
 
 ## What's new [en]
 
 - Fixed map tiles failing when a tile cache file could not be read or stored, for example on a full disk.
+- Fixed uploading data files, saving request limits and creating tile packages failing on Linux installations.
 
 ## What's new [ja]
 
 - タイルキャッシュのファイルを読み書きできないとき（ディスクがいっぱいの場合など）に、地図タイルがエラーになる問題を修正しました。
+- Linux 版で、データファイルのアップロード、リクエスト制限ルールの保存、タイルパッケージの作成が失敗する問題を修正しました。
 
 ## What's new [zh]
 
 - 修复了无法读取或保存瓦片缓存文件时（例如磁盘已满）地图瓦片出错的问题。
+- 修复了 Linux 安装版中上传数据文件、保存请求限制规则和创建瓦片包失败的问题。
 
 ## What's new [zh-hant]
 
 - 修正了無法讀取或儲存圖磚快取檔案時（例如磁碟已滿）地圖圖磚出錯的問題。
+- 修正了 Linux 安裝版中上傳資料檔案、儲存請求限制規則和建立圖磚套件失敗的問題。
 
 ## What's new [de]
 
 - Behoben: Kartenkacheln schlugen fehl, wenn eine Datei des Kachel-Caches nicht gelesen oder gespeichert werden konnte, etwa bei vollem Datenträger.
+- Behoben: Unter Linux schlugen das Hochladen von Datendateien, das Speichern von Anfragelimits und das Erstellen von Kachelpaketen fehl.
 
 ## What's new [fr]
 
 - Correction : les tuiles échouaient lorsqu’un fichier du cache de tuiles ne pouvait pas être lu ou enregistré, par exemple sur un disque plein.
+- Correction : sous Linux, l’envoi de fichiers de données, l’enregistrement des limites de requêtes et la création de paquets de tuiles échouaient.
 
 ## What's new [es]
 
 - Corregido: las teselas fallaban cuando no se podía leer o guardar un archivo de la caché de teselas, por ejemplo con el disco lleno.
+- Corregido: en las instalaciones de Linux fallaban la subida de archivos de datos, el guardado de los límites de solicitudes y la creación de paquetes de teselas.
 
 ## What's new [pt]
 
 - Corrigido: os mosaicos falhavam quando não era possível ler ou guardar um ficheiro da cache de mosaicos, por exemplo com o disco cheio.
+- Corrigido: nas instalações Linux falhavam o envio de ficheiros de dados, a gravação dos limites de pedidos e a criação de pacotes de mosaicos.
 
 ## What's new [it]
 
 - Corretto: i tasselli non venivano forniti quando un file della cache dei tasselli non poteva essere letto o salvato, ad esempio con il disco pieno.
+- Corretto: nelle installazioni Linux non riuscivano il caricamento dei file di dati, il salvataggio dei limiti delle richieste e la creazione di pacchetti di tasselli.
 
 ## What's new [ru]
 
 - Исправлено: тайлы карты выдавали ошибку, если файл кэша тайлов не удавалось прочитать или сохранить, например при заполненном диске.
+- Исправлено: в установках Linux не работали загрузка файлов данных, сохранение ограничений запросов и создание пакетов тайлов.
 
 ## What's new [uk]
 
 - Виправлено: тайли карти видавали помилку, якщо файл кешу тайлів не вдавалося прочитати або зберегти, наприклад через заповнений диск.
+- Виправлено: у встановленнях Linux не працювали завантаження файлів даних, збереження обмежень запитів і створення пакетів тайлів.
 
 ## What's new [pl]
 
 - Naprawiono błędy kafelków mapy, gdy nie można było odczytać lub zapisać pliku pamięci podręcznej kafelków, na przykład przy pełnym dysku.
+- Naprawiono przesyłanie plików danych, zapisywanie limitów żądań i tworzenie pakietów kafelków, które nie działały w instalacjach Linux.
 
 ## What's new [cs]
 
 - Opraveno: mapové dlaždice selhávaly, když nebylo možné přečíst nebo uložit soubor mezipaměti dlaždic, například při plném disku.
+- Opraveno: v instalacích pro Linux selhávalo nahrávání datových souborů, ukládání limitů požadavků a vytváření balíčků dlaždic.
 
 ## What's new [hu]
 
 - Javítva: a térképcsempék hibát adtak, ha a csempegyorsítótár egy fájlját nem lehetett olvasni vagy menteni, például megtelt lemez esetén.
+- Javítva: Linuxos telepítéseken nem sikerült az adatfájlok feltöltése, a kéréskorlátok mentése és a csempecsomagok létrehozása.
 
 ## What's new [ro]
 
 - S-a remediat eroarea dalelor de hartă atunci când un fișier din cache-ul de dale nu putea fi citit sau salvat, de exemplu cu discul plin.
+- S-au remediat încărcarea fișierelor de date, salvarea limitelor de cereri și crearea pachetelor de dale, care eșuau pe instalările Linux.
 
 ## What's new [nl]
 
 - Opgelost: kaarttegels mislukten wanneer een bestand van de tegelcache niet kon worden gelezen of opgeslagen, bijvoorbeeld bij een volle schijf.
+- Opgelost: op Linux-installaties mislukten het uploaden van gegevensbestanden, het opslaan van aanvraaglimieten en het maken van tegelpakketten.
 
 ## What's new [sv]
 
 - Åtgärdat: kartrutor misslyckades när en fil i rutcachen inte kunde läsas eller sparas, till exempel när disken var full.
+- Åtgärdat: i Linux-installationer misslyckades uppladdning av datafiler, sparande av gränser för förfrågningar och skapande av rutpaket.
 
 ## What's new [da]
 
 - Rettet: kortfliser mislykkedes, når en fil i flisecachen ikke kunne læses eller gemmes, for eksempel ved en fuld disk.
+- Rettet: på Linux-installationer mislykkedes upload af datafiler, lagring af anmodningsgrænser og oprettelse af flisepakker.
 
 ## What's new [nb]
 
 - Rettet: kartfliser mislyktes når en fil i flisbufferen ikke kunne leses eller lagres, for eksempel når disken var full.
+- Rettet: på Linux-installasjoner mislyktes opplasting av datafiler, lagring av forespørselsgrenser og oppretting av flispakker.
 
 ## What's new [fi]
 
 - Korjattu: karttaruudut epäonnistuivat, kun ruutuvälimuistin tiedostoa ei voitu lukea tai tallentaa, esimerkiksi levyn ollessa täynnä.
+- Korjattu: Linux-asennuksissa datatiedostojen lähettäminen, pyyntörajojen tallentaminen ja ruutupakettien luominen epäonnistuivat.
 
 ## What's new [el]
 
 - Διορθώθηκε: τα πλακίδια χάρτη αποτύγχαναν όταν ένα αρχείο της κρυφής μνήμης πλακιδίων δεν μπορούσε να διαβαστεί ή να αποθηκευτεί, για παράδειγμα με γεμάτο δίσκο.
+- Διορθώθηκε: στις εγκαταστάσεις Linux αποτύγχαναν η αποστολή αρχείων δεδομένων, η αποθήκευση ορίων αιτημάτων και η δημιουργία πακέτων πλακιδίων.
 
 ## What's new [tr]
 
 - Karo önbelleğindeki bir dosya okunamadığında veya kaydedilemediğinde (örneğin disk doluyken) harita karolarının hata vermesi düzeltildi.
+- Linux kurulumlarında veri dosyası yükleme, istek sınırlarını kaydetme ve karo paketi oluşturma işlemlerinin başarısız olması düzeltildi.
 
 ## What's new [id]
 
 - Memperbaiki ubin peta yang gagal saat berkas cache ubin tidak dapat dibaca atau disimpan, misalnya ketika disk penuh.
+- Memperbaiki pengunggahan berkas data, penyimpanan batas permintaan, dan pembuatan paket ubin yang gagal pada instalasi Linux.
 
 ## What's new [vi]
 
 - Đã sửa lỗi ô bản đồ bị lỗi khi không đọc hoặc lưu được tệp trong bộ nhớ đệm ô, chẳng hạn khi ổ đĩa đầy.
+- Đã sửa lỗi tải lên tệp dữ liệu, lưu giới hạn yêu cầu và tạo gói ô bản đồ không thành công trên bản cài đặt Linux.

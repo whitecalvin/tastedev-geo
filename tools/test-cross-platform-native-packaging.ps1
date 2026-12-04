@@ -15,7 +15,7 @@ $linuxText = Get-Content -LiteralPath $linux -Raw -Encoding UTF8
 foreach ($token in @(
         'User=tastegeo', 'ExecStart=/opt/tastegeo/bin/tastegeo-server',
         'NoNewPrivileges=true', 'ProtectSystem=strict', 'PrivateTmp=true',
-        'ReadOnlyPaths=', 'ReadWritePaths=', 'Restart=on-failure', 'TimeoutStopSec=')) {
+        'ReadOnlyPaths=', 'ReadWritePaths=/srv/tastegeo/data ', 'Restart=on-failure', 'TimeoutStopSec=')) {
     if (-not $linuxText.Contains($token, [StringComparison]::Ordinal)) {
         throw "systemd hardening token missing: $token"
     }

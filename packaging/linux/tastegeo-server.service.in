@@ -33,8 +33,8 @@ RestrictSUIDSGID=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-ReadOnlyPaths=/etc/tastegeo /srv/tastegeo/data
-ReadWritePaths=/var/cache/tastegeo /var/lib/tastegeo /var/log/tastegeo
+ReadOnlyPaths=/etc/tastegeo
+ReadWritePaths=/srv/tastegeo/data /var/cache/tastegeo /var/lib/tastegeo /var/log/tastegeo
 
 [Install]
 WantedBy=multi-user.target

@@ -24,6 +24,7 @@ getent group tastegeo >/dev/null || groupadd --system tastegeo
 id tastegeo >/dev/null 2>&1 || useradd --system --gid tastegeo --home-dir /var/lib/tastegeo --shell /usr/sbin/nologin tastegeo
 install -d -o root -g root -m 0755 /opt/tastegeo/bin /etc/tastegeo
 install -d -o tastegeo -g tastegeo -m 0750 /var/lib/tastegeo /var/cache/tastegeo /var/log/tastegeo
+[[ -e /srv/tastegeo/data ]] || install -d -o tastegeo -g tastegeo -m 0750 /srv/tastegeo/data
 install -o root -g root -m 0755 "$binary_source" /opt/tastegeo/bin/tastegeo-server
 if [[ ! -e /etc/tastegeo/native.json ]]; then
   if [[ -n "$config_source" ]]; then

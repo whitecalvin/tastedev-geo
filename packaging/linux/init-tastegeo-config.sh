@@ -33,11 +33,16 @@ install -d -m 0700 -o root -g root /var/lib/tastegeo/setup
 # 화면(시스템 › 관리자 계정)에서 바꾼 비밀번호의 해시를 관리자 웹(tastegeo)이 쓰는 곳.
 install -d -m 0700 -o tastegeo -g tastegeo /var/lib/tastegeo/admin
 install -d -m 0755 -o root -g root /srv/tastegeo
-install -d -m 0750 -o root -g tastegeo /srv/tastegeo/data
+# 서버가 올린 파일 · 타일 패키지 · 요청 제한 규칙을 이 폴더에 쓴다. 0.3.4 까지는 root 소유였으므로 패키지가 만든 항목만 한 번 넘긴다
+# (폴더 자신은 마지막에 바뀌어, 중간에 끊기면 다음 설치 때 다시 한다). 사용자가 넣은 파일의 소유자는 바꾸지 않는다.
+if [ "$(stat -L -c %U:%G /srv/tastegeo/data 2>/dev/null)" = root:tastegeo ]; then
+  find -H /srv/tastegeo/data -xdev -depth \( -type d -o -type f \) -user root -group tastegeo -exec chown tastegeo {} +
+fi
+install -d -m 0750 -o tastegeo -g tastegeo /srv/tastegeo/data
 if [ -n "$sample_data" ] && [ -d "$sample_data" ] && [ ! -e /var/lib/tastegeo/runtime-state.json ] &&
   [ -z "$(ls -A /srv/tastegeo/data)" ]; then
   cp -R -- "$sample_data"/. /srv/tastegeo/data/
-  chown -R root:tastegeo /srv/tastegeo/data
+  chown -R tastegeo:tastegeo /srv/tastegeo/data
   find /srv/tastegeo/data -type d -exec chmod 0750 {} +
   find /srv/tastegeo/data -type f -exec chmod 0640 {} +
 fi

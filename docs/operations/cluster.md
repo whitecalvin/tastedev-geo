@@ -83,7 +83,6 @@ server {
 unit=$(systemctl show -P FragmentPath tastegeo-server.service)
 sed -e 's|/etc/tastegeo/native.json|/etc/tastegeo/native-%i.json|' \
     -e 's|/etc/tastegeo/server.env|/etc/tastegeo/server-%i.env|' \
-    -e 's|ReadOnlyPaths=/etc/tastegeo /srv/tastegeo/data|ReadOnlyPaths=/etc/tastegeo|' \
     -e 's|^ReadWritePaths=.*|& /mnt/shared/tastegeo|' \
     "$unit" | sudo tee /etc/systemd/system/tastegeo-server@.service
 ```
