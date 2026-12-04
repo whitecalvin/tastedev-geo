@@ -441,7 +441,7 @@ async fn vector_types(
             continue;
         }
         let store = tastegeo_store_shapefile::ShapefileStore::open_within(directory, &path)
-            .map_err(|_| "a shapefile could not be opened (its .dbf and .shx are needed)")?;
+            .map_err(|_| "a shapefile could not be opened (its .shx, .dbf and .prj are needed)")?;
         for schema in store
             .feature_types(&context)
             .await

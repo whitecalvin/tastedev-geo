@@ -16,7 +16,8 @@ ExecStart=@TASTEGEO_BINARY@
 Restart=on-failure
 RestartSec=5s
 TimeoutStartSec=120s
-TimeoutStopSec=30s
+# Up to 60 s of TASTEGEO_SHUTDOWN_DELAY_SECONDS, then 35 s for the last requests.
+TimeoutStopSec=100s
 KillSignal=SIGTERM
 LimitNOFILE=65536
 UMask=0027

@@ -651,3 +651,70 @@ async fn file_preparation_requires_operator_rights_and_an_explicit_catalog_versi
         assert_eq!(std::fs::read(&path).unwrap(), initial);
     }
 }
+
+#[tokio::test]
+async fn servers_of_a_cluster_serve_writable_files_without_opening_them_for_edits() {
+    let (_directory, path) = file_fixture();
+    let before = std::fs::read(&path).unwrap();
+    for (read_only_files, issues) in [(false, 1), (true, 0)] {
+        let bootstrap = bootstrap_ows_from_catalog_with_runtime_backends(
+            file_catalog(&path, true),
+            "https://example.invalid/ows".into(),
+            &OwsBootstrapLimits {
+                read_only_files,
+                ..OwsBootstrapLimits::default()
+            },
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+        // Opening the file for edits fails here: it was not prepared for them.
+        assert_eq!(bootstrap.store_issues.len(), issues);
+    }
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}
+
+#[tokio::test]
+async fn layers_return_when_their_store_answers_again() {
+    let (directory, path) = file_fixture();
+    let away = path.with_extension("away");
+    std::fs::rename(&path, &away).unwrap();
+    let limits = OwsBootstrapLimits::default();
+    let online = "https://example.invalid/ows".to_owned();
+    let bootstrap = bootstrap_ows_from_catalog_with_runtime_backends(
+        file_catalog(&path, false),
+        online.clone(),
+        &limits,
+        None,
+        None,
+        None,
+    )
+    .await
+    .unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let store = durable_store(state_dir.path(), directory.path(), 1024 * 1024);
+    store
+        .save(&DurableRestState::new(file_catalog(&path, false)))
+        .unwrap();
+    let runtime = Arc::new(
+        ReloadableOwsHandler::new_with_catalog(bootstrap.handler, file_catalog(&path, false))
+            .with_durable_store(store),
+    );
+    let state = AppState::new(RequestLimits::default())
+        .with_ows_handler(runtime.clone())
+        .with_rest_catalog(runtime.clone())
+        .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(online, limits)));
+    assert_eq!(runtime.unavailable_stores().len(), 1);
+    assert_eq!(reopen_unavailable_stores(&state).await, Some(false));
+    let generation = runtime.catalog_snapshot().unwrap().0;
+
+    std::fs::rename(&away, &path).unwrap();
+    assert_eq!(reopen_unavailable_stores(&state).await, Some(true));
+    assert_eq!(runtime.catalog_snapshot().unwrap().0, generation + 1);
+    assert!(runtime.unavailable_stores().is_empty());
+    assert_eq!(reopen_unavailable_stores(&state).await, None);
+    // The shared state is as it was: nothing for the other servers to apply.
+    assert_eq!(runtime.durable_store().unwrap().load_newer().unwrap(), None);
+}

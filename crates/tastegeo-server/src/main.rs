@@ -62,7 +62,11 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             .strip_suffix("/ows")
             .unwrap_or(online_resource.trim_end_matches('/'))
     );
-    let bootstrap_limits = ows_bootstrap_limits_from_environment()?;
+    // 클러스터 설정 맞추기 — 여러 서버가 공유 디스크의 상태 파일 하나를 보고, 다른 서버가 쓴 새 판을 받는다.
+    let cluster_interval = cluster_sync_interval()?;
+    let mut bootstrap_limits = ows_bootstrap_limits_from_environment()?;
+    // 파일(GeoPackage · Shapefile)은 여러 서버가 함께 편집할 수 없다.
+    bootstrap_limits.read_only_files = cluster_interval.is_some();
     let backends = native_runtime_backends(
         &data_dir,
         native.tile_cache_dir.as_deref(),
@@ -90,8 +94,6 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     )
     .await?;
     let durable_mode = durable_store.is_some();
-    // 클러스터 설정 맞추기 — 여러 서버가 공유 디스크의 상태 파일 하나를 보고, 다른 서버가 쓴 새 판을 받는다.
-    let cluster_interval = cluster_sync_interval()?;
     if cluster_interval.is_some() && !durable_mode {
         return Err(std::io::Error::other(
             "TASTEGEO_CLUSTER_SYNC_SECONDS needs a runtime state path (GEOSERVER_RS_STATE_PATH or state_path) on a shared disk",
@@ -174,9 +176,21 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     state = configure_security(state)?;
     // 관리 디렉터리의 사용자 · 그룹 · 역할(REST /rest/security/usergroup · roles) — Basic 으로 로그인하고 역할을 받는다.
     state = state.with_security_directory(security_directory);
-    if let Some(interval) = cluster_interval {
-        state = state.with_cluster_sync(cluster_node_name()?, interval, cluster_wake);
+    if let Some(networks) = trusted_proxies()? {
+        state =
+            state.with_client_ip_policy(tastegeo_server::ClientIpPolicy::TrustedProxies(networks));
     }
+    let listen = parse_listener_address(native.listen_address.as_deref())?;
+    if let Some(interval) = cluster_interval {
+        state = state.with_cluster_sync(
+            cluster_node_name(listen.port())?,
+            listen.to_string(),
+            interval,
+            cluster_wake.clone(),
+        );
+    }
+    let shutdown_delay = shutdown_delay(cluster_interval.is_some())?;
+    let stop_on_stdin_close = explicit_boolean_environment("TASTEGEO_STOP_ON_STDIN_CLOSE")?;
     state.set_ready(true);
     // SSO(JWT) 제공자의 공개 키 — 지금 받고 10분마다 다시 받는다(설정이 없으면 아무것도 하지 않는다).
     tokio::spawn(tastegeo_server::refresh_jwt_keys_periodically(
@@ -184,8 +198,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     ));
     // 이어 한 수 · 건너뛴 수는 서버 로그에 남는다.
     let _ = resume_seeds(&state);
-    let listener =
-        TcpListener::bind(parse_listener_address(native.listen_address.as_deref())?).await?;
+    let listener = TcpListener::bind(listen).await?;
     let watch_enabled = native.watch_data_dir;
     if watch_enabled && durable_mode {
         return Err(std::io::Error::other(
@@ -199,6 +212,10 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
             shutdown_receiver.clone(),
         ))
     });
+    let recovery_task = tokio::spawn(tastegeo_server::recover_unavailable_stores(
+        state.clone(),
+        shutdown_receiver.clone(),
+    ));
     let watcher = watch_enabled.then(|| {
         let trigger = reload_trigger.expect("watch requires a source reload trigger");
         tokio::spawn(watch_data_dir_changes(
@@ -219,21 +236,30 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
                 .map_or_else(|_| "?".to_owned(), |address| address.to_string())
         ),
     );
-    let stopping = log.clone();
-    let result = serve(listener, router(state), async move {
-        shutdown_signal().await;
+    let (stopping, leaving) = (log.clone(), state.clone());
+    let result = serve(listener, router(state.clone()), async move {
+        tokio::select! {
+            () = shutdown_signal() => {}
+            () = stdin_closed(), if stop_on_stdin_close => {}
+        }
         stopping.server(tastegeo_observability::LogLevel::Info, "shutdown requested");
-        let _ = shutdown_sender.send(true);
+        // 부하 분산기가 이 서버를 빼는 동안에는 요청을 계속 받는다.
+        leaving.set_ready(false);
+        cluster_wake.notify_one();
+        tokio::time::sleep(shutdown_delay).await;
     })
     .await;
+    let _ = shutdown_sender.send(true);
     if let Err(error) = &result {
         log.server(
             tastegeo_observability::LogLevel::Error,
             format!("server stopped: {error}"),
         );
     }
+    recovery_task.abort();
     if let Some(task) = cluster_task {
         let _ = task.await;
+        tastegeo_server::leave_cluster(state).await;
     }
     if let Some(watcher) = watcher {
         watcher
@@ -259,10 +285,73 @@ fn cluster_sync_interval() -> std::io::Result<Option<Duration>> {
     }
 }
 
-/// This server's name in `/admin/cluster` — `TASTEGEO_NODE_NAME`, else the host name.
-fn cluster_node_name() -> std::io::Result<String> {
-    let name = optional_environment("TASTEGEO_NODE_NAME")?
-        .or_else(|| std::env::var("COMPUTERNAME").ok())
+/// Networks whose `Forwarded` and `X-Forwarded-For` headers name the caller —
+/// `TASTEGEO_TRUSTED_PROXIES`, addresses or CIDR networks separated by commas.
+fn trusted_proxies() -> std::io::Result<Option<Vec<ipnet::IpNet>>> {
+    let Some(value) = optional_environment("TASTEGEO_TRUSTED_PROXIES")? else {
+        return Ok(None);
+    };
+    let networks = parse_trusted_proxies(&value)?;
+    Ok((!networks.is_empty()).then_some(networks))
+}
+
+fn parse_trusted_proxies(value: &str) -> std::io::Result<Vec<ipnet::IpNet>> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|network| !network.is_empty())
+        .map(|network| {
+            network
+                .parse::<ipnet::IpNet>()
+                .or_else(|_| network.parse::<IpAddr>().map(ipnet::IpNet::from))
+                .map_err(|_| {
+                    std::io::Error::other(
+                        "TASTEGEO_TRUSTED_PROXIES must be addresses or networks (10.0.0.0/8) separated by commas",
+                    )
+                })
+        })
+        .collect()
+}
+
+/// How long a stopping server answers `/health/ready` with 503 and still takes requests —
+/// `TASTEGEO_SHUTDOWN_DELAY_SECONDS`, 0 to 60; 5 in a cluster and 0 otherwise.
+fn shutdown_delay(cluster: bool) -> std::io::Result<Duration> {
+    let seconds = match optional_environment("TASTEGEO_SHUTDOWN_DELAY_SECONDS")? {
+        None => u64::from(cluster) * 5,
+        Some(value) => value
+            .trim()
+            .parse::<u64>()
+            .ok()
+            .filter(|seconds| *seconds <= 60)
+            .ok_or_else(|| {
+                std::io::Error::other("TASTEGEO_SHUTDOWN_DELAY_SECONDS must be between 0 and 60")
+            })?,
+    };
+    Ok(Duration::from_secs(seconds))
+}
+
+/// Resolves when the program that started this server closes its standard input: how the Windows
+/// service host asks it to stop (`TASTEGEO_STOP_ON_STDIN_CLOSE`).
+async fn stdin_closed() {
+    let (closed, wait) = tokio::sync::oneshot::channel::<()>();
+    // A thread of its own: a blocking task would keep the runtime from ending.
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
+        drop(closed);
+    });
+    let _ = wait.await;
+}
+
+/// This server's name in `/admin/cluster` — `TASTEGEO_NODE_NAME`, else the host name and the port,
+/// as several servers may run on one host.
+fn cluster_node_name(port: u16) -> std::io::Result<String> {
+    if let Some(name) =
+        optional_environment("TASTEGEO_NODE_NAME")?.filter(|name| !name.trim().is_empty())
+    {
+        return Ok(name.trim().chars().take(64).collect());
+    }
+    let host = std::env::var("COMPUTERNAME")
+        .ok()
         .or_else(|| std::env::var("HOSTNAME").ok())
         .or_else(|| {
             std::fs::read_to_string("/etc/hostname")
@@ -271,7 +360,8 @@ fn cluster_node_name() -> std::io::Result<String> {
         })
         .filter(|name| !name.trim().is_empty())
         .unwrap_or_else(|| "tastegeo".to_owned());
-    Ok(name.trim().chars().take(64).collect())
+    let host = host.trim().chars().take(58).collect::<String>();
+    Ok(format!("{host}-{port}"))
 }
 
 /// Lines kept for `/admin/logs` — `TASTEGEO_LOG_BUFFER_LINES`, 100 to 100 000, default 5 000.
@@ -470,6 +560,9 @@ async fn recover_durable_runtime(
                 .map_err(|_| std::io::Error::other("runtime state activation failed"))?;
         }
     }
+    recovered
+        .handler
+        .set_wfs_stored_queries(state.wfs_stored_queries.clone());
     if recovery.used_backup {
         store
             .save(&state)
@@ -752,6 +845,11 @@ fn durable_feature_versions(
     let Some(raw_path) = std::env::var_os("GEOSERVER_RS_FEATURE_HISTORY_PATH") else {
         return Ok(None);
     };
+    if limits.read_only_files {
+        return Err(std::io::Error::other(
+            "GEOSERVER_RS_FEATURE_HISTORY_PATH cannot be used with TASTEGEO_CLUSTER_SYNC_SECONDS: servers do not share feature history",
+        ));
+    }
     let path = std::path::PathBuf::from(raw_path);
     if !path.is_absolute() {
         return Err(std::io::Error::other(
@@ -792,9 +890,19 @@ mod tests {
     use super::{
         NativeRuntimeBackends, StartupMode, parse_explicit_boolean, parse_feature_scan_limit,
         parse_listener_address, parse_local_roles, parse_startup_mode, parse_tile_cache_limits,
-        probe_address, readiness_probe, recover_durable_runtime, validate_native_data_dir,
-        validate_tile_cache_root,
+        parse_trusted_proxies, probe_address, readiness_probe, recover_durable_runtime,
+        validate_native_data_dir, validate_tile_cache_root,
     };
+
+    #[test]
+    fn trusted_proxies_are_addresses_and_networks() {
+        let networks = parse_trusted_proxies("10.0.0.0/8, 192.168.0.5,, ::1").unwrap();
+        assert_eq!(
+            networks.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            ["10.0.0.0/8", "192.168.0.5/32", "::1/128"]
+        );
+        assert!(parse_trusted_proxies("proxy.local").is_err());
+    }
 
     async fn empty_bootstrap() -> tastegeo_server::OwsBootstrap {
         tastegeo_server::bootstrap_ows_from_catalog_with_runtime_backends(

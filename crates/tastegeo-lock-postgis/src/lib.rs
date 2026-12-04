@@ -600,9 +600,11 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
     }
 }
 
+/// Every caller takes the advisory lock next. A later isolation level would keep reading what was
+/// there before the lock was free, and fail when another server had changed it.
 async fn begin(client: &Client) -> Result<(), WfsError> {
     client
-        .batch_execute("BEGIN ISOLATION LEVEL SERIALIZABLE")
+        .batch_execute("BEGIN ISOLATION LEVEL READ COMMITTED")
         .await
         .map_err(|_| WfsError::InvalidQuery)
 }

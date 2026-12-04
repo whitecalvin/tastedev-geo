@@ -127,7 +127,7 @@ if [[ "$(cat "${admin_root}/.next/.tastegeo-release-version" 2>/dev/null)" != "$
 fi
 
 for source_file in \
-  "${source_dir}/packaging/linux/README-LINUX.txt" \
+  "${source_dir}/packaging/linux/README-LINUX.txt"   "${source_dir}/docs/operations/cluster.md" \
   "${source_dir}/packaging/linux/install-tastegeo.sh" \
   "${source_dir}/packaging/linux/uninstall-tastegeo.sh" \
   "${source_dir}/packaging/linux/init-tastegeo-config.sh" \
@@ -177,6 +177,7 @@ install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${pac
 install -m 0644 "${source_dir}/packaging/linux/tastegeo-server.service.in" "${package_root}/tastegeo-server.service.in"
 install -m 0644 "${source_dir}/packaging/linux/tastegeo-admin.service.in" "${package_root}/tastegeo-admin.service.in"
 install -m 0644 "${source_dir}/packaging/linux/README-LINUX.txt" "${package_root}/README-LINUX.txt"
+install -m 0644 "${source_dir}/docs/operations/cluster.md" "${package_root}/cluster.md"
 install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${package_root}/hash-admin-password.mjs"
 install -m 0644 "${source_dir}/docs/native-config.example.json" "${package_root}/native-config.example.json"
 # 샘플 데이터 — 처음 설치 때 빈 data 폴더에 넣는다(init-tastegeo-config.sh).
@@ -272,6 +273,7 @@ install -m 0644 "$node_license" "${deb_root}/usr/share/doc/tastegeo/node-LICENSE
 printf '%s\n' "$node_version" >"${deb_root}/usr/lib/tastegeo/node/VERSION"
 chmod 0644 "${deb_root}/usr/lib/tastegeo/node/VERSION"
 install -m 0644 "${source_dir}/docs/native-config.example.json" "${deb_root}/usr/share/doc/tastegeo/examples/native.json"
+install -m 0644 "${source_dir}/docs/operations/cluster.md" "${deb_root}/usr/share/doc/tastegeo/cluster.md"
 install -d -m 0755 "${deb_root}/usr/share/tastegeo"
 cp -R -- "${package_root}/sample-data" "${deb_root}/usr/share/tastegeo/sample-data"
 cat >"${deb_root}/DEBIAN/postinst" <<'EOF'

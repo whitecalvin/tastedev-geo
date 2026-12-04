@@ -1,14 +1,17 @@
 //! Stored WPS executions (`storeExecuteResponse="true"`): the process runs in the background and
 //! the caller asks its `statusLocation` (`request=GetExecutionStatus&executionId=…`) until it has
 //! finished, or stops it (`request=Dismiss`). Executions are kept in memory — a restart forgets
-//! them — and only their owner sees them over WPS; administrators list and stop them over REST:
+//! them — and only their owner sees them over WPS. Servers of a cluster also record them in
+//! `<state file>.wps`, so any of them answers for one another runs, and deleting the record there
+//! stops it. Administrators list and stop them over REST:
 //!
 //!   GET    /rest/wps/executions[.json]   every kept execution (newest first)
 //!   GET    /rest/wps/executions/{id}     its status document (the result once it has finished)
 //!   DELETE /rest/wps/executions/{id}     stops and forgets it
 
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use axum::Extension;
@@ -31,7 +34,7 @@ const MAX_KEPT: usize = 256;
 const KEEP: Duration = Duration::from_hours(1);
 /// Bytes of finished results kept; the oldest go first.
 const MAX_KEPT_RESULT_BYTES: usize = 128 * 1024 * 1024;
-const REST_COLLECTION: &str = "wps";
+pub(crate) const REST_COLLECTION: &str = "wps";
 
 #[derive(Clone, Debug)]
 enum Phase {
@@ -45,6 +48,14 @@ enum Phase {
 impl Phase {
     fn finished(&self) -> bool {
         matches!(self, Self::Succeeded(_) | Self::Failed(_) | Self::Dismissed)
+    }
+
+    fn percent(&self) -> u8 {
+        match self {
+            Self::Accepted => 0,
+            Self::Running(percent) => *percent,
+            Self::Succeeded(_) | Self::Failed(_) | Self::Dismissed => 100,
+        }
     }
 
     fn name(&self) -> &'static str {
@@ -67,6 +78,8 @@ pub(crate) struct WpsJob {
     task: Mutex<Option<tokio::task::AbortHandle>>,
     /// The file a stored `gs:Download` produced, for `GetExecutionResult`.
     file: Mutex<Option<Arc<super::wps_download::DownloadResult>>>,
+    /// What the shared folder of a cluster says about it, as `(status, percent)`.
+    recorded: Mutex<Option<(String, u8)>>,
 }
 
 impl WpsJob {
@@ -90,6 +103,19 @@ impl WpsJob {
         state.0 = phase;
     }
 
+    /// Stops it wherever it is.
+    fn stop(&self) {
+        self.set(Phase::Dismissed);
+        if let Some(task) = self
+            .task
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        {
+            task.abort();
+        }
+    }
+
     fn result_bytes(&self) -> usize {
         let file = self
             .file
@@ -104,72 +130,396 @@ impl WpsJob {
     }
 }
 
+/// An execution in the shared folder of a cluster; `<id>.xml` and `<id>.bin` hold its results.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct Record {
+    id: String,
+    process: String,
+    owner: Option<String>,
+    /// The server that runs it.
+    node: String,
+    /// Milliseconds since 1970.
+    created: u64,
+    finished: Option<u64>,
+    status: String,
+    percent: u8,
+    message: Option<String>,
+    /// Content type and name of the file a download produced.
+    file: Option<(String, String)>,
+}
+
+impl Record {
+    fn expired(&self) -> bool {
+        self.finished
+            .is_some_and(|finished| finished.saturating_add(millis(KEEP)) < now_millis())
+    }
+
+    fn fail(&mut self, message: &str) {
+        "failed".clone_into(&mut self.status);
+        self.message = Some(message.to_owned());
+        self.percent = 100;
+        self.finished = Some(now_millis());
+    }
+}
+
+fn millis(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+}
+
+fn since_1970(time: SystemTime) -> u64 {
+    millis(
+        time.duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default(),
+    )
+}
+
+fn now_millis() -> u64 {
+    since_1970(SystemTime::now())
+}
+
+const ABANDONED: &str = "the server that ran it stopped";
+
+/// The folder where the servers of a cluster record their executions. Its functions block.
+struct SharedJobs {
+    directory: PathBuf,
+    /// The folder of the server list, for servers that stopped without a word.
+    nodes: PathBuf,
+    node: String,
+}
+
+impl SharedJobs {
+    /// `None` for an identifier no server gave out.
+    fn path(&self, id: &str, extension: &str) -> Option<PathBuf> {
+        (!id.is_empty() && id.len() <= 64 && id.bytes().all(|byte| byte.is_ascii_hexdigit()))
+            .then(|| self.directory.join(format!("{id}.{extension}")))
+    }
+
+    fn write(&self, record: &Record) -> Option<()> {
+        super::atomic_state_replace(
+            &self.path(&record.id, "json")?,
+            &serde_json::to_vec(record).ok()?,
+        )
+        .ok()
+    }
+
+    /// Records where `job` is. One whose record is gone was dismissed on another server.
+    fn publish(&self, job: &WpsJob) -> Option<()> {
+        let mut recorded = job.recorded.lock().unwrap_or_else(PoisonError::into_inner);
+        let (phase, finished) = job
+            .state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let current = (phase.name().to_owned(), phase.percent());
+        if matches!(phase, Phase::Dismissed) || recorded.as_ref() == Some(&current) {
+            return Some(());
+        }
+        // shortcut: a dismissal between this check and the write is lost and the execution ends by
+        // itself; a lock file when that matters.
+        if recorded.is_some() && !self.path(&job.id, "json")?.is_file() {
+            job.stop();
+            return Some(());
+        }
+        if let Phase::Succeeded(body) = &phase {
+            super::atomic_state_replace(&self.path(&job.id, "xml")?, body).ok()?;
+        }
+        let file = job
+            .file
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some(file) = &file {
+            super::atomic_state_replace(&self.path(&job.id, "bin")?, &file.bytes).ok()?;
+        }
+        self.write(&Record {
+            id: job.id.clone(),
+            process: job.process.clone(),
+            owner: job.owner.clone(),
+            node: self.node.clone(),
+            created: since_1970(job.created),
+            finished: finished.map(since_1970),
+            status: current.0.clone(),
+            percent: current.1,
+            message: match phase {
+                Phase::Failed(message) => Some(message),
+                _ => None,
+            },
+            file: file.map(|file| (file.content_type.clone(), file.filename.clone())),
+        })?;
+        *recorded = Some(current);
+        Some(())
+    }
+
+    fn read(&self, id: &str) -> Option<Record> {
+        let bytes = std::fs::read(self.path(id, "json")?).ok()?;
+        serde_json::from_slice::<Record>(&bytes)
+            .ok()
+            .filter(|record| record.id == id)
+    }
+
+    fn remove(&self, id: &str) -> bool {
+        let Some(record) = self.path(id, "json") else {
+            return false;
+        };
+        let removed = std::fs::remove_file(&record).is_ok();
+        for extension in ["xml", "bin"] {
+            let _ = std::fs::remove_file(record.with_extension(extension));
+        }
+        removed
+    }
+
+    fn ids(&self) -> Option<BTreeSet<String>> {
+        Some(
+            std::fs::read_dir(&self.directory)
+                .ok()?
+                .filter_map(|entry| {
+                    let name = entry.ok()?.file_name().into_string().ok()?;
+                    Some(name.strip_suffix(".json")?.to_owned())
+                })
+                .collect(),
+        )
+    }
+
+    /// The records newest first, without the results. One whose server stopped has failed.
+    fn records(&self) -> Vec<Record> {
+        let mut records = self
+            .ids()
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|id| self.read(id))
+            .filter(|record| !record.expired())
+            .collect::<Vec<_>>();
+        self.fail_abandoned(&mut records);
+        records.sort_by_key(|record| std::cmp::Reverse(record.created));
+        records
+    }
+
+    fn fail_abandoned(&self, records: &mut [Record]) {
+        if records.iter().all(|record| record.finished.is_some()) {
+            return;
+        }
+        let running = super::read_cluster_nodes(&self.nodes)
+            .into_iter()
+            .filter(|node| node["responding"] == true)
+            .filter_map(|node| node["node"].as_str().map(str::to_owned))
+            .collect::<BTreeSet<_>>();
+        for record in records {
+            if record.finished.is_none()
+                && record.node != self.node
+                && !running.contains(&record.node)
+            {
+                record.fail(ABANDONED);
+            }
+        }
+    }
+
+    fn load(&self, id: &str) -> Option<Arc<WpsJob>> {
+        let mut records = [self.read(id).filter(|record| !record.expired())?];
+        self.fail_abandoned(&mut records);
+        let [record] = records;
+        let phase = match record.status.as_str() {
+            "accepted" => Phase::Accepted,
+            "running" => Phase::Running(record.percent),
+            "succeeded" => Phase::Succeeded(Arc::new(std::fs::read(self.path(id, "xml")?).ok()?)),
+            _ => Phase::Failed(record.message.unwrap_or_default()),
+        };
+        let file = match record.file {
+            Some((content_type, filename)) => Some(Arc::new(super::wps_download::DownloadResult {
+                bytes: std::fs::read(self.path(id, "bin")?).ok()?,
+                content_type,
+                filename,
+            })),
+            None => None,
+        };
+        let time = |value: u64| SystemTime::UNIX_EPOCH + Duration::from_millis(value);
+        Some(Arc::new(WpsJob {
+            id: record.id,
+            process: record.process,
+            owner: record.owner,
+            created: time(record.created),
+            state: Mutex::new((phase, record.finished.map(time))),
+            task: Mutex::new(None),
+            file: Mutex::new(file),
+            recorded: Mutex::new(None),
+        }))
+    }
+
+    /// Deletes what expired, then the oldest finished executions over the limits of one server.
+    fn sweep(&self) {
+        let limit = u64::try_from(MAX_KEPT_RESULT_BYTES).unwrap_or(u64::MAX);
+        let mut records = self
+            .ids()
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|id| self.read(id))
+            .collect::<Vec<_>>();
+        // A server that never came back leaves its executions unfinished for good.
+        records.retain(|record| {
+            let abandoned = record.finished.is_none()
+                && record.node != self.node
+                && record.created.saturating_add(millis(KEEP)) < now_millis()
+                && !super::read_cluster_nodes(&self.nodes)
+                    .iter()
+                    .any(|node| node["node"] == record.node.as_str());
+            let gone = record.expired() || abandoned;
+            if gone {
+                self.remove(&record.id);
+            }
+            !gone
+        });
+        records.sort_by_key(|record| std::cmp::Reverse(record.created));
+        let mut bytes = 0_u64;
+        for (index, record) in records.iter().enumerate() {
+            bytes += ["xml", "bin"]
+                .iter()
+                .filter_map(|extension| self.path(&record.id, extension))
+                .filter_map(|path| std::fs::metadata(path).ok())
+                .map(|metadata| metadata.len())
+                .sum::<u64>();
+            // The newest result stays, however large it is.
+            if index > 0 && record.finished.is_some() && (index >= MAX_KEPT || bytes > limit) {
+                self.remove(&record.id);
+            }
+        }
+    }
+
+    /// Marks the unfinished executions of this server as failed: it stops, or just started.
+    fn abandon(&self) {
+        for id in self.ids().unwrap_or_default() {
+            if let Some(mut record) = self.read(&id)
+                && record.node == self.node
+                && record.finished.is_none()
+            {
+                record.fail(ABANDONED);
+                let _ = self.write(&record);
+            }
+        }
+    }
+}
+
 pub(crate) struct WpsJobs {
-    next: AtomicU64,
     jobs: Mutex<Vec<Arc<WpsJob>>>,
     slots: Arc<Semaphore>,
+    shared: OnceLock<SharedJobs>,
 }
 
 impl Default for WpsJobs {
     fn default() -> Self {
         Self {
-            next: AtomicU64::new(1),
             jobs: Mutex::new(Vec::new()),
             slots: Arc::new(Semaphore::new(MAX_RUNNING)),
+            shared: OnceLock::new(),
         }
     }
 }
 
 impl WpsJobs {
+    /// Records executions for the other servers of a cluster from now on.
+    pub(crate) fn share(&self, directory: PathBuf, nodes: PathBuf, node: String) {
+        let _ = std::fs::create_dir_all(&directory);
+        let shared = self.shared.get_or_init(|| SharedJobs {
+            directory,
+            nodes,
+            node,
+        });
+        shared.abandon();
+        shared.sweep();
+    }
+
+    /// The regular exchange with the other servers of a cluster.
+    pub(crate) fn exchange(&self) {
+        let Some(shared) = self.shared.get() else {
+            return;
+        };
+        let (jobs, expired) = {
+            let mut jobs = self.jobs.lock().unwrap_or_else(PoisonError::into_inner);
+            let before = jobs.len();
+            prune(&mut jobs);
+            (jobs.clone(), jobs.len() < before)
+        };
+        if expired {
+            shared.sweep();
+        }
+        if jobs.is_empty() {
+            return;
+        }
+        for job in &jobs {
+            let _ = shared.publish(job);
+        }
+        // Dismissed on another server, or swept there.
+        let Some(ids) = shared.ids() else {
+            return;
+        };
+        for job in jobs {
+            let recorded = job
+                .recorded
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .is_some();
+            if recorded && !ids.contains(&job.id) {
+                job.stop();
+                self.forget(&job.id);
+            }
+        }
+    }
+
+    /// The last step of a stopping server.
+    pub(crate) fn leave(&self) {
+        if let Some(shared) = self.shared.get() {
+            shared.abandon();
+        }
+    }
+
+    fn forget(&self, id: &str) -> Option<Arc<WpsJob>> {
+        let mut jobs = self.jobs.lock().unwrap_or_else(PoisonError::into_inner);
+        let index = jobs.iter().position(|job| job.id == id)?;
+        Some(jobs.remove(index))
+    }
+
     fn start(&self, process: String, owner: Option<String>) -> Option<Arc<WpsJob>> {
         let mut jobs = self.jobs.lock().unwrap_or_else(PoisonError::into_inner);
         prune(&mut jobs);
         if jobs.iter().filter(|job| !job.phase().finished()).count() >= MAX_ACTIVE {
             return None;
         }
-        let number = self.next.fetch_add(1, Ordering::Relaxed);
-        let salt = SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.subsec_nanos());
         let job = Arc::new(WpsJob {
-            id: format!("{number:x}-{salt:08x}"),
+            id: uuid::Uuid::new_v4().simple().to_string(),
             process,
             owner,
             created: SystemTime::now(),
             state: Mutex::new((Phase::Accepted, None)),
             task: Mutex::new(None),
             file: Mutex::new(None),
+            recorded: Mutex::new(None),
         });
         jobs.push(job.clone());
         Some(job)
     }
 
+    /// The execution, from memory or the shared folder. Blocks.
     fn get(&self, id: &str) -> Option<Arc<WpsJob>> {
-        self.jobs
+        let here = self
+            .jobs
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .iter()
             .find(|job| job.id == id)
-            .cloned()
+            .cloned();
+        here.or_else(|| self.shared.get()?.load(id))
     }
 
-    /// Stops the execution and forgets it.
+    /// Stops the execution and forgets it. Blocks.
     fn dismiss(&self, id: &str) -> bool {
-        let mut jobs = self.jobs.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(index) = jobs.iter().position(|job| job.id == id) else {
-            return false;
-        };
-        let job = jobs.remove(index);
-        job.set(Phase::Dismissed);
-        if let Some(task) = job
-            .task
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take()
-        {
-            task.abort();
+        let job = self.forget(id);
+        if let Some(job) = &job {
+            job.stop();
         }
-        true
+        // Waits for a record being written, so it is not left behind.
+        let _recorded = job
+            .as_ref()
+            .map(|job| job.recorded.lock().unwrap_or_else(PoisonError::into_inner));
+        let removed = self.shared.get().is_some_and(|shared| shared.remove(id));
+        job.is_some() || removed
     }
 
     fn list(&self) -> Vec<Arc<WpsJob>> {
@@ -282,8 +632,32 @@ fn failed(
     )
 }
 
+/// Runs `work`, which may wait for the shared folder, off the async workers.
+async fn blocking<T: Send + 'static>(
+    state: &AppState,
+    work: impl FnOnce(&WpsJobs) -> Option<T> + Send + 'static,
+) -> Option<T> {
+    let jobs = state.wps_jobs.clone();
+    tokio::task::spawn_blocking(move || work(&jobs))
+        .await
+        .ok()
+        .flatten()
+}
+
+async fn find(state: &AppState, id: &str) -> Option<Arc<WpsJob>> {
+    let id = id.to_owned();
+    blocking(state, move |jobs| jobs.get(&id)).await
+}
+
+async fn stop(state: &AppState, id: &str) -> bool {
+    let id = id.to_owned();
+    blocking(state, move |jobs| jobs.dismiss(&id).then_some(()))
+        .await
+        .is_some()
+}
+
 /// Starts a stored execution and answers at once with its `statusLocation`.
-pub(crate) fn submit(
+pub(crate) async fn submit(
     state: &AppState,
     client_ip: Option<Extension<ResolvedClientIp>>,
     headers: &HeaderMap,
@@ -305,16 +679,44 @@ pub(crate) fn submit(
             "too many executions are waiting; try again later",
         );
     };
+    let recording = job.clone();
+    if blocking(state, move |jobs| match jobs.shared.get() {
+        Some(shared) => shared.publish(&recording),
+        None => Some(()),
+    })
+    .await
+    .is_none()
+    {
+        state.wps_jobs.forget(&job.id);
+        return exception(
+            "NoApplicableCode",
+            "storeExecuteResponse",
+            "the execution could not be recorded in the shared folder; try again later",
+        );
+    }
     let accepted = status_response(&job, &online_resource);
-    let task = tokio::spawn(run(
-        state.clone(),
-        client_ip,
-        headers.clone(),
-        request,
-        online_resource,
-        limits,
-        job.clone(),
-    ));
+    let (running, state, headers) = (job.clone(), state.clone(), headers.clone());
+    let task = tokio::spawn(async move {
+        let jobs = state.clone();
+        run(
+            state,
+            client_ip,
+            headers,
+            request,
+            online_resource,
+            limits,
+            running.clone(),
+        )
+        .await;
+        blocking(&jobs, move |jobs| {
+            let shared = jobs.shared.get()?;
+            // Tried again at the next check when the folder does not answer.
+            let _ = shared.publish(&running);
+            shared.sweep();
+            Some(())
+        })
+        .await;
+    });
     *job.task.lock().unwrap_or_else(PoisonError::into_inner) = Some(task.abort_handle());
     accepted
 }
@@ -427,13 +829,13 @@ async fn run(
 }
 
 /// `GetExecutionStatus` over WPS: only the execution's owner sees it.
-pub(crate) fn status(
+pub(crate) async fn status(
     state: &AppState,
     owner: Option<&str>,
     id: &str,
     online_resource: &str,
 ) -> Response {
-    match state.wps_jobs.get(id) {
+    match find(state, id).await {
         Some(job) if job.owner.as_deref() == owner => status_response(&job, online_resource),
         _ => exception(
             "InvalidParameterValue",
@@ -444,10 +846,9 @@ pub(crate) fn status(
 }
 
 /// `GetExecutionResult` over WPS: the file a stored `gs:Download` produced, for its owner.
-pub(crate) fn result(state: &AppState, owner: Option<&str>, id: &str) -> Response {
-    let file = state
-        .wps_jobs
-        .get(id)
+pub(crate) async fn result(state: &AppState, owner: Option<&str>, id: &str) -> Response {
+    let file = find(state, id)
+        .await
         .filter(|job| job.owner.as_deref() == owner)
         .and_then(|job| {
             job.file
@@ -466,15 +867,16 @@ pub(crate) fn result(state: &AppState, owner: Option<&str>, id: &str) -> Respons
 }
 
 /// `Dismiss` over WPS: the owner stops the execution; it answers with the dismissed status.
-pub(crate) fn dismiss(
+pub(crate) async fn dismiss(
     state: &AppState,
     owner: Option<&str>,
     id: &str,
     online_resource: &str,
 ) -> Response {
-    match state.wps_jobs.get(id) {
+    match find(state, id).await {
         Some(job) if job.owner.as_deref() == owner => {
-            state.wps_jobs.dismiss(id);
+            stop(state, id).await;
+            job.set(Phase::Dismissed);
             status_response(&job, online_resource)
         }
         _ => exception(
@@ -496,9 +898,8 @@ pub(crate) async fn rest_executions(State(state): State<AppState>, headers: Head
         Err(denial) => return rest_denial(&state, &headers, Action::Read, denial),
     };
     let online_resource = super::wps_online_resource(&state, &headers);
-    let executions = state
-        .wps_jobs
-        .list()
+    let here = state.wps_jobs.list();
+    let mut executions = here
         .iter()
         .map(|job| {
             let (phase, finished) = job
@@ -511,11 +912,7 @@ pub(crate) async fn rest_executions(State(state): State<AppState>, headers: Head
                 "process": job.process,
                 "owner": job.owner,
                 "status": phase.name(),
-                "percent": match phase {
-                    Phase::Accepted => 0,
-                    Phase::Running(percent) => percent,
-                    Phase::Succeeded(_) | Phase::Failed(_) | Phase::Dismissed => 100,
-                },
+                "percent": phase.percent(),
                 "message": match &phase {
                     Phase::Failed(message) => Some(message.clone()),
                     _ => None,
@@ -526,6 +923,30 @@ pub(crate) async fn rest_executions(State(state): State<AppState>, headers: Head
             })
         })
         .collect::<Vec<_>>();
+    let elsewhere = blocking(&state, |jobs| Some(jobs.shared.get()?.records())).await;
+    if let Some(records) = elsewhere {
+        let time = |value: u64| timestamp(SystemTime::UNIX_EPOCH + Duration::from_millis(value));
+        executions.extend(
+            records
+                .iter()
+                .filter(|record| !here.iter().any(|job| job.id == record.id))
+                .map(|record| {
+                    serde_json::json!({
+                        "id": record.id,
+                        "process": record.process,
+                        "owner": record.owner,
+                        "status": record.status,
+                        "percent": record.percent,
+                        "message": record.message,
+                        "created": time(record.created),
+                        "finished": record.finished.map(time),
+                        "statusLocation": status_location(&online_resource, &record.id),
+                    })
+                }),
+        );
+        // RFC 3339 times of one zone sort as text.
+        executions.sort_by(|left, right| right["created"].as_str().cmp(&left["created"].as_str()));
+    }
     emit_rest_success(&state, &headers, &principal, Action::Read, "wps-executions");
     bounded_json(
         &serde_json::json!({ "executions": executions }),
@@ -543,7 +964,7 @@ pub(crate) async fn rest_execution(
         Ok(principal) => principal,
         Err(denial) => return rest_denial(&state, &headers, Action::Read, denial),
     };
-    let Some(job) = state.wps_jobs.get(&id) else {
+    let Some(job) = find(&state, &id).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
     emit_rest_success(&state, &headers, &principal, Action::Read, "wps-execution");
@@ -560,9 +981,76 @@ pub(crate) async fn rest_dismiss_execution(
             Ok(principal) => principal,
             Err(denial) => return rest_denial(&state, &headers, Action::Write, denial),
         };
-    if !state.wps_jobs.dismiss(&id) {
+    if !stop(&state, &id).await {
         return StatusCode::NOT_FOUND.into_response();
     }
     emit_rest_success(&state, &headers, &principal, Action::Write, "wps-dismiss");
     StatusCode::OK.into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn member(root: &std::path::Path, node: &str) -> WpsJobs {
+        let nodes = root.join("nodes");
+        std::fs::create_dir_all(&nodes).unwrap();
+        std::fs::write(
+            nodes.join(format!("{node}.json")),
+            serde_json::json!({ "node": node, "checked": now_millis() / 1000 }).to_string(),
+        )
+        .unwrap();
+        let jobs = WpsJobs::default();
+        jobs.share(root.join("wps"), nodes, node.to_owned());
+        jobs
+    }
+
+    #[test]
+    fn servers_of_a_cluster_answer_for_each_others_executions() {
+        let root = tempfile::tempdir().unwrap();
+        let (a, b) = (member(root.path(), "a"), member(root.path(), "b"));
+        let publish = |job: &WpsJob| a.shared.get().unwrap().publish(job).unwrap();
+        let job = a.start("JTS:area".into(), Some("kim".into())).unwrap();
+        publish(&job);
+        let seen = b.get(&job.id).unwrap();
+        assert_eq!(seen.phase().name(), "accepted");
+        assert_eq!(seen.owner.as_deref(), Some("kim"));
+
+        *job.file.lock().unwrap() = Some(Arc::new(super::super::wps_download::DownloadResult {
+            bytes: b"rows".to_vec(),
+            content_type: "text/csv".into(),
+            filename: "도로.csv".into(),
+        }));
+        job.set(Phase::Succeeded(Arc::new(b"<done/>".to_vec())));
+        a.exchange();
+        let seen = b.get(&job.id).unwrap();
+        assert!(matches!(seen.phase(), Phase::Succeeded(body) if *body == b"<done/>"));
+        let file = seen.file.lock().unwrap().clone().unwrap();
+        assert_eq!(
+            (file.bytes.as_slice(), file.filename.as_str()),
+            (b"rows".as_slice(), "도로.csv")
+        );
+
+        // Dismissed on the other server: stopped and forgotten here at the next check.
+        let running = a.start("JTS:area".into(), None).unwrap();
+        publish(&running);
+        assert!(b.dismiss(&running.id));
+        running.set(Phase::Running(5));
+        a.exchange();
+        assert_eq!(running.phase().name(), "dismissed");
+        assert!(a.get(&running.id).is_none() && b.get(&running.id).is_none());
+
+        // The server that ran it is gone: without a word, then after a restart.
+        let lost = a.start("JTS:area".into(), None).unwrap();
+        publish(&lost);
+        std::fs::remove_file(root.path().join("nodes/a.json")).unwrap();
+        assert_eq!(b.get(&lost.id).unwrap().phase().name(), "failed");
+        let a = member(root.path(), "a");
+        assert_eq!(a.get(&lost.id).unwrap().phase().name(), "failed");
+        assert_eq!(b.shared.get().unwrap().records().len(), 2);
+
+        for id in ["", "../nodes/b", "c:x", &"a".repeat(65)] {
+            assert!(b.get(id).is_none() && !b.dismiss(id));
+        }
+    }
 }

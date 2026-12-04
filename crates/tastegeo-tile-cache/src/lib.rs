@@ -154,11 +154,36 @@ impl TileKey {
         Ok(hex(&digest.finalize()))
     }
 
+    /// The file name: where the tile is, so an edited area can be cleared, and the digest.
+    /// `None` when the matrix does not end in a level number.
+    fn file_name(&self, digest: &str) -> Option<String> {
+        let level = self.matrix.rsplit(':').next()?.parse::<u8>().ok()?;
+        Some(format!(
+            "{}-{level}-{}-{}-{digest}.tile",
+            matrix_set_id(&self.matrix_set),
+            self.row,
+            self.column
+        ))
+    }
+
     fn layer_digest(&self) -> Result<String, CacheError> {
         validate_text(&self.layer)?;
         Ok(hex(&Sha256::digest(self.layer.as_bytes())))
     }
 }
+
+/// Tiles of one level of a matrix set (its cache key), ends included.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TileArea {
+    pub matrix_set: String,
+    pub level: u8,
+    pub rows: (u32, u32),
+    pub columns: (u32, u32),
+}
+
+/// A layer whose tiles were cleared: those showing the area (west, south, east, north in degrees),
+/// or all of them.
+pub type ClearedLayer = (String, Option<[f64; 4]>);
 
 /// Stable cache failures. Paths, payloads, and backend error text are never exposed.
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
@@ -199,6 +224,10 @@ pub struct FileTileCache {
     policies: RwLock<BTreeMap<String, LayerPolicy>>,
     /// Hits and misses per layer (bounded by [`MAX_LAYER_COUNTERS`]).
     layer_counters: Mutex<BTreeMap<String, (u64, u64)>>,
+    /// How many times tiles of a layer were cleared, so a map drawn before is not kept after it.
+    epochs: Mutex<BTreeMap<String, u64>>,
+    /// What this server cleared since [`Self::take_cleared`]; `None` until a cluster asks for it.
+    cleared: Mutex<Option<Vec<ClearedLayer>>>,
 }
 
 /// Distinct layers whose hits and misses are counted.
@@ -287,6 +316,8 @@ impl FileTileCache {
             }),
             policies: RwLock::new(policies),
             layer_counters: Mutex::new(BTreeMap::new()),
+            epochs: Mutex::new(BTreeMap::new()),
+            cleared: Mutex::new(None),
         })
     }
 
@@ -315,8 +346,16 @@ impl FileTileCache {
     }
 
     fn lookup(&self, key: &TileKey) -> Result<Option<Vec<u8>>, CacheError> {
-        let path = self.entry_path(key)?;
-        let mut file = match File::open(&path) {
+        let mut path = self.entry_path(key)?;
+        let mut opened = File::open(&path);
+        if opened
+            .as_ref()
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+        {
+            path = self.old_entry_path(key)?;
+            opened = File::open(&path);
+        }
+        let mut file = match opened {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(_) => return Err(CacheError::Unavailable),
@@ -371,14 +410,64 @@ impl FileTileCache {
     /// # Errors
     /// Returns a stable error for invalid input, quota exhaustion, or storage failure.
     pub fn put(&self, key: &TileKey, payload: &[u8]) -> Result<(), CacheError> {
-        let result = self.publish(key, payload);
+        self.put_since(key, payload, self.epoch(&key.layer))
+    }
+
+    /// Like [`Self::put`], but keeps nothing when tiles of the layer were cleared after `epoch`
+    /// was read: the tile may have been drawn from the data before the change.
+    ///
+    /// # Errors
+    /// Returns a stable error for invalid input, quota exhaustion, or storage failure.
+    pub fn put_since(&self, key: &TileKey, payload: &[u8], epoch: u64) -> Result<(), CacheError> {
+        let result = self.publish(key, payload, epoch);
         if result.is_err() {
             increment(&self.write_errors);
         }
         result
     }
 
-    fn publish(&self, key: &TileKey, payload: &[u8]) -> Result<(), CacheError> {
+    /// Read before drawing a tile of `layer`, for [`Self::put_since`].
+    #[must_use]
+    pub fn epoch(&self, layer: &str) -> u64 {
+        self.epochs
+            .lock()
+            .map_or(0, |epochs| epochs.get(layer).copied().unwrap_or(0))
+    }
+
+    /// Call while holding `mutations`.
+    fn next_epoch(&self, layer: &str) -> Result<(), CacheError> {
+        let mut epochs = self.epochs.lock().map_err(|_| CacheError::Unavailable)?;
+        *epochs.entry(layer.to_owned()).or_default() += 1;
+        Ok(())
+    }
+
+    /// Starts keeping what this server clears, for the other servers of a cluster.
+    pub fn record_cleared(&self) {
+        if let Ok(mut cleared) = self.cleared.lock() {
+            cleared.get_or_insert_default();
+        }
+    }
+
+    /// Notes a clearing the other servers have to repeat.
+    pub fn note_cleared(&self, layer: &str, area: Option<[f64; 4]>) {
+        if let Ok(mut cleared) = self.cleared.lock()
+            && let Some(cleared) = cleared.as_mut()
+        {
+            cleared.push((layer.to_owned(), area));
+        }
+    }
+
+    /// What this server cleared since the last call.
+    #[must_use]
+    pub fn take_cleared(&self) -> Vec<ClearedLayer> {
+        self.cleared
+            .lock()
+            .ok()
+            .and_then(|mut cleared| cleared.as_mut().map(std::mem::take))
+            .unwrap_or_default()
+    }
+
+    fn publish(&self, key: &TileKey, payload: &[u8], epoch: u64) -> Result<(), CacheError> {
         if payload.is_empty() || payload.len() > self.max_tile_bytes {
             return Err(CacheError::LimitExceeded);
         }
@@ -388,6 +477,9 @@ impl FileTileCache {
         }
         let mut active_revisions = self.mutations.lock().map_err(|_| CacheError::Unavailable)?;
         let _filesystem_lock = lock_exclusive(&self.mutation_lock, self.lock_timeout)?;
+        if self.epoch(&key.layer) != epoch {
+            return Ok(());
+        }
         active_revisions.persisted = load_revision_manifest(&self.root)?;
         if !revision_is_active(&active_revisions.active, key) {
             return Ok(());
@@ -585,12 +677,72 @@ impl FileTileCache {
         validate_text(layer)?;
         let _mutation = self.mutations.lock().map_err(|_| CacheError::Unavailable)?;
         let _filesystem_lock = lock_exclusive(&self.mutation_lock, self.lock_timeout)?;
+        self.next_epoch(layer)?;
         if remove_layer_directory(&self.root, layer)? {
             sync_directory(&self.root)?;
         }
         self.occupancy_bytes
             .store(directory_bytes(&self.root)?, Ordering::Relaxed);
         Ok(())
+    }
+
+    /// Clears the tiles of a layer inside `areas`, in every style, format and dimension, and the
+    /// tiles older versions stored, whose place is unknown.
+    ///
+    /// # Errors
+    /// Returns a stable error for an invalid layer or filesystem failure.
+    pub fn invalidate_areas(&self, layer: &str, areas: &[TileArea]) -> Result<(), CacheError> {
+        validate_text(layer)?;
+        let _mutation = self.mutations.lock().map_err(|_| CacheError::Unavailable)?;
+        let _filesystem_lock = lock_exclusive(&self.mutation_lock, self.lock_timeout)?;
+        self.next_epoch(layer)?;
+        let mut wanted = BTreeMap::<(String, u8), Vec<&TileArea>>::new();
+        for area in areas {
+            wanted
+                .entry((matrix_set_id(&area.matrix_set), area.level))
+                .or_default()
+                .push(area);
+        }
+        let directory = self.root.join(hex(&Sha256::digest(layer.as_bytes())));
+        let entries = match fs::read_dir(&directory) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(_) => return Err(CacheError::Unavailable),
+        };
+        let mut freed = 0_u64;
+        for entry in entries {
+            let entry = entry.map_err(|_| CacheError::Unavailable)?;
+            let name = entry.file_name();
+            let Some(name) = name.to_str().filter(|name| {
+                Path::new(name)
+                    .extension()
+                    .is_some_and(|extension| extension == "tile")
+            }) else {
+                continue;
+            };
+            let outside = tile_place(name).is_some_and(|(set, level, row, column)| {
+                !wanted.get(&(set, level)).is_some_and(|areas| {
+                    areas.iter().any(|area| {
+                        (area.rows.0..=area.rows.1).contains(&row)
+                            && (area.columns.0..=area.columns.1).contains(&column)
+                    })
+                })
+            });
+            if outside {
+                continue;
+            }
+            let path = entry.path();
+            let bytes = file_bytes(&path)?;
+            if remove_file_if_present(&path)? {
+                freed = freed.saturating_add(bytes);
+            }
+        }
+        let _ = self
+            .occupancy_bytes
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                Some(current.saturating_sub(freed))
+            });
+        sync_directory(&directory)
     }
 
     /// Bytes stored for one layer (every style, matrix set, format and revision).
@@ -618,6 +770,14 @@ impl FileTileCache {
     }
 
     fn entry_path(&self, key: &TileKey) -> Result<PathBuf, CacheError> {
+        match key.file_name(&key.digest()?) {
+            Some(name) => Ok(self.root.join(key.layer_digest()?).join(name)),
+            None => self.old_entry_path(key),
+        }
+    }
+
+    /// Where versions up to 0.3.3 stored the tile.
+    fn old_entry_path(&self, key: &TileKey) -> Result<PathBuf, CacheError> {
         Ok(self
             .root
             .join(key.layer_digest()?)
@@ -664,6 +824,23 @@ impl FileTileCache {
         }
         Ok(())
     }
+}
+
+/// The matrix set part of a tile file name.
+fn matrix_set_id(matrix_set: &str) -> String {
+    hex(&Sha256::digest(matrix_set.as_bytes())[..8])
+}
+
+/// Matrix set, level, row and column of a tile file name; `None` for names of older versions.
+fn tile_place(name: &str) -> Option<(String, u8, u32, u32)> {
+    let mut parts = name.split('-');
+    let place = (
+        parts.next()?.to_owned(),
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+    );
+    parts.next().is_some().then_some(place)
 }
 
 fn revision_is_active(active: &BTreeMap<String, String>, key: &TileKey) -> bool {
@@ -1187,6 +1364,61 @@ mod tests {
         cache.invalidate_layer("roads").unwrap();
         assert_eq!(cache.layer_bytes("roads").unwrap(), 0);
         assert_eq!(cache.layer_bytes(""), Err(CacheError::InvalidKey));
+    }
+
+    #[test]
+    fn clears_only_the_tiles_of_an_area_and_keeps_none_drawn_before() {
+        let root = tempfile::tempdir().unwrap();
+        let cache = FileTileCache::open(root.path(), 16, 4096).unwrap();
+        let at = |row, column, level: u8| TileKey {
+            matrix: format!("EPSG:3857:{level}"),
+            row,
+            column,
+            ..key("roads", "default")
+        };
+        let (inside, outside, other_level) = (at(11, 12, 7), at(11, 13, 7), at(11, 12, 8));
+        for key in [&inside, &outside, &other_level] {
+            cache.put(key, b"tile").unwrap();
+        }
+        // A tile of an older version: found, and cleared with any area.
+        let old = at(50, 50, 7);
+        cache.put(&old, b"old").unwrap();
+        fs::rename(
+            cache.entry_path(&old).unwrap(),
+            cache.old_entry_path(&old).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(cache.get(&old).unwrap().unwrap(), b"old");
+        let before = cache.epoch("roads");
+        let area = TileArea {
+            matrix_set: "EPSG:3857".into(),
+            level: 7,
+            rows: (10, 11),
+            columns: (12, 12),
+        };
+        cache.invalidate_areas("roads", &[area]).unwrap();
+        assert_eq!(cache.get(&inside).unwrap(), None);
+        assert_eq!(cache.get(&old).unwrap(), None);
+        assert!(cache.get(&outside).unwrap().is_some());
+        assert!(cache.get(&other_level).unwrap().is_some());
+        assert_eq!(
+            cache.stats().occupancy_bytes,
+            directory_bytes(root.path()).unwrap()
+        );
+        cache.put_since(&inside, b"stale", before).unwrap();
+        assert_eq!(cache.get(&inside).unwrap(), None);
+        cache
+            .put_since(&inside, b"fresh", cache.epoch("roads"))
+            .unwrap();
+        assert_eq!(cache.get(&inside).unwrap().unwrap(), b"fresh");
+        cache.invalidate_areas("nothing", &[]).unwrap();
+
+        cache.note_cleared("roads", None);
+        assert_eq!(cache.take_cleared(), []);
+        cache.record_cleared();
+        cache.note_cleared("roads", None);
+        assert_eq!(cache.take_cleared(), vec![("roads".to_owned(), None)]);
+        assert_eq!(cache.take_cleared(), []);
     }
 
     #[test]

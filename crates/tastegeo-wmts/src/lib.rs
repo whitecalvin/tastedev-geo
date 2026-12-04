@@ -912,6 +912,40 @@ pub fn tile_range(grid: &MatrixSet, bounds: Option<TileBounds>, level: u8) -> Op
     })
 }
 
+/// The tiles of every level of `grid` that show `geographic` bounds, and the tiles next to them,
+/// which symbols and labels may reach. `None` when the bounds have no place in the grid's CRS.
+#[must_use]
+pub fn tiles_showing(grid: &MatrixSet, geographic: TileBounds) -> Option<Vec<TileRange>> {
+    // A point has no extent of its own.
+    const PAD_DEGREES: f64 = 1e-7;
+    let padded = TileBounds {
+        min_x: geographic.min_x - PAD_DEGREES,
+        min_y: geographic.min_y - PAD_DEGREES,
+        max_x: geographic.max_x + PAD_DEGREES,
+        max_y: geographic.max_y + PAD_DEGREES,
+    };
+    let bounds = if grid.epsg() == 4326 {
+        padded
+    } else {
+        project_bounds(padded, tastegeo_crs::CrsId::Epsg(grid.epsg()))?
+    };
+    Some(
+        (0..=grid.max_level())
+            .filter_map(|level| {
+                let (width, height) = grid.matrix_size(level)?;
+                let tiles = tile_range(grid, Some(bounds), level)?;
+                Some(TileRange {
+                    level,
+                    min_row: tiles.min_row.saturating_sub(1),
+                    max_row: (tiles.max_row + 1).min(height - 1),
+                    min_column: tiles.min_column.saturating_sub(1),
+                    max_column: (tiles.max_column + 1).min(width - 1),
+                })
+            })
+            .collect(),
+    )
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct TileLimits {
     min_row: u32,
@@ -2810,6 +2844,29 @@ mod tests {
         .unwrap();
         let query = jpeg.metatile_query(&jpeg.metatile(&layers, 4));
         assert!(query.contains("FORMAT=image%2Fpng") && query.contains("TRANSPARENT=false"));
+    }
+
+    #[test]
+    fn tiles_showing_a_point_are_its_tile_and_the_neighbours() {
+        let seoul = TileBounds {
+            min_x: 126.978,
+            min_y: 37.5665,
+            max_x: 126.978,
+            max_y: 37.5665,
+        };
+        for grid in MatrixSet::builtins() {
+            let levels = tiles_showing(&grid, seoul).unwrap();
+            assert_eq!(levels.len(), usize::from(grid.max_level()) + 1);
+            let deepest = levels.last().unwrap();
+            assert!((9..=16).contains(&deepest.count()), "{deepest:?}");
+            let tile = grid
+                .tile_bounds(deepest.level, deepest.min_row + 1, deepest.min_column + 1)
+                .unwrap();
+            if grid.epsg() == 4326 {
+                assert!(tile.min_x <= seoul.min_x && seoul.min_x <= tile.max_x + 1e-6);
+                assert!(tile.min_y <= seoul.min_y + 1e-6 && seoul.min_y <= tile.max_y);
+            }
+        }
     }
 
     #[test]

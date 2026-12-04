@@ -183,9 +183,9 @@ mod host {
         io::Write,
         os::windows::process::CommandExt,
         path::Path,
-        process::{Command, Stdio},
+        process::{Child, Command, Stdio},
         sync::{OnceLock, mpsc},
-        time::Duration,
+        time::{Duration, Instant},
     };
 
     use windows_service::{
@@ -201,6 +201,8 @@ mod host {
     use super::{WindowsServiceSpec, configure_child_environment, parse_environment_file};
 
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    /// The longest a server takes: 60 seconds of delay, then 35 for the last requests.
+    const STOP_LIMIT: Duration = Duration::from_secs(100);
     const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
     static SERVICE_SPEC: OnceLock<WindowsServiceSpec> = OnceLock::new();
 
@@ -251,7 +253,7 @@ mod host {
         command
             .args(&spec.arguments)
             .current_dir(&spec.working_directory)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::from(stdout))
             .stderr(Stdio::from(stderr))
             .creation_flags(CREATE_NO_WINDOW);
@@ -260,6 +262,8 @@ mod host {
             |path| parse_environment_file(&fs::read_to_string(path)?),
         )?;
         configure_child_environment(&mut command, entries);
+        // The server finishes its requests and stops when this host closes its standard input.
+        command.env("TASTEGEO_STOP_ON_STDIN_CLOSE", "true");
         let mut child = command.spawn()?;
         status_handle.set_service_status(service_status(
             ServiceState::Running,
@@ -299,11 +303,9 @@ mod host {
             ServiceControlAccept::empty(),
             ServiceExitCode::Win32(0),
             1,
-            Duration::from_secs(15),
+            STOP_LIMIT + Duration::from_secs(5),
         ))?;
-        if child.try_wait()?.is_none() {
-            child.kill()?;
-        }
+        stop_child(&mut child, &spec.program)?;
         let _ = child.wait()?;
         status_handle.set_service_status(service_status(
             ServiceState::Stopped,
@@ -312,6 +314,26 @@ mod host {
             0,
             Duration::default(),
         ))?;
+        Ok(())
+    }
+
+    /// Asks the server to stop and waits for it. The console's `node.exe` does not watch its
+    /// standard input, so it is ended at once as before.
+    fn stop_child(child: &mut Child, program: &Path) -> std::io::Result<()> {
+        drop(child.stdin.take());
+        let graceful = program
+            .file_stem()
+            .is_some_and(|name| name.eq_ignore_ascii_case("tastegeo-server"));
+        let started = Instant::now();
+        while graceful && started.elapsed() < STOP_LIMIT {
+            if child.try_wait()?.is_some() {
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        if child.try_wait()?.is_none() {
+            child.kill()?;
+        }
         Ok(())
     }
 

@@ -60,12 +60,17 @@ Cluster (configuration sync): to run several servers behind one load balancer, g
 same data_dir and a state_path on a shared disk in config\native.json (for example
 "\\\\fileserver\\tastegeo\\runtime-state.json"), and add to config\server.env:
   TASTEGEO_CLUSTER_SYNC_SECONDS=5     how often each server checks the shared state file
-  TASTEGEO_NODE_NAME=geo-a            optional, shown in Admin > System > Operations
-A change made on one server reaches the others within that interval; a change on a server that has
-not applied a newer one yet is refused (HTTP 409) until it has. Run the same TASTEGEO version on
-every server; the admin card warns about mixed versions and silent servers (each server records its
-last check in the runtime-state.json.nodes folder next to the state file). Tile caches stay per
-server and drop the tiles of layers changed elsewhere.
+  TASTEGEO_NODE_NAME=geo-a            optional, unique; the host name and port by default
+  TASTEGEO_TRUSTED_PROXIES=10.0.0.5   address of the load balancer, so limits apply per caller
+A change made on one server reaches the others within that interval; of two simultaneous changes the
+later one is refused (HTTP 409) and can be tried again. Run the same TASTEGEO version on every
+server; the admin card shows each server and warns about mixed versions and silent ones. Give every
+server its own tile_cache_dir; edits and cleared tiles reach the other caches too. GeoPackage and
+Shapefile stores are read-only in a cluster; edit layers in PostGIS. A stopping server answers
+/health/ready with 503 for 5 seconds (TASTEGEO_SHUTDOWN_DELAY_SECONDS) before it closes.
+Several servers on one host, nginx and restarts without downtime: cluster.md (in Korean)
+The services run as NT AUTHORITY\LocalService, which network shares refuse. For a state_path on a share
+run the server service as a domain account that may write to the share and to %ProgramData%\tastegeo.
 
 Operators, roles, audit and SSO
 -------------------------------

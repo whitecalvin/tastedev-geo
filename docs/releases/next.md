@@ -29,6 +29,13 @@
 - 최신 QGIS·GDAL로 만든 GeoPackage 가운데 메타데이터가 든 파일을 열지 못하던 문제를 수정했습니다.
 - GeoServer 전환 마법사가 담당자 정보와 Shapefile의 문자 집합 설정도 옮깁니다.
 - 관리 콘솔에서 연결을 추가하거나 설정을 저장할 때 「다른 요청이 사용 중」이라며 가끔 실패하던 문제를 수정했습니다.
+- WFS로 피처를 편집하면 그 부분의 지도 타일이 바로 새로 그려집니다. 전에는 오래된 타일이 남았습니다.
+- 클러스터에서 타일 비우기, WFS 저장 쿼리, WPS 비동기 작업을 모든 서버가 공유합니다. 저장 쿼리는 재시작 뒤에도 유지됩니다.
+- 클러스터의 서버를 하나씩 재시작해도 요청이 끊기지 않습니다. Windows 서비스를 중지하면 처리 중인 요청을 마친 뒤 종료합니다.
+- 부하 분산기 뒤에서도 요청 제한을 사용자 주소별로 적용할 수 있습니다(`TASTEGEO_TRUSTED_PROXIES`).
+- 클러스터에서는 GeoPackage와 Shapefile 저장소가 읽기 전용입니다. 편집할 레이어는 PostGIS에 두세요.
+- 데이터베이스가 끊긴 동안 설정을 바꾸면 레이어가 사라진 채로 남던 문제를 수정했습니다. 데이터베이스가 돌아오면 레이어도 자동으로 돌아옵니다.
+- 여러 사용자가 동시에 WFS로 편집할 때 편집이 가끔 거절되던 문제를 수정했습니다(잠금을 PostGIS에 저장하는 경우).
 
 ## What's new [en]
 
@@ -55,6 +62,13 @@
 - Fixed GeoPackages with metadata made by recent QGIS and GDAL versions not opening.
 - The GeoServer migration wizard now also moves the contact information and the character set of Shapefiles.
 - Fixed adding connections or saving settings in the admin console occasionally failing because “another request” was in progress.
+- Editing features over WFS now redraws the affected map tiles at once. Previously outdated tiles remained.
+- In a cluster, all servers now share cleared tiles, WFS stored queries and asynchronous WPS jobs. Stored queries also survive a restart.
+- Servers of a cluster can be restarted one by one without dropping requests. Stopping the Windows service now lets running requests finish first.
+- Behind a load balancer, request limits can now apply to each user's address (`TASTEGEO_TRUSTED_PROXIES`).
+- GeoPackage and Shapefile stores are read-only in a cluster. Keep layers you edit in PostGIS.
+- Fixed layers staying missing after a configuration change made while the database was unreachable. They now return by themselves once the database answers again.
+- Fixed WFS edits being refused occasionally when several users edit at the same time (with locks stored in PostGIS).
 
 ## What's new [ja]
 
@@ -81,6 +95,13 @@
 - 最近の QGIS・GDAL で作成した、メタデータを含む GeoPackage を開けない問題を修正しました。
 - GeoServer 移行ウィザードが連絡先情報と Shapefile の文字セット設定も移行します。
 - 管理コンソールで接続の追加や設定の保存が「別のリクエストが使用中」としてまれに失敗する問題を修正しました。
+- WFS でフィーチャを編集すると、その部分の地図タイルがすぐに再描画されます。以前は古いタイルが残っていました。
+- クラスターで、タイルの消去、WFS ストアドクエリ、WPS 非同期ジョブをすべてのサーバーが共有します。ストアドクエリは再起動後も保持されます。
+- クラスターのサーバーを 1 台ずつ再起動しても要求が途切れません。Windows サービスを停止すると、処理中の要求を終えてから終了します。
+- ロードバランサーの背後でも、要求制限をユーザーのアドレスごとに適用できます（`TASTEGEO_TRUSTED_PROXIES`）。
+- クラスターでは GeoPackage と Shapefile のストアは読み取り専用です。編集するレイヤーは PostGIS に置いてください。
+- データベースに接続できない間に設定を変更すると、レイヤーが消えたままになる問題を修正しました。データベースが復旧すると、レイヤーも自動的に戻ります。
+- 複数のユーザーが同時に WFS で編集すると、編集がまれに拒否される問題を修正しました（ロックを PostGIS に保存する場合）。
 
 ## What's new [zh]
 
@@ -107,6 +128,13 @@
 - 修复了无法打开由新版 QGIS、GDAL 创建且包含元数据的 GeoPackage 的问题。
 - GeoServer 迁移向导现在还会迁移联系人信息和 Shapefile 的字符集设置。
 - 修复了在管理控制台中添加连接或保存设置时，偶尔因“其他请求正在使用”而失败的问题。
+- 通过 WFS 编辑要素后，相应区域的地图瓦片会立即重新绘制。以前会保留过时的瓦片。
+- 在集群中，所有服务器共享瓦片清除、WFS 存储查询和 WPS 异步作业。存储查询在重启后也会保留。
+- 逐台重启集群中的服务器时不会中断请求。停止 Windows 服务时，会先完成正在处理的请求再退出。
+- 在负载均衡器后面，也可以按用户地址应用请求限制（`TASTEGEO_TRUSTED_PROXIES`）。
+- 在集群中，GeoPackage 和 Shapefile 存储为只读。需要编辑的图层请放在 PostGIS 中。
+- 修复了在数据库无法连接期间更改配置后图层一直缺失的问题。数据库恢复后，图层会自动恢复。
+- 修复了多个用户同时通过 WFS 编辑时编辑偶尔被拒绝的问题（锁存储在 PostGIS 中时）。
 
 ## What's new [zh-hant]
 
@@ -133,6 +161,13 @@
 - 修正了無法開啟由新版 QGIS、GDAL 建立且含有中繼資料的 GeoPackage 的問題。
 - GeoServer 移轉精靈現在也會移轉聯絡人資訊與 Shapefile 的字元集設定。
 - 修正了在管理主控台新增連線或儲存設定時，偶爾因「其他要求正在使用」而失敗的問題。
+- 透過 WFS 編輯圖徵後，相應區域的地圖圖磚會立即重新繪製。以前會留下過時的圖磚。
+- 在叢集中，所有伺服器共用圖磚清除、WFS 預存查詢和 WPS 非同步工作。預存查詢在重新啟動後也會保留。
+- 逐台重新啟動叢集中的伺服器時不會中斷要求。停止 Windows 服務時，會先完成處理中的要求再結束。
+- 在負載平衡器後方，也可以依使用者位址套用要求限制（`TASTEGEO_TRUSTED_PROXIES`）。
+- 在叢集中，GeoPackage 和 Shapefile 儲存區為唯讀。需要編輯的圖層請放在 PostGIS 中。
+- 修正了在資料庫無法連線期間變更設定後圖層一直缺少的問題。資料庫恢復後，圖層會自動恢復。
+- 修正了多位使用者同時透過 WFS 編輯時編輯偶爾被拒絕的問題（鎖定儲存在 PostGIS 時）。
 
 ## What's new [de]
 
@@ -159,6 +194,13 @@
 - GeoPackages mit Metadaten aus neueren Versionen von QGIS und GDAL lassen sich wieder öffnen.
 - Der GeoServer-Migrationsassistent übernimmt nun auch die Kontaktdaten und den Zeichensatz von Shapefiles.
 - Das Hinzufügen von Verbindungen oder Speichern von Einstellungen in der Verwaltungskonsole schlug gelegentlich wegen einer „anderen Anfrage“ fehl. Das ist behoben.
+- Nach dem Bearbeiten von Objekten über WFS werden die betroffenen Kartenkacheln sofort neu gezeichnet. Bisher blieben veraltete Kacheln erhalten.
+- In einem Cluster teilen alle Server geleerte Kacheln, gespeicherte WFS-Abfragen und asynchrone WPS-Aufträge. Gespeicherte Abfragen bleiben auch nach einem Neustart erhalten.
+- Die Server eines Clusters lassen sich nacheinander neu starten, ohne dass Anfragen abbrechen. Beim Beenden des Windows-Dienstes werden laufende Anfragen zuerst abgeschlossen.
+- Hinter einem Load Balancer können Anfragelimits jetzt je Benutzeradresse gelten (`TASTEGEO_TRUSTED_PROXIES`).
+- GeoPackage- und Shapefile-Speicher sind in einem Cluster schreibgeschützt. Layer, die Sie bearbeiten, gehören in PostGIS.
+- Behoben: Ebenen fehlten dauerhaft, wenn die Konfiguration geändert wurde, während die Datenbank nicht erreichbar war. Sie kehren nun von selbst zurück, sobald die Datenbank wieder antwortet.
+- Behoben: WFS-Bearbeitungen wurden gelegentlich abgelehnt, wenn mehrere Benutzer gleichzeitig bearbeiteten (bei in PostGIS gespeicherten Sperren).
 
 ## What's new [fr]
 
@@ -185,6 +227,13 @@
 - Correction de l’ouverture des GeoPackage contenant des métadonnées créés par les versions récentes de QGIS et GDAL.
 - L’assistant de migration GeoServer transfère aussi les coordonnées de contact et le jeu de caractères des Shapefiles.
 - Correction de l’échec occasionnel de l’ajout de connexions ou de l’enregistrement des réglages dans la console d’administration, dû à une « autre requête » en cours.
+- Après une modification d’entités par WFS, les tuiles concernées sont redessinées immédiatement. Auparavant, d’anciennes tuiles subsistaient.
+- Dans un cluster, tous les serveurs partagent les tuiles vidées, les requêtes stockées WFS et les tâches WPS asynchrones. Les requêtes stockées sont conservées après un redémarrage.
+- Les serveurs d’un cluster peuvent être redémarrés un par un sans interrompre les requêtes. L’arrêt du service Windows laisse d’abord les requêtes en cours se terminer.
+- Derrière un répartiteur de charge, les limites de requêtes peuvent s’appliquer à l’adresse de chaque utilisateur (`TASTEGEO_TRUSTED_PROXIES`).
+- Les entrepôts GeoPackage et Shapefile sont en lecture seule dans un cluster. Placez dans PostGIS les couches à modifier.
+- Correction : des couches restaient absentes après une modification de la configuration effectuée pendant que la base de données était injoignable. Elles reviennent désormais d’elles-mêmes dès que la base répond.
+- Correction : des modifications WFS étaient parfois refusées lorsque plusieurs utilisateurs modifiaient en même temps (verrous enregistrés dans PostGIS).
 
 ## What's new [es]
 
@@ -211,6 +260,13 @@
 - Se corrigió que no se abrieran los GeoPackage con metadatos creados por versiones recientes de QGIS y GDAL.
 - El asistente de migración de GeoServer también traslada los datos de contacto y el juego de caracteres de los Shapefile.
 - Se corrigió que a veces fallara añadir conexiones o guardar ajustes en la consola de administración por «otra solicitud» en curso.
+- Al editar entidades por WFS, las teselas afectadas del mapa se vuelven a dibujar de inmediato. Antes quedaban teselas obsoletas.
+- En un clúster, todos los servidores comparten el vaciado de teselas, las consultas almacenadas WFS y los trabajos WPS asíncronos. Las consultas almacenadas se conservan tras reiniciar.
+- Los servidores de un clúster pueden reiniciarse uno a uno sin cortar solicitudes. Al detener el servicio de Windows, primero se completan las solicitudes en curso.
+- Detrás de un balanceador de carga, los límites de solicitudes pueden aplicarse a la dirección de cada usuario (`TASTEGEO_TRUSTED_PROXIES`).
+- Los almacenes GeoPackage y Shapefile son de solo lectura en un clúster. Guarde en PostGIS las capas que edite.
+- Corregido: las capas seguían sin aparecer tras cambiar la configuración mientras la base de datos no estaba accesible. Ahora vuelven solas cuando la base de datos responde de nuevo.
+- Corregido: las ediciones WFS se rechazaban a veces cuando varios usuarios editaban a la vez (con los bloqueos guardados en PostGIS).
 
 ## What's new [pt]
 
@@ -237,6 +293,13 @@
 - Corrigida a abertura de GeoPackages com metadados criados por versões recentes do QGIS e do GDAL.
 - O assistente de migração do GeoServer também transfere os dados de contato e o conjunto de caracteres dos Shapefiles.
 - Corrigida a falha ocasional ao adicionar conexões ou salvar configurações no console de administração por causa de “outra solicitação” em andamento.
+- Ao editar elementos por WFS, os blocos do mapa afetados são redesenhados de imediato. Antes, permaneciam blocos desatualizados.
+- Num cluster, todos os servidores partilham a limpeza de blocos, as consultas armazenadas WFS e as tarefas WPS assíncronas. As consultas armazenadas mantêm-se após reiniciar.
+- Os servidores de um cluster podem ser reiniciados um a um sem interromper pedidos. Ao parar o serviço do Windows, os pedidos em curso são concluídos primeiro.
+- Atrás de um balanceador de carga, os limites de pedidos podem aplicar-se ao endereço de cada utilizador (`TASTEGEO_TRUSTED_PROXIES`).
+- Os armazenamentos GeoPackage e Shapefile são só de leitura num cluster. Mantenha no PostGIS as camadas que edita.
+- Corrigido: as camadas continuavam em falta após uma alteração da configuração feita enquanto a base de dados estava inacessível. Agora regressam automaticamente quando a base de dados volta a responder.
+- Corrigido: as edições WFS eram por vezes recusadas quando vários utilizadores editavam ao mesmo tempo (com os bloqueios guardados no PostGIS).
 
 ## What's new [it]
 
@@ -263,6 +326,13 @@
 - Corretta l’apertura dei GeoPackage con metadati creati da versioni recenti di QGIS e GDAL.
 - La procedura guidata di migrazione da GeoServer trasferisce anche i dati di contatto e il set di caratteri degli Shapefile.
 - Corretto il fallimento occasionale dell’aggiunta di connessioni o del salvataggio delle impostazioni nella console di amministrazione per «un’altra richiesta» in corso.
+- Dopo la modifica di elementi tramite WFS, le tessere interessate della mappa vengono ridisegnate subito. Prima restavano tessere obsolete.
+- In un cluster tutti i server condividono lo svuotamento delle tessere, le query memorizzate WFS e i processi WPS asincroni. Le query memorizzate restano anche dopo un riavvio.
+- I server di un cluster possono essere riavviati uno alla volta senza interrompere le richieste. Arrestando il servizio Windows, le richieste in corso vengono prima completate.
+- Dietro un bilanciatore di carico, i limiti delle richieste possono valere per l’indirizzo di ogni utente (`TASTEGEO_TRUSTED_PROXIES`).
+- Gli archivi GeoPackage e Shapefile sono di sola lettura in un cluster. Conservare in PostGIS i layer da modificare.
+- Corretto: i layer restavano assenti dopo una modifica della configurazione eseguita mentre il database non era raggiungibile. Ora ritornano da soli quando il database risponde di nuovo.
+- Corretto: le modifiche WFS venivano talvolta rifiutate quando più utenti modificavano contemporaneamente (con i blocchi salvati in PostGIS).
 
 ## What's new [ru]
 
@@ -289,6 +359,13 @@
 - Исправлено открытие файлов GeoPackage с метаданными, созданных новыми версиями QGIS и GDAL.
 - Мастер перехода с GeoServer теперь переносит также контактные данные и кодировку Shapefile.
 - Исправлено: добавление подключений и сохранение настроек в консоли администратора иногда завершалось ошибкой из-за «другого запроса».
+- После правки объектов через WFS затронутые тайлы карты сразу перерисовываются. Раньше оставались устаревшие тайлы.
+- В кластере все серверы совместно используют очистку тайлов, хранимые запросы WFS и асинхронные задания WPS. Хранимые запросы сохраняются и после перезапуска.
+- Серверы кластера можно перезапускать по одному без обрыва запросов. При остановке службы Windows сначала завершаются текущие запросы.
+- За балансировщиком нагрузки ограничения запросов могут действовать по адресу каждого пользователя (`TASTEGEO_TRUSTED_PROXIES`).
+- В кластере хранилища GeoPackage и Shapefile доступны только для чтения. Редактируемые слои размещайте в PostGIS.
+- Исправлено: слои оставались недоступными, если настройки меняли, пока база данных не отвечала. Теперь они возвращаются сами, когда база данных снова доступна.
+- Исправлено: правки через WFS иногда отклонялись, когда несколько пользователей редактировали одновременно (если блокировки хранятся в PostGIS).
 
 ## What's new [uk]
 
@@ -315,6 +392,13 @@
 - Виправлено відкриття файлів GeoPackage з метаданими, створених новими версіями QGIS і GDAL.
 - Майстер переходу з GeoServer тепер переносить також контактні дані та кодування Shapefile.
 - Виправлено: додавання підключень і збереження налаштувань у консолі адміністратора іноді завершувалося помилкою через «інший запит».
+- Після редагування об’єктів через WFS відповідні тайли карти одразу перемальовуються. Раніше залишалися застарілі тайли.
+- У кластері всі сервери спільно використовують очищення тайлів, збережені запити WFS і асинхронні завдання WPS. Збережені запити зберігаються й після перезапуску.
+- Сервери кластера можна перезапускати по одному без обриву запитів. Під час зупинки служби Windows спочатку завершуються поточні запити.
+- За балансувальником навантаження обмеження запитів можуть діяти за адресою кожного користувача (`TASTEGEO_TRUSTED_PROXIES`).
+- У кластері сховища GeoPackage і Shapefile доступні лише для читання. Шари для редагування розміщуйте в PostGIS.
+- Виправлено: шари залишалися відсутніми, якщо налаштування змінювали, коли база даних була недоступна. Тепер вони повертаються самі, щойно база даних знову відповідає.
+- Виправлено: правки через WFS іноді відхилялися, коли кілька користувачів редагували одночасно (якщо блокування зберігаються в PostGIS).
 
 ## What's new [pl]
 
@@ -341,6 +425,13 @@
 - Naprawiono otwieranie plików GeoPackage z metadanymi utworzonych w nowych wersjach QGIS i GDAL.
 - Kreator migracji z GeoServera przenosi teraz także dane kontaktowe i zestaw znaków plików Shapefile.
 - Naprawiono sporadyczne błędy dodawania połączeń i zapisywania ustawień w konsoli administracyjnej z powodu „innego żądania”.
+- Po edycji obiektów przez WFS odpowiednie kafelki mapy są od razu rysowane ponownie. Wcześniej pozostawały nieaktualne kafelki.
+- W klastrze wszystkie serwery współdzielą czyszczenie kafelków, zapisane zapytania WFS i asynchroniczne zadania WPS. Zapisane zapytania pozostają też po ponownym uruchomieniu.
+- Serwery klastra można uruchamiać ponownie po kolei bez przerywania żądań. Zatrzymanie usługi Windows pozwala najpierw dokończyć bieżące żądania.
+- Za modułem równoważenia obciążenia limity żądań mogą dotyczyć adresu każdego użytkownika (`TASTEGEO_TRUSTED_PROXIES`).
+- W klastrze magazyny GeoPackage i Shapefile są tylko do odczytu. Edytowane warstwy przechowuj w PostGIS.
+- Naprawiono brak warstw utrzymujący się po zmianie konfiguracji wykonanej, gdy baza danych była niedostępna. Warstwy wracają teraz same, gdy baza znów odpowiada.
+- Naprawiono sporadyczne odrzucanie edycji WFS, gdy kilku użytkowników edytowało jednocześnie (przy blokadach zapisanych w PostGIS).
 
 ## What's new [cs]
 
@@ -367,6 +458,13 @@
 - Opraveno otevírání souborů GeoPackage s metadaty vytvořených novými verzemi QGIS a GDAL.
 - Průvodce přechodem z GeoServeru nyní přenáší také kontaktní údaje a znakovou sadu souborů Shapefile.
 - Opraveno občasné selhání přidání připojení nebo uložení nastavení v administrační konzoli kvůli „jinému požadavku“.
+- Po úpravě prvků přes WFS se dotčené mapové dlaždice ihned znovu vykreslí. Dříve zůstávaly zastaralé dlaždice.
+- V clusteru všechny servery sdílejí vymazání dlaždic, uložené dotazy WFS a asynchronní úlohy WPS. Uložené dotazy zůstávají i po restartu.
+- Servery clusteru lze restartovat jeden po druhém bez přerušení požadavků. Při zastavení služby Windows se nejprve dokončí probíhající požadavky.
+- Za vyvažovačem zátěže mohou limity požadavků platit pro adresu každého uživatele (`TASTEGEO_TRUSTED_PROXIES`).
+- V clusteru jsou úložiště GeoPackage a Shapefile jen pro čtení. Upravované vrstvy uchovávejte v PostGIS.
+- Opraveno: vrstvy zůstávaly nedostupné po změně nastavení provedené v době, kdy byla databáze nedostupná. Nyní se samy vrátí, jakmile databáze znovu odpovídá.
+- Opraveno: úpravy přes WFS byly občas odmítnuty, když upravovalo více uživatelů současně (se zámky uloženými v PostGIS).
 
 ## What's new [hu]
 
@@ -393,6 +491,13 @@
 - Javítva az új QGIS- és GDAL-verziókkal készült, metaadatot tartalmazó GeoPackage-fájlok megnyitása.
 - A GeoServer-áttérési varázsló mostantól a kapcsolattartási adatokat és a Shapefile-ok karakterkészletét is átviszi.
 - Javítva, hogy a felügyeleti konzolon a kapcsolatok hozzáadása vagy a beállítások mentése néha „másik kérés” miatt meghiúsult.
+- Az elemek WFS-en keresztüli szerkesztése után az érintett térképcsempék azonnal újrarajzolódnak. Korábban elavult csempék maradtak.
+- Fürtben minden kiszolgáló megosztja a csempék törlését, a WFS tárolt lekérdezéseit és az aszinkron WPS-feladatokat. A tárolt lekérdezések újraindítás után is megmaradnak.
+- A fürt kiszolgálói egyenként újraindíthatók a kérések megszakadása nélkül. A Windows-szolgáltatás leállításakor előbb befejeződnek a futó kérések.
+- Terheléselosztó mögött a kéréskorlátok felhasználói címenként is alkalmazhatók (`TASTEGEO_TRUSTED_PROXIES`).
+- Fürtben a GeoPackage- és Shapefile-tárolók csak olvashatók. A szerkesztett rétegeket PostGIS-ben tárolja.
+- Javítva: a rétegek hiányoztak, ha a beállításokat az adatbázis elérhetetlensége közben módosították. Mostantól maguktól visszatérnek, amint az adatbázis újra válaszol.
+- Javítva: a WFS-szerkesztéseket a kiszolgáló időnként elutasította, ha több felhasználó egyszerre szerkesztett (PostGIS-ben tárolt zárolások esetén).
 
 ## What's new [ro]
 
@@ -419,6 +524,13 @@
 - S-a remediat deschiderea fișierelor GeoPackage cu metadate create de versiuni recente QGIS și GDAL.
 - Asistentul de migrare GeoServer transferă acum și datele de contact și setul de caractere al fișierelor Shapefile.
 - S-a remediat eșecul ocazional la adăugarea conexiunilor sau salvarea setărilor în consola de administrare din cauza „altei cereri”.
+- După editarea elementelor prin WFS, dalele de hartă afectate sunt redesenate imediat. Înainte rămâneau dale învechite.
+- Într-un cluster, toate serverele partajează golirea dalelor, interogările stocate WFS și sarcinile WPS asincrone. Interogările stocate se păstrează și după repornire.
+- Serverele unui cluster pot fi repornite pe rând fără întreruperea cererilor. La oprirea serviciului Windows, cererile în curs sunt finalizate mai întâi.
+- În spatele unui echilibrator de sarcină, limitele de cereri se pot aplica adresei fiecărui utilizator (`TASTEGEO_TRUSTED_PROXIES`).
+- Într-un cluster, depozitele GeoPackage și Shapefile sunt doar pentru citire. Păstrați în PostGIS straturile pe care le editați.
+- S-a remediat problema prin care straturile rămâneau absente după o modificare a configurației făcută cât timp baza de date era inaccesibilă. Acum revin singure când baza de date răspunde din nou.
+- S-a remediat respingerea ocazională a editărilor WFS când mai mulți utilizatori editau simultan (cu blocările stocate în PostGIS).
 
 ## What's new [nl]
 
@@ -445,6 +557,13 @@
 - Opgelost dat GeoPackages met metadata uit recente versies van QGIS en GDAL niet openden.
 - De GeoServer-migratiewizard neemt nu ook de contactgegevens en de tekenset van Shapefiles over.
 - Opgelost dat het toevoegen van verbindingen of opslaan van instellingen in de beheerconsole soms mislukte door een “ander verzoek”.
+- Na het bewerken van objecten via WFS worden de betrokken kaarttegels meteen opnieuw getekend. Voorheen bleven verouderde tegels staan.
+- In een cluster delen alle servers het wissen van tegels, opgeslagen WFS-query’s en asynchrone WPS-taken. Opgeslagen query’s blijven ook na een herstart behouden.
+- Servers van een cluster kunnen één voor één worden herstart zonder verzoeken te onderbreken. Bij het stoppen van de Windows-service worden lopende verzoeken eerst afgerond.
+- Achter een loadbalancer kunnen verzoeklimieten nu per gebruikersadres gelden (`TASTEGEO_TRUSTED_PROXIES`).
+- GeoPackage- en Shapefile-opslag is alleen-lezen in een cluster. Bewaar lagen die u bewerkt in PostGIS.
+- Opgelost: lagen bleven ontbreken na een configuratiewijziging terwijl de database onbereikbaar was. Ze komen nu vanzelf terug zodra de database weer antwoordt.
+- Opgelost: WFS-bewerkingen werden soms geweigerd wanneer meerdere gebruikers tegelijk bewerkten (met vergrendelingen opgeslagen in PostGIS).
 
 ## What's new [sv]
 
@@ -471,6 +590,13 @@
 - Åtgärdade att GeoPackage-filer med metadata från nyare versioner av QGIS och GDAL inte öppnades.
 - GeoServer-migreringsguiden flyttar nu även kontaktuppgifter och teckenuppsättning för Shapefiler.
 - Åtgärdade att det ibland misslyckades att lägga till anslutningar eller spara inställningar i administrationskonsolen på grund av ”en annan begäran”.
+- När objekt redigeras via WFS ritas berörda kartrutor om direkt. Tidigare låg inaktuella rutor kvar.
+- I ett kluster delar alla servrar rensade kartrutor, lagrade WFS-frågor och asynkrona WPS-jobb. Lagrade frågor finns kvar även efter omstart.
+- Servrarna i ett kluster kan startas om en i taget utan avbrutna förfrågningar. När Windows-tjänsten stoppas slutförs pågående förfrågningar först.
+- Bakom en lastbalanserare kan begränsningar av förfrågningar gälla per användaradress (`TASTEGEO_TRUSTED_PROXIES`).
+- GeoPackage- och Shapefile-lager är skrivskyddade i ett kluster. Lägg kartlager som ska redigeras i PostGIS.
+- Åtgärdat: lager förblev borta efter en konfigurationsändring som gjordes medan databasen inte gick att nå. Nu kommer de tillbaka av sig själva när databasen svarar igen.
+- Åtgärdat: WFS-redigeringar nekades ibland när flera användare redigerade samtidigt (med lås sparade i PostGIS).
 
 ## What's new [da]
 
@@ -497,6 +623,13 @@
 - Rettede, at GeoPackage-filer med metadata fra nyere versioner af QGIS og GDAL ikke kunne åbnes.
 - GeoServer-migreringsguiden flytter nu også kontaktoplysninger og tegnsæt for Shapefiler.
 - Rettede, at tilføjelse af forbindelser eller lagring af indstillinger i administrationskonsollen af og til mislykkedes på grund af "en anden anmodning".
+- Når objekter redigeres via WFS, tegnes de berørte kortfelter straks igen. Tidligere blev forældede felter liggende.
+- I en klynge deler alle servere rydning af kortfelter, gemte WFS-forespørgsler og asynkrone WPS-job. Gemte forespørgsler bevares også efter en genstart.
+- Serverne i en klynge kan genstartes én ad gangen uden afbrudte forespørgsler. Når Windows-tjenesten stoppes, afsluttes igangværende forespørgsler først.
+- Bag en load balancer kan grænser for forespørgsler gælde pr. brugeradresse (`TASTEGEO_TRUSTED_PROXIES`).
+- GeoPackage- og Shapefile-datalagre er skrivebeskyttede i en klynge. Opbevar lag, der redigeres, i PostGIS.
+- Rettet: lag forblev væk efter en konfigurationsændring, der blev foretaget, mens databasen ikke kunne nås. Nu vender de selv tilbage, når databasen svarer igen.
+- Rettet: WFS-redigeringer blev af og til afvist, når flere brugere redigerede samtidig (med låse gemt i PostGIS).
 
 ## What's new [nb]
 
@@ -523,6 +656,13 @@
 - Rettet at GeoPackage-filer med metadata fra nyere versjoner av QGIS og GDAL ikke kunne åpnes.
 - GeoServer-migreringsveiviseren flytter nå også kontaktinformasjon og tegnsett for Shapefiler.
 - Rettet at det av og til mislyktes å legge til tilkoblinger eller lagre innstillinger i administrasjonskonsollen på grunn av «en annen forespørsel».
+- Når objekter redigeres via WFS, tegnes de berørte kartflisene på nytt med én gang. Tidligere ble utdaterte fliser liggende.
+- I en klynge deler alle servere tømming av fliser, lagrede WFS-spørringer og asynkrone WPS-jobber. Lagrede spørringer beholdes også etter omstart.
+- Serverne i en klynge kan startes på nytt én om gangen uten avbrutte forespørsler. Når Windows-tjenesten stoppes, fullføres pågående forespørsler først.
+- Bak en lastbalanserer kan grenser for forespørsler gjelde per brukeradresse (`TASTEGEO_TRUSTED_PROXIES`).
+- GeoPackage- og Shapefile-lagre er skrivebeskyttet i en klynge. Legg kartlag som skal redigeres, i PostGIS.
+- Rettet: lag forble borte etter en konfigurasjonsendring som ble gjort mens databasen ikke kunne nås. Nå kommer de tilbake av seg selv når databasen svarer igjen.
+- Rettet: WFS-redigeringer ble av og til avvist når flere brukere redigerte samtidig (med låser lagret i PostGIS).
 
 ## What's new [fi]
 
@@ -549,6 +689,13 @@
 - Korjattu uusilla QGIS- ja GDAL-versioilla tehtyjen metatietoja sisältävien GeoPackage-tiedostojen avaaminen.
 - GeoServerin siirtoavustaja siirtää nyt myös yhteystiedot ja Shapefile-tiedostojen merkistön.
 - Korjattu: yhteyksien lisääminen tai asetusten tallennus hallintakonsolissa epäonnistui joskus ”toisen pyynnön” vuoksi.
+- Kun kohteita muokataan WFS:n kautta, muuttuneet karttatiilet piirretään heti uudelleen. Aiemmin vanhentuneita tiiliä jäi jäljelle.
+- Klusterissa kaikki palvelimet jakavat tiilien tyhjennykset, tallennetut WFS-kyselyt ja asynkroniset WPS-työt. Tallennetut kyselyt säilyvät myös uudelleenkäynnistyksen jälkeen.
+- Klusterin palvelimet voi käynnistää uudelleen yksi kerrallaan ilman katkenneita pyyntöjä. Windows-palvelun pysäytys odottaa ensin käynnissä olevien pyyntöjen valmistumista.
+- Kuormantasaajan takana pyyntörajat voivat koskea kunkin käyttäjän osoitetta (`TASTEGEO_TRUSTED_PROXIES`).
+- GeoPackage- ja Shapefile-varastot ovat klusterissa vain luku -tilassa. Pidä muokattavat tasot PostGISissä.
+- Korjattu: tasot jäivät puuttumaan, jos asetuksia muutettiin tietokannan ollessa tavoittamattomissa. Ne palaavat nyt itsestään, kun tietokanta vastaa jälleen.
+- Korjattu: WFS-muokkauksia hylättiin toisinaan, kun useat käyttäjät muokkasivat samaan aikaan (kun lukitukset tallennetaan PostGISiin).
 
 ## What's new [el]
 
@@ -575,6 +722,13 @@
 - Διορθώθηκε το άνοιγμα αρχείων GeoPackage με μεταδεδομένα από νεότερες εκδόσεις των QGIS και GDAL.
 - Ο οδηγός μετάβασης από GeoServer μεταφέρει πλέον και τα στοιχεία επικοινωνίας και το σύνολο χαρακτήρων των Shapefile.
 - Διορθώθηκε η περιστασιακή αποτυχία προσθήκης συνδέσεων ή αποθήκευσης ρυθμίσεων στην κονσόλα διαχείρισης λόγω «άλλου αιτήματος».
+- Μετά την επεξεργασία οντοτήτων μέσω WFS, τα αντίστοιχα πλακίδια χάρτη σχεδιάζονται αμέσως ξανά. Παλαιότερα παρέμεναν παρωχημένα πλακίδια.
+- Σε συστοιχία, όλοι οι διακομιστές μοιράζονται την εκκαθάριση πλακιδίων, τα αποθηκευμένα ερωτήματα WFS και τις ασύγχρονες εργασίες WPS. Τα αποθηκευμένα ερωτήματα διατηρούνται και μετά από επανεκκίνηση.
+- Οι διακομιστές μιας συστοιχίας μπορούν να επανεκκινούνται ένας ένας χωρίς διακοπή αιτημάτων. Κατά τη διακοπή της υπηρεσίας Windows ολοκληρώνονται πρώτα τα τρέχοντα αιτήματα.
+- Πίσω από εξισορροπητή φορτίου, τα όρια αιτημάτων μπορούν να ισχύουν ανά διεύθυνση χρήστη (`TASTEGEO_TRUSTED_PROXIES`).
+- Σε συστοιχία, οι αποθήκες GeoPackage και Shapefile είναι μόνο για ανάγνωση. Διατηρείτε στο PostGIS τα επίπεδα που επεξεργάζεστε.
+- Διορθώθηκε: τα επίπεδα παρέμεναν απόντα μετά από αλλαγή ρυθμίσεων όσο η βάση δεδομένων δεν ήταν προσβάσιμη. Τώρα επιστρέφουν αυτόματα μόλις η βάση απαντήσει ξανά.
+- Διορθώθηκε: οι επεξεργασίες WFS απορρίπτονταν μερικές φορές όταν πολλοί χρήστες επεξεργάζονταν ταυτόχρονα (με τα κλειδώματα αποθηκευμένα στο PostGIS).
 
 ## What's new [tr]
 
@@ -601,6 +755,13 @@
 - Yeni QGIS ve GDAL sürümleriyle oluşturulan, meta veri içeren GeoPackage dosyalarının açılmaması giderildi.
 - GeoServer geçiş sihirbazı artık iletişim bilgilerini ve Shapefile karakter kümesini de taşıyor.
 - Yönetim konsolunda bağlantı eklemenin veya ayar kaydetmenin bazen “başka bir istek” nedeniyle başarısız olması giderildi.
+- WFS ile detaylar düzenlendiğinde ilgili harita karoları hemen yeniden çizilir. Önceden eski karolar kalıyordu.
+- Kümede tüm sunucular karo temizlemeyi, WFS saklı sorgularını ve eşzamansız WPS işlerini paylaşır. Saklı sorgular yeniden başlatmadan sonra da korunur.
+- Kümedeki sunucular istekler kesilmeden tek tek yeniden başlatılabilir. Windows hizmeti durdurulurken önce süren istekler tamamlanır.
+- Yük dengeleyici arkasında istek sınırları her kullanıcının adresine göre uygulanabilir (`TASTEGEO_TRUSTED_PROXIES`).
+- Kümede GeoPackage ve Shapefile depoları salt okunurdur. Düzenlenecek katmanları PostGIS'te tutun.
+- Veritabanına ulaşılamazken yapılandırma değiştirildiğinde katmanların eksik kalması düzeltildi. Veritabanı yeniden yanıt verdiğinde katmanlar kendiliğinden geri gelir.
+- Birden çok kullanıcı aynı anda düzenleme yaptığında WFS düzenlemelerinin ara sıra reddedilmesi düzeltildi (kilitler PostGIS'te saklandığında).
 
 ## What's new [id]
 
@@ -627,6 +788,13 @@
 - Memperbaiki GeoPackage berisi metadata dari versi terbaru QGIS dan GDAL yang tidak dapat dibuka.
 - Wizard migrasi GeoServer kini juga memindahkan informasi kontak dan set karakter Shapefile.
 - Memperbaiki penambahan koneksi atau penyimpanan pengaturan di konsol admin yang sesekali gagal karena “permintaan lain”.
+- Setelah fitur disunting melalui WFS, ubin peta yang terkait langsung digambar ulang. Sebelumnya ubin lama tetap tersisa.
+- Dalam kluster, semua server berbagi pengosongan ubin, kueri tersimpan WFS, dan pekerjaan WPS asinkron. Kueri tersimpan juga bertahan setelah mulai ulang.
+- Server dalam kluster dapat dimulai ulang satu per satu tanpa memutus permintaan. Saat layanan Windows dihentikan, permintaan yang sedang berjalan diselesaikan dahulu.
+- Di belakang penyeimbang beban, batas permintaan dapat diterapkan per alamat pengguna (`TASTEGEO_TRUSTED_PROXIES`).
+- Penyimpanan GeoPackage dan Shapefile bersifat hanya-baca dalam kluster. Simpan layer yang disunting di PostGIS.
+- Memperbaiki layer yang tetap hilang setelah konfigurasi diubah saat basis data tidak dapat dijangkau. Layer kini kembali dengan sendirinya setelah basis data merespons lagi.
+- Memperbaiki pengeditan WFS yang kadang ditolak saat beberapa pengguna mengedit bersamaan (dengan kunci yang disimpan di PostGIS).
 
 ## What's new [vi]
 
@@ -653,3 +821,10 @@
 - Đã sửa lỗi không mở được GeoPackage có siêu dữ liệu do các phiên bản QGIS và GDAL mới tạo ra.
 - Trình hướng dẫn chuyển từ GeoServer nay chuyển cả thông tin liên hệ và bộ ký tự của Shapefile.
 - Đã sửa lỗi thêm kết nối hoặc lưu cài đặt trong bảng quản trị đôi khi thất bại do “yêu cầu khác” đang chạy.
+- Khi chỉnh sửa đối tượng qua WFS, các ô bản đồ liên quan được vẽ lại ngay. Trước đây các ô cũ vẫn còn.
+- Trong cụm máy chủ, mọi máy chủ dùng chung việc xóa ô bản đồ, truy vấn lưu trữ WFS và tác vụ WPS bất đồng bộ. Truy vấn lưu trữ vẫn còn sau khi khởi động lại.
+- Có thể khởi động lại từng máy chủ trong cụm mà không làm gián đoạn yêu cầu. Khi dừng dịch vụ Windows, các yêu cầu đang xử lý được hoàn tất trước.
+- Phía sau bộ cân bằng tải, giới hạn yêu cầu có thể áp dụng theo địa chỉ của từng người dùng (`TASTEGEO_TRUSTED_PROXIES`).
+- Trong cụm máy chủ, kho GeoPackage và Shapefile ở chế độ chỉ đọc. Hãy đặt các lớp cần chỉnh sửa trong PostGIS.
+- Đã sửa lỗi lớp bản đồ bị mất sau khi thay đổi cấu hình trong lúc không kết nối được cơ sở dữ liệu. Giờ đây các lớp tự trở lại khi cơ sở dữ liệu phản hồi.
+- Đã sửa lỗi thao tác chỉnh sửa WFS đôi khi bị từ chối khi nhiều người dùng chỉnh sửa cùng lúc (khi khóa được lưu trong PostGIS).

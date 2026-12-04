@@ -1,5 +1,6 @@
 //! Conservative catalogue-wide optimistic concurrency for recovered Admin drafts.
-//! The runtime incarnation prevents replay after a restart/generation reset.
+//! The runtime incarnation prevents replay after a restart/generation reset; in a cluster the
+//! revision of the shared state does.
 use super::{AppState, AtomicBool, Ordering, Response, State, StatusCode};
 use axum::{body::Body, http::Request, middleware::Next, response::IntoResponse};
 use std::sync::Arc;
@@ -11,7 +12,12 @@ tokio::task_local! {
 }
 
 fn version(state: &AppState) -> Option<String> {
-    let (generation, _) = state.rest_catalog.as_ref()?.catalog_snapshot()?;
+    let runtime = state.rest_catalog.as_ref()?;
+    let (generation, _) = runtime.catalog_snapshot()?;
+    // Servers of a cluster share the saved state, so what one hands out holds for the others.
+    if let (Some(_), Some(store)) = (&state.cluster, runtime.durable_store()) {
+        return Some(format!("shared:{}", store.seen_revision()));
+    }
     Some(format!("{}:{generation}", state.catalog_incarnation))
 }
 

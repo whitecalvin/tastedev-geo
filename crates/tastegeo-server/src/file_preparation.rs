@@ -53,6 +53,9 @@ pub(super) async fn prepare(
     let tastegeo_catalog::StoreEndpoint::File { root } = &store.endpoint else {
         return StatusCode::CONFLICT.into_response();
     };
+    if state.cluster.is_some() {
+        return (StatusCode::CONFLICT, "files are read-only in a cluster").into_response();
+    }
     let path = std::path::PathBuf::from(root);
     if store.kind != tastegeo_catalog::StoreKind::Vector
         || !path.is_file()

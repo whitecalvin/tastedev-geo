@@ -13,6 +13,7 @@ mod persistence_faults;
 mod print;
 #[cfg(test)]
 mod selector_conflict_tests;
+mod tile_edits;
 mod tile_packages;
 #[cfg(test)]
 mod unavailable_feature_record_tests;
@@ -458,6 +459,8 @@ pub use tastegeo_catalog::ServiceSettings as RuntimeServiceSettings;
 const REST_STATE_SCHEMA_VERSION: u32 = 1;
 const FILE_OPTIONS_STATE_SCHEMA_VERSION: u32 = 2;
 const FILE_EDIT_STATE_SCHEMA_VERSION: u32 = 3;
+/// Holds WFS stored queries, which older servers would drop by falling back to the backup.
+const STORED_QUERIES_STATE_SCHEMA_VERSION: u32 = 4;
 
 fn required_state_schema_version(catalog: &tastegeo_catalog::Catalog) -> u32 {
     if catalog
@@ -496,11 +499,18 @@ pub struct DurableRestState {
         skip_serializing_if = "tastegeo_security::SecurityDirectory::is_empty"
     )]
     pub security: tastegeo_security::SecurityDirectory,
+    /// WFS stored queries clients created; absent in older files.
+    #[serde(default, skip_serializing_if = "WfsStoredQueries::is_empty")]
+    pub wfs_stored_queries: WfsStoredQueries,
     /// Save counter of the shared state file; servers in a cluster read newer revisions written by
     /// the others and refuse to overwrite them. Assigned on save; absent in older files.
     #[serde(default, skip_serializing_if = "is_zero_revision")]
     pub revision: u64,
 }
+
+/// Stored queries by identifier.
+pub type WfsStoredQueries =
+    std::collections::BTreeMap<String, tastegeo_wfs::ManagedStoredQueryDefinition>;
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // serde's skip_serializing_if passes a reference.
 fn is_zero_revision(revision: &u64) -> bool {
@@ -520,12 +530,13 @@ impl DurableRestState {
             wcs: None,
             layer_rules: std::collections::BTreeMap::new(),
             security: tastegeo_security::SecurityDirectory::default(),
+            wfs_stored_queries: WfsStoredQueries::new(),
             revision: 0,
         }
     }
 
     fn validate(&self) -> Result<(), DurableRestStateError> {
-        if !(REST_STATE_SCHEMA_VERSION..=FILE_EDIT_STATE_SCHEMA_VERSION)
+        if !(REST_STATE_SCHEMA_VERSION..=STORED_QUERIES_STATE_SCHEMA_VERSION)
             .contains(&self.schema_version)
             || self.schema_version < required_state_schema_version(&self.catalog)
         {
@@ -550,6 +561,9 @@ impl DurableRestState {
         self.security
             .validate()
             .map_err(|_| DurableRestStateError::InvalidDocument)?;
+        if self.wfs_stored_queries.len() > MAX_MANAGED_STORED_QUERIES {
+            return Err(DurableRestStateError::InvalidDocument);
+        }
         Ok(())
     }
 }
@@ -566,6 +580,8 @@ pub struct DurableRestStateStore {
     seen: AtomicU64,
     /// Woken when a save meets a newer revision, so the cluster sync applies it at once.
     stale_signal: Option<Arc<tokio::sync::Notify>>,
+    /// Time and size of the file when its revision was last found to be the seen one.
+    checked: StdMutex<Option<(std::time::SystemTime, u64)>>,
 }
 
 tokio::task_local! {
@@ -593,8 +609,10 @@ async fn stale_state_conflict(request: axum::extract::Request, next: Next) -> Re
     response
 }
 
-/// How long a save waits for another server's lock.
-const STATE_LOCK_WAIT: Duration = Duration::from_secs(5);
+/// How long a save waits for another server's lock: that server may replace two files.
+const STATE_LOCK_WAIT: Duration = Duration::from_secs(10);
+/// How long a save tries to replace a file that another server is reading.
+const STATE_REPLACE_WAIT: Duration = Duration::from_secs(5);
 
 struct StateLock(std::fs::File);
 
@@ -663,6 +681,7 @@ impl DurableRestStateStore {
             max_bytes,
             seen: AtomicU64::new(0),
             stale_signal: None,
+            checked: StdMutex::new(None),
         })
     }
 
@@ -697,6 +716,30 @@ impl DurableRestStateStore {
         Ok(self
             .load()?
             .filter(|state| state.revision > self.seen_revision()))
+    }
+
+    /// Whether the file holds a revision this server has not seen. Reads the file only when it
+    /// changed since the last call; a file that cannot be read is left to the regular check.
+    fn changed_on_disk(&self) -> bool {
+        let Ok(metadata) = File::open(&self.path).and_then(|file| file.metadata()) else {
+            return false;
+        };
+        let stamp = metadata.modified().ok().map(|time| (time, metadata.len()));
+        let mut checked = self
+            .checked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if stamp.is_some() && *checked == stamp {
+            return false;
+        }
+        match self.load_newer() {
+            Ok(None) => {
+                *checked = stamp;
+                false
+            }
+            Ok(Some(_)) => true,
+            Err(_) => false,
+        }
     }
 
     /// Loads and validates a bounded state document. Missing state is not an error.
@@ -771,7 +814,7 @@ impl DurableRestStateStore {
         if header
             .get("schema_version")
             .and_then(serde_json::Value::as_u64)
-            .is_some_and(|version| version > u64::from(FILE_EDIT_STATE_SCHEMA_VERSION))
+            .is_some_and(|version| version > u64::from(STORED_QUERIES_STATE_SCHEMA_VERSION))
         {
             return Err(DurableRestStateError::UnsupportedSchema);
         }
@@ -813,6 +856,9 @@ impl DurableRestStateStore {
                     previous.schema_version
                 }),
         );
+        if !next.wfs_stored_queries.is_empty() {
+            next.schema_version = STORED_QUERIES_STATE_SCHEMA_VERSION;
+        }
         next.revision = current.max(self.seen_revision()) + 1;
         next.publication_operations = previous
             .as_ref()
@@ -865,9 +911,17 @@ fn atomic_state_replace(path: &std::path::Path, bytes: &[u8]) -> Result<(), Dura
         .map_err(|_| DurableRestStateError::Io)?;
     persistence_checkpoint(path, "after_file_sync")?;
     persistence_checkpoint(path, "before_replace")?;
-    temporary
-        .persist(path)
-        .map_err(|_| DurableRestStateError::Io)?;
+    // On a Windows share a file cannot be replaced while another server reads it.
+    let started = Instant::now();
+    while let Err(failed) = temporary.persist(path) {
+        if failed.error.kind() != std::io::ErrorKind::PermissionDenied
+            || started.elapsed() > STATE_REPLACE_WAIT
+        {
+            return Err(DurableRestStateError::Io);
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        temporary = failed.file;
+    }
     persistence_checkpoint(path, "after_replace")?;
     persistence_checkpoint(path, "before_directory_sync")?;
     sync_state_directory(parent)?;
@@ -1056,6 +1110,19 @@ pub trait OwsHandler: Send + Sync {
         0
     }
 
+    /// The WFS stored queries clients created.
+    fn wfs_stored_queries(&self) -> WfsStoredQueries {
+        WfsStoredQueries::new()
+    }
+
+    /// Replaces them, when a rebuilt handler takes over or another server changed them.
+    fn set_wfs_stored_queries(&self, _queries: WfsStoredQueries) {}
+
+    /// Stores that did not answer when this handler was built; their layers are missing.
+    fn unavailable_stores(&self) -> std::collections::BTreeSet<String> {
+        std::collections::BTreeSet::new()
+    }
+
     /// Describes a WMTS layer whose tiles are rendered and cached, for tile seeding.
     fn wmts_seed_layer(&self, _layer: &str) -> Option<WmtsSeedLayer> {
         None
@@ -1100,6 +1167,8 @@ pub struct StagedCatalogMutation {
     layer_rules: Option<tastegeo_security::LayerRules>,
     /// Replacement security directory (state restore); `None` keeps the current one.
     security: Option<tastegeo_security::SecurityDirectory>,
+    /// Replacement WFS stored queries (state restore); `None` keeps the current ones.
+    stored_queries: Option<WfsStoredQueries>,
 }
 
 struct WmsLayerUpdate<'a> {
@@ -1330,6 +1399,7 @@ impl ReloadableOwsHandler {
                 .service_settings(tastegeo_ogc_common::Service::Wcs),
             layer_rules,
             security,
+            wfs_stored_queries: active.handler.wfs_stored_queries(),
             revision: 0,
         }
     }
@@ -1405,6 +1475,7 @@ impl ReloadableOwsHandler {
             settings,
             layer_rules: None,
             security: None,
+            stored_queries: None,
         })
     }
 
@@ -1442,6 +1513,7 @@ impl ReloadableOwsHandler {
             ],
             layer_rules: None,
             security: None,
+            stored_queries: None,
         })
     }
 
@@ -1466,6 +1538,10 @@ impl ReloadableOwsHandler {
             || self.layer_rules_map(),
             tastegeo_security::LayerRules::to_map,
         );
+        let wfs_stored_queries = staged
+            .stored_queries
+            .get_or_insert_with(|| active.handler.wfs_stored_queries())
+            .clone();
         if let Some(store) = &self.durable_store {
             store
                 .save(&DurableRestState {
@@ -1481,6 +1557,7 @@ impl ReloadableOwsHandler {
                         .security
                         .clone()
                         .unwrap_or_else(|| self.security_directory()),
+                    wfs_stored_queries,
                     revision: 0,
                 })
                 .map_err(|error| match error {
@@ -1496,7 +1573,7 @@ impl ReloadableOwsHandler {
         &self,
         staged: StagedCatalogMutation,
         handler: Arc<dyn OwsHandler>,
-        revision: u64,
+        revision: Option<u64>,
     ) -> Result<u64, CatalogCommitError> {
         let mut active = self
             .active
@@ -1506,7 +1583,7 @@ impl ReloadableOwsHandler {
             return Err(CatalogCommitError::Stale);
         }
         let generation = self.install_staged(&mut active, staged, handler);
-        if let Some(store) = &self.durable_store {
+        if let (Some(store), Some(revision)) = (&self.durable_store, revision) {
             store.mark_seen(revision);
         }
         Ok(generation)
@@ -1530,6 +1607,11 @@ impl ReloadableOwsHandler {
                 .write()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = rules;
         }
+        handler.set_wfs_stored_queries(
+            staged
+                .stored_queries
+                .unwrap_or_else(|| active.handler.wfs_stored_queries()),
+        );
         active.handler = handler;
         active.catalog = Some(Arc::new(staged.catalog));
         active.generation += 1;
@@ -1540,6 +1622,18 @@ impl ReloadableOwsHandler {
     #[must_use]
     pub fn durable_store(&self) -> Option<&DurableRestStateStore> {
         self.durable_store.as_ref()
+    }
+
+    /// Saves the WFS stored queries with the rest of the state.
+    fn persist_stored_queries(&self) -> Result<(), DurableRestStateError> {
+        let active = self
+            .active
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match &active.catalog {
+            Some(catalog) => self.persist_catalog(&active, catalog),
+            None => Ok(()),
+        }
     }
 
     /// Atomically publishes a completely constructed handler snapshot.
@@ -4145,8 +4239,24 @@ impl OwsHandler for ReloadableOwsHandler {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             (Arc::clone(&active.handler), active.catalog.clone())
         };
+        let stored_queries = (context.service == tastegeo_ogc_common::Service::Wfs
+            && ["CreateStoredQuery", "DropStoredQuery"]
+                .iter()
+                .any(|operation| context.operation.eq_ignore_ascii_case(operation)))
+        .then(|| snapshot.wfs_stored_queries());
         let dispatch = snapshot.handle_with_settings(context, body, principal, settings.as_ref());
-        edit_operations::CATALOG.scope(catalog, dispatch).await
+        let response = edit_operations::CATALOG.scope(catalog, dispatch).await?;
+        if let Some(before) = stored_queries
+            && self.persist_stored_queries().is_err()
+        {
+            snapshot.set_wfs_stored_queries(before);
+            return Err(OgcException {
+                code: "OperationProcessingFailed",
+                locator: Some(context.operation.clone()),
+                message: "The stored queries could not be saved; try again in a moment".to_owned(),
+            });
+        }
+        Ok(response)
     }
 
     async fn authorization_resource_names(
@@ -4189,6 +4299,18 @@ impl OwsHandler for ReloadableOwsHandler {
         self.snapshot().wfs_deferred_mutation_permit_releases()
     }
 
+    fn wfs_stored_queries(&self) -> WfsStoredQueries {
+        self.snapshot().wfs_stored_queries()
+    }
+
+    fn set_wfs_stored_queries(&self, queries: WfsStoredQueries) {
+        self.snapshot().set_wfs_stored_queries(queries);
+    }
+
+    fn unavailable_stores(&self) -> std::collections::BTreeSet<String> {
+        self.snapshot().unavailable_stores()
+    }
+
     fn update_service_settings(
         &self,
         service: tastegeo_ogc_common::Service,
@@ -4202,6 +4324,24 @@ impl OwsHandler for ReloadableOwsHandler {
 pub struct StoreAssemblyIssue {
     pub store: String,
     pub code: &'static str,
+}
+
+/// The stores among `issues` that may answer later without any change of the configuration.
+fn unavailable_stores(issues: &[StoreAssemblyIssue]) -> std::collections::BTreeSet<String> {
+    issues
+        .iter()
+        .filter(|issue| {
+            matches!(
+                issue.code,
+                "postgis-relation-unavailable"
+                    | "external-wfs-discovery-failed"
+                    | "external-wms-discovery-failed"
+                    | "file-store-source-unavailable"
+                    | "raster-coverage-unavailable"
+            )
+        })
+        .map(|issue| issue.store.clone())
+        .collect()
 }
 
 #[derive(Default)]
@@ -5264,9 +5404,8 @@ pub struct WfsOwsHandler {
     transactional: bool,
     locking: bool,
     corrigendum_202: bool,
-    managed_stored_queries: std::sync::RwLock<
-        std::collections::BTreeMap<String, tastegeo_wfs::ManagedStoredQueryDefinition>,
-    >,
+    managed_stored_queries: std::sync::RwLock<WfsStoredQueries>,
+    tile_edits: Option<Arc<tile_edits::TileEdits>>,
     deferred_lock_releases: AtomicU64,
     deferred_mutation_permit_releases: AtomicU64,
 }
@@ -5332,7 +5471,8 @@ impl WfsOwsHandler {
             transactional,
             locking: false,
             corrigendum_202: false,
-            managed_stored_queries: std::sync::RwLock::new(std::collections::BTreeMap::new()),
+            managed_stored_queries: std::sync::RwLock::default(),
+            tile_edits: None,
             deferred_lock_releases: AtomicU64::new(0),
             deferred_mutation_permit_releases: AtomicU64::new(0),
         }
@@ -6206,6 +6346,23 @@ impl OwsHandler for WfsOwsHandler {
                 }
                 Err(error) => return Err(wfs_transaction_exception(&error)),
             };
+            if let Some(edits) = &self.tile_edits {
+                let types = plan
+                    .target_types()
+                    .into_iter()
+                    .map(|name| {
+                        let crs = catalog
+                            .feature_types
+                            .iter()
+                            .find(|published| published.name == name)
+                            .and_then(|published| published.schema.crs);
+                        let extent = summary.edited.get(&name).copied().zip(crs);
+                        (name, extent)
+                    })
+                    .collect();
+                // The edit is committed: tiles that could not be cleared do not change its answer.
+                let _ = edits.clear(types).await;
+            }
             if summary.lock_release_deferred {
                 increment_saturating(&self.deferred_lock_releases);
             }
@@ -6303,6 +6460,20 @@ impl OwsHandler for WfsOwsHandler {
 
     fn wfs_deferred_mutation_permit_releases(&self) -> u64 {
         self.deferred_mutation_permit_release_count()
+    }
+
+    fn wfs_stored_queries(&self) -> WfsStoredQueries {
+        self.managed_stored_queries
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    fn set_wfs_stored_queries(&self, queries: WfsStoredQueries) {
+        *self
+            .managed_stored_queries
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = queries;
     }
 
     fn service_settings(
@@ -7032,6 +7203,7 @@ pub struct CatalogOwsHandler {
     wmts: WmtsOwsHandler,
     wcs: WcsOwsHandler,
     outbound_metrics: Vec<tastegeo_outbound_http::OutboundHttpMetricsHandle>,
+    unavailable_stores: std::collections::BTreeSet<String>,
 }
 
 pub struct WmtsOwsHandler {
@@ -7260,10 +7432,11 @@ impl WmtsOwsHandler {
         if let Some(body) = read_cached_tile(cache, &key).await? {
             return Ok(wmts_tile_response(plan, body));
         }
+        let epoch = cache.epoch(&key.layer);
         let body = renderer.vector_tile(plan, request_id).await?;
         let cache_writer = Arc::clone(cache);
         let cached_body = body.clone();
-        tokio::task::spawn_blocking(move || cache_writer.put(&key, &cached_body))
+        tokio::task::spawn_blocking(move || cache_writer.put_since(&key, &cached_body, epoch))
             .await
             .map_err(|_| wmts_cache_exception())?
             .map_err(|_| wmts_cache_exception())?;
@@ -7332,6 +7505,7 @@ impl WmtsOwsHandler {
         if let Some(body) = read_cached_tile(cache, &key).await? {
             return Ok(wmts_tile_response(&plan, body));
         }
+        let epoch = cache.epoch(&key.layer);
         if meta.count() > 1
             && let Ok(tiles) =
                 render_wmts_metatile(renderer, &plan, &meta, context, principal).await
@@ -7349,7 +7523,7 @@ impl WmtsOwsHandler {
                         column,
                         ..key.clone()
                     };
-                    cache_writer.put(&key, &body)?;
+                    cache_writer.put_since(&key, &body, epoch)?;
                 }
                 Ok::<(), tastegeo_tile_cache::CacheError>(())
             })
@@ -7362,7 +7536,7 @@ impl WmtsOwsHandler {
         let response = render_wmts_tile(renderer, &plan, context, principal).await?;
         let cache_writer = Arc::clone(cache);
         let cached_body = response.body.clone();
-        tokio::task::spawn_blocking(move || cache_writer.put(&key, &cached_body))
+        tokio::task::spawn_blocking(move || cache_writer.put_since(&key, &cached_body, epoch))
             .await
             .map_err(|_| wmts_cache_exception())?
             .map_err(|_| wmts_cache_exception())?;
@@ -10606,6 +10780,18 @@ impl OwsHandler for CatalogOwsHandler {
         self.wfs.wfs_deferred_mutation_permit_releases()
     }
 
+    fn wfs_stored_queries(&self) -> WfsStoredQueries {
+        self.wfs.wfs_stored_queries()
+    }
+
+    fn set_wfs_stored_queries(&self, queries: WfsStoredQueries) {
+        self.wfs.set_wfs_stored_queries(queries);
+    }
+
+    fn unavailable_stores(&self) -> std::collections::BTreeSet<String> {
+        self.unavailable_stores.clone()
+    }
+
     fn update_service_settings(
         &self,
         service: tastegeo_ogc_common::Service,
@@ -10631,6 +10817,8 @@ impl OwsHandler for CatalogOwsHandler {
 #[derive(Clone, Copy)]
 pub struct OwsBootstrapLimits {
     pub wfs_202: bool,
+    /// Servers of a cluster do not see each other's edits of one file, so none of them edits it.
+    pub read_only_files: bool,
     pub max_features: u64,
     pub max_scan_features: u64,
     pub max_output_bytes: usize,
@@ -10651,6 +10839,7 @@ impl Default for OwsBootstrapLimits {
         };
         Self {
             wfs_202: false,
+            read_only_files: false,
             max_features: 10_000,
             max_scan_features: 1_000_000,
             max_output_bytes: 64 * 1024 * 1024,
@@ -11149,7 +11338,13 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
     source.validate()?;
     let source_counts = CatalogCounts::from_catalog(&source);
     let namespace_imports = source_wfs_namespace_imports(&source);
-    let assembly = assemble_vector_stores(&source).await?;
+    let mut opened = source.clone();
+    if limits.read_only_files {
+        for options in opened.file_store_options.values_mut() {
+            options.writable = false;
+        }
+    }
+    let assembly = assemble_vector_stores(&opened).await?;
     let store_issues = assembly.issues.clone();
     let mut active_catalog = active_catalog(&source, &assembly)?;
     annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
@@ -11916,9 +12111,11 @@ async fn build_catalog_ows_handler(
         service_metadata,
         &online_resource,
         limits,
-        backends.tile_cache,
+        backends.tile_cache.clone(),
     )
     .await?;
+    let tile_cache = backends.tile_cache;
+    let unavailable_stores = unavailable_stores(&assembly.issues);
     let mut combined = tastegeo_datastore_api::RoutedVectorStore::new();
     for resource in catalog
         .resources
@@ -12025,6 +12222,8 @@ async fn build_catalog_ows_handler(
     if let Some(feature_versions) = backends.feature_versions {
         feature_handler = feature_handler.with_version_manager(feature_versions);
     }
+    feature_handler.tile_edits =
+        tile_cache.map(|tile_cache| Arc::new(tile_edits::TileEdits::new(&catalog, tile_cache)));
     let map_service = service_metadata.get("WMS");
     let contact = catalog
         .contact
@@ -12110,6 +12309,7 @@ async fn build_catalog_ows_handler(
         wmts: tile_handler,
         wcs: coverage_handler,
         outbound_metrics: assembly.outbound_metrics,
+        unavailable_stores,
     })
 }
 
@@ -13468,7 +13668,7 @@ fn extend_administrator_wfs_write_grants(grants: &mut Vec<tastegeo_security::Gra
 fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) {
     // gwc · backup · logs · migration: the tile cache, backup and restore (also samples and
     // cluster status), server log and migration screens of the admin console.
-    const READ_WRITE_COLLECTIONS: [&str; 19] = [
+    const READ_WRITE_COLLECTIONS: [&str; 21] = [
         "workspaces",
         "namespaces",
         "datastores",
@@ -13488,6 +13688,8 @@ fn extend_administrator_rest_grants(grants: &mut Vec<tastegeo_security::Grant>) 
         BACKUP_COLLECTION,
         control_flow::COLLECTION,
         "settings",
+        "urlchecks",
+        wps_jobs::REST_COLLECTION,
     ];
     // print: map printing (`POST /rest/print`) draws with the caller's own map rights.
     const READ_ONLY_COLLECTIONS: [&str; 13] = [
@@ -13638,14 +13840,29 @@ impl AppState {
     pub fn with_cluster_sync(
         mut self,
         node: String,
+        address: String,
         interval: Duration,
         wake: Arc<tokio::sync::Notify>,
     ) -> Self {
+        if let Some(cache) = &self.tile_cache_metrics {
+            cache.record_cleared();
+        }
+        if let Some(store) = self
+            .rest_catalog
+            .as_ref()
+            .and_then(|runtime| runtime.durable_store())
+            && let Some(nodes) = cluster_nodes_dir(store)
+        {
+            self.wps_jobs
+                .share(nodes.with_extension("wps"), nodes, node.clone());
+        }
         self.cluster = Some(Arc::new(ClusterSync {
             node,
             interval,
             wake,
             status: StdMutex::new(ClusterStatus::default()),
+            address,
+            tiles: StdMutex::default(),
         }));
         self
     }
@@ -14699,6 +14916,7 @@ pub fn router(state: AppState) -> Router {
             catalog_preconditions::guard,
         ))
         .layer(axum::middleware::from_fn(stale_state_conflict))
+        .layer(from_fn_with_state(state.clone(), newest_cluster_state))
         .layer(from_fn_with_state(state, global_concurrency))
         // Outside flow control, which signs the caller in for its per-user limits.
         .layer(axum::middleware::map_request(strip_auth_key))
@@ -16721,7 +16939,11 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
         return (StatusCode::SERVICE_UNAVAILABLE, "catalog unavailable").into_response();
     };
     let document = DurableRestState {
-        schema_version: required_state_schema_version(&catalog),
+        schema_version: if runtime.wfs_stored_queries().is_empty() {
+            required_state_schema_version(&catalog)
+        } else {
+            STORED_QUERIES_STATE_SCHEMA_VERSION
+        },
         publication_operations: std::collections::BTreeMap::new(),
         catalog: catalog.as_ref().clone(),
         wms: runtime.service_settings(tastegeo_ogc_common::Service::Wms),
@@ -16730,6 +16952,7 @@ async fn admin_state_export(State(state): State<AppState>, headers: HeaderMap) -
         wcs: runtime.service_settings(tastegeo_ogc_common::Service::Wcs),
         layer_rules: runtime.layer_rules().to_map(),
         security: runtime.security_directory(),
+        wfs_stored_queries: runtime.wfs_stored_queries(),
         revision: 0,
     };
     let Ok(body) = serde_json::to_vec_pretty(&document) else {
@@ -16817,6 +17040,7 @@ async fn admin_state_restore(
     }
     staged.layer_rules = Some(restored_rules);
     staged.security = Some(document.security);
+    staged.stored_queries = Some(document.wfs_stored_queries);
     let Ok(handler) = rebuilder.rebuild(&staged).await else {
         return (
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -16873,6 +17097,9 @@ pub struct ClusterSync {
     interval: Duration,
     wake: Arc<tokio::sync::Notify>,
     status: StdMutex<ClusterStatus>,
+    /// Address this server listens on, for the server list.
+    address: String,
+    tiles: StdMutex<tile_edits::SeenTiles>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -16893,6 +17120,76 @@ pub enum ClusterSyncError {
     Activation,
     #[error("the catalog changed meanwhile; retried on the next check")]
     Changed,
+}
+
+/// Layers of a store that did not answer when the configuration was applied (a database that was
+/// restarting) return by themselves: opens such stores again until `shutdown` turns true.
+pub async fn recover_unavailable_stores(
+    state: AppState,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+) {
+    const FIRST: Duration = Duration::from_secs(10);
+    const LONGEST: Duration = Duration::from_secs(60);
+    let mut wait = FIRST;
+    while !*shutdown.borrow() {
+        tokio::select! {
+            () = tokio::time::sleep(wait) => {}
+            _ = shutdown.changed() => return,
+        }
+        wait = if reopen_unavailable_stores(&state).await == Some(false) {
+            (wait * 2).min(LONGEST)
+        } else {
+            FIRST
+        };
+    }
+}
+
+/// `None` when no store is missing, else whether one answered and its layers are published again.
+async fn reopen_unavailable_stores(state: &AppState) -> Option<bool> {
+    let runtime = state.rest_catalog.as_ref()?;
+    let rebuilder = state.catalog_rebuilder.as_ref()?;
+    // Without durable state the catalog in memory has no missing layers to return to.
+    runtime.durable_store()?;
+    let missing = runtime.unavailable_stores();
+    if missing.is_empty() {
+        return None;
+    }
+    let fewer = |now: &std::collections::BTreeSet<String>| {
+        now.len() < missing.len() && now.is_subset(&missing)
+    };
+    // Looked at first, so that administration does not wait for a store that is still away.
+    let (_, catalog) = runtime.catalog_snapshot()?;
+    let Ok(assembly) = assemble_vector_stores(&catalog).await else {
+        return Some(false);
+    };
+    if !fewer(&unavailable_stores(&assembly.issues)) {
+        return Some(false);
+    }
+    drop(assembly);
+    let _guard = state.catalog_mutation_gate.lock().await;
+    let (generation, catalog) = runtime.catalog_snapshot()?;
+    let Ok(staged) = runtime.stage_catalog_replacement(generation, catalog.as_ref().clone()) else {
+        return Some(false);
+    };
+    let Ok(handler) = rebuilder.rebuild(&staged).await else {
+        return Some(false);
+    };
+    let now = handler.unavailable_stores();
+    if !fewer(&now)
+        || runtime
+            .commit_synced_catalog(staged, handler, None)
+            .is_err()
+    {
+        return Some(false);
+    }
+    if let Some(log) = &state.log_buffer {
+        let returned = missing.difference(&now).cloned().collect::<Vec<_>>();
+        log.server(
+            LogLevel::Info,
+            format!("stores answer again: {}", returned.join(", ")),
+        );
+    }
+    Some(true)
 }
 
 fn unix_seconds(time: Option<std::time::SystemTime>) -> Option<u64> {
@@ -16931,18 +17228,21 @@ pub async fn sync_cluster_state(state: &AppState) -> Result<Option<u64>, Cluster
     staged.settings = [document.wms, document.wfs, document.wmts, document.wcs];
     staged.layer_rules = Some(rules);
     staged.security = Some(document.security);
+    staged.stored_queries = Some(document.wfs_stored_queries);
     let handler = rebuilder
         .rebuild(&staged)
         .await
         .map_err(|_| ClusterSyncError::Activation)?;
     let next = runtime
-        .commit_synced_catalog(staged, handler, revision)
+        .commit_synced_catalog(staged, handler, Some(revision))
         .map_err(|_| ClusterSyncError::Changed)?;
     Ok(Some(next))
 }
 
 /// Servers that have not checked in for this long are reported as not responding.
 const CLUSTER_NODE_SILENT_AFTER: Duration = Duration::from_secs(30);
+/// Servers silent for this long are gone; their records are deleted.
+const CLUSTER_NODE_FORGOTTEN_AFTER: Duration = Duration::from_hours(24);
 /// At most this many server records are read from the shared folder.
 const CLUSTER_MAX_NODES: usize = 64;
 
@@ -16968,12 +17268,14 @@ fn cluster_node_file_name(node: &str) -> String {
 }
 
 /// Records this server's name, version, applied revision and check time for the others to see.
-fn write_cluster_heartbeat(store: &DurableRestStateStore, cluster: &ClusterSync) {
+fn write_cluster_heartbeat(store: &DurableRestStateStore, cluster: &ClusterSync, ready: bool) {
     let Some(directory) = cluster_nodes_dir(store) else {
         return;
     };
     let document = serde_json::json!({
         "node": cluster.node,
+        "address": cluster.address,
+        "ready": ready,
         "version": env!("CARGO_PKG_VERSION"),
         "revision": store.seen_revision(),
         "checked": unix_seconds(Some(std::time::SystemTime::now())),
@@ -16991,10 +17293,7 @@ fn write_cluster_heartbeat(store: &DurableRestStateStore, cluster: &ClusterSync)
 }
 
 /// Every server's last record in the shared folder, newest version first.
-fn read_cluster_nodes(store: &DurableRestStateStore) -> Vec<serde_json::Value> {
-    let Some(directory) = cluster_nodes_dir(store) else {
-        return Vec::new();
-    };
+fn read_cluster_nodes(directory: &std::path::Path) -> Vec<serde_json::Value> {
     let Ok(entries) = std::fs::read_dir(directory) else {
         return Vec::new();
     };
@@ -17014,6 +17313,10 @@ fn read_cluster_nodes(store: &DurableRestStateStore) -> Vec<serde_json::Value> {
                 .filter(|bytes| bytes.len() <= 4096)?;
             let mut node = serde_json::from_slice::<serde_json::Value>(&bytes).ok()?;
             let checked = node["checked"].as_u64()?;
+            if now.saturating_sub(checked) > CLUSTER_NODE_FORGOTTEN_AFTER.as_secs() {
+                let _ = std::fs::remove_file(entry.path());
+                return None;
+            }
             let interval = node["intervalSeconds"].as_u64().unwrap_or(0);
             let silent_after = (interval * 3).max(CLUSTER_NODE_SILENT_AFTER.as_secs());
             node["responding"] =
@@ -17031,12 +17334,30 @@ async fn cluster_check(
     cluster: &ClusterSync,
 ) -> Result<Option<u64>, ClusterSyncError> {
     let result = sync_cluster_state(state).await;
-    if let Some(store) = state
-        .rest_catalog
-        .as_ref()
-        .and_then(|runtime| runtime.durable_store())
+    let sharing = state.clone();
+    let tiles = tokio::task::spawn_blocking(move || {
+        let tiles = tile_edits::exchange(&sharing, None);
+        if let (Some(store), Some(cluster)) = (
+            sharing
+                .rest_catalog
+                .as_ref()
+                .and_then(|runtime| runtime.durable_store()),
+            &sharing.cluster,
+        ) {
+            write_cluster_heartbeat(store, cluster, sharing.is_ready());
+        }
+        sharing.wps_jobs.exchange();
+        tiles
+    })
+    .await
+    .unwrap_or(Err(DurableRestStateError::Io));
+    if tiles.is_err()
+        && let Some(log) = &state.log_buffer
     {
-        write_cluster_heartbeat(store, cluster);
+        log.server(
+            LogLevel::Warn,
+            "cluster: cleared tiles could not be exchanged; tried again at the next check",
+        );
     }
     let now = std::time::SystemTime::now();
     {
@@ -17075,22 +17396,65 @@ async fn cluster_check(
     result
 }
 
-/// Checks the shared state file every interval, or at once when woken, until `shutdown` turns true.
+/// Checks the shared state file now, every interval and when woken, until `shutdown` turns true.
 pub async fn run_cluster_sync(state: AppState, mut shutdown: tokio::sync::watch::Receiver<bool>) {
     let Some(cluster) = state.cluster.clone() else {
         return;
     };
-    loop {
+    while !*shutdown.borrow() {
+        let _ = cluster_check(&state, &cluster).await;
         tokio::select! {
             () = tokio::time::sleep(cluster.interval) => {}
             () = cluster.wake.notified() => {}
             _ = shutdown.changed() => {}
         }
-        if *shutdown.borrow() {
-            return;
-        }
-        let _ = cluster_check(&state, &cluster).await;
     }
+}
+
+/// Last step of a stopping cluster server, after its last request: tells the others which tiles it
+/// cleared and takes it off the server list.
+pub async fn leave_cluster(state: AppState) {
+    let _ = tokio::task::spawn_blocking(move || {
+        let _ = tile_edits::exchange(&state, None);
+        state.wps_jobs.leave();
+        if let (Some(cluster), Some(directory)) = (
+            &state.cluster,
+            state
+                .rest_catalog
+                .as_ref()
+                .and_then(|runtime| runtime.durable_store())
+                .and_then(cluster_nodes_dir),
+        ) {
+            let _ = std::fs::remove_file(directory.join(cluster_node_file_name(&cluster.node)));
+        }
+    })
+    .await;
+}
+
+/// Applies what another server just saved before an administration request is answered, so steps
+/// of one task may reach different servers.
+async fn newest_cluster_state(
+    State(state): State<AppState>,
+    request: axum::extract::Request,
+    next: Next,
+) -> Response {
+    let path = request.uri().path();
+    if let Some(cluster) = &state.cluster
+        // The manual check reports itself what it applied.
+        && path != "/admin/cluster/sync"
+        && ["/rest", "/admin", "/gwc/rest"].iter().any(|root| {
+            path.strip_prefix(root)
+                .is_some_and(|tail| tail.is_empty() || tail.starts_with('/'))
+        })
+        && state
+            .rest_catalog
+            .as_ref()
+            .and_then(|runtime| runtime.durable_store())
+            .is_some_and(DurableRestStateStore::changed_on_disk)
+    {
+        let _ = cluster_check(&state, cluster).await;
+    }
+    next.run(request).await
 }
 
 fn cluster_document(state: &AppState, cluster: Option<&ClusterSync>) -> serde_json::Value {
@@ -17113,7 +17477,10 @@ fn cluster_document(state: &AppState, cluster: Option<&ClusterSync>) -> serde_js
     let file_revision = store
         .and_then(|store| store.load().ok().flatten())
         .map(|document| document.revision);
-    let nodes = store.map(read_cluster_nodes).unwrap_or_default();
+    let nodes = store
+        .and_then(cluster_nodes_dir)
+        .map(|directory| read_cluster_nodes(&directory))
+        .unwrap_or_default();
     let versions = nodes
         .iter()
         .filter_map(|node| node["version"].as_str())
@@ -17886,7 +18253,12 @@ async fn gwc_truncate_layer(state: &AppState, layer: String) -> Response {
     if !known.contains(&layer) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    match tokio::task::spawn_blocking(move || cache.invalidate_layer(&layer)).await {
+    match tokio::task::spawn_blocking(move || {
+        cache.note_cleared(&layer, None);
+        cache.invalidate_layer(&layer)
+    })
+    .await
+    {
         Ok(Ok(())) => StatusCode::OK.into_response(),
         Ok(Err(error)) => gwc_cache_failure(error),
         Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "tile cache unavailable").into_response(),
@@ -18071,6 +18443,20 @@ async fn gwc_layer_update(
         Ok(Ok(())) => {}
         Ok(Err(error)) => return gwc_cache_failure(error),
         Err(_) => return gwc_cache_unavailable(),
+    }
+    let (sharing, shared_layer) = (state.clone(), layer.clone());
+    if !matches!(
+        tokio::task::spawn_blocking(move || {
+            tile_edits::exchange(&sharing, Some((&shared_layer, policy)))
+        })
+        .await,
+        Ok(Ok(()))
+    ) {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "saved on this server only; the shared folder could not be written",
+        )
+            .into_response();
     }
     emit_rest_success(
         &state,
@@ -19026,7 +19412,12 @@ async fn gwc_seed_layer(
             return gwc_cache_unavailable();
         };
         let cleared = layer.clone();
-        match tokio::task::spawn_blocking(move || cache.invalidate_layer(&cleared)).await {
+        match tokio::task::spawn_blocking(move || {
+            cache.note_cleared(&cleared, None);
+            cache.invalidate_layer(&cleared)
+        })
+        .await
+        {
             Ok(Ok(())) => {}
             Ok(Err(error)) => return gwc_cache_failure(error),
             Err(_) => return gwc_cache_unavailable(),
@@ -27501,13 +27892,13 @@ async fn wps_endpoint(
         .map(|principal| principal.subject.clone());
     match &request {
         tastegeo_wps::WpsRequest::GetExecutionStatus(id) => {
-            return wps_jobs::status(&state, owner.as_deref(), id, &online_resource);
+            return wps_jobs::status(&state, owner.as_deref(), id, &online_resource).await;
         }
         tastegeo_wps::WpsRequest::Dismiss(id) => {
-            return wps_jobs::dismiss(&state, owner.as_deref(), id, &online_resource);
+            return wps_jobs::dismiss(&state, owner.as_deref(), id, &online_resource).await;
         }
         tastegeo_wps::WpsRequest::GetExecutionResult(id) => {
-            return wps_jobs::result(&state, owner.as_deref(), id);
+            return wps_jobs::result(&state, owner.as_deref(), id).await;
         }
         tastegeo_wps::WpsRequest::Execute(execute)
             if execute.identifier == tastegeo_wps::DOWNLOAD_PROCESS && !execute.store =>
@@ -27524,7 +27915,8 @@ async fn wps_endpoint(
                 online_resource,
                 limits,
                 owner,
-            );
+            )
+            .await;
         }
         _ => {}
     }
@@ -29829,6 +30221,9 @@ fn bounded_xml(
     }
 }
 
+/// Requests still running this long after the shutdown are dropped.
+const SHUTDOWN_LIMIT: Duration = Duration::from_secs(35);
+
 /// Serves until the supplied shutdown future resolves, then drains active connections.
 ///
 /// # Errors
@@ -29855,7 +30250,11 @@ pub async fn serve(
                 break;
             }
             accepted = listener.accept() => {
-                let (stream, peer) = accepted?;
+                let Ok((stream, peer)) = accepted else {
+                    // Out of handles or a connection reset before it was accepted.
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                    continue;
+                };
                 let service = app
                     .clone()
                     .layer(Extension(ConnectInfo(peer)));
@@ -29884,7 +30283,9 @@ pub async fn serve(
         }
     }
     drop(shutdown_sender);
-    while connections.join_next().await.is_some() {}
+    let finished = async { while connections.join_next().await.is_some() {} };
+    // A client that neither sends nor reads must not keep the server from stopping.
+    let _ = tokio::time::timeout(SHUTDOWN_LIMIT, finished).await;
     Ok(())
 }
 
@@ -31390,7 +31791,7 @@ mod tests {
             ));
         }
         // The admin console's tile cache, backup, samples and cluster screens read and change these.
-        for collection in ["gwc", "backup", "settings"] {
+        for collection in ["gwc", "backup", "settings", "urlchecks", "wps"] {
             let resource = SecuredResource {
                 service: "REST".to_owned(),
                 workspace: None,
@@ -44113,8 +44514,10 @@ mod tests {
                 )
                 .with_tile_cache(cache.clone()),
             ))
+            .with_tile_cache_metrics(Some(cache.clone()))
             .with_cluster_sync(
                 "geo-b".to_owned(),
+                "127.0.0.1:8081".to_owned(),
                 Duration::from_secs(3600),
                 Arc::new(tokio::sync::Notify::new()),
             );
@@ -44142,14 +44545,50 @@ mod tests {
             .find(|style| style.source.contains("ColorMapEntry"))
             .unwrap();
         style.source = style.source.replace("#ffffff", "#ff0000");
-        writer.save(&DurableRestState::new(changed)).unwrap();
+        let mut document = DurableRestState::new(changed);
+        document.wfs_stored_queries.insert(
+            "urn:demo:all".to_owned(),
+            tastegeo_wfs::ManagedStoredQueryDefinition {
+                id: "urn:demo:all".to_owned(),
+                title: "All".to_owned(),
+                parameter: "typeName".to_owned(),
+                kind: tastegeo_wfs::ManagedStoredQueryKind::FeatureByTypeName,
+            },
+        );
+        writer.save(&document).unwrap();
+        assert_eq!(
+            writer.load().unwrap().unwrap().schema_version,
+            STORED_QUERIES_STATE_SCHEMA_VERSION
+        );
         assert!(sync_cluster_state(&state).await.unwrap().is_some());
         assert_eq!(cache.layer_bytes("demo:dem").unwrap(), 0);
+        assert_eq!(runtime.wfs_stored_queries(), document.wfs_stored_queries);
         let response = app
             .oneshot(Request::get(tile).body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
+
+        // Another server cleared the layer's tiles without changing its configuration.
+        assert!(cache.layer_bytes("demo:dem").unwrap() > 0);
+        let mut shared = writer.path().as_os_str().to_os_string();
+        shared.push(".tiles");
+        std::fs::write(
+            &shared,
+            "other\n{\"layers\":{\"demo:dem\":{\"last\":1,\"areas\":[[1,null]]}}}",
+        )
+        .unwrap();
+        let cluster = state.cluster.clone().unwrap();
+        cluster_check(&state, &cluster).await.unwrap();
+        assert_eq!(cache.layer_bytes("demo:dem").unwrap(), 0);
+        // What this server clears is written there for the others.
+        cache.note_cleared("demo:photo", Some([1.0, 2.0, 3.0, 4.0]));
+        cluster_check(&state, &cluster).await.unwrap();
+        let written = std::fs::read_to_string(&shared).unwrap();
+        assert!(
+            written.contains(r#""demo:photo":{"last":1,"areas":[[1,[1.0,2.0,3.0,4.0]]]}"#),
+            "{written}"
+        );
     }
 
     /// `/admin/control-flow` checks, saves and applies the request limits at once.
@@ -44269,6 +44708,7 @@ mod tests {
                 )))
                 .with_cluster_sync(
                     name.to_owned(),
+                    "127.0.0.1:8081".to_owned(),
                     Duration::from_secs(3600),
                     Arc::new(tokio::sync::Notify::new()),
                 );
@@ -44295,16 +44735,7 @@ mod tests {
                 .status(),
             StatusCode::CREATED
         );
-        // The other server has not applied revision 1 yet, so its own change is refused with 409.
-        assert_eq!(
-            second_app
-                .clone()
-                .oneshot(create("rivers"))
-                .await
-                .unwrap()
-                .status(),
-            StatusCode::CONFLICT
-        );
+        // A save of the other server, which has not applied revision 1 yet, is refused.
         let mut rules = tastegeo_security::LayerRules::default();
         rules.set("roads.*.r", "reader").unwrap();
         assert_eq!(
@@ -44328,6 +44759,31 @@ mod tests {
         let (_, catalog) = second.catalog_snapshot().unwrap();
         assert!(catalog.workspaces.contains_key("roads"));
         assert_eq!(sync_cluster_state(&second_state).await, Ok(None));
+
+        // A request of the administration applies what the other server saved before it is
+        // answered, and the version one server hands out holds on the other.
+        assert_eq!(
+            first_app
+                .clone()
+                .oneshot(create("lakes"))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::CREATED
+        );
+        let read = |app: &Router| {
+            app.clone().oneshot(
+                Request::get("/rest/workspaces/lakes.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+        };
+        let shown = read(&second_app).await.unwrap();
+        assert_eq!(shown.status(), StatusCode::OK);
+        assert_eq!(
+            shown.headers()["x-tastegeo-catalog-version"],
+            read(&first_app).await.unwrap().headers()["x-tastegeo-catalog-version"]
+        );
 
         // Now the second server writes, and the first one follows.
         assert_eq!(
@@ -44355,13 +44811,20 @@ mod tests {
         assert_eq!(body["enabled"], true);
         assert_eq!(body["node"], "geo-a");
         assert_eq!(body["revision"], body["fileRevision"]);
-        assert_eq!(body["revision"], 3);
+        assert_eq!(body["revision"], 4);
         assert_eq!(body["mixedVersions"], false);
         let nodes = body["nodes"].as_array().unwrap();
         assert_eq!(nodes.len(), 1, "{nodes:?}");
         assert_eq!(nodes[0]["node"], "geo-b");
+        assert_eq!(nodes[0]["address"], "127.0.0.1:8081");
+        assert_eq!(nodes[0]["ready"], false);
         assert_eq!(nodes[0]["version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(nodes[0]["responding"], true);
+        leave_cluster(second_state).await;
+        assert_eq!(
+            read_cluster_nodes(&state_dir.path().join("rest-state.json.nodes")).len(),
+            0
+        );
     }
 
     #[tokio::test]
@@ -49641,7 +50104,8 @@ mod tests {
         );
         assert!(done.contains("statusLocation=\"https://maps.example.invalid/wps?service=WPS&amp;version=1.0.0&amp;request=GetExecutionStatus&amp;executionId="), "{done}");
         // Another caller does not see it.
-        let other = wps_jobs::status(&state, Some("someone-else"), &id, "https://x.invalid/wps");
+        let other =
+            wps_jobs::status(&state, Some("someone-else"), &id, "https://x.invalid/wps").await;
         assert_eq!(other.status(), StatusCode::BAD_REQUEST);
 
         let (status, list) = call(

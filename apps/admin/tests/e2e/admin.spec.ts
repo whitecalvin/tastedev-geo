@@ -29,6 +29,14 @@ test('워크스페이스 목록과 탭', async ({ page }) => {
   await expect(page.getByRole('tab', { name: /스타일/ }).first()).toBeVisible();
 });
 
+test('클러스터 서버마다 주소와 준비 상태를 보인다', async ({ page }) => {
+  await login(page);
+  await chooseTasteGeo(page, '클러스터용 TASTEGEO');
+  await open(page, '/admin/system/operations');
+  await expect(page.getByRole('row', { name: /geo-1.*10\.0\.0\.11:8081.*준비됨/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /geo-2.*10\.0\.0\.12:8081.*요청을 받지 않음/ })).toBeVisible();
+});
+
 test('SLD 편집기는 서버의 SLD 를 불러온다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);

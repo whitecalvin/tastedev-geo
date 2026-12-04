@@ -68,6 +68,7 @@ createServer((request, response) => {
     request.on('end', () => { contact = JSON.parse(Buffer.concat(chunks).toString()).contact; response.writeHead(200); response.end(); });
     return;
   }
+  if (path === '/admin/cluster') return json(response, 200, { enabled: true, durable: true, node: 'geo-1', version: '1', intervalSeconds: 5, revision: 7, fileRevision: 7, mixedVersions: false, nodes: [{ node: 'geo-1', address: '10.0.0.11:8081', ready: true, version: '1', revision: 7, checked: 1796335327, responding: true }, { node: 'geo-2', address: '10.0.0.12:8081', ready: false, version: '1', revision: 7, checked: 1796335327, responding: true }] });
   if (path === '/admin/control-flow') {
     const answer = () => json(response, 200, {
       configurable: true, file: 'controlflow.properties', text: flowText, timeoutSeconds: null, requestTimeoutSeconds: 60, problems: [],

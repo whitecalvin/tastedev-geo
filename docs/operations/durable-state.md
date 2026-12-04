@@ -42,6 +42,9 @@ defaults to false and is omitted when false. A later disable does not lower the 
 reader floor: the primary and last-known-good backup retain version 3. Older readers must
 reject this state rather than fall back to a pre-consent backup.
 
+WFS stored queries created by clients require version 4. Older readers must reject such a state
+rather than fall back to a backup without them.
+
 File-write consent is configuration, not file preparation or recovery approval. Server
 assembly currently activates an explicitly prepared GeoPackage only when its private
 fence matches the operator's `TASTEGEO_EDIT_RECOVERY_GENERATION`. It never creates a

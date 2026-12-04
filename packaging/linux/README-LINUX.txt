@@ -56,12 +56,19 @@ Cluster (configuration sync): to run several servers behind one load balancer, g
 same data directory and a state_path on a shared disk in native.json (for example
 "/mnt/shared/tastegeo/runtime-state.json"), and add to /etc/tastegeo/server.env:
   TASTEGEO_CLUSTER_SYNC_SECONDS=5     how often each server checks the shared state file
-  TASTEGEO_NODE_NAME=geo-a            optional, shown in Admin > System > Operations
-A change made on one server reaches the others within that interval; a change on a server that has
-not applied a newer one yet is refused (HTTP 409) until it has. Run the same TASTEGEO version on
-every server; the admin card warns about mixed versions and silent servers (each server records its
-last check in the runtime-state.json.nodes folder next to the state file). Tile caches stay per
-server and drop the tiles of layers changed elsewhere.
+  TASTEGEO_NODE_NAME=geo-a            optional, unique; the host name and port by default
+  TASTEGEO_TRUSTED_PROXIES=10.0.0.5   address of the load balancer, so limits apply per caller
+A change made on one server reaches the others within that interval; of two simultaneous changes the
+later one is refused (HTTP 409) and can be tried again. Run the same TASTEGEO version on every
+server; the admin card shows each server and warns about mixed versions and silent ones. Give every
+server its own tile_cache_dir; edits and cleared tiles reach the other caches too. GeoPackage and
+Shapefile stores are read-only in a cluster; edit layers in PostGIS. A stopping server answers
+/health/ready with 503 for 5 seconds (TASTEGEO_SHUTDOWN_DELAY_SECONDS) before it closes.
+Several servers on one host, nginx and restarts without downtime: cluster.md
+(/usr/share/doc/tastegeo/cluster.md, or beside this file in the tar.gz; in Korean).
+The service may only write to its own folders; add the shared one with "systemctl edit tastegeo-server":
+  [Service]
+  ReadWritePaths=/mnt/shared/tastegeo
 Both services listen on 127.0.0.1 only. Put a reverse proxy (nginx, Caddy) in front to publish them.
 
 Operators, roles and audit

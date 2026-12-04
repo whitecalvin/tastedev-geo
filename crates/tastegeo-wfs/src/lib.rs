@@ -2842,8 +2842,12 @@ fn write_transaction_node(output: &mut String, node: &TransactionXmlNode) {
     output.push('>');
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TransactionSummary {
+    /// Per feature type, the extent of the geometries before and after the edit, in the CRS of the
+    /// type. A type is missing when the old geometries were not read.
+    #[serde(skip)]
+    pub edited: std::collections::BTreeMap<String, Envelope>,
     /// Optional labels are part of the original durable result; old records omit them.
     #[serde(default, skip_serializing_if = "TransactionHandles::is_empty")]
     pub handles: TransactionHandles,
@@ -3015,9 +3019,14 @@ pub struct FeatureMutationPermit {
     id: String,
 }
 
+/// Extent of the geometries per feature type; `None` when they are all empty.
+type ExtentsByType = std::collections::BTreeMap<String, Option<Envelope>>;
+
 struct TransactionMutationPermit {
     permit: FeatureMutationPermit,
     keys: Vec<FeatureLockKey>,
+    /// Of the features before the edit.
+    extents: ExtentsByType,
 }
 
 impl FeatureMutationPermit {
@@ -4580,6 +4589,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
         }
         return Err(WfsError::InvalidQuery);
     }
+    summary.edited = edited_extents(plan, mutation_permit.as_ref());
     if let Some(versions) = versions {
         versions.apply(version_mutations)?;
         // Recoverable replies use only the summary committed with the data.
@@ -4601,6 +4611,71 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     )
     .await;
     Ok(summary)
+}
+
+fn extend_extent<'a>(extent: &mut Option<Envelope>, values: impl IntoIterator<Item = &'a Value>) {
+    for value in values {
+        if let Value::Geometry(geometry) = value
+            && let Some(next) = geometry.envelope()
+        {
+            *extent = Some(extent.map_or(next, |extent| {
+                extent
+                    .expand(next.min_x, next.min_y)
+                    .expand(next.max_x, next.max_y)
+            }));
+        }
+    }
+}
+
+/// See [`TransactionSummary::edited`].
+fn edited_extents(
+    plan: &TransactionPlan,
+    permit: Option<&TransactionMutationPermit>,
+) -> std::collections::BTreeMap<String, Envelope> {
+    let mut extents = permit
+        .map(|permit| permit.extents.clone())
+        .unwrap_or_default();
+    let mut unread = std::collections::BTreeSet::new();
+    for operation in &plan.operations {
+        let (type_name, replaces) = match operation {
+            TransactionOperation::Insert {
+                type_name,
+                features,
+                ..
+            } => {
+                let extent = extents.entry(type_name.clone()).or_default();
+                for feature in features {
+                    extend_extent(extent, feature.values.values());
+                }
+                (type_name, false)
+            }
+            TransactionOperation::Update { query, values } => {
+                extend_extent(
+                    extents.entry(query.type_name.clone()).or_default(),
+                    values.values(),
+                );
+                (&query.type_name, true)
+            }
+            TransactionOperation::Replace {
+                type_name, feature, ..
+            } => {
+                extend_extent(
+                    extents.entry(type_name.clone()).or_default(),
+                    feature.values.values(),
+                );
+                (type_name, true)
+            }
+            TransactionOperation::Delete { query } => (&query.type_name, true),
+        };
+        if replaces && permit.is_none() {
+            unread.insert(type_name.clone());
+        }
+    }
+    extents
+        .into_iter()
+        .filter(|(type_name, _)| !unread.contains(type_name))
+        .filter_map(|(type_name, extent)| Some((type_name, extent?)))
+        .collect()
 }
 
 fn inserted_identifiers_fit<S: VectorStore + ?Sized>(
@@ -4665,7 +4740,7 @@ async fn begin_transaction_mutation_permit(
     let Some((locks, owner)) = lock_authorization else {
         return Ok(None);
     };
-    let keys = transaction_mutation_keys(transaction, context, plan).await?;
+    let (keys, extents) = transaction_mutation_keys(transaction, context, plan).await?;
     let permit = locks
         .begin_mutation(
             plan.lock_id.as_deref(),
@@ -4674,15 +4749,20 @@ async fn begin_transaction_mutation_permit(
             MUTATION_PERMIT_DURATION,
         )
         .await?;
-    Ok(Some(TransactionMutationPermit { permit, keys }))
+    Ok(Some(TransactionMutationPermit {
+        permit,
+        keys,
+        extents,
+    }))
 }
 
 async fn transaction_mutation_keys(
     transaction: &mut dyn tastegeo_datastore_api::Transaction,
     context: &QueryContext,
     plan: &TransactionPlan,
-) -> Result<Vec<FeatureLockKey>, WfsError> {
+) -> Result<(Vec<FeatureLockKey>, ExtentsByType), WfsError> {
     let mut keys = std::collections::BTreeSet::new();
+    let mut extents = ExtentsByType::new();
     for operation in &plan.operations {
         let query = match operation {
             TransactionOperation::Update { query, .. }
@@ -4700,6 +4780,10 @@ async fn transaction_mutation_keys(
             .await
             .map_err(|_| WfsError::InvalidQuery)?
         {
+            extend_extent(
+                extents.entry(query.type_name.clone()).or_default(),
+                feature.values.values(),
+            );
             let key = FeatureLockKey {
                 type_name: query.type_name.clone(),
                 feature_id: feature.id,
@@ -4710,7 +4794,7 @@ async fn transaction_mutation_keys(
             }
         }
     }
-    Ok(keys.into_iter().collect())
+    Ok((keys.into_iter().collect(), extents))
 }
 
 impl WfsCatalog {
@@ -7500,7 +7584,7 @@ fn write_managed_stored_query_description(
 pub const WFS_QUERY_EXPRESSION_LANGUAGE: &str =
     "urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression";
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ManagedStoredQueryDefinition {
     pub id: String,
     pub title: String,
@@ -7508,7 +7592,7 @@ pub struct ManagedStoredQueryDefinition {
     pub kind: ManagedStoredQueryKind,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ManagedStoredQueryKind {
     FeatureByTypeName,
     FeatureByPropertyLike {
@@ -16352,6 +16436,7 @@ mod tests {
             deleted: 3,
             inserted_ids: vec!["roads.1&amp;unsafe".into()],
             lock_release_deferred: false,
+            edited: BTreeMap::new(),
             mutation_permit_release_deferred: false,
             inserted_versions: Vec::new(),
             updated_versions: Vec::new(),
@@ -19863,6 +19948,8 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(summary.updated, 1);
+        let edited = summary.edited["roads"];
+        assert_eq!((edited.min_x, edited.max_y), (127.0, 37.0));
         assert_eq!(
             committed.lock().unwrap()[0].values.get("name"),
             Some(&Value::String("Authorized".to_owned()))

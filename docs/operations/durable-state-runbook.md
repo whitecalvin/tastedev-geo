@@ -4,7 +4,7 @@
 
 The source GeoServer data directory remains read-only. `GEOSERVER_RS_STATE_PATH` must point to a file in a separate operator-managed directory. Do not print the variable value, copy state content into tickets, or place it in a public artifact: the document contains secret-reference names and deployment topology even though it contains no literal credential values.
 
-Only one writer process may own a state path. Multi-process writer coordination is not implemented; replicas must use distinct state paths or a single designated writer with read-only traffic replicas.
+Several servers may share one state path only when each of them sets `TASTEGEO_CLUSTER_SYNC_SECONDS` (see [cluster.md](cluster.md)). Without it, one process must own the state path.
 
 ## Validate before backup
 

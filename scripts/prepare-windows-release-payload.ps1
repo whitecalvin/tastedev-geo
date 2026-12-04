@@ -78,6 +78,7 @@ Get-ChildItem -LiteralPath $adminStage -Filter '.env*' -File -Force | Remove-Ite
 foreach ($mapping in @(
     @{ Source = 'packaging\windows\register-packaged-services.ps1'; Destination = 'register-packaged-services.ps1' },
     @{ Source = 'packaging\windows\README-WINDOWS.txt'; Destination = 'README-WINDOWS.txt' },
+    @{ Source = 'docs\operations\cluster.md'; Destination = 'cluster.md' },
     @{ Source = 'apps\admin\scripts\hash-admin-password.mjs'; Destination = 'hash-admin-password.mjs' },
     @{ Source = 'docs\native-config.example.json'; Destination = 'native-config.example.json' }
 )) {

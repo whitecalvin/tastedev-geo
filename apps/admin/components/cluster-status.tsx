@@ -18,7 +18,7 @@ type Cluster = {
   lastCheck?: number | null; lastApplied?: number | null; applied?: number; lastError?: string | null;
   version?: string; mixedVersions?: boolean; nodes?: ClusterNode[];
 };
-type ClusterNode = { node: string; version: string; revision: number; checked: number; responding: boolean };
+type ClusterNode = { node: string; address?: string; ready?: boolean; version: string; revision: number; checked: number; responding: boolean };
 
 async function errorOf(response: Response): Promise<string> {
   const text = await response.text().catch(() => '');
@@ -97,11 +97,13 @@ export function ClusterStatus() {
             </dl>
             {cluster.nodes?.length ? (
               <table className="w-full text-left text-sm">
-                <thead className="text-xs text-muted"><tr><th className="py-1 font-normal">{t('서버')}</th><th className="font-normal">{t('판')}</th><th className="font-normal">{t('적용한 판')}</th><th className="font-normal">{t('마지막 확인')}</th></tr></thead>
+                <thead className="text-xs text-muted"><tr><th className="py-1 font-normal">{t('서버')}</th><th className="font-normal">{t('주소')}</th><th className="font-normal">{t('상태')}</th><th className="font-normal">{t('판')}</th><th className="font-normal">{t('적용한 판')}</th><th className="font-normal">{t('마지막 확인')}</th></tr></thead>
                 <tbody>
                   {cluster.nodes.map((one) => (
                     <tr key={one.node} className="border-t border-line">
                       <td className="py-1">{one.node}{one.node === cluster.node ? <span className="ml-1 text-xs text-muted">{t('(이 서버)')}</span> : null}</td>
+                      <td>{one.address ?? '—'}</td>
+                      <td className={one.responding && one.ready !== false ? undefined : 'text-warning'}>{!one.responding ? t('응답 없음') : one.ready === undefined ? '—' : one.ready ? t('준비됨') : t('요청을 받지 않음')}</td>
                       <td className={one.version !== cluster.version ? 'text-warning' : undefined}>{one.version}</td>
                       <td>{one.revision}</td>
                       <td className={one.responding ? undefined : 'text-warning'}>{when(one.checked)}</td>
