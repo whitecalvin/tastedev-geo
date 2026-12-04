@@ -7429,17 +7429,12 @@ impl WmtsOwsHandler {
     ) -> Result<OwsServiceResponse, OgcException> {
         let flight = self.tile_flights.flight(&key).await;
         let _flight_guard = flight.lock().await;
-        if let Some(body) = read_cached_tile(cache, &key).await? {
+        if let Some(body) = read_cached_tile(cache, &key).await {
             return Ok(wmts_tile_response(plan, body));
         }
         let epoch = cache.epoch(&key.layer);
         let body = renderer.vector_tile(plan, request_id).await?;
-        let cache_writer = Arc::clone(cache);
-        let cached_body = body.clone();
-        tokio::task::spawn_blocking(move || cache_writer.put_since(&key, &cached_body, epoch))
-            .await
-            .map_err(|_| wmts_cache_exception())?
-            .map_err(|_| wmts_cache_exception())?;
+        keep_tiles(cache, vec![(key, body.clone())], epoch).await;
         Ok(wmts_tile_response(plan, body))
     }
 
@@ -7484,7 +7479,7 @@ impl WmtsOwsHandler {
             format: plan.format.clone(),
             dimensions,
         };
-        if let Some(body) = read_cached_tile(cache, &key).await? {
+        if let Some(body) = read_cached_tile(cache, &key).await {
             return Ok(wmts_tile_response(&plan, body));
         }
         if vector {
@@ -7502,7 +7497,7 @@ impl WmtsOwsHandler {
         };
         let flight = self.tile_flights.flight(&meta_key).await;
         let _flight_guard = flight.lock().await;
-        if let Some(body) = read_cached_tile(cache, &key).await? {
+        if let Some(body) = read_cached_tile(cache, &key).await {
             return Ok(wmts_tile_response(&plan, body));
         }
         let epoch = cache.epoch(&key.layer);
@@ -7515,31 +7510,23 @@ impl WmtsOwsHandler {
                 .find(|(row, column, _)| *row == plan.row && *column == plan.column)
                 .map(|(_, _, body)| body.clone())
                 .ok_or_else(wmts_cache_exception)?;
-            let cache_writer = Arc::clone(cache);
-            tokio::task::spawn_blocking(move || {
-                for (row, column, body) in tiles {
+            let tiles = tiles
+                .into_iter()
+                .map(|(row, column, body)| {
                     let key = tastegeo_tile_cache::TileKey {
                         row,
                         column,
                         ..key.clone()
                     };
-                    cache_writer.put_since(&key, &body, epoch)?;
-                }
-                Ok::<(), tastegeo_tile_cache::CacheError>(())
-            })
-            .await
-            .map_err(|_| wmts_cache_exception())?
-            .map_err(|_| wmts_cache_exception())?;
+                    (key, body)
+                })
+                .collect();
+            keep_tiles(cache, tiles, epoch).await;
             return Ok(wmts_tile_response(&plan, wanted));
         }
         // A single-tile block, or a block the renderer refused (size limits): render the tile alone.
         let response = render_wmts_tile(renderer, &plan, context, principal).await?;
-        let cache_writer = Arc::clone(cache);
-        let cached_body = response.body.clone();
-        tokio::task::spawn_blocking(move || cache_writer.put_since(&key, &cached_body, epoch))
-            .await
-            .map_err(|_| wmts_cache_exception())?
-            .map_err(|_| wmts_cache_exception())?;
+        keep_tiles(cache, vec![(key, response.body.clone())], epoch).await;
         Ok(response)
     }
 }
@@ -7688,16 +7675,32 @@ fn wmts_tile_content_type(plan: &tastegeo_wmts::GetTilePlan) -> &'static str {
     }
 }
 
+/// A tile that cannot be read is drawn again: Windows refuses to open a file while it is deleted.
 async fn read_cached_tile(
     cache: &Arc<tastegeo_tile_cache::FileTileCache>,
     key: &tastegeo_tile_cache::TileKey,
-) -> Result<Option<Vec<u8>>, OgcException> {
+) -> Option<Vec<u8>> {
     let cache = Arc::clone(cache);
     let key = key.clone();
-    tokio::task::spawn_blocking(move || cache.get(&key))
+    tokio::task::spawn_blocking(move || cache.get(&key).ok().flatten())
         .await
-        .map_err(|_| wmts_cache_exception())?
-        .map_err(|_| wmts_cache_exception())
+        .ok()
+        .flatten()
+}
+
+/// A drawn tile is answered even when the cache cannot keep it; the cache counts the failure.
+async fn keep_tiles(
+    cache: &Arc<tastegeo_tile_cache::FileTileCache>,
+    tiles: Vec<(tastegeo_tile_cache::TileKey, Vec<u8>)>,
+    epoch: u64,
+) {
+    let cache = Arc::clone(cache);
+    let _ = tokio::task::spawn_blocking(move || {
+        tiles
+            .iter()
+            .try_for_each(|(key, body)| cache.put_since(key, body, epoch))
+    })
+    .await;
 }
 
 fn wmts_not_implemented() -> OgcException {
@@ -18910,7 +18913,10 @@ async fn run_seed(
                     column,
                 );
                 let (handler, task, principal) = (handler.clone(), task.clone(), principal.clone());
+                let cache = state.tile_cache_metrics.clone();
                 let render = async move {
+                    let unkept = || cache.as_ref().map_or(0, |cache| cache.stats().write_errors);
+                    let before = unkept();
                     let rendered = match RequestContext::from_query_with_service_hint(
                         format!("seed-{}", task.id),
                         query.as_bytes(),
@@ -18922,7 +18928,8 @@ async fn run_seed(
                             .is_ok_and(|response| response.status == StatusCode::OK),
                         Err(_) => false,
                     };
-                    if !rendered {
+                    // Drawn but not kept is not seeded.
+                    if !rendered || unkept() != before {
                         task.failed.fetch_add(1, Ordering::AcqRel);
                     }
                     task.done.fetch_add(1, Ordering::AcqRel);
@@ -35920,6 +35927,68 @@ mod tests {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         let (status, _) = get("/rest/sldservice/demo:nothing/classify.json?attribute=pop").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn tiles_are_drawn_when_the_cache_can_neither_read_nor_keep_them() {
+        fn tiles(directory: &std::path::Path) -> Vec<std::path::PathBuf> {
+            std::fs::read_dir(directory)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .flat_map(|path| {
+                    if path.is_dir() {
+                        tiles(&path)
+                    } else {
+                        vec![path]
+                    }
+                })
+                .filter(|path| path.extension().is_some_and(|kind| kind == "tile"))
+                .collect()
+        }
+        let samples =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/sample-data");
+        let root = tempfile::tempdir().unwrap();
+        let cache = Arc::new(
+            tastegeo_tile_cache::FileTileCache::open(root.path(), 4 << 20, 64 << 20).unwrap(),
+        );
+        let handler = bootstrap_ows_from_data_dir_with_runtime_backends(
+            &samples,
+            "https://example.invalid/ows".into(),
+            1024 * 1024,
+            &OwsBootstrapLimits::default(),
+            None,
+            None,
+            Some(Arc::clone(&cache)),
+        )
+        .await
+        .unwrap()
+        .handler;
+        for format in ["image/png", "application/vnd.mapbox-vector-tile"] {
+            let query = format!(
+                "SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=topp:states&STYLE=default&FORMAT={format}&TILEMATRIXSET=EPSG:4326&TILEMATRIX=EPSG:4326:0&TILEROW=0&TILECOL=0"
+            );
+            let context = RequestContext::from_query_with_service_hint(
+                "tile".into(),
+                query.as_bytes(),
+                Some(tastegeo_ogc_common::Service::Wmts),
+            )
+            .unwrap();
+            let first = handler.handle(&context, &[], None).await.unwrap();
+            // A directory in place of the file cannot be opened, replaced or removed as a file.
+            let kept = tiles(root.path());
+            assert_ne!(kept, [] as [std::path::PathBuf; 0]);
+            for path in kept {
+                std::fs::remove_file(&path).unwrap();
+                std::fs::create_dir(&path).unwrap();
+            }
+            let before = cache.stats();
+            let again = handler.handle(&context, &[], None).await.unwrap();
+            assert_eq!(again.status, StatusCode::OK);
+            assert_eq!(again.body, first.body);
+            let after = cache.stats();
+            assert!(after.errors > before.errors);
+            assert!(after.write_errors > before.write_errors);
+        }
     }
 
     /// A layer's tiles are exported in the background to `MBTiles` and `PMTiles` packages, which
