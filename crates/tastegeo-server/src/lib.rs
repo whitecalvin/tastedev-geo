@@ -1141,16 +1141,88 @@ pub trait OwsHandler: Send + Sync {
     }
 }
 
+#[derive(Clone)]
 struct RuntimeSnapshot {
     handler: Arc<dyn OwsHandler>,
     catalog: Option<Arc<tastegeo_catalog::Catalog>>,
     generation: u64,
 }
 
+/// The running configuration. A change is saved before it is published, which takes as long as the
+/// disk or the shared storage takes; requests keep reading the published configuration meanwhile.
+struct ActiveRuntime {
+    changing: StdMutex<RuntimeSnapshot>,
+    published: Arc<std::sync::RwLock<RuntimeSnapshot>>,
+}
+
+impl ActiveRuntime {
+    fn new(handler: Arc<dyn OwsHandler>, catalog: Option<Arc<tastegeo_catalog::Catalog>>) -> Self {
+        let snapshot = RuntimeSnapshot {
+            handler,
+            catalog,
+            generation: 0,
+        };
+        Self {
+            published: Arc::new(std::sync::RwLock::new(snapshot.clone())),
+            changing: StdMutex::new(snapshot),
+        }
+    }
+
+    /// The published configuration. Not to be held while anything is saved.
+    fn read(&self) -> std::sync::LockResult<std::sync::RwLockReadGuard<'_, RuntimeSnapshot>> {
+        self.published.read()
+    }
+
+    /// Excludes every other change and save; published when dropped.
+    fn write(&self) -> std::sync::LockResult<ActiveChange<'_>> {
+        let change = |next| ActiveChange {
+            next,
+            published: &self.published,
+        };
+        match self.changing.lock() {
+            Ok(next) => Ok(change(next)),
+            Err(poisoned) => Err(std::sync::PoisonError::new(change(poisoned.into_inner()))),
+        }
+    }
+}
+
+struct ActiveChange<'a> {
+    next: std::sync::MutexGuard<'a, RuntimeSnapshot>,
+    published: &'a std::sync::RwLock<RuntimeSnapshot>,
+}
+
+impl std::ops::Deref for ActiveChange<'_> {
+    type Target = RuntimeSnapshot;
+
+    fn deref(&self) -> &RuntimeSnapshot {
+        &self.next
+    }
+}
+
+impl std::ops::DerefMut for ActiveChange<'_> {
+    fn deref_mut(&mut self) -> &mut RuntimeSnapshot {
+        &mut self.next
+    }
+}
+
+impl Drop for ActiveChange<'_> {
+    fn drop(&mut self) {
+        let next = self.next.clone();
+        // The replaced handler is dropped after the lock is released.
+        let _previous = {
+            let mut published = self
+                .published
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            std::mem::replace(&mut *published, next)
+        };
+    }
+}
+
 pub struct ReloadableOwsHandler {
     /// Shared by REST mutation, recovery and asynchronous data-directory reload.
     mutation_gate: Arc<Mutex<()>>,
-    active: Arc<std::sync::RwLock<RuntimeSnapshot>>,
+    active: ActiveRuntime,
     durable_store: Option<DurableRestStateStore>,
     /// Layer data-access rules. Locked after `active` whenever both are held.
     layer_rules: std::sync::RwLock<tastegeo_security::LayerRules>,
@@ -1203,11 +1275,7 @@ impl ReloadableOwsHandler {
     pub fn new(initial: Arc<dyn OwsHandler>) -> Self {
         Self {
             mutation_gate: Arc::new(Mutex::new(())),
-            active: Arc::new(std::sync::RwLock::new(RuntimeSnapshot {
-                handler: initial,
-                catalog: None,
-                generation: 0,
-            })),
+            active: ActiveRuntime::new(initial, None),
             durable_store: None,
             layer_rules: std::sync::RwLock::default(),
             security: Arc::default(),
@@ -1221,11 +1289,7 @@ impl ReloadableOwsHandler {
     ) -> Self {
         Self {
             mutation_gate: Arc::new(Mutex::new(())),
-            active: Arc::new(std::sync::RwLock::new(RuntimeSnapshot {
-                handler: initial,
-                catalog: Some(Arc::new(catalog)),
-                generation: 0,
-            })),
+            active: ActiveRuntime::new(initial, Some(Arc::new(catalog))),
             durable_store: None,
             layer_rules: std::sync::RwLock::default(),
             security: Arc::default(),
@@ -1298,7 +1362,7 @@ impl ReloadableOwsHandler {
             .map_err(|_| DurableRestStateError::InvalidDocument)?;
         let active = self
             .active
-            .read()
+            .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let (Some(store), Some(catalog)) = (&self.durable_store, &active.catalog) {
             let mut state = Self::durable_state(
@@ -1356,7 +1420,7 @@ impl ReloadableOwsHandler {
     ) -> Result<(), DurableRestStateError> {
         let active = self
             .active
-            .read()
+            .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let (Some(store), Some(catalog)) = (&self.durable_store, &active.catalog) {
             let mut state = Self::durable_state(
@@ -1628,7 +1692,7 @@ impl ReloadableOwsHandler {
     fn persist_stored_queries(&self) -> Result<(), DurableRestStateError> {
         let active = self
             .active
-            .read()
+            .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         match &active.catalog {
             Some(catalog) => self.persist_catalog(&active, catalog),
@@ -4220,7 +4284,7 @@ impl OwsHandler for ReloadableOwsHandler {
             edit_operations::INTENT.try_with(Clone::clone),
         ) {
             return recovery_catalog::dispatch(
-                Arc::clone(&self.active),
+                Arc::clone(&self.active.published),
                 context.clone(),
                 body.to_vec(),
                 principal.cloned(),
@@ -31116,6 +31180,35 @@ mod tests {
                 .workspaces
                 .contains_key("not-published")
         );
+    }
+
+    #[test]
+    fn requests_read_the_running_configuration_while_a_change_is_still_being_saved() {
+        let source = tempfile::tempdir().unwrap();
+        let state = tempfile::tempdir().unwrap();
+        let runtime = ReloadableOwsHandler::new_with_catalog(
+            Arc::new(NamedOwsHandler("ows")),
+            tastegeo_catalog::Catalog::default(),
+        )
+        .with_durable_store(durable_store(state.path(), source.path(), 1024 * 1024));
+        // The save cannot finish until this lock is released.
+        let held = StateLock::acquire(state.path().join("rest-state.json.lock")).unwrap();
+        std::thread::scope(|scope| {
+            let change = scope.spawn(|| runtime.create_workspace("slow".to_owned()));
+            while runtime.active.changing.try_lock().is_ok() {
+                assert!(!change.is_finished());
+                std::thread::yield_now();
+            }
+            assert_eq!(runtime.generation(), 0);
+            let (_, catalog) = runtime.catalog_snapshot().unwrap();
+            assert!(catalog.workspaces.is_empty());
+            assert!(!change.is_finished());
+            drop(held);
+            assert_eq!(change.join().unwrap(), Ok(1));
+        });
+        assert_eq!(runtime.generation(), 1);
+        let (_, catalog) = runtime.catalog_snapshot().unwrap();
+        assert!(catalog.workspaces.contains_key("slow"));
     }
 
     #[tokio::test]
