@@ -2079,5 +2079,7 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "XML-formatet er gyldig. Serveren kontrollerer SLD-en på nytt ved lagring · forhåndsvisning.",
   "XML 이 올바르지 않습니다: {0}": "XML-en er ugyldig: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "XML-en er ugyldig (linje {0}): {1}",
-  "XYZ 주소": "XYZ-adresse"
+  "XYZ 주소": "XYZ-adresse",
+  "옮길 범위": "Omfang som flyttes",
+  "범위 지우기": "Fjern omfang"
 }

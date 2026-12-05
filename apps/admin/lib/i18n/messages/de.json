@@ -2079,5 +2079,7 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "Die XML-Struktur ist gültig. Der Server prüft die SLD beim Speichern und in der Vorschau erneut.",
   "XML 이 올바르지 않습니다: {0}": "Das XML ist ungültig: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "Das XML ist ungültig (Zeile {0}): {1}",
-  "XYZ 주소": "XYZ-Adresse"
+  "XYZ 주소": "XYZ-Adresse",
+  "옮길 범위": "Zu übertragender Umfang",
+  "범위 지우기": "Umfang entfernen"
 }

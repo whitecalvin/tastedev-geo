@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, ClipboardCheck, LoaderCircle, Upload } fr
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import type { RestMigrationReport } from '@/lib/tastegeo/migration';
 import type { CompareSide } from '@/lib/tastegeo/compare';
+import { bundleRootLabel, bundleRootOfPath } from '@/lib/catalog-bundle/tree-root';
 import { storeKeyOf, type ApplyResult, type PlanItem } from '@/lib/catalog-bundle/import';
 import { bundleSize, emptyBundle, type BundleCoverageStore, type BundleDataStore, type CatalogBundle } from '@/lib/catalog-bundle/model';
 import { suggestSecrets, transferFile, verifyLayer, type VerifyState } from '@/lib/tastegeo/migration-files';
@@ -55,8 +56,11 @@ export function MigrationWizard() {
   const { servers } = useServers();
   const geoservers = servers.filter((one) => one.kind === 'geoserver');
   const targets = servers.filter((one) => one.kind === 'tastegeo');
-  // 탐색기에서 GeoServer 워크스페이스를 TASTEGEO 연결에 끌어 놓으면 주소에 출발 · 대상 · 워크스페이스가 실려 온다(server-explorer.tsx).
+  // 탐색기에서 GeoServer 마디를 TASTEGEO 연결에 끌어 놓으면 주소에 출발 · 대상 · 범위가 실려 온다(server-explorer.tsx).
+  // 연결 줄 · 워크스페이스는 workspace(빈 값 = 서버 전체), 그보다 좁은 마디(저장소 · 레이어 · 스타일 …)는 트리 경로 path 로 온다.
   const query = useSearchParams();
+  const [scopePath, setScopePath] = useTabState('migration.path', query.get('path') ?? '');
+  const narrow = scopePath ? bundleRootOfPath(scopePath) : null;
   const [pickedSource, setSource] = useTabState('migration.source', query.get('source') ?? '');
   const [pickedTarget, setTarget] = useTabState('migration.target', query.get('target') ?? '');
   const source = geoservers.some((one) => one.id === pickedSource) ? pickedSource : geoservers[0]?.id ?? '';
@@ -83,16 +87,21 @@ export function MigrationWizard() {
   const reset = () => { setBundle(null); setReport(null); setStep(0); setError(null); };
   const check = async () => {
     const scope = workspace.trim();
-    if (scope && !WORKSPACE.test(scope)) { setError(k('워크스페이스 이름이 올바르지 않습니다.')); return; }
+    if (!narrow && scope && !WORKSPACE.test(scope)) { setError(k('워크스페이스 이름이 올바르지 않습니다.')); return; }
     setBusy(true); setError(null); setBundle(null); setReport(null);
     try {
       const [response, exported] = await Promise.all([
         fetch(`/api/migration/rest?server=${encodeURIComponent(source)}`, { cache: 'no-store' }),
-        fetchBundle(source, scope ? { kind: 'workspace', workspace: scope } : { kind: 'server' }),
+        fetchBundle(source, narrow ?? (scope ? { kind: 'workspace', workspace: scope } : { kind: 'server' })),
       ]);
       if (!response.ok) throw new Error(await errorOf(response));
       const full = await response.json() as RestMigrationReport;
-      setReport(scope ? { ...full, counts: { workspaces: 1, layers: exported.layers.length }, items: full.items.filter((item) => item.name.startsWith(`${scope}:`)) } : full);
+      // 좁은 범위는 묶음에 담긴 저장소 · 그룹 · 스타일만 보고에 남긴다(보고 항목 이름은 「워크스페이스:이름」, 전역은 「이름」).
+      const named = (one: { workspace: string | null; name: string }) => (one.workspace ? `${one.workspace}:${one.name}` : one.name);
+      const inBundle = new Set([...exported.dataStores, ...exported.coverageStores, ...exported.layerGroups, ...exported.styles].map(named));
+      const counts = { workspaces: exported.workspaces.length, layers: exported.layers.length };
+      setReport(narrow ? { ...full, counts, items: full.items.filter((item) => inBundle.has(item.name)) }
+        : scope ? { ...full, counts, items: full.items.filter((item) => item.name.startsWith(`${scope}:`)) } : full);
       setBundle(exported); setStep(1);
     } catch (caught) { setError(textOf(caught)); }
     finally { setBusy(false); }
@@ -126,10 +135,19 @@ export function MigrationWizard() {
                 <label className={labelClass}>{t('대상 TASTEGEO')}
                   <select value={target} disabled={busy} onChange={(event) => { setTarget(event.target.value); reset(); }} className={inputClass}>{targets.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</select>
                 </label>
-                <label className={labelClass}>{t('범위(워크스페이스, 비우면 서버 전체)')}
-                  <input value={workspace} disabled={busy} onChange={(event) => { setWorkspace(event.target.value); reset(); }} list="migration-workspaces" placeholder={t('서버 전체')} className={`${inputClass} font-mono`} />
-                  <datalist id="migration-workspaces">{workspaces.map((one) => <option key={one} value={one} />)}</datalist>
-                </label>
+                {narrow ? (
+                  <div className={labelClass}>{t('옮길 범위')}
+                    <div className="flex items-center gap-2">
+                      <span className={`${inputClass} flex-1 break-all font-mono`} data-testid="migration-scope">{bundleRootLabel(narrow)}</span>
+                      <button type="button" disabled={busy} onClick={() => { setScopePath(''); reset(); }} className={buttonClass}>{t('범위 지우기')}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <label className={labelClass}>{t('범위(워크스페이스, 비우면 서버 전체)')}
+                    <input value={workspace} disabled={busy} onChange={(event) => { setWorkspace(event.target.value); reset(); }} list="migration-workspaces" placeholder={t('서버 전체')} className={`${inputClass} font-mono`} />
+                    <datalist id="migration-workspaces">{workspaces.map((one) => <option key={one} value={one} />)}</datalist>
+                  </label>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <button type="button" onClick={() => void check()} disabled={busy || !source || !target} className={primaryButtonClass}>

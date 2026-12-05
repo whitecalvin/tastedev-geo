@@ -2079,5 +2079,7 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "Az XML formailag helyes. A szerver mentéskor · előnézetkor újra ellenőrzi az SLD-t.",
   "XML 이 올바르지 않습니다: {0}": "Az XML érvénytelen: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "Az XML érvénytelen ({0}. sor): {1}",
-  "XYZ 주소": "XYZ-cím"
+  "XYZ 주소": "XYZ-cím",
+  "옮길 범위": "Áthelyezendő hatókör",
+  "범위 지우기": "Hatókör törlése"
 }

@@ -2079,5 +2079,7 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "XML ben formato. Il server ricontrolla l'SLD al salvataggio e in anteprima.",
   "XML 이 올바르지 않습니다: {0}": "L'XML non è valido: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "L'XML non è valido (riga {0}): {1}",
-  "XYZ 주소": "Indirizzo XYZ"
+  "XYZ 주소": "Indirizzo XYZ",
+  "옮길 범위": "Ambito da migrare",
+  "범위 지우기": "Cancella ambito"
 }

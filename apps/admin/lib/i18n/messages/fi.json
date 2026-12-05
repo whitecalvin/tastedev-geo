@@ -2079,5 +2079,7 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "XML-muoto on kelvollinen. Palvelin tarkistaa SLD:n uudelleen tallennuksen · esikatselun yhteydessä.",
   "XML 이 올바르지 않습니다: {0}": "XML ei kelpaa: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "XML ei kelpaa (rivi {0}): {1}",
-  "XYZ 주소": "XYZ-osoite"
+  "XYZ 주소": "XYZ-osoite",
+  "옮길 범위": "Siirrettävä laajuus",
+  "범위 지우기": "Tyhjennä laajuus"
 }

@@ -685,7 +685,7 @@ test('GeoServer 전환 마법사 — 점검하고 파일과 설정을 옮긴 뒤
   await expect(page.getByText('3 → 3')).toBeVisible();
 });
 
-test('GeoServer 워크스페이스를 TASTEGEO 연결에 끌어 놓으면 그 범위로 전환 마법사가 열린다', async ({ page }) => {
+test('GeoServer 연결 · 워크스페이스 · 저장소를 TASTEGEO 연결에 끌어 놓으면 그 범위로 전환 마법사가 열린다', async ({ page }) => {
   await login(page);
   await chooseConnection(page);
   const created = await page.request.post('/api/servers', {
@@ -702,6 +702,21 @@ test('GeoServer 워크스페이스를 TASTEGEO 연결에 끌어 놓으면 그 �
   await expect(page.getByRole('combobox', { name: '원본 GeoServer' })).toHaveValue(/.+/);
   await expect(page.getByRole('combobox', { name: '대상 TASTEGEO' }).locator('option:checked')).toHaveText('끌어 놓기 대상 TASTEGEO');
   await expect(page.getByLabel('범위(워크스페이스, 비우면 서버 전체)')).toHaveValue('topp');
+
+  // 연결 줄을 끌면 서버 전체.
+  await tree.locator('[data-server][data-tree-label="시험 GeoServer"]').dragTo(tree.locator('[data-server][data-tree-label="끌어 놓기 대상 TASTEGEO"]'));
+  await expect(page).toHaveURL(/\/admin\/servers\/migration\?/);
+  await expect(page.getByLabel('범위(워크스페이스, 비우면 서버 전체)')).toHaveValue('');
+
+  // 저장소처럼 좁은 마디는 트리 경로로 와서 그 범위만 점검한다.
+  await open(page, '/admin/servers/migration?path=' + encodeURIComponent('workspaces/migrate/datastores/roads'));
+  await page.getByRole('combobox', { name: '원본 GeoServer' }).selectOption({ label: '시험 GeoServer' });
+  await expect(page.getByTestId('migration-scope')).toHaveText('migrate:roads');
+  await page.getByRole('button', { name: '점검 시작' }).click();
+  await expect(page.getByText(/옮길 설정은 \d+개입니다/)).toBeVisible();
+  await page.getByRole('button', { name: '이전' }).click();
+  await page.getByRole('button', { name: '범위 지우기' }).click();
+  await expect(page.getByLabel('범위(워크스페이스, 비우면 서버 전체)')).toBeVisible();
 });
 
 test('요청 제한 화면은 규칙을 양식으로 더하고, 틀린 줄을 알려 주며 저장한다(모의 서버에만)', async ({ page }) => {

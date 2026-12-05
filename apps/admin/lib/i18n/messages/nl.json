@@ -2079,5 +2079,7 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "XML is goed gevormd. De server controleert de SLD opnieuw bij opslaan en voorbeeld.",
   "XML 이 올바르지 않습니다: {0}": "De XML is ongeldig: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "De XML is ongeldig (regel {0}): {1}",
-  "XYZ 주소": "XYZ-adres"
+  "XYZ 주소": "XYZ-adres",
+  "옮길 범위": "Te verplaatsen bereik",
+  "범위 지우기": "Bereik wissen"
 }

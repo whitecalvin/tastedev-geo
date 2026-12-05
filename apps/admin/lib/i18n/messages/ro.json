@@ -2079,5 +2079,7 @@
   "XML 꼴이 올바릅니다. 서버가 저장 · 미리보기할 때 SLD 를 다시 검사합니다.": "XML-ul este corect formatat. Serverul verifică din nou SLD-ul la salvare · previzualizare.",
   "XML 이 올바르지 않습니다: {0}": "XML-ul nu este valid: {0}",
   "XML 이 올바르지 않습니다({0}번째 줄): {1}": "XML-ul nu este valid (linia {0}): {1}",
-  "XYZ 주소": "Adresă XYZ"
+  "XYZ 주소": "Adresă XYZ",
+  "옮길 범위": "Domeniul de mutat",
+  "범위 지우기": "Șterge domeniul"
 }

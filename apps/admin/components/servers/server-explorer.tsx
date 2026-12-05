@@ -247,17 +247,28 @@ async function saveGroup(serverId: string, workspace: string, group: string, cha
   }
 }
 
-// GeoServer 워크스페이스 마디를 끌어 TASTEGEO 연결 줄에 놓으면 그 워크스페이스로 채운 전환 마법사를 연다.
-const WORKSPACE_DRAG_TYPE = 'application/x-tastegeo-migrate-workspace';
-function canMigrateWorkspace(serverId: string, node: TreeNode) { return node.kind === 'workspace' && connectionKindOf(serverId) === 'geoserver'; }
+// GeoServer 연결 줄이나 설정 묶음으로 옮길 수 있는 마디(워크스페이스 · 저장소 · 레이어 · 스타일 …)를 끌어
+// TASTEGEO 연결 줄에 놓으면 그 범위로 채운 전환 마법사를 연다. 경로 ''(연결 줄)는 서버 전체.
+const MIGRATE_DRAG_TYPE = 'application/x-tastegeo-migrate';
+function canMigrate(serverId: string, path: string) { return connectionKindOf(serverId) === 'geoserver' && (path === '' || bundleRootOfPath(path) !== null); }
+function startMigrationDrag(event: React.DragEvent, serverId: string, path: string, label: string) {
+  event.dataTransfer.setData(MIGRATE_DRAG_TYPE, JSON.stringify({ serverId, path }));
+  event.dataTransfer.setData('text/plain', label);
+}
 
-/** 연결 줄이 받는 끌어 놓기 — TASTEGEO 연결만 GeoServer 워크스페이스를 받는다. */
-function migrationDropProps(target: { id: string; kind: string }, router: Router) {
+/** 연결 줄의 끌어 놓기 — GeoServer 연결은 끌고(서버 전체), TASTEGEO 연결은 GeoServer 마디를 받는다. */
+function migrationDropProps(target: { id: string; kind: string; name: string }, router: Router, offline: boolean) {
+  if (target.kind === 'geoserver') {
+    return {
+      draggable: !offline,
+      onDragStart: (event: React.DragEvent) => { startMigrationDrag(event, target.id, '', target.name); event.dataTransfer.effectAllowed = 'copy'; },
+    };
+  }
   if (target.kind !== 'tastegeo') return {};
   const key = keyOf(target.id, '');
   return {
     onDragOver: (event: React.DragEvent) => {
-      if (!event.dataTransfer.types.includes(WORKSPACE_DRAG_TYPE)) return;
+      if (!event.dataTransfer.types.includes(MIGRATE_DRAG_TYPE)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
       setDropTarget(key);
@@ -265,29 +276,27 @@ function migrationDropProps(target: { id: string; kind: string }, router: Router
     onDragLeave: () => { if (dropTarget === key) setDropTarget(null); },
     onDrop: (event: React.DragEvent) => {
       setDropTarget(null);
-      let dragged: { serverId: string; workspace: string } | null = null;
-      try { dragged = JSON.parse(event.dataTransfer.getData(WORKSPACE_DRAG_TYPE)); } catch { dragged = null; }
-      if (!dragged) return;
+      let dragged: { serverId: string; path: string } | null = null;
+      try { dragged = JSON.parse(event.dataTransfer.getData(MIGRATE_DRAG_TYPE)); } catch { dragged = null; }
+      if (!dragged || typeof dragged.path !== 'string') return;
       event.preventDefault();
-      router.push(`/admin/servers/migration?${new URLSearchParams({ source: dragged.serverId, target: target.id, workspace: dragged.workspace })}`);
+      const root = dragged.path ? bundleRootOfPath(dragged.path) : null;
+      const scope: Record<string, string> = !root ? { workspace: '' } : root.kind === 'workspace' ? { workspace: root.workspace } : { path: dragged.path };
+      router.push(`/admin/servers/migration?${new URLSearchParams({ source: dragged.serverId, target: target.id, ...scope })}`);
     },
   };
 }
 
-/** 끌어 놓기 속성 — 레이어 노드는 끌고, 그룹 · 구성원 노드는 받는다. GeoServer 워크스페이스 마디도 끈다(전환 마법사). */
+/** 끌어 놓기 속성 — 레이어 노드는 끌고, 그룹 · 구성원 노드는 받는다. GeoServer 의 옮길 수 있는 마디도 끈다(전환 마법사). */
 function dragProps(serverId: string, node: TreeNode, offline: boolean) {
   const target = node.group ? { workspace: node.group.workspace, group: node.group.name, before: null as number | null }
     : node.member ? { workspace: node.member.workspace, group: node.member.group, before: node.member.index } : null;
   const key = keyOf(serverId, node.path);
   return {
-    draggable: (Boolean(node.layer) || canMigrateWorkspace(serverId, node)) && !offline,
+    draggable: (Boolean(node.layer) || canMigrate(serverId, node.path)) && !offline,
     onDragStart: (event: React.DragEvent) => {
-      if (canMigrateWorkspace(serverId, node)) {
-        event.dataTransfer.setData(WORKSPACE_DRAG_TYPE, JSON.stringify({ serverId, workspace: node.label }));
-        event.dataTransfer.setData('text/plain', node.label);
-        event.dataTransfer.effectAllowed = 'copy';
-        return;
-      }
+      const migrate = canMigrate(serverId, node.path);
+      if (migrate) { startMigrationDrag(event, serverId, node.path, node.label); event.dataTransfer.effectAllowed = 'copy'; }
       if (!node.layer) return;
       event.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ serverId, layer: node.layer }));
       event.dataTransfer.setData('text/plain', node.layer);
@@ -466,7 +475,7 @@ function TreeRow({ serverId, node, depth, active, offline, siblings, index, pare
         style={{ paddingLeft: treeInset(depth) }}
         onContextMenu={menuTriggers(node.label, () => nodeMenu(serverId, node, router, active, offline)).onContextMenu}
         {...dragProps(serverId, node, offline)}
-        title={node.layer ? t('끌어서 레이어 그룹에 넣거나, 구성원 위에 놓아 차례를 바꿉니다') : canMigrateWorkspace(serverId, node) ? t('끌어서 TASTEGEO 연결에 놓으면 GeoServer 전환 마법사를 엽니다') : undefined}
+        title={node.layer ? t('끌어서 레이어 그룹에 넣거나, 구성원 위에 놓아 차례를 바꿉니다') : canMigrate(serverId, node.path) ? t('끌어서 TASTEGEO 연결에 놓으면 GeoServer 전환 마법사를 엽니다') : undefined}
       >
         {node.expandable ? (
           <button type="button" data-tree-toggle tabIndex={-1} disabled={offline} onClick={() => toggle(serverId, node.path)} aria-label={open ? t('{0} 접기', node.label) : t('{0} 펼치기', node.label)} className="grid size-5 shrink-0 place-items-center text-muted enabled:hover:text-ink disabled:cursor-not-allowed">
@@ -913,7 +922,7 @@ export function ServerExplorer() {
           return (
             <li key={one.id} role="treeitem" aria-expanded={open} aria-selected={(pickedConnection ?? summaryId) === one.id}>
               {/* 칠하기는 늘 하나 — 누른 연결 줄, 아니면 지금 화면의 노드. 쓰는 연결은 파란 굵은 이름으로도 알린다. */}
-              <div className={`group flex items-center rounded ${(pickedConnection ?? summaryId) === one.id ? 'bg-[var(--bg-chosen)]' : ''} ${dropTarget === keyOf(one.id, '') ? 'ring-2 ring-inset ring-[var(--accent)]' : ''}`} style={{ paddingLeft: treeInset(1) }} {...migrationDropProps(one, router)}>
+              <div className={`group flex items-center rounded ${(pickedConnection ?? summaryId) === one.id ? 'bg-[var(--bg-chosen)]' : ''} ${dropTarget === keyOf(one.id, '') ? 'ring-2 ring-inset ring-[var(--accent)]' : ''}`} style={{ paddingLeft: treeInset(1) }} title={one.kind === 'geoserver' ? t('끌어서 TASTEGEO 연결에 놓으면 GeoServer 전환 마법사를 엽니다') : undefined} {...migrationDropProps(one, router, offline)}>
                 <button type="button" data-tree-toggle tabIndex={-1} onClick={() => toggle(one.id, '')} aria-label={open ? t('{0} 접기', one.name) : t('{0} 펼치기', one.name)} className="grid h-6 w-5 shrink-0 place-items-center text-muted hover:text-ink">
                   <ChevronRight size={14} aria-hidden="true" className={`transition-transform ${open ? 'rotate-90' : ''}`} />
                 </button>
