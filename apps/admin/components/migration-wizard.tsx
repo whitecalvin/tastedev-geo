@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, LoaderCircle, Upload } from 'lucide-react';
 import type { ApiErrorBody } from '@/lib/tastegeo/types';
 import type { RestMigrationReport } from '@/lib/tastegeo/migration';
@@ -54,11 +55,13 @@ export function MigrationWizard() {
   const { servers } = useServers();
   const geoservers = servers.filter((one) => one.kind === 'geoserver');
   const targets = servers.filter((one) => one.kind === 'tastegeo');
-  const [pickedSource, setSource] = useTabState('migration.source', '');
-  const [pickedTarget, setTarget] = useTabState('migration.target', '');
+  // 탐색기에서 GeoServer 워크스페이스를 TASTEGEO 연결에 끌어 놓으면 주소에 출발 · 대상 · 워크스페이스가 실려 온다(server-explorer.tsx).
+  const query = useSearchParams();
+  const [pickedSource, setSource] = useTabState('migration.source', query.get('source') ?? '');
+  const [pickedTarget, setTarget] = useTabState('migration.target', query.get('target') ?? '');
   const source = geoservers.some((one) => one.id === pickedSource) ? pickedSource : geoservers[0]?.id ?? '';
   const target = targets.some((one) => one.id === pickedTarget) ? pickedTarget : targets[0]?.id ?? '';
-  const [workspace, setWorkspace] = useTabState('migration.workspace', '');
+  const [workspace, setWorkspace] = useTabState('migration.workspace', query.get('workspace') ?? '');
   const [workspaces, setWorkspaces] = useState<string[]>([]);
   const [report, setReport] = useTabState<RestMigrationReport | null>('migration.restReport', null);
   // 설정 묶음은 클 수 있어 탭에 남기지 않는다 — 화면을 새로 열면 점검부터 다시 한다.

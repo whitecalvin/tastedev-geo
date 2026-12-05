@@ -672,6 +672,25 @@ test('GeoServer 전환 마법사 — 점검하고 파일과 설정을 옮긴 뒤
   await expect(page.getByText('3 → 3')).toBeVisible();
 });
 
+test('GeoServer 워크스페이스를 TASTEGEO 연결에 끌어 놓으면 그 범위로 전환 마법사가 열린다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  const created = await page.request.post('/api/servers', {
+    headers: { origin: new URL(page.url()).origin },
+    data: { name: '끌어 놓기 대상 TASTEGEO', kind: 'tastegeo', baseUrl: `http://127.0.0.1:${MOCK_PORT}/target/geoserver`, authMode: 'basic', username: 'admin', secret: 'geoserver' },
+  });
+  expect(created.status()).toBe(201);
+  await page.reload();
+  const tree = page.getByRole('tree', { name: '연결 트리' });
+  await tree.locator('[data-node][data-tree-label="워크스페이스"]').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '펼치기' }).click();
+  await tree.locator('[data-node][data-tree-label="topp"]').first().dragTo(tree.locator('[data-server][data-tree-label="끌어 놓기 대상 TASTEGEO"]'));
+  await expect(page).toHaveURL(/\/admin\/servers\/migration\?/);
+  await expect(page.getByRole('combobox', { name: '원본 GeoServer' })).toHaveValue(/.+/);
+  await expect(page.getByRole('combobox', { name: '대상 TASTEGEO' }).locator('option:checked')).toHaveText('끌어 놓기 대상 TASTEGEO');
+  await expect(page.getByLabel('범위(워크스페이스, 비우면 서버 전체)')).toHaveValue('topp');
+});
+
 test('요청 제한 화면은 규칙을 양식으로 더하고, 틀린 줄을 알려 주며 저장한다(모의 서버에만)', async ({ page }) => {
   await login(page);
   await chooseTasteGeo(page, '제한용 TASTEGEO');

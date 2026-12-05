@@ -438,6 +438,7 @@
   "끌어서 속성 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비": "Drag to resize the properties panel · Double-click to reset width",
   "끌어서 왼쪽 판의 너비를 바꿉니다 · 두 번 누르면 처음 너비": "Drag to resize the left panel · Double-click to reset width",
   "끌어서 차례를 바꿉니다": "Drag to reorder",
+  "끌어서 TASTEGEO 연결에 놓으면 GeoServer 전환 마법사를 엽니다": "Drop on a TASTEGEO connection to open the GeoServer migration wizard",
   "끔": "Off",
   "끝": "Done",
   "끝 색": "End colour",
