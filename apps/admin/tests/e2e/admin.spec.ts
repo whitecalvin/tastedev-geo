@@ -259,6 +259,19 @@ test('트리에서 고른 워크스페이스는 상세 창 대신 표의 줄을 
   await expect(page.getByRole('complementary', { name: 'topp 상세' })).toBeVisible();
 });
 
+test('연결 표시 없이 연 주소(즐겨찾기 · 직접 입력)는 확인 화면 없이 지금 연결로 열린다', async ({ page }) => {
+  await login(page);
+  await chooseConnection(page);
+  await page.goto('/admin/catalog/workspaces?name=topp');
+  await expect(page).toHaveURL(/__connectionVersion=[0-9a-f]{8,}/);
+  await expect(page.getByText('연결 설정 확인이 필요합니다.')).toHaveCount(0);
+  await expect(page.locator('tr[data-row="topp"]')).toBeVisible();
+  // 판 값이 빈 채로 저장된 탭 주소도 같다.
+  await page.goto(page.url().replace(/__connectionVersion=[^&]*/, '__connectionVersion='));
+  await expect(page).toHaveURL(/__connectionVersion=[0-9a-f]{8,}/);
+  await expect(page.locator('tr[data-row="topp"]')).toBeVisible();
+});
+
 test('트리 메뉴로 워크스페이스 설정을 복사해 다른 워크스페이스에 붙여넣는다(미리 보기 → 적용, 모의 서버에만)', async ({ page }) => {
   await login(page);
   await chooseConnection(page);
