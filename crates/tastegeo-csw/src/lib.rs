@@ -1027,6 +1027,14 @@ mod tests {
         assert_eq!(ids(&xml(&near("Beyond", "deg")).unwrap()), ["kr:sido"]);
         assert!(xml(&near("DWithin", "km")).is_err());
         assert_eq!(
+            found("DWITHIN(ows:BoundingBox, POINT(-103 44), 1, degrees)"),
+            ["sf:roads", "topp:states"]
+        );
+        assert_eq!(
+            found("BEYOND(ows:BoundingBox, POINT(-103 44), 1, degrees)"),
+            ["kr:sido"]
+        );
+        assert_eq!(
             ids(&xml(r#"<ogc:Intersects><ogc:PropertyName>ows:BoundingBox</ogc:PropertyName><gml:Point srsName="urn:ogc:def:crs:OGC:1.3:CRS84"><gml:pos>127 37</gml:pos></gml:Point></ogc:Intersects>"#).unwrap()),
             ["kr:sido"]
         );

@@ -1,5 +1,10 @@
+<!-- BEGIN CQL DISTANCE 20261217 -->
+> 2026-12-17: CQL 에서 거리 조건 `DWITHIN(속성, 도형, 거리, 단위)` 와 `BEYOND(...)` 를 받는다. 공용 해석기를 고쳤으므로 WFS `CQL_FILTER` · CSW `constraint` 등 CQL 을 받는 곳 모두에 적용되고, 평가와 PostGIS `ST_DWithin` 변환은 XML 필터의 거리 조건과 같은 경로를 쓴다. 단위는 meters · kilometers · feet · degrees(단 · 복수 · 약자)이며, 인자 수 · 음수 · 숫자 아님 · 모르는 단위는 구문 오류로 거절한다. 전에는 CQL 의 DWITHIN 을 「지원 안 함」으로 거절했다.
+> 확인: 필터 크레이트 시험(평가 · 해석 · 오류 6종), WFS KVP `CQL_FILTER` 계획 · PostGIS 변환 시험, CSW CQL 거리 검색 시험, 필터 · CSW · WFS clippy 통과. 실제 서버와 QGIS 로는 확인하지 않았다.
+<!-- END CQL DISTANCE 20261217 -->
+
 <!-- BEGIN CSW SPATIAL 20261217 -->
-> 2026-12-17: CSW 검색 조건에 BBOX 외 공간 연산(Intersects · Disjoint · Within · Contains)과 거리 연산(DWithin · Beyond)을 추가했다. 레코드의 범위(`ows:BoundingBox`)를 사각형으로 보고 점 · 선 · 면과 비교한다. 공간 연산은 CQL 과 OGC Filter 둘 다, 거리 연산은 OGC Filter 로 받는다(CQL 해석기는 아직 거리 조건을 받지 않음). 좌표계는 EPSG:4326 · CRS84, 거리 단위는 도(degree)만 받고 나머지는 오류로 거절한다. GetCapabilities 의 Filter_Capabilities 에 연산자와 도형 종류를 알린다.
+> 2026-12-17: CSW 검색 조건에 BBOX 외 공간 연산(Intersects · Disjoint · Within · Contains)과 거리 연산(DWithin · Beyond)을 추가했다. 레코드의 범위(`ows:BoundingBox`)를 사각형으로 보고 점 · 선 · 면과 비교한다. 공간 · 거리 연산 모두 CQL 과 OGC Filter 로 받는다. 좌표계는 EPSG:4326 · CRS84, 거리 단위는 도(degree)만 받고 나머지는 오류로 거절한다. GetCapabilities 의 Filter_Capabilities 에 연산자와 도형 종류를 알린다.
 > 확인: CSW 크레이트 시험(CQL 네 연산 · XML Intersects · DWithin · Beyond · 다른 좌표계와 km 거절 · 능력 문서), 서버 CSW 시험, 저장소 크레이트 시험, clippy 통과. QGIS MetaSearch · OWSLib 로는 확인하지 않았다.
 > 한계: 작성자 · 등록일 항목은 레코드에 자료가 없어 여전히 빈 값이다. 거리는 도 단위 평면 거리다.
 <!-- END CSW SPATIAL 20261217 -->

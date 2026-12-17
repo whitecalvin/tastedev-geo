@@ -204,7 +204,14 @@ pub fn parse_cql(input: &str, limits: FilterLimits) -> Result<Expression, Filter
 }
 
 const SPATIAL_PLACEHOLDER: &str = "__tastegeo_spatial_";
-const SPATIAL_OPERATORS: [&str; 4] = ["INTERSECTS", "DISJOINT", "WITHIN", "CONTAINS"];
+const SPATIAL_OPERATORS: [&str; 6] = [
+    "INTERSECTS",
+    "DISJOINT",
+    "WITHIN",
+    "CONTAINS",
+    "DWITHIN",
+    "BEYOND",
+];
 
 /// Replaces each spatial predicate (`INTERSECTS(geom, POINT(1 1))`, …) outside quotes with a
 /// placeholder word (`__tastegeo_spatial_0__`) and returns the predicates in order.
@@ -296,11 +303,14 @@ fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Express
     let Some(open) = input.find('(') else {
         return Ok(None);
     };
+    // `Err` is a distance operator, which takes a distance and a unit after the geometry.
     let operator = match input[..open].trim().to_ascii_uppercase().as_str() {
-        "INTERSECTS" => SpatialOperator::Intersects,
-        "DISJOINT" => SpatialOperator::Disjoint,
-        "WITHIN" => SpatialOperator::Within,
-        "CONTAINS" => SpatialOperator::Contains,
+        "INTERSECTS" => Ok(SpatialOperator::Intersects),
+        "DISJOINT" => Ok(SpatialOperator::Disjoint),
+        "WITHIN" => Ok(SpatialOperator::Within),
+        "CONTAINS" => Ok(SpatialOperator::Contains),
+        "DWITHIN" => Err(DistanceOperator::Within),
+        "BEYOND" => Err(DistanceOperator::Beyond),
         _ => return Ok(None),
     };
     if !input.ends_with(')') {
@@ -308,7 +318,8 @@ fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Express
     }
     let arguments = &input[open + 1..input.len() - 1];
     let mut depth = 0_usize;
-    let mut separator = None;
+    let mut parts = Vec::new();
+    let mut start = 0;
     for (index, character) in arguments.char_indices() {
         match character {
             '(' => {
@@ -319,14 +330,18 @@ fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Express
             }
             ')' => depth = depth.checked_sub(1).ok_or(FilterError::Syntax)?,
             ',' if depth == 0 => {
-                separator = Some(index);
-                break;
+                parts.push(arguments[start..index].trim());
+                start = index + 1;
             }
             _ => {}
         }
     }
-    let separator = separator.ok_or(FilterError::Syntax)?;
-    let property = arguments[..separator].trim();
+    parts.push(arguments[start..].trim());
+    let wanted = if operator.is_ok() { 2 } else { 4 };
+    if parts.len() != wanted {
+        return Err(FilterError::Syntax);
+    }
+    let property = parts[0];
     let property = property
         .strip_prefix('"')
         .and_then(|quoted| quoted.strip_suffix('"'))
@@ -340,7 +355,7 @@ fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Express
         return Err(FilterError::Syntax);
     }
     let decoded = tastegeo_geometry::from_wkt(
-        arguments[separator + 1..].trim(),
+        parts[1],
         GeometryLimits {
             max_input_bytes: limits.max_input_bytes,
             max_coordinates: limits.max_nodes.saturating_mul(1024),
@@ -348,11 +363,29 @@ fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Express
         },
     )
     .map_err(|_| FilterError::Syntax)?;
-    Ok(Some(Expression::Spatial {
-        property: property.to_owned(),
-        operator,
-        geometry: decoded.geometry,
-        crs: decoded.srid.map(CrsId::Epsg),
+    let crs = decoded.srid.map(CrsId::Epsg);
+    Ok(Some(match operator {
+        Ok(operator) => Expression::Spatial {
+            property: property.to_owned(),
+            operator,
+            geometry: decoded.geometry,
+            crs,
+        },
+        Err(operator) => {
+            let distance = parts[2]
+                .parse::<f64>()
+                .ok()
+                .filter(|distance| distance.is_finite() && *distance >= 0.0)
+                .ok_or(FilterError::Syntax)?;
+            Expression::Distance {
+                property: property.to_owned(),
+                operator,
+                geometry: decoded.geometry,
+                crs,
+                distance,
+                unit: distance_unit(parts[3]).ok_or(FilterError::Syntax)?,
+            }
+        }
     }))
 }
 
@@ -1007,10 +1040,14 @@ fn distance_unit(value: &str) -> Option<DistanceUnit> {
         "m"
         | "metre"
         | "meter"
+        | "metres"
+        | "meters"
         | "#metre"
         | "urn:ogc:def:uom:ogc:1.0:metre"
         | "http://www.opengis.net/def/uom/ogc/1.0/metre" => Some(DistanceUnit::Metre),
-        "km" | "kilometre" | "kilometer" => Some(DistanceUnit::Kilometre),
+        "km" | "kilometre" | "kilometer" | "kilometres" | "kilometers" => {
+            Some(DistanceUnit::Kilometre)
+        }
         "ft" | "foot" | "feet" => Some(DistanceUnit::Foot),
         _ => None,
     }
@@ -3148,13 +3185,6 @@ mod tests {
     fn unsupported_filter_operations_are_never_silently_ignored() {
         let xml = br#"<Filter xmlns="http://www.opengis.net/fes/2.0"><DWithin><ValueReference>geom</ValueReference><Literal>POINT (0 0)</Literal></DWithin></Filter>"#;
         assert!(parse_filter_xml(xml, FilterLimits::default()).is_err());
-        assert_eq!(
-            parse_cql(
-                "DWITHIN(geom, POINT(0 0), 10, meters)",
-                FilterLimits::default()
-            ),
-            Err(FilterError::Unsupported)
-        );
     }
 
     #[test]
@@ -3184,9 +3214,35 @@ mod tests {
                 true,
             ),
             ("DISJOINT(geom, SRID=4326;POINT(20 20))", true),
+            ("DWITHIN(geom, SRID=4326;POINT(12 5), 3, degrees)", true),
+            ("DWITHIN(geom, SRID=4326;POINT(12 5), 1, degrees)", false),
+            ("BEYOND(geom, SRID=4326;POINT(12 5), 1, degrees)", true),
+            (
+                "dwithin(geom, SRID=4326;POINT(12 5), 3, degrees) AND name = 'area'",
+                true,
+            ),
         ] {
             let expression = parse_cql(input, FilterLimits::default()).unwrap();
             assert_eq!(evaluate(&expression, &feature, &schema()), Ok(expected));
+        }
+
+        assert!(matches!(
+            parse_cql("DWITHIN(geom, POINT(1 2), 2.5, kilometers)", FilterLimits::default()),
+            Ok(Expression::Distance { operator: DistanceOperator::Within, distance, unit: DistanceUnit::Kilometre, crs: None, .. }) if (distance - 2.5).abs() < f64::EPSILON
+        ));
+        for wrong in [
+            "DWITHIN(geom, POINT(1 2), 10)",
+            "DWITHIN(geom, POINT(1 2), -1, meters)",
+            "DWITHIN(geom, POINT(1 2), ten, meters)",
+            "DWITHIN(geom, POINT(1 2), 10, parsecs)",
+            "BEYOND(geom, POINT(1 2), 10, meters, 1)",
+            "INTERSECTS(geom, POINT(1 2), 10)",
+        ] {
+            assert_eq!(
+                parse_cql(wrong, FilterLimits::default()),
+                Err(FilterError::Syntax),
+                "{wrong}"
+            );
         }
 
         let xml = br#"<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:Intersects><fes:ValueReference>geom</fes:ValueReference><gml:Point srsName="EPSG:4326"><gml:pos>1 1</gml:pos></gml:Point></fes:Intersects></fes:Filter>"#;

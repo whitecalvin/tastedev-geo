@@ -16797,6 +16797,30 @@ mod tests {
     }
 
     #[test]
+    fn cql_filter_takes_distance_conditions_like_xml() {
+        let plan = plan_get_feature(
+            &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads&CQL_FILTER=DWITHIN%28geom%2C%20POINT%28127%2037%29%2C%200.25%2C%20degrees%29"),
+            100,
+        )
+        .unwrap();
+        assert!(matches!(
+            plan.filter.as_ref(),
+            Some(Expression::Distance {
+                operator: tastegeo_filter::DistanceOperator::Within,
+                unit: tastegeo_datastore_api::DistanceUnit::Degree,
+                ..
+            })
+        ));
+        assert!(
+            tastegeo_filter::lower(
+                plan.filter.as_ref().unwrap(),
+                &catalog().feature_types[0].schema
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
     fn xml_post_preserves_allowlisted_function_filter_for_shared_lowering() {
         let xml = br#"<wfs:GetFeature xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0" service="WFS" version="2.0.0"><wfs:Query typeNames="demo:roads"><fes:Filter><fes:PropertyIsEqualTo><fes:Function name="strToLowerCase"><fes:ValueReference>name</fes:ValueReference></fes:Function><fes:Literal>main</fes:Literal></fes:PropertyIsEqualTo></fes:Filter></wfs:Query></wfs:GetFeature>"#;
         let context = request_context_from_xml("function-filter".into(), xml, 4096).unwrap();
