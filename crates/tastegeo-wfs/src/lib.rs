@@ -12893,6 +12893,29 @@ fn write_wfs_110_filter_capabilities(xml: &mut String) {
     xml.push_str("</ogc:FunctionNames></ogc:Functions></ogc:ArithmeticOperators></ogc:Scalar_Capabilities><ogc:Id_Capabilities><ogc:FID/><ogc:EID/></ogc:Id_Capabilities></ogc:Filter_Capabilities>");
 }
 
+/// `GeoServer`'s KVP `DescribeFeatureType` resolves a prefix that names a catalog workspace before
+/// any `NAMESPACES` binding; the binding only maps prefixes the catalog does not know.
+fn describe_catalog_prefixed_type<'a>(
+    context: &RequestContext,
+    catalog: &'a WfsCatalog,
+    requested: &str,
+) -> Option<Result<&'a PublishedFeatureType, WfsError>> {
+    if context.encoding != RequestEncoding::Kvp {
+        return None;
+    }
+    let (prefix, _) = requested.split_once(':')?;
+    let known = catalog.feature_types.iter().any(|published| {
+        published
+            .name
+            .split_once(':')
+            .is_some_and(|(owner, _)| owner == prefix)
+    });
+    known.then(|| {
+        parse_kvp_namespace_bindings(context)?;
+        resolve_published_type(catalog, requested)
+    })
+}
+
 /// Resolves named schema selections to the same published identities used for execution.
 ///
 /// # Errors
@@ -12924,7 +12947,8 @@ pub fn canonical_describe_feature_type_names(
             if n.is_empty() {
                 return Err(WfsError::InvalidParameter("DescribeFeatureType"));
             }
-            let p = resolve_context_published_type(context, catalog, n)
+            let p = describe_catalog_prefixed_type(context, catalog, n)
+                .unwrap_or_else(|| resolve_context_published_type(context, catalog, n))
                 .map_err(|_| WfsError::InvalidParameter("DescribeFeatureType"))?;
             if !seen.insert(p.name.clone()) {
                 return Err(WfsError::InvalidParameter("DescribeFeatureType"));
@@ -13646,8 +13670,16 @@ mod tests {
         let local =
             context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES=roads");
         assert!(canonical_describe_feature_type_names(&local, &ambiguous).is_err());
-        let spoofed=context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES=demo:roads&NAMESPACES=xmlns(demo,urn:wrong)");
-        assert!(canonical_describe_feature_type_names(&spoofed, &catalog).is_err());
+        // Like GeoServer, a catalog prefix wins over a conflicting NAMESPACES binding.
+        let rebound=context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES=demo:roads&NAMESPACES=xmlns(demo,urn:wrong)");
+        assert_eq!(
+            canonical_describe_feature_type_names(&rebound, &catalog).unwrap(),
+            vec!["demo:roads"]
+        );
+        let unknown=context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES=demo:rivers&NAMESPACES=xmlns(demo,urn:demo%26roads)");
+        assert!(canonical_describe_feature_type_names(&unknown, &catalog).is_err());
+        let malformed=context(b"SERVICE=WFS&REQUEST=DescribeFeatureType&VERSION=2.0.0&TYPENAMES=demo:roads&NAMESPACES=xmlns(demo");
+        assert!(canonical_describe_feature_type_names(&malformed, &catalog).is_err());
     }
 
     #[test]
