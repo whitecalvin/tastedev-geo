@@ -651,3 +651,7 @@ hs_err_pid*.log
 !/resources/verification/release-warning-cleanup-20261202/RESULT.ko.md
 # graphify knowledge-graph output (local, regenerated on demand).
 /graphify-out/
+
+# GeoServer reference3 re-comparison of the remaining 30 differences (2026-12-17).
+!/resources/verification/reference3-diff30-20261217/
+!/resources/verification/reference3-diff30-20261217/**

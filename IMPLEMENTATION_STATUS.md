@@ -2,7 +2,7 @@
 > 2026-12-15: GeoServer 3.x 대비 남아 있던 차이 30개(`resources/verification/reference3-v034-current-20261102/current-results.json`)를 하나씩 판정했다.
 > 고친 것 4개: KVP `DescribeFeatureType` 에서 `NAMESPACES` 가 카탈로그에 있는 워크스페이스 접두어를 다른 URI 로 묶어도, GeoServer(`QNameKvpParser` · `DescribeFeatureTypeKvpRequestReader`)처럼 카탈로그 접두어를 먼저 써서 스키마를 돌려준다. 선언은 카탈로그에 없는 접두어에만 쓴다. GetFeature · XML 요청의 해석은 GeoServer 도 다르므로 그대로 둔다.
 > 그대로 둔 것 26개: `/ows` 의 WMTS 16개(GeoServer 는 `/ows` 에서 WMTS 를 받지 않아 「서비스 없음」을 돌려주고, TASTEGEO 는 처리한다. 같은 요청을 GeoServer `/gwc/service/wmts` 로 보낸 결과와 TASTEGEO `/ows` 응답은 모두 같다), WCS 2.0.1 GetCapabilities 의 `ACCEPTFORMATS` 6개(GeoServer 는 어떤 값이든 400, TASTEGEO 는 받아들인다), WFS GeoJSON 형식 표기의 `charset=utf-8` 4개(RFC 8259 의 `application/json` 에는 charset 매개변수가 없고 클라이언트가 보지 않는다). 모두 TASTEGEO 가 받아 주는 쪽이라 GeoServer 클라이언트가 막히지 않는다.
-> 확인: `tastegeo-wfs` 시험 174개 · 서버 DescribeFeatureType 시험 · clippy 통과. 격리 GeoServer 와 다시 비교하는 627개 조건 실행은 하지 않았다.
+> 확인: `tastegeo-wfs` 시험 174개 · 서버 DescribeFeatureType 시험 · clippy 통과. 2026-12-17 에 저장된 GeoServer 응답으로 627개 조건을 현재 개발판에 다시 실행했다: 601개 같음 · 26개 다름, 바뀐 응답은 고친 4개뿐이고 새로 달라진 조건은 없다(`resources/verification/reference3-diff30-20261217`). GeoServer 를 다시 띄우지는 않았다.
 > 26개는 `docs/known-differences-policy.json` 의 승인 차이로 넣지 않는다. 그 목록은 만료일이 있는 임시 예외용이고(자체 시험도 승인 0개를 기대), 이 26개는 고칠 계획이 없는 의도한 동작이다.
 <!-- END REFERENCE3 DIFF30 20261215 -->
 
