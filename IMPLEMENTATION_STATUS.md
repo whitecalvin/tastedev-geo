@@ -1,3 +1,9 @@
+<!-- BEGIN CLUSTER LOGIN LOCKOUT 20261217 -->
+> 2026-12-17: 클러스터의 로그인 실패 잠금을 모든 서버가 함께 센다. 설정 사용자와 관리 디렉터리 사용자의 Basic 로그인 실패를 상태 파일 옆 `<상태 파일>.logins` 에 파일 잠금을 걸고 기록하므로, 어느 서버에서 틀려도 횟수가 하나로 쌓이고(기본 5번 · 300초) 잠금이 같다. 다른 서버는 실패를 기록할 때와 확인 간격마다 파일을 읽어 잠금을 따른다. 성공한 로그인은 그 사용자의 실패 기록이 있을 때만 파일에 쓴다. 공유 파일을 쓸 수 없으면 그 서버만 따로 센다.
+> 확인: 공유 파일 단위 시험 4개(두 서버 합산 · 잠금 전달 · 성공 시 초기화 · 표 한도 · 파일 오류 시 자체 잠금 · 만료)와 실제 `AppState` 두 개를 클러스터로 묶어 두 서버에 나눈 실패 3번으로 잠기는 시험, 기존 로그인 · 클러스터 시험, 서버 크레이트 clippy 통과. 실제 여러 프로세스 · 여러 장비로는 확인하지 않았다.
+> 한계: 잠긴 사용자는 다른 서버에서 다음 확인 때까지 맞는 비밀번호로 로그인할 수 있다(서버마다 많아야 한 번 더). 요청 제한(흐름 제어)은 GeoServer 와 같이 서버마다 따로 센다.
+<!-- END CLUSTER LOGIN LOCKOUT 20261217 -->
+
 <!-- BEGIN REFERENCE3 DIFF30 20261215 -->
 > 2026-12-15: GeoServer 3.x 대비 남아 있던 차이 30개(`resources/verification/reference3-v034-current-20261102/current-results.json`)를 하나씩 판정했다.
 > 고친 것 4개: KVP `DescribeFeatureType` 에서 `NAMESPACES` 가 카탈로그에 있는 워크스페이스 접두어를 다른 URI 로 묶어도, GeoServer(`QNameKvpParser` · `DescribeFeatureTypeKvpRequestReader`)처럼 카탈로그 접두어를 먼저 써서 스키마를 돌려준다. 선언은 카탈로그에 없는 접두어에만 쓴다. GetFeature · XML 요청의 해석은 GeoServer 도 다르므로 그대로 둔다.

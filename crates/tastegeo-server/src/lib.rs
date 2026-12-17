@@ -395,6 +395,12 @@ pub trait Authenticator: Send + Sync {
     /// Returns a non-disclosing error when credentials are invalid or cannot be verified.
     fn authenticate(&self, headers: &HeaderMap) -> Result<Option<Principal>, AuthenticationError>;
 
+    /// Counts failed sign-ins in the shared `path` together with the other cluster servers.
+    fn share_lockout(&self, _path: &std::path::Path) {}
+
+    /// Takes over the failed sign-ins and lockouts the other cluster servers recorded.
+    fn refresh_lockout(&self) {}
+
     /// Returns bounded non-secret role metadata known to this authenticator.
     fn role_names(&self) -> std::collections::BTreeSet<String> {
         std::collections::BTreeSet::new()
@@ -13167,8 +13173,7 @@ impl Authenticator for BearerTokenAuthenticator {
 
 pub struct LocalBasicAuthenticator {
     users: Arc<tastegeo_security::LocalUserStore>,
-    failures: StdMutex<std::collections::BTreeMap<String, LocalAuthFailure>>,
-    lockout: LocalAuthLockoutPolicy,
+    failures: login_lockout::LoginFailures,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -13186,12 +13191,6 @@ impl Default for LocalAuthLockoutPolicy {
             maximum_subjects: 10_000,
         }
     }
-}
-
-#[derive(Debug, Clone, Copy)]
-struct LocalAuthFailure {
-    failures: u32,
-    locked_until: Option<Instant>,
 }
 
 impl LocalBasicAuthenticator {
@@ -13223,60 +13222,28 @@ impl LocalBasicAuthenticator {
         }
         Ok(Self {
             users,
-            failures: StdMutex::new(std::collections::BTreeMap::new()),
-            lockout,
+            failures: login_lockout::LoginFailures::new(lockout),
         })
     }
 
-    fn is_locked(&self, subject: &str, now: Instant) -> Result<bool, AuthenticationError> {
-        let mut failures = self
-            .failures
-            .lock()
-            .map_err(|_| AuthenticationError::Failed)?;
-        let Some(failure) = failures.get(subject).copied() else {
-            return Ok(false);
-        };
-        if failure.locked_until.is_some_and(|until| until > now) {
-            return Ok(true);
-        }
-        if failure.locked_until.is_some() {
-            failures.remove(subject);
-        }
-        Ok(false)
-    }
-
     fn record_failure(&self, subject: &str, now: Instant) -> Result<(), AuthenticationError> {
-        let mut failures = self
-            .failures
-            .lock()
-            .map_err(|_| AuthenticationError::Failed)?;
-        failures.retain(|_, failure| failure.locked_until.is_none_or(|until| until > now));
-        if !failures.contains_key(subject) && failures.len() >= self.lockout.maximum_subjects {
-            return Err(AuthenticationError::Failed);
+        if self.failures.record(subject, now, false) {
+            Ok(())
+        } else {
+            Err(AuthenticationError::Failed)
         }
-        let failure = failures
-            .entry(subject.to_owned())
-            .or_insert(LocalAuthFailure {
-                failures: 0,
-                locked_until: None,
-            });
-        failure.failures = failure.failures.saturating_add(1);
-        if failure.failures >= self.lockout.maximum_failures {
-            failure.locked_until = now.checked_add(self.lockout.lockout_duration);
-        }
-        Ok(())
-    }
-
-    fn clear_failures(&self, subject: &str) -> Result<(), AuthenticationError> {
-        self.failures
-            .lock()
-            .map_err(|_| AuthenticationError::Failed)?
-            .remove(subject);
-        Ok(())
     }
 }
 
 impl Authenticator for LocalBasicAuthenticator {
+    fn share_lockout(&self, path: &std::path::Path) {
+        self.failures.share(path.to_path_buf());
+    }
+
+    fn refresh_lockout(&self) {
+        self.failures.refresh();
+    }
+
     fn authenticate(&self, headers: &HeaderMap) -> Result<Option<Principal>, AuthenticationError> {
         use base64::Engine as _;
 
@@ -13307,13 +13274,13 @@ impl Authenticator for LocalBasicAuthenticator {
             return Err(AuthenticationError::Failed);
         }
         let now = Instant::now();
-        if self.is_locked(subject, now)? {
+        if self.failures.locked(subject, now) {
             return Err(AuthenticationError::Failed);
         }
         let password = tastegeo_security::SecretValue::from_owned(password.to_owned())
             .map_err(|_| AuthenticationError::Failed)?;
         if let Ok(principal) = self.users.authenticate(subject, &password) {
-            self.clear_failures(subject)?;
+            self.failures.record(subject, now, true);
             Ok(Some(principal))
         } else {
             self.record_failure(subject, now)?;
@@ -13377,8 +13344,7 @@ pub struct DirectoryAuthenticator {
     directory: Arc<std::sync::RwLock<tastegeo_security::SecurityDirectory>>,
     /// The provider keys fetched from the JWT settings' `jwksUri` (see [`refresh_jwt_keys`]).
     jwt_keys: Arc<std::sync::RwLock<Option<(String, tastegeo_security::jwt::JwtKeys)>>>,
-    failures: StdMutex<std::collections::BTreeMap<String, LocalAuthFailure>>,
-    lockout: LocalAuthLockoutPolicy,
+    failures: login_lockout::LoginFailures,
 }
 
 impl DirectoryAuthenticator {
@@ -13400,8 +13366,7 @@ impl DirectoryAuthenticator {
             inner,
             directory,
             jwt_keys,
-            failures: StdMutex::new(std::collections::BTreeMap::new()),
-            lockout: LocalAuthLockoutPolicy::default(),
+            failures: login_lockout::LoginFailures::new(LocalAuthLockoutPolicy::default()),
         }
     }
 
@@ -13412,47 +13377,25 @@ impl DirectoryAuthenticator {
     }
 
     fn locked(&self, subject: &str, now: Instant) -> bool {
-        let mut failures = self
-            .failures
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        match failures.get(subject).copied() {
-            Some(failure) if failure.locked_until.is_some_and(|until| until > now) => true,
-            Some(failure) if failure.locked_until.is_some() => {
-                failures.remove(subject);
-                false
-            }
-            _ => false,
-        }
+        self.failures.locked(subject, now)
     }
 
     fn record(&self, subject: &str, now: Instant, success: bool) {
-        let mut failures = self
-            .failures
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if success {
-            failures.remove(subject);
-            return;
-        }
-        failures.retain(|_, failure| failure.locked_until.is_none_or(|until| until > now));
-        if !failures.contains_key(subject) && failures.len() >= self.lockout.maximum_subjects {
-            return;
-        }
-        let failure = failures
-            .entry(subject.to_owned())
-            .or_insert(LocalAuthFailure {
-                failures: 0,
-                locked_until: None,
-            });
-        failure.failures = failure.failures.saturating_add(1);
-        if failure.failures >= self.lockout.maximum_failures {
-            failure.locked_until = now.checked_add(self.lockout.lockout_duration);
-        }
+        self.failures.record(subject, now, success);
     }
 }
 
 impl Authenticator for DirectoryAuthenticator {
+    fn share_lockout(&self, path: &std::path::Path) {
+        self.failures.share(path.to_path_buf());
+        self.inner.share_lockout(path);
+    }
+
+    fn refresh_lockout(&self) {
+        self.failures.refresh();
+        self.inner.refresh_lockout();
+    }
+
     fn authenticate(&self, headers: &HeaderMap) -> Result<Option<Principal>, AuthenticationError> {
         // A bearer JWT from the configured OpenID Connect provider signs its user in; a bad token is
         // refused. Other bearer tokens go to the configured authenticator.
@@ -13920,6 +13863,8 @@ impl AppState {
             .and_then(|runtime| runtime.durable_store())
             && let Some(nodes) = cluster_nodes_dir(store)
         {
+            self.authenticator
+                .share_lockout(&nodes.with_extension("logins"));
             self.wps_jobs
                 .share(nodes.with_extension("wps"), nodes, node.clone());
         }
@@ -15517,6 +15462,7 @@ mod csw;
 mod edit_operations;
 mod file_preparation;
 mod incomplete_maps;
+mod login_lockout;
 mod new_layers;
 pub mod publication_operations;
 mod recovery_catalog;
@@ -17414,6 +17360,7 @@ async fn cluster_check(
             write_cluster_heartbeat(store, cluster, sharing.is_ready());
         }
         sharing.wps_jobs.exchange();
+        sharing.authenticator.refresh_lockout();
         tiles
     })
     .await
@@ -32032,13 +31979,7 @@ mod tests {
             authenticator.authenticate(&headers("alice:local-password")),
             Err(AuthenticationError::Failed)
         );
-        authenticator
-            .failures
-            .lock()
-            .unwrap()
-            .get_mut("alice")
-            .unwrap()
-            .locked_until = Some(Instant::now());
+        authenticator.failures.expire("alice");
         assert_eq!(
             authenticator
                 .authenticate(&headers("alice:local-password"))
@@ -44828,6 +44769,90 @@ mod tests {
     }
 
     /// Two servers on one shared state file pick up each other's changes.
+    #[tokio::test]
+    async fn cluster_servers_share_failed_sign_ins_and_lockouts() {
+        use base64::Engine as _;
+
+        let state_dir = tempfile::tempdir().unwrap();
+        let source = tempfile::tempdir().unwrap();
+        let password = tastegeo_security::SecretValue::from_owned("local-password".into()).unwrap();
+        let node = |name: &str| {
+            let mut users = tastegeo_security::LocalUserStore::new();
+            users
+                .insert("alice", &password, BTreeSet::from(["reader".into()]))
+                .unwrap();
+            let authenticator = LocalBasicAuthenticator::with_lockout_policy(
+                Arc::new(users),
+                LocalAuthLockoutPolicy {
+                    maximum_failures: 3,
+                    lockout_duration: Duration::from_secs(60),
+                    maximum_subjects: 8,
+                },
+            )
+            .unwrap();
+            let runtime = Arc::new(
+                ReloadableOwsHandler::new_with_catalog(
+                    Arc::new(NamedOwsHandler("ows")),
+                    tastegeo_catalog::Catalog::default(),
+                )
+                .with_durable_store(durable_store(
+                    state_dir.path(),
+                    source.path(),
+                    1024 * 1024,
+                )),
+            );
+            AppState::new(RequestLimits::default())
+                .with_security(Arc::new(authenticator), Arc::new(Policy::new(Vec::new())))
+                .with_security_directory(Arc::default())
+                .with_ows_handler(runtime.clone())
+                .with_rest_catalog(runtime)
+                .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(
+                    "http://localhost/ows".to_owned(),
+                    OwsBootstrapLimits::default(),
+                )))
+                .with_cluster_sync(
+                    name.to_owned(),
+                    "127.0.0.1:8081".to_owned(),
+                    Duration::from_secs(3600),
+                    Arc::new(tokio::sync::Notify::new()),
+                )
+        };
+        let headers = |credential: &str| {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(credential);
+            let mut headers = HeaderMap::new();
+            headers.insert(
+                http::header::AUTHORIZATION,
+                format!("Basic {encoded}").parse().unwrap(),
+            );
+            headers
+        };
+        let (first, second) = (node("geo-a"), node("geo-b"));
+        for state in [&first, &second, &first] {
+            assert!(
+                state
+                    .authenticator
+                    .authenticate(&headers("alice:wrong"))
+                    .is_err()
+            );
+        }
+        // Three failures spread over two servers lock the user out on the server that saw the last.
+        assert!(
+            first
+                .authenticator
+                .authenticate(&headers("alice:local-password"))
+                .is_err()
+        );
+        // The other server follows at its next check; until then it still lets the user in.
+        let cluster = second.cluster.clone().unwrap();
+        let _ = cluster_check(&second, &cluster).await;
+        assert!(
+            second
+                .authenticator
+                .authenticate(&headers("alice:local-password"))
+                .is_err()
+        );
+    }
+
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn cluster_servers_sync_configuration_through_the_shared_state_file() {
