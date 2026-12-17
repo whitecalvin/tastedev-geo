@@ -649,3 +649,5 @@ hs_err_pid*.log
 # Release warning remediation record; generated build directories stay ignored.
 !/resources/verification/release-warning-cleanup-20261202/
 !/resources/verification/release-warning-cleanup-20261202/RESULT.ko.md
+# graphify knowledge-graph output (local, regenerated on demand).
+/graphify-out/
