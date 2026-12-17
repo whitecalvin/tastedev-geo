@@ -1,4 +1,5 @@
-//! When the definition of a layer or layer group last changed, as UTC RFC 3339 text to the second.
+//! When the definition of a layer or layer group first appeared and last changed, as UTC RFC 3339
+//! text to the second.
 
 use std::collections::BTreeMap;
 
@@ -10,19 +11,20 @@ fn text(time: DateTime<Utc>) -> String {
     time.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
-/// The change time `GeoServer` keeps in its files: `2022-09-27 23:39:44.130 UTC`.
-fn imported(values: &BTreeMap<String, String>) -> Option<String> {
-    let value = values
-        .get("dateModified")
-        .or_else(|| values.get("dateCreated"))?;
+/// The first of `keys` that `GeoServer` keeps in its files: `2022-09-27 23:39:44.130 UTC`.
+fn imported(values: &BTreeMap<String, String>, keys: &[&str]) -> Option<String> {
+    let value = keys.iter().find_map(|key| values.get(*key))?;
     NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S%.f UTC")
         .ok()
         .map(|time| text(time.and_utc()))
 }
 
 pub(crate) fn import(catalog: &mut Catalog, name: &str, values: &BTreeMap<String, String>) {
-    if let Some(time) = imported(values) {
+    if let Some(time) = imported(values, &["dateModified", "dateCreated"]) {
         catalog.modified.insert(name.to_owned(), time);
+    }
+    if let Some(time) = imported(values, &["dateCreated"]) {
+        catalog.created.insert(name.to_owned(), time);
     }
 }
 
@@ -30,6 +32,7 @@ pub(crate) fn validate(catalog: &Catalog) -> Result<(), CatalogError> {
     if catalog
         .modified
         .values()
+        .chain(catalog.created.values())
         .any(|value| value.len() > 40 || DateTime::parse_from_rfc3339(value).is_err())
     {
         return Err(CatalogError::InvalidName("change time"));
@@ -38,8 +41,8 @@ pub(crate) fn validate(catalog: &Catalog) -> Result<(), CatalogError> {
 }
 
 impl Catalog {
-    /// Sets the change time of every layer and layer group that differs from `before`, and drops
-    /// those of layers that are gone.
+    /// Sets the change time of every layer and layer group that differs from `before`, the creation
+    /// time of those `before` did not have, and drops both for layers that are gone.
     pub fn note_changes(&mut self, before: &Self, now: std::time::SystemTime) {
         let definition = |catalog: &Self, name: &str| {
             let layer = catalog.layers.get(name).cloned();
@@ -53,16 +56,23 @@ impl Catalog {
             )
         };
         let now = text(now.into());
+        let exists = |catalog: &Self, name: &str| {
+            catalog.layers.contains_key(name) || catalog.layer_groups.contains_key(name)
+        };
         let mut modified = std::mem::take(&mut self.modified);
-        modified.retain(|name, _| {
-            self.layers.contains_key(name) || self.layer_groups.contains_key(name)
-        });
+        let mut created = std::mem::take(&mut self.created);
+        modified.retain(|name, _| exists(self, name));
+        created.retain(|name, _| exists(self, name));
         for name in self.layers.keys().chain(self.layer_groups.keys()) {
             if definition(self, name) != definition(before, name) {
                 modified.insert(name.clone(), now.clone());
             }
+            if !exists(before, name) {
+                created.insert(name.clone(), now.clone());
+            }
         }
         self.modified = modified;
+        self.created = created;
     }
 }
 
@@ -87,6 +97,9 @@ mod tests {
             before
                 .modified
                 .insert(name.to_owned(), "2020-01-01T00:00:00Z".to_owned());
+            before
+                .created
+                .insert(name.to_owned(), "2019-01-01T00:00:00Z".to_owned());
         }
         let mut after = before.clone();
         after.layers.remove("a:gone");
@@ -118,15 +131,31 @@ mod tests {
                 ("a:two", "1970-01-01T00:00:00Z"),
             ]
         );
+        let created = after
+            .created
+            .iter()
+            .map(|(name, time)| (name.as_str(), time.as_str()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            created,
+            [
+                ("a:group", "1970-01-01T00:00:00Z"),
+                ("a:one", "2019-01-01T00:00:00Z"),
+                ("a:two", "2019-01-01T00:00:00Z"),
+            ]
+        );
         validate(&after).unwrap();
-        after.modified.insert("a:one".to_owned(), "soon".to_owned());
+        after.created.insert("a:one".to_owned(), "soon".to_owned());
         validate(&after).unwrap_err();
     }
 
     #[test]
     fn times_of_geoserver_files_are_read() {
         let read = |name: &str, value: &str| {
-            imported(&BTreeMap::from([(name.to_owned(), value.to_owned())]))
+            imported(
+                &BTreeMap::from([(name.to_owned(), value.to_owned())]),
+                &["dateModified", "dateCreated"],
+            )
         };
         assert_eq!(
             read("dateModified", "2022-09-27 23:39:44.130 UTC").as_deref(),
@@ -137,5 +166,19 @@ mod tests {
             Some("2022-09-27T23:39:44Z")
         );
         assert_eq!(read("dateModified", "yesterday"), None);
+        let mut catalog = Catalog::default();
+        let values = BTreeMap::from([
+            (
+                "dateCreated".to_owned(),
+                "2021-01-02 03:04:05.0 UTC".to_owned(),
+            ),
+            (
+                "dateModified".to_owned(),
+                "2022-09-27 23:39:44.1 UTC".to_owned(),
+            ),
+        ]);
+        import(&mut catalog, "a:one", &values);
+        assert_eq!(catalog.created["a:one"], "2021-01-02T03:04:05Z");
+        assert_eq!(catalog.modified["a:one"], "2022-09-27T23:39:44Z");
     }
 }

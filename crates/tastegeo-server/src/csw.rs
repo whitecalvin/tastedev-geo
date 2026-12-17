@@ -83,6 +83,7 @@ pub(super) fn answer(
     for record in &mut records {
         record.contact.clone_from(&contact);
         record.modified = catalog.modified.get(&record.id).cloned();
+        record.created = catalog.created.get(&record.id).cloned();
     }
     match tastegeo_csw::respond(
         &request,

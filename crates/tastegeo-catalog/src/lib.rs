@@ -490,6 +490,9 @@ pub struct Catalog {
     /// When a layer or layer group last changed, by name; see [`Catalog::note_changes`].
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub modified: BTreeMap<String, String>,
+    /// When a layer or layer group first appeared, by name; see [`Catalog::note_changes`].
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub created: BTreeMap<String, String>,
 }
 
 impl Catalog {

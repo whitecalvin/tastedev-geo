@@ -1,3 +1,9 @@
+<!-- BEGIN CSW CREATED CREATOR 20261217 -->
+> 2026-12-17: CSW 레코드에 등록일(`dct:created`, ISO `CI_Date` creation)과 작성자(`dc:creator`)를 채운다. 카탈로그가 레이어 · 레이어 그룹이 처음 생긴 시각을 상태 파일에 기록하고(`created`, GeoServer 자료 디렉터리를 가져올 때는 `dateCreated`), 작성자는 서버 담당자(기관, 없으면 이름)이다. ISO 레코드의 인용 날짜에는 등록일과 수정일(revision)을 함께 적는다. `dct:created` · `apiso:CreationDate` · `dc:creator` 로 검색 · 정렬할 수 있고 GetCapabilities 의 검색 항목 목록에도 알린다.
+> 확인: 카탈로그 시험(새 레이어만 등록 시각 · 지운 레이어 정리 · GeoServer 값 가져오기 · 형식 검사), CSW 시험(검색 세 가지 · Dublin Core full · ISO 날짜 두 종류 · 없을 때 nilReason), 서버 표본 설치 시험(등록 시각 기록과 CSW 응답), 서버 전체 시험, clippy 통과.
+> 한계: 이번 판 전에 만든 레이어는 등록일이 없다(GeoServer 에서 가져온 것은 `dateCreated` 가 있으면 채워짐). 작성자는 서버 전체에 담당자 하나이다.
+<!-- END CSW CREATED CREATOR 20261217 -->
+
 <!-- BEGIN CQL DISTANCE 20261217 -->
 > 2026-12-17: CQL 에서 거리 조건 `DWITHIN(속성, 도형, 거리, 단위)` 와 `BEYOND(...)` 를 받는다. 공용 해석기를 고쳤으므로 WFS `CQL_FILTER` · CSW `constraint` 등 CQL 을 받는 곳 모두에 적용되고, 평가와 PostGIS `ST_DWithin` 변환은 XML 필터의 거리 조건과 같은 경로를 쓴다. 단위는 meters · kilometers · feet · degrees(단 · 복수 · 약자)이며, 인자 수 · 음수 · 숫자 아님 · 모르는 단위는 구문 오류로 거절한다. 전에는 CQL 의 DWITHIN 을 「지원 안 함」으로 거절했다.
 > 확인: 필터 크레이트 시험(평가 · 해석 · 오류 6종), WFS KVP `CQL_FILTER` 계획 · PostGIS 변환 시험, CSW CQL 거리 검색 시험, 필터 · CSW · WFS clippy 통과. 실제 서버와 QGIS 로는 확인하지 않았다.

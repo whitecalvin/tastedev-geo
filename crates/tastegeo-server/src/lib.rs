@@ -45283,6 +45283,11 @@ mod tests {
         // The contact is in the service documents and records after every catalog change.
         let before = runtime.catalog_snapshot().unwrap().1;
         assert!(before.modified.contains_key("sf:roads"));
+        assert_eq!(
+            before.created.get("sf:roads"),
+            before.modified.get("sf:roads"),
+            "installed samples are new"
+        );
         let put = |content_type: &str, body: &str| {
             let request = Request::put("/rest/settings/contact")
                 .header("content-type", content_type)
@@ -45332,7 +45337,8 @@ mod tests {
             assert_eq!(
                 body.contains(
                     "<gmd:code><gco:CharacterString>26713</gco:CharacterString></gmd:code>"
-                ) && body.contains(&before.modified["sf:roads"]),
+                ) && body.contains(&before.modified["sf:roads"])
+                    && body.contains("codeListValue=\"creation\""),
                 uri.contains("gmd"),
                 "{body}"
             );
@@ -45341,6 +45347,10 @@ mod tests {
             runtime.catalog_snapshot().unwrap().1.modified,
             before.modified,
             "no layer changed"
+        );
+        assert_eq!(
+            runtime.catalog_snapshot().unwrap().1.created,
+            before.created
         );
     }
 

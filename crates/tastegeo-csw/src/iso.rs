@@ -74,6 +74,26 @@ fn write_contact(xml: &mut String, element: &str, contact: &ServiceProvider) {
     );
 }
 
+/// The creation and revision dates of the citation, or that they are not known.
+fn write_dates(xml: &mut String, record: &Record) {
+    let dates = [
+        ("creation", &record.created),
+        ("revision", &record.modified),
+    ];
+    if dates.iter().all(|(_, time)| time.is_none()) {
+        xml.push_str("<gmd:date gco:nilReason=\"unknown\"/>");
+    }
+    for (kind, time) in dates {
+        if let Some(time) = time {
+            let _ = write!(
+                xml,
+                "<gmd:date><gmd:CI_Date><gmd:date><gco:DateTime>{}</gco:DateTime></gmd:date><gmd:dateType><gmd:CI_DateTypeCode codeList=\"{CODES}#CI_DateTypeCode\" codeListValue=\"{kind}\">{kind}</gmd:CI_DateTypeCode></gmd:dateType></gmd:CI_Date></gmd:date>",
+                escape(time)
+            );
+        }
+    }
+}
+
 pub(crate) fn write_record(xml: &mut String, record: &Record) {
     let _ = write!(
         xml,
@@ -119,7 +139,8 @@ pub(crate) fn write_record(xml: &mut String, record: &Record) {
         "<gmd:identificationInfo><gmd:MD_DataIdentification><gmd:citation><gmd:CI_Citation>",
     );
     text(xml, "title", &record.title);
-    xml.push_str("<gmd:date gco:nilReason=\"unknown\"/></gmd:CI_Citation></gmd:citation>");
+    write_dates(xml, record);
+    xml.push_str("</gmd:CI_Citation></gmd:citation>");
     match &record.abstract_text {
         Some(value) => text(xml, "abstract", value),
         None => xml.push_str("<gmd:abstract gco:nilReason=\"missing\"/>"),

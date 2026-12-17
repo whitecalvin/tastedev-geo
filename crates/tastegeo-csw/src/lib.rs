@@ -49,6 +49,8 @@ pub struct Record {
     pub crs: Option<String>,
     /// When the definition last changed, in RFC 3339 and UTC.
     pub modified: Option<String>,
+    /// When the layer was added, in RFC 3339 and UTC.
+    pub created: Option<String>,
     /// Who answers for the data.
     pub contact: Option<Arc<ServiceProvider>>,
 }
@@ -69,7 +71,8 @@ impl Record {
                 .map(|(_, url)| url.as_str())
                 .collect(),
             Queryable::Modified => self.modified.iter().map(String::as_str).collect(),
-            Queryable::Publisher => self
+            Queryable::Created => self.created.iter().map(String::as_str).collect(),
+            Queryable::Publisher | Queryable::Creator => self
                 .contact
                 .as_deref()
                 .and_then(party)
@@ -92,8 +95,10 @@ enum Queryable {
     Type,
     Subject,
     Modified,
+    Created,
     Abstract,
     Publisher,
+    Creator,
     References,
     AnyText,
     /// A Dublin Core element the records never carry: valid to ask for, always empty.
@@ -113,9 +118,11 @@ impl Queryable {
             "references" | "uri" => Self::References,
             "anytext" => Self::AnyText,
             "modified" | "date" => Self::Modified,
+            "created" | "creationdate" => Self::Created,
             "publisher" | "organisationname" => Self::Publisher,
-            "creator" | "contributor" | "format" | "language" | "rights" | "source"
-            | "relation" | "coverage" | "spatial" => Self::Unused,
+            "creator" => Self::Creator,
+            "contributor" | "format" | "language" | "rights" | "source" | "relation"
+            | "coverage" | "spatial" => Self::Unused,
             _ => return None,
         })
     }
@@ -586,7 +593,10 @@ fn get_records(query: &GetRecords, records: &[Record]) -> Result<String, CswExce
 }
 
 fn write_record(xml: &mut String, record: &Record, set: ElementSet, schema: OutputSchema) {
-    use Queryable::{Abstract, Identifier, Modified, Publisher, References, Subject, Title, Type};
+    use Queryable::{
+        Abstract, Created, Creator, Identifier, Modified, Publisher, References, Subject, Title,
+        Type,
+    };
     if schema == OutputSchema::Iso {
         return iso::write_record(xml, record);
     }
@@ -594,7 +604,8 @@ fn write_record(xml: &mut String, record: &Record, set: ElementSet, schema: Outp
         ElementSet::Brief => &[Identifier, Title, Type],
         ElementSet::Summary => &[Identifier, Title, Type, Subject, Modified, Abstract],
         ElementSet::Full => &[
-            Identifier, Title, Type, Subject, Modified, Abstract, Publisher, References,
+            Identifier, Title, Type, Subject, Modified, Created, Abstract, Creator, Publisher,
+            References,
         ],
     };
     let _ = write!(xml, "<csw:{}>", set.element());
@@ -623,6 +634,8 @@ fn write_element(xml: &mut String, record: &Record, element: Queryable) {
         Queryable::Type => "dc:type",
         Queryable::Subject => "dc:subject",
         Queryable::Modified => "dct:modified",
+        Queryable::Created => "dct:created",
+        Queryable::Creator => "dc:creator",
         Queryable::Abstract => "dct:abstract",
         Queryable::Publisher => "dc:publisher",
         Queryable::References | Queryable::AnyText | Queryable::Unused => return,
@@ -785,13 +798,15 @@ fn write_provider(xml: &mut String, contact: Option<&ServiceProvider>) {
     xml.push_str("</ows:ServiceContact></ows:ServiceProvider>");
 }
 
-const DUBLIN_CORE_QUERYABLES: [&str; 10] = [
+const DUBLIN_CORE_QUERYABLES: [&str; 12] = [
     "dc:identifier",
     "dc:title",
     "dc:type",
     "dc:subject",
     "dct:modified",
+    "dct:created",
     "dct:abstract",
+    "dc:creator",
     "dc:publisher",
     "dct:references",
     "csw:AnyText",
@@ -876,6 +891,7 @@ fn write_operations(xml: &mut String, online_resource: &str) {
                     "apiso:Title",
                     "apiso:Subject",
                     "apiso:Modified",
+                    "apiso:CreationDate",
                     "apiso:Abstract",
                     "apiso:OrganisationName",
                     "apiso:AnyText",
@@ -918,6 +934,7 @@ mod tests {
                 bounds: Some([-103.9, 44.4, -103.6, 44.5]),
                 crs: Some("EPSG:26713".into()),
                 modified: Some("2026-04-08T22:05:57Z".into()),
+                created: Some("2025-01-02T03:04:05Z".into()),
                 contact: Some(Arc::new(contact())),
             },
             Record {
@@ -1070,6 +1087,12 @@ mod tests {
         assert_eq!(found("modified >= '2026-04-08'"), ["sf:roads"]);
         assert_eq!(found("dc:publisher LIKE '%자료과'"), ["sf:roads"]);
         assert_eq!(found("dct:modified IS NULL"), ["topp:states", "kr:sido"]);
+        assert_eq!(found("dct:created < '2025-06-01'"), ["sf:roads"]);
+        assert_eq!(
+            found("apiso:CreationDate IS NULL"),
+            ["topp:states", "kr:sido"]
+        );
+        assert_eq!(found("dc:creator LIKE '지도%'"), ["sf:roads"]);
         for wrong in [
             "nothing = 'a'",
             "title = ",
@@ -1101,7 +1124,7 @@ mod tests {
         assert_eq!(ids(&first), ["topp:states", "sf:roads"]);
         assert!(first.contains("nextRecord=\"3\""));
         assert!(first.contains("<dct:references scheme=\"OGC:WMS\">http://h/wms?service=WMS&amp;request=GetCapabilities</dct:references>"));
-        assert!(first.contains("<dct:modified>2026-04-08T22:05:57Z</dct:modified><dct:abstract>Roads &amp; tracks</dct:abstract><dc:publisher>지도 &amp; 자료과</dc:publisher>"));
+        assert!(first.contains("<dct:modified>2026-04-08T22:05:57Z</dct:modified><dct:created>2025-01-02T03:04:05Z</dct:created><dct:abstract>Roads &amp; tracks</dct:abstract><dc:creator>지도 &amp; 자료과</dc:creator><dc:publisher>지도 &amp; 자료과</dc:publisher>"));
         assert!(first.contains("<ows:LowerCorner>44.4 -103.9</ows:LowerCorner>"));
         let last = ask(&format!(
             "{base}&resultType=results&maxRecords=2&startPosition=3"
@@ -1147,6 +1170,8 @@ mod tests {
             "<gmd:keyword><gco:CharacterString>features</gco:CharacterString>",
             "<gmd:contact><gmd:CI_ResponsibleParty><gmd:individualName><gco:CharacterString>Map Operator</gco:CharacterString></gmd:individualName><gmd:organisationName><gco:CharacterString>지도 &amp; 자료과</gco:CharacterString></gmd:organisationName><gmd:contactInfo>",
             "<gmd:dateStamp><gco:DateTime>2026-04-08T22:05:57Z</gco:DateTime></gmd:dateStamp>",
+            "<gco:DateTime>2025-01-02T03:04:05Z</gco:DateTime></gmd:date><gmd:dateType><gmd:CI_DateTypeCode codeList=\"http://www.isotc211.org/2005/resources/codeList.xml#CI_DateTypeCode\" codeListValue=\"creation\">creation</gmd:CI_DateTypeCode>",
+            "codeListValue=\"revision\">revision</gmd:CI_DateTypeCode></gmd:dateType></gmd:CI_Date></gmd:date></gmd:CI_Citation>",
             "<gmd:code><gco:CharacterString>26713</gco:CharacterString></gmd:code><gmd:codeSpace><gco:CharacterString>EPSG</gco:CharacterString></gmd:codeSpace>",
             "<gmd:westBoundLongitude><gco:Decimal>-103.9</gco:Decimal>",
             "<gmd:URL>http://h/wms?service=WMS&amp;request=GetCapabilities</gmd:URL></gmd:linkage><gmd:protocol><gco:CharacterString>OGC:WMS</gco:CharacterString></gmd:protocol><gmd:name><gco:CharacterString>sf:roads</gco:CharacterString>",
@@ -1162,6 +1187,7 @@ mod tests {
         assert!(
             one.contains("<gmd:abstract gco:nilReason=\"missing\"/>")
                 && one.contains("<gmd:contact gco:nilReason=\"unknown\"/><gmd:dateStamp gco:nilReason=\"unknown\"/>")
+                && one.contains("<gmd:date gco:nilReason=\"unknown\"/></gmd:CI_Citation>")
                 && !one.contains("distributionInfo")
         );
         let described =
