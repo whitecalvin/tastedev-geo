@@ -2895,6 +2895,7 @@ dependencies = [
  "tastegeo-crs",
  "tastegeo-datastore-api",
  "tastegeo-filter",
+ "tastegeo-geometry",
  "tastegeo-ogc-common",
 ]
 

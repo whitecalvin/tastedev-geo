@@ -4,7 +4,8 @@
 //! `GetCapabilities`, `DescribeRecord`, `GetRecords` and `GetRecordById` over KVP and XML. The
 //! caller hands in the records its user may see; nothing here reads a catalog or checks access.
 //! Constraints are CQL or OGC filter documents over the Dublin Core queryables, `csw:AnyText` and
-//! `ows:BoundingBox`.
+//! `ows:BoundingBox`; a record's bounding box meets spatial and distance (in degrees) conditions as
+//! a rectangle.
 
 mod iso;
 mod request;
@@ -14,8 +15,13 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 
 use tastegeo_crs::CrsId;
-use tastegeo_datastore_api::sql_like_matches;
-use tastegeo_filter::{ComparisonOperator, Expression, LiteralValue};
+use tastegeo_datastore_api::{
+    DistanceUnit, SpatialRelation, evaluate_spatial, planar_distance, sql_like_matches,
+};
+use tastegeo_filter::{
+    ComparisonOperator, DistanceOperator, Expression, LiteralValue, SpatialOperator,
+};
+use tastegeo_geometry::{Coordinate, Geometry};
 use tastegeo_ogc_common::ServiceProvider;
 
 pub use request::{parse_kvp, parse_xml};
@@ -274,6 +280,85 @@ fn is_bounds(name: &str) -> bool {
         .is_some_and(|local| local.eq_ignore_ascii_case("BoundingBox"))
 }
 
+/// Records are described in degrees, so conditions are too.
+fn in_degrees(crs: Option<CrsId>) -> Result<(), CswException> {
+    if matches!(crs, None | Some(CrsId::Crs84 | CrsId::Epsg(4326))) {
+        Ok(())
+    } else {
+        Err(CswException::invalid(
+            "constraint",
+            "spatial conditions are given in EPSG:4326 or CRS84",
+        ))
+    }
+}
+
+fn rectangle([west, south, east, north]: [f64; 4]) -> Geometry {
+    Geometry::Polygon(vec![vec![
+        Coordinate::xy(west, south),
+        Coordinate::xy(east, south),
+        Coordinate::xy(east, north),
+        Coordinate::xy(west, north),
+        Coordinate::xy(west, south),
+    ]])
+}
+
+fn relates(
+    record: &Record,
+    operator: SpatialOperator,
+    geometry: &Geometry,
+) -> Result<bool, CswException> {
+    let relation = match operator {
+        SpatialOperator::Intersects => SpatialRelation::Intersects,
+        SpatialOperator::Disjoint => SpatialRelation::Disjoint,
+        SpatialOperator::Within => SpatialRelation::Within,
+        SpatialOperator::Contains => SpatialRelation::Contains,
+    };
+    match record.bounds {
+        // A record without a place lies apart from every geometry.
+        None => Ok(relation == SpatialRelation::Disjoint),
+        Some(bounds) => {
+            evaluate_spatial(&rectangle(bounds), geometry, relation).map_err(unusable_geometry)
+        }
+    }
+}
+
+fn near(
+    record: &Record,
+    operator: DistanceOperator,
+    geometry: &Geometry,
+    distance: f64,
+    unit: DistanceUnit,
+) -> Result<bool, CswException> {
+    if !matches!(unit, DistanceUnit::Degree | DistanceUnit::Crs)
+        || !distance.is_finite()
+        || distance < 0.0
+    {
+        return Err(CswException::invalid(
+            "constraint",
+            "distances are given in degrees",
+        ));
+    }
+    let within = operator == DistanceOperator::Within;
+    let actual = match record.bounds {
+        None => None,
+        Some(bounds) => planar_distance(&rectangle(bounds), geometry).map_err(unusable_geometry)?,
+    };
+    Ok(actual.map_or(!within, |actual| {
+        if within {
+            actual <= distance
+        } else {
+            actual > distance
+        }
+    }))
+}
+
+fn unusable_geometry(_: tastegeo_datastore_api::StoreError) -> CswException {
+    CswException::invalid(
+        "constraint",
+        "the geometry of the constraint cannot be used",
+    )
+}
+
 fn literal_text(literal: &LiteralValue) -> String {
     match literal {
         LiteralValue::Boolean(value) => value.to_string(),
@@ -286,6 +371,7 @@ fn literal_text(literal: &LiteralValue) -> String {
 
 /// Whether a record meets a constraint. A property with several values meets a comparison when any
 /// of them does. Every branch is read, so a constraint is refused whatever the records are.
+#[allow(clippy::too_many_lines)]
 fn matches(expression: &Expression, record: &Record) -> Result<bool, CswException> {
     let values = |property: &str| {
         Queryable::parse(property)
@@ -365,18 +451,33 @@ fn matches(expression: &Expression, record: &Record) -> Result<bool, CswExceptio
             envelope,
             crs,
         } if is_bounds(property) || property.is_empty() => {
-            if !matches!(crs, None | Some(CrsId::Crs84 | CrsId::Epsg(4326))) {
-                return Err(CswException::invalid(
-                    "constraint",
-                    "BBOX is given in EPSG:4326 or CRS84",
-                ));
-            }
+            in_degrees(*crs)?;
             record.bounds.is_some_and(|[west, south, east, north]| {
                 west <= envelope.max_x
                     && east >= envelope.min_x
                     && south <= envelope.max_y
                     && north >= envelope.min_y
             })
+        }
+        Expression::Spatial {
+            property,
+            operator,
+            geometry,
+            crs,
+        } if is_bounds(property) || property.is_empty() => {
+            in_degrees(*crs)?;
+            relates(record, *operator, geometry)?
+        }
+        Expression::Distance {
+            property,
+            operator,
+            geometry,
+            crs,
+            distance,
+            unit,
+        } if is_bounds(property) || property.is_empty() => {
+            in_degrees(*crs)?;
+            near(record, *operator, geometry, *distance, *unit)?
         }
         _ => {
             return Err(CswException::invalid(
@@ -599,7 +700,7 @@ fn capabilities(
     if wanted("OperationsMetadata") {
         write_operations(&mut xml, online_resource);
     }
-    xml.push_str("<ogc:Filter_Capabilities><ogc:Spatial_Capabilities><ogc:GeometryOperands><ogc:GeometryOperand>gml:Envelope</ogc:GeometryOperand></ogc:GeometryOperands><ogc:SpatialOperators><ogc:SpatialOperator name=\"BBOX\"/></ogc:SpatialOperators></ogc:Spatial_Capabilities><ogc:Scalar_Capabilities><ogc:LogicalOperators/><ogc:ComparisonOperators>");
+    xml.push_str("<ogc:Filter_Capabilities><ogc:Spatial_Capabilities><ogc:GeometryOperands><ogc:GeometryOperand>gml:Envelope</ogc:GeometryOperand><ogc:GeometryOperand>gml:Point</ogc:GeometryOperand><ogc:GeometryOperand>gml:LineString</ogc:GeometryOperand><ogc:GeometryOperand>gml:Polygon</ogc:GeometryOperand></ogc:GeometryOperands><ogc:SpatialOperators><ogc:SpatialOperator name=\"BBOX\"/><ogc:SpatialOperator name=\"Disjoint\"/><ogc:SpatialOperator name=\"Intersects\"/><ogc:SpatialOperator name=\"Within\"/><ogc:SpatialOperator name=\"Contains\"/><ogc:SpatialOperator name=\"Beyond\"/><ogc:SpatialOperator name=\"DWithin\"/></ogc:SpatialOperators></ogc:Spatial_Capabilities><ogc:Scalar_Capabilities><ogc:LogicalOperators/><ogc:ComparisonOperators>");
     for operator in [
         "EqualTo",
         "NotEqualTo",
@@ -890,6 +991,62 @@ mod tests {
     }
 
     #[test]
+    fn spatial_and_distance_conditions_meet_the_record_extent() {
+        let korea = "POLYGON((124 33, 132 33, 132 39, 124 39, 124 33))";
+        assert_eq!(
+            found(&format!("INTERSECTS(ows:BoundingBox, {korea})")),
+            ["kr:sido"]
+        );
+        assert_eq!(
+            found(&format!("WITHIN(ows:BoundingBox, {korea})")),
+            ["kr:sido"]
+        );
+        assert_eq!(
+            found(&format!("DISJOINT(ows:BoundingBox, {korea})")),
+            ["sf:roads", "topp:states"]
+        );
+        // Only the whole country holds the point in Spearfish.
+        assert_eq!(
+            found("CONTAINS(ows:BoundingBox, POINT(-100 40))"),
+            ["topp:states"]
+        );
+        let xml = |condition: &str| {
+            posted(&format!(
+                r#"<csw:GetRecords xmlns:csw="http://www.opengis.net/cat/csw/2.0.2" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" service="CSW" version="2.0.2" resultType="results"><csw:Query typeNames="csw:Record"><csw:Constraint version="1.1.0"><ogc:Filter>{condition}</ogc:Filter></csw:Constraint></csw:Query></csw:GetRecords>"#
+            ))
+        };
+        let near = |operator: &str, uom: &str| {
+            format!(
+                r#"<ogc:{operator}><ogc:PropertyName>ows:BoundingBox</ogc:PropertyName><gml:Point srsName="urn:ogc:def:crs:OGC:1.3:CRS84"><gml:pos>-103 44</gml:pos></gml:Point><ogc:Distance units="{uom}">1</ogc:Distance></ogc:{operator}>"#
+            )
+        };
+        assert_eq!(
+            ids(&xml(&near("DWithin", "deg")).unwrap()),
+            ["sf:roads", "topp:states"]
+        );
+        assert_eq!(ids(&xml(&near("Beyond", "deg")).unwrap()), ["kr:sido"]);
+        assert!(xml(&near("DWithin", "km")).is_err());
+        assert_eq!(
+            ids(&xml(r#"<ogc:Intersects><ogc:PropertyName>ows:BoundingBox</ogc:PropertyName><gml:Point srsName="urn:ogc:def:crs:OGC:1.3:CRS84"><gml:pos>127 37</gml:pos></gml:Point></ogc:Intersects>"#).unwrap()),
+            ["kr:sido"]
+        );
+        // A geometry in another reference system is refused, not compared as degrees.
+        let query = form_urlencoded::Serializer::new(String::new())
+            .append_pair("service", "CSW")
+            .append_pair("request", "GetRecords")
+            .append_pair("typeNames", "csw:Record")
+            .append_pair("constraintLanguage", "CQL_TEXT")
+            .append_pair(
+                "constraint",
+                "INTERSECTS(ows:BoundingBox, SRID=5179;POINT(950000 1950000))",
+            )
+            .finish();
+        assert!(ask(&query).is_err());
+        let capabilities = ask("service=CSW&request=GetCapabilities").unwrap();
+        assert!(capabilities.contains("<ogc:SpatialOperator name=\"DWithin\"/>"));
+    }
+
+    #[test]
     fn cql_searches_text_keywords_and_extent() {
         assert_eq!(found("csw:AnyText LIKE '%ROAD%'"), ["sf:roads"]);
         assert_eq!(found("dc:title LIKE '%시도%'"), ["kr:sido"]);
@@ -908,7 +1065,7 @@ mod tests {
         for wrong in [
             "nothing = 'a'",
             "title = ",
-            "INTERSECTS(ows:BoundingBox, POINT(0 0))",
+            "INTERSECTS(dc:title, POINT(0 0))",
         ] {
             let query = format!(
                 "service=CSW&request=GetRecords&version=2.0.2&typeNames=csw:Record&constraintLanguage=CQL_TEXT&constraint={wrong}"

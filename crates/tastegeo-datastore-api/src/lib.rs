@@ -519,13 +519,9 @@ fn evaluate_predicate_inner(
                 return Err(StoreError::UnsupportedCapability(Capability::Filter));
             }
             let threshold = distance_in_native_units(*distance, *unit, *crs, data_type)?;
-            if feature_geometry.envelope().is_none() || geometry.envelope().is_none() {
+            let Some(actual) = planar_distance(feature_geometry, geometry)? else {
                 return Ok(!within);
-            }
-            let actual = Euclidean.distance(
-                &to_geo_geometry(feature_geometry)?,
-                &to_geo_geometry(geometry)?,
-            );
+            };
             Ok(if *within {
                 actual <= threshold
             } else {
@@ -787,7 +783,12 @@ pub fn sql_like_matches(value: &str, pattern: &str, case_sensitive: bool) -> boo
     previous[value.len()]
 }
 
-fn evaluate_spatial(
+/// Whether `left` stands in `relation` to `right` (`Within`: left lies within right). Both are in
+/// the same reference system; an empty geometry is only disjoint.
+///
+/// # Errors
+/// Returns an error for a geometry that cannot be evaluated.
+pub fn evaluate_spatial(
     left: &Geometry,
     right: &Geometry,
     relation: SpatialRelation,
@@ -804,6 +805,21 @@ fn evaluate_spatial(
         SpatialRelation::Within => matrix.is_within(),
         SpatialRelation::Contains => matrix.is_contains(),
     })
+}
+
+/// The planar distance between two geometries in the units of their common reference system, or
+/// `None` when either is empty.
+///
+/// # Errors
+/// Returns an error for a geometry that cannot be evaluated.
+pub fn planar_distance(left: &Geometry, right: &Geometry) -> Result<Option<f64>, StoreError> {
+    if left.envelope().is_none() || right.envelope().is_none() {
+        return Ok(None);
+    }
+    Ok(Some(Euclidean.distance(
+        &to_geo_geometry(left)?,
+        &to_geo_geometry(right)?,
+    )))
 }
 
 /// Converts a validated filter distance to the units used by a native geometry/geography column.
