@@ -11,6 +11,7 @@
 - CSW 검색에서 범위 사각형(BBOX) 말고도 겹침 · 떨어짐 · 안에 있음 · 포함 · 거리 이내 · 거리 밖 조건으로 레이어를 찾을 수 있습니다.
 - CQL 필터(WFS 의 CQL_FILTER 등)에서 DWITHIN · BEYOND 로 도형에서 일정 거리 이내 · 밖의 피처를 찾을 수 있습니다.
 - CSW 레코드에 등록일과 작성자가 나옵니다. 등록일 · 작성자로 검색 · 정렬할 수 있습니다(이번 판부터 추가한 레이어부터 등록일이 기록됨).
+- 앱 아이콘과 로고를 새 디자인으로 바꿨습니다. 제품마다 고유한 색으로 구분됩니다.
 
 ## What's new [en]
 
@@ -19,6 +20,7 @@
 - CSW searches can now find layers with Intersects, Disjoint, Within, Contains, DWithin and Beyond conditions, not only a bounding box.
 - CQL filters (such as WFS CQL_FILTER) now accept DWITHIN and BEYOND to find features within or beyond a distance of a geometry.
 - CSW records now include the creation date and creator, and you can search and sort by them (creation dates are recorded for layers added from this version on).
+- New app icon and logo design. Each product now has its own colour.
 
 ## What's new [ja]
 
@@ -27,6 +29,7 @@
 - CSW 検索で、範囲矩形 (BBOX) だけでなく Intersects・Disjoint・Within・Contains・DWithin・Beyond 条件でレイヤーを探せるようになりました。
 - CQL フィルター (WFS の CQL_FILTER など) で DWITHIN・BEYOND を使い、図形から一定距離以内・以遠の地物を探せるようになりました。
 - CSW レコードに登録日と作成者が表示され、それらで検索・並べ替えできます(登録日はこの版以降に追加したレイヤーから記録)。
+- アプリのアイコンとロゴを新しいデザインに変更しました。製品ごとに固有の色で区別できます。
 
 ## What's new [zh]
 
@@ -35,6 +38,7 @@
 - CSW 搜索现在除了范围框 (BBOX) 外，还可以使用 Intersects、Disjoint、Within、Contains、DWithin 和 Beyond 条件查找图层。
 - CQL 过滤器（如 WFS 的 CQL_FILTER）现在支持 DWITHIN 和 BEYOND，可查找距某几何图形一定距离以内或以外的要素。
 - CSW 记录现在包含创建日期和创建者，并可按其搜索和排序（创建日期从此版本起添加的图层开始记录）。
+- 应用图标和标志已更换为新设计,每个产品都有自己的颜色。
 
 ## What's new [zh-hant]
 
@@ -43,6 +47,7 @@
 - CSW 搜尋現在除了範圍框 (BBOX) 外，也能以 Intersects、Disjoint、Within、Contains、DWithin 與 Beyond 條件尋找圖層。
 - CQL 篩選器（如 WFS 的 CQL_FILTER）現在支援 DWITHIN 與 BEYOND，可尋找距某幾何圖形一定距離以內或以外的圖徵。
 - CSW 記錄現在包含建立日期與建立者，並可依其搜尋與排序（建立日期自此版本起新增的圖層開始記錄）。
+- 應用程式圖示和標誌已換成新設計,每個產品都有自己的顏色。
 
 ## What's new [de]
 
@@ -51,6 +56,7 @@
 - CSW-Suchen finden Layer jetzt nicht nur per Begrenzungsrahmen, sondern auch mit Intersects, Disjoint, Within, Contains, DWithin und Beyond.
 - CQL-Filter (etwa WFS CQL_FILTER) akzeptieren jetzt DWITHIN und BEYOND, um Features innerhalb oder außerhalb eines Abstands zu einer Geometrie zu finden.
 - CSW-Datensätze enthalten jetzt Erstellungsdatum und Ersteller; danach kann gesucht und sortiert werden (Erstellungsdaten werden ab dieser Version für neue Layer erfasst).
+- Neues Design für App-Symbol und Logo. Jedes Produkt hat jetzt eine eigene Farbe.
 
 ## What's new [fr]
 
@@ -59,6 +65,7 @@
 - Les recherches CSW trouvent désormais les couches avec Intersects, Disjoint, Within, Contains, DWithin et Beyond, pas seulement avec une emprise.
 - Les filtres CQL (comme CQL_FILTER en WFS) acceptent désormais DWITHIN et BEYOND pour trouver les entités à moins ou à plus d’une distance d’une géométrie.
 - Les fiches CSW indiquent désormais la date de création et le créateur, utilisables pour la recherche et le tri (date enregistrée pour les couches ajoutées à partir de cette version).
+- Nouveau design de l'icône et du logo de l'application. Chaque produit a désormais sa propre couleur.
 
 ## What's new [es]
 
@@ -67,6 +74,7 @@
 - Las búsquedas CSW ahora encuentran capas con Intersects, Disjoint, Within, Contains, DWithin y Beyond, no solo con un rectángulo envolvente.
 - Los filtros CQL (como CQL_FILTER de WFS) ahora aceptan DWITHIN y BEYOND para encontrar entidades dentro o más allá de una distancia de una geometría.
 - Los registros CSW incluyen ahora la fecha de creación y el creador, y se puede buscar y ordenar por ellos (la fecha se registra para las capas añadidas desde esta versión).
+- Nuevo diseño del icono y el logotipo de la aplicación. Cada producto tiene ahora su propio color.
 
 ## What's new [pt]
 
@@ -75,6 +83,7 @@
 - As pesquisas CSW agora encontram camadas com Intersects, Disjoint, Within, Contains, DWithin e Beyond, não só com um retângulo envolvente.
 - Os filtros CQL (como o CQL_FILTER do WFS) agora aceitam DWITHIN e BEYOND para encontrar feições dentro ou além de uma distância de uma geometria.
 - Os registros CSW agora incluem a data de criação e o criador, e é possível pesquisar e ordenar por eles (a data é registrada para camadas adicionadas a partir desta versão).
+- Novo design do ícone e do logótipo da aplicação. Cada produto tem agora a sua própria cor.
 
 ## What's new [it]
 
@@ -83,6 +92,7 @@
 - Le ricerche CSW ora trovano i layer con Intersects, Disjoint, Within, Contains, DWithin e Beyond, non solo con un riquadro di delimitazione.
 - I filtri CQL (come CQL_FILTER di WFS) ora accettano DWITHIN e BEYOND per trovare elementi entro o oltre una distanza da una geometria.
 - I record CSW includono ora data di creazione e autore, utilizzabili per ricerca e ordinamento (la data è registrata per i layer aggiunti da questa versione).
+- Nuovo design per icona e logo dell'app. Ogni prodotto ha ora un proprio colore.
 
 ## What's new [ru]
 
@@ -91,6 +101,7 @@
 - Поиск CSW теперь находит слои по условиям Intersects, Disjoint, Within, Contains, DWithin и Beyond, а не только по охвату.
 - Фильтры CQL (например, CQL_FILTER в WFS) теперь принимают DWITHIN и BEYOND для поиска объектов в пределах или за пределами расстояния от геометрии.
 - Записи CSW теперь содержат дату создания и автора, по ним можно искать и сортировать (дата записывается для слоёв, добавленных начиная с этой версии).
+- Новый дизайн значка и логотипа приложения. У каждого продукта теперь свой цвет.
 
 ## What's new [uk]
 
@@ -99,6 +110,7 @@
 - Пошук CSW тепер знаходить шари за умовами Intersects, Disjoint, Within, Contains, DWithin і Beyond, а не лише за охопленням.
 - Фільтри CQL (наприклад, CQL_FILTER у WFS) тепер приймають DWITHIN і BEYOND для пошуку об’єктів у межах або поза відстанню від геометрії.
 - Записи CSW тепер містять дату створення та автора, за ними можна шукати й сортувати (дата записується для шарів, доданих починаючи з цієї версії).
+- Новий дизайн значка й логотипа застосунку. Кожен продукт тепер має власний колір.
 
 ## What's new [pl]
 
@@ -107,6 +119,7 @@
 - Wyszukiwanie CSW znajduje teraz warstwy warunkami Intersects, Disjoint, Within, Contains, DWithin i Beyond, nie tylko prostokątem zasięgu.
 - Filtry CQL (np. CQL_FILTER w WFS) akceptują teraz DWITHIN i BEYOND do wyszukiwania obiektów w odległości od geometrii lub poza nią.
 - Rekordy CSW zawierają teraz datę utworzenia i twórcę; można według nich wyszukiwać i sortować (data jest zapisywana dla warstw dodanych od tej wersji).
+- Nowy wygląd ikony i logo aplikacji. Każdy produkt ma teraz własny kolor.
 
 ## What's new [cs]
 
@@ -115,6 +128,7 @@
 - Vyhledávání CSW nyní najde vrstvy podmínkami Intersects, Disjoint, Within, Contains, DWithin a Beyond, nejen ohraničujícím obdélníkem.
 - Filtry CQL (např. CQL_FILTER ve WFS) nyní přijímají DWITHIN a BEYOND pro hledání prvků do určité vzdálenosti od geometrie nebo za ní.
 - Záznamy CSW nyní obsahují datum vytvoření a autora, podle nichž lze vyhledávat a řadit (datum se ukládá u vrstev přidaných od této verze).
+- Nový vzhled ikony a loga aplikace. Každý produkt má nyní vlastní barvu.
 
 ## What's new [hu]
 
@@ -123,6 +137,7 @@
 - A CSW-keresés mostantól nemcsak befoglaló téglalappal, hanem Intersects, Disjoint, Within, Contains, DWithin és Beyond feltétellel is megtalálja a rétegeket.
 - A CQL-szűrők (például a WFS CQL_FILTER) mostantól elfogadják a DWITHIN és BEYOND feltételt egy geometriától adott távolságon belüli vagy kívüli elemek kereséséhez.
 - A CSW-rekordok mostantól tartalmazzák a létrehozás dátumát és a létrehozót, ezek szerint kereshet és rendezhet (a dátum az ettől a verziótól hozzáadott rétegeknél kerül rögzítésre).
+- Új alkalmazásikon és logó. Minden terméknek saját színe van.
 
 ## What's new [ro]
 
@@ -131,6 +146,7 @@
 - Căutările CSW găsesc acum straturi cu Intersects, Disjoint, Within, Contains, DWithin și Beyond, nu doar cu un dreptunghi de încadrare.
 - Filtrele CQL (precum CQL_FILTER din WFS) acceptă acum DWITHIN și BEYOND pentru a găsi entități în interiorul sau dincolo de o distanță față de o geometrie.
 - Înregistrările CSW includ acum data creării și autorul, după care se poate căuta și sorta (data se înregistrează pentru straturile adăugate începând cu această versiune).
+- Design nou pentru pictograma și sigla aplicației. Fiecare produs are acum propria culoare.
 
 ## What's new [nl]
 
@@ -139,6 +155,7 @@
 - CSW-zoekopdrachten vinden lagen nu ook met Intersects, Disjoint, Within, Contains, DWithin en Beyond, niet alleen met een begrenzingsvak.
 - CQL-filters (zoals WFS CQL_FILTER) accepteren nu DWITHIN en BEYOND om objecten binnen of buiten een afstand tot een geometrie te vinden.
 - CSW-records bevatten nu de aanmaakdatum en de maker, waarop u kunt zoeken en sorteren (aanmaakdatum wordt vastgelegd voor lagen die vanaf deze versie worden toegevoegd).
+- Nieuw ontwerp voor app-pictogram en logo. Elk product heeft nu een eigen kleur.
 
 ## What's new [sv]
 
@@ -147,6 +164,7 @@
 - CSW-sökningar hittar nu lager med Intersects, Disjoint, Within, Contains, DWithin och Beyond, inte bara med en omslutande rektangel.
 - CQL-filter (som WFS CQL_FILTER) tar nu emot DWITHIN och BEYOND för att hitta objekt inom eller bortom ett avstånd från en geometri.
 - CSW-poster innehåller nu skapandedatum och skapare, som du kan söka och sortera på (datumet sparas för lager som läggs till från och med denna version).
+- Ny design för appikon och logotyp. Varje produkt har nu en egen färg.
 
 ## What's new [da]
 
@@ -155,6 +173,7 @@
 - CSW-søgninger finder nu lag med Intersects, Disjoint, Within, Contains, DWithin og Beyond, ikke kun med et afgrænsningsfelt.
 - CQL-filtre (som WFS CQL_FILTER) accepterer nu DWITHIN og BEYOND til at finde objekter inden for eller uden for en afstand fra en geometri.
 - CSW-poster indeholder nu oprettelsesdato og opretter, som du kan søge og sortere efter (datoen gemmes for lag tilføjet fra denne version).
+- Nyt design af appikon og logo. Hvert produkt har nu sin egen farve.
 
 ## What's new [nb]
 
@@ -163,6 +182,7 @@
 - CSW-søk finner nå lag med Intersects, Disjoint, Within, Contains, DWithin og Beyond, ikke bare med et avgrensningsrektangel.
 - CQL-filtre (som WFS CQL_FILTER) godtar nå DWITHIN og BEYOND for å finne objekter innenfor eller utenfor en avstand fra en geometri.
 - CSW-poster inneholder nå opprettelsesdato og oppretter, som du kan søke og sortere etter (datoen lagres for lag lagt til fra denne versjonen).
+- Nytt design for appikon og logo. Hvert produkt har nå sin egen farge.
 
 ## What's new [fi]
 
@@ -171,6 +191,7 @@
 - CSW-haku löytää nyt tasoja ehdoilla Intersects, Disjoint, Within, Contains, DWithin ja Beyond, ei vain rajaavalla suorakulmiolla.
 - CQL-suodattimet (kuten WFS:n CQL_FILTER) hyväksyvät nyt DWITHIN- ja BEYOND-ehdot kohteiden etsimiseen tietyn etäisyyden sisältä tai ulkopuolelta.
 - CSW-tietueissa on nyt luontipäivä ja tekijä, joiden mukaan voi hakea ja lajitella (luontipäivä tallennetaan tästä versiosta alkaen lisätyille tasoille).
+- Sovelluksen kuvake ja logo on uudistettu. Jokaisella tuotteella on nyt oma värinsä.
 
 ## What's new [el]
 
@@ -179,6 +200,7 @@
 - Οι αναζητήσεις CSW βρίσκουν πλέον επίπεδα με Intersects, Disjoint, Within, Contains, DWithin και Beyond, όχι μόνο με πλαίσιο οριοθέτησης.
 - Τα φίλτρα CQL (όπως το CQL_FILTER του WFS) δέχονται πλέον DWITHIN και BEYOND για εύρεση στοιχείων εντός ή πέρα από μια απόσταση από γεωμετρία.
 - Οι εγγραφές CSW περιλαμβάνουν πλέον ημερομηνία δημιουργίας και δημιουργό, με δυνατότητα αναζήτησης και ταξινόμησης (η ημερομηνία καταγράφεται για επίπεδα που προστίθενται από αυτή την έκδοση).
+- Νέος σχεδιασμός για το εικονίδιο και το λογότυπο της εφαρμογής. Κάθε προϊόν έχει πλέον το δικό του χρώμα.
 
 ## What's new [tr]
 
@@ -187,6 +209,7 @@
 - CSW aramaları artık katmanları yalnızca sınırlayıcı kutuyla değil, Intersects, Disjoint, Within, Contains, DWithin ve Beyond koşullarıyla da bulur.
 - CQL filtreleri (WFS CQL_FILTER gibi) artık bir geometriye belirli uzaklık içindeki veya ötesindeki nesneleri bulmak için DWITHIN ve BEYOND kabul eder.
 - CSW kayıtları artık oluşturma tarihini ve oluşturanı içeriyor; bunlara göre arama ve sıralama yapılabilir (tarih bu sürümden itibaren eklenen katmanlar için kaydedilir).
+- Uygulama simgesi ve logosu yeni tasarıma geçti. Her ürünün artık kendi rengi var.
 
 ## What's new [id]
 
@@ -195,6 +218,7 @@
 - Pencarian CSW kini dapat menemukan layer dengan Intersects, Disjoint, Within, Contains, DWithin, dan Beyond, tidak hanya dengan kotak batas.
 - Filter CQL (seperti CQL_FILTER WFS) kini menerima DWITHIN dan BEYOND untuk menemukan fitur dalam atau di luar jarak tertentu dari geometri.
 - Rekaman CSW kini memuat tanggal pembuatan dan pembuat, dan dapat dicari serta diurutkan berdasarkan keduanya (tanggal dicatat untuk layer yang ditambahkan sejak versi ini).
+- Desain baru untuk ikon dan logo aplikasi. Setiap produk kini memiliki warnanya sendiri.
 
 ## What's new [vi]
 
@@ -203,3 +227,4 @@
 - Tìm kiếm CSW giờ có thể tìm lớp bằng Intersects, Disjoint, Within, Contains, DWithin và Beyond, không chỉ bằng khung bao.
 - Bộ lọc CQL (như CQL_FILTER của WFS) giờ nhận DWITHIN và BEYOND để tìm đối tượng trong hoặc ngoài một khoảng cách tới hình học.
 - Bản ghi CSW nay có ngày tạo và người tạo, có thể tìm kiếm và sắp xếp theo đó (ngày tạo được ghi cho các lớp thêm từ phiên bản này).
+- Biểu tượng và logo ứng dụng có thiết kế mới. Mỗi sản phẩm giờ có màu riêng.
