@@ -904,6 +904,44 @@ fn pdf_text(text: &str) -> String {
     hex
 }
 
+/// A PDF page the size of a map picture (a pixel is a point), with the picture on white.
+pub(crate) fn map_pdf(png: &[u8]) -> Option<Vec<u8>> {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(png))
+        .read_info()
+        .ok()?;
+    let (width, height) = (reader.info().width, reader.info().height);
+    if reader.output_color_type() != (png::ColorType::Rgba, png::BitDepth::Eight) {
+        return None;
+    }
+    let mut rgba = vec![0; reader.output_buffer_size()];
+    reader.next_frame(&mut rgba).ok()?;
+    let pixels = rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|&[red, green, blue, alpha]| {
+            [red, green, blue].map(|value| {
+                let alpha = u32::from(alpha);
+                let shown = u32::from(value) * alpha + 255 * (255 - alpha);
+                u8::try_from((shown + 127) / 255).unwrap_or(255)
+            })
+        })
+        .collect();
+    let canvas = Canvas {
+        width,
+        height,
+        pixels,
+    };
+    let millimetres = |pixels: u32| f64::from(pixels) / 72.0 * MM_PER_INCH;
+    let date = chrono::Utc::now().format("%Y%m%d%H%M%SZ").to_string();
+    Some(pdf(
+        &canvas,
+        (millimetres(width), millimetres(height)),
+        None,
+        &date,
+    ))
+}
+
 /// A one-page PDF holding the page image at the paper size.
 pub(crate) fn pdf(
     canvas: &Canvas,

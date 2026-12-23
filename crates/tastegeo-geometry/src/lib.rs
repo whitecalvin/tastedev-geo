@@ -149,6 +149,52 @@ pub fn to_geo(value: &Geometry) -> geo::Geometry<f64> {
     to_geo_geometry(value)
 }
 
+/// The part of `value` inside `area` (polygons), or `None` when nothing is left. The result is XY.
+#[must_use]
+pub fn clip(value: &Geometry, area: &geo::MultiPolygon<f64>) -> Option<Geometry> {
+    fn cut(value: geo::Geometry<f64>, area: &geo::MultiPolygon<f64>) -> geo::Geometry<f64> {
+        use geo::{BooleanOps, Intersects};
+        match value {
+            geo::Geometry::Point(point) => geo::MultiPoint::new(
+                area.intersects(&point)
+                    .then_some(point)
+                    .into_iter()
+                    .collect(),
+            )
+            .into(),
+            geo::Geometry::MultiPoint(mut points) => {
+                points.0.retain(|point| area.intersects(point));
+                points.into()
+            }
+            geo::Geometry::LineString(line) => area
+                .clip(&geo::MultiLineString::new(vec![line]), false)
+                .into(),
+            geo::Geometry::MultiLineString(lines) => area.clip(&lines, false).into(),
+            geo::Geometry::Polygon(polygon) => area.intersection(&polygon).into(),
+            geo::Geometry::MultiPolygon(polygons) => area.intersection(&polygons).into(),
+            geo::Geometry::GeometryCollection(parts) => geo::Geometry::GeometryCollection(
+                parts.into_iter().map(|part| cut(part, area)).collect(),
+            ),
+            other => other,
+        }
+    }
+    let kept = from_geo(&cut(to_geo_geometry(value), area));
+    kept.envelope()?;
+    // A single part keeps its simple type: a point stays a point.
+    Some(match (value, kept) {
+        (Geometry::Point(_), Geometry::MultiPoint(points)) => {
+            Geometry::Point(points.first().copied()?)
+        }
+        (Geometry::LineString(_), Geometry::MultiLineString(mut lines)) if lines.len() == 1 => {
+            Geometry::LineString(lines.remove(0))
+        }
+        (Geometry::Polygon(_), Geometry::MultiPolygon(mut polygons)) if polygons.len() == 1 => {
+            Geometry::Polygon(polygons.remove(0))
+        }
+        (_, kept) => kept,
+    })
+}
+
 /// A `geo` geometry back as a TASTEGEO geometry (rectangles and triangles become polygons).
 #[must_use]
 pub fn from_geo(value: &geo::Geometry<f64>) -> Geometry {
@@ -371,6 +417,13 @@ fn visit_coordinates(geometry: &Geometry, visitor: &mut impl FnMut(Coordinate)) 
             }
         }
     }
+}
+
+/// Exchanges the x and y of every coordinate.
+pub fn swap_axes(geometry: &mut Geometry) {
+    visit_coordinates_mut(geometry, &mut |point| {
+        std::mem::swap(&mut point.x, &mut point.y);
+    });
 }
 
 fn visit_coordinates_mut(geometry: &mut Geometry, visitor: &mut impl FnMut(&mut Coordinate)) {

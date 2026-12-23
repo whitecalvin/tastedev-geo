@@ -165,6 +165,14 @@ impl KvpParameters {
         Self(values)
     }
 
+    /// A copy without the parameter `name`.
+    #[must_use]
+    pub fn without(&self, name: &str) -> Self {
+        let mut values = self.0.clone();
+        values.remove(&name.to_ascii_uppercase());
+        Self(values)
+    }
+
     /// The parameters by upper-case name, in name order.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &[String])> {
         self.0

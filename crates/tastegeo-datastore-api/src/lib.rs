@@ -2,9 +2,11 @@
 #![forbid(unsafe_code)]
 
 mod decimal;
+pub mod expression;
 pub mod local_source;
 mod route_visibility;
 pub use decimal::Decimal;
+pub use expression::ValueExpression;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::pin::Pin;
@@ -15,7 +17,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, NaiveDateTime};
 use futures_core::Stream;
 use futures_util::StreamExt;
-use geo::{Distance, Euclidean, Relate};
+use geo::{Buffer, Distance, Euclidean, MapCoords, Relate};
 use serde::{Deserialize, Serialize};
 use tastegeo_crs::CrsId;
 use tastegeo_geometry::{Envelope, Geometry};
@@ -299,6 +301,10 @@ pub enum SpatialRelation {
     Disjoint,
     Within,
     Contains,
+    Touches,
+    Crosses,
+    Overlaps,
+    Equals,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -370,6 +376,8 @@ pub enum Predicate {
     IsNull {
         property: String,
     },
+    /// A true or false expression that no simpler predicate states.
+    Expression(ValueExpression),
     And(Vec<Self>),
     Or(Vec<Self>),
     Not(Box<Self>),
@@ -457,6 +465,7 @@ fn evaluate_predicate_inner(
         Predicate::IsNull { property } => {
             Ok(matches!(feature_value(feature, property)?, Value::Null))
         }
+        Predicate::Expression(expression) => expression.holds(feature),
         Predicate::Bbox {
             property,
             envelope,
@@ -518,8 +527,16 @@ fn evaluate_predicate_inner(
             if data_type == DataType::Geography {
                 return Err(StoreError::UnsupportedCapability(Capability::Filter));
             }
-            let threshold = distance_in_native_units(*distance, *unit, *crs, data_type)?;
-            let Some(actual) = planar_distance(feature_geometry, geometry)? else {
+            let (actual, threshold) =
+                if let Some(metres) = ground_distance(*distance, *unit, *crs, data_type) {
+                    (ground_distance_between(feature_geometry, geometry)?, metres)
+                } else {
+                    (
+                        planar_distance(feature_geometry, geometry)?,
+                        distance_in_native_units(*distance, *unit, *crs, data_type)?,
+                    )
+                };
+            let Some(actual) = actual else {
                 return Ok(!within);
             };
             Ok(if *within {
@@ -564,7 +581,7 @@ fn evaluate_arithmetic(
     target: &Literal,
 ) -> Result<bool, StoreError> {
     if matches!(value, Value::Null) {
-        return Ok(false);
+        return Ok(comparison == Comparison::NotEqual);
     }
     if let Value::Decimal(left) = value {
         let operand = decimal_literal(operand)?;
@@ -631,7 +648,7 @@ fn evaluate_string_function(
 ) -> Result<bool, StoreError> {
     let Value::String(value) = value else {
         return if matches!(value, Value::Null) {
-            Ok(false)
+            Ok(comparison == Comparison::NotEqual)
         } else {
             Err(StoreError::InvalidFeature)
         };
@@ -694,8 +711,9 @@ fn compare_literal(
     literal: &Literal,
     operator: Comparison,
 ) -> Result<bool, StoreError> {
+    // An absent value differs from every literal, as in GeoServer.
     if matches!(value, Value::Null) {
-        return Ok(false);
+        return Ok(operator == Comparison::NotEqual);
     }
     let ordering = match (value, literal) {
         (Value::Boolean(left), Literal::Boolean(right)) => Some(left.cmp(right)),
@@ -804,6 +822,10 @@ pub fn evaluate_spatial(
         SpatialRelation::Disjoint => matrix.is_disjoint(),
         SpatialRelation::Within => matrix.is_within(),
         SpatialRelation::Contains => matrix.is_contains(),
+        SpatialRelation::Touches => matrix.is_touches(),
+        SpatialRelation::Crosses => matrix.is_crosses(),
+        SpatialRelation::Overlaps => matrix.is_overlaps(),
+        SpatialRelation::Equals => matrix.is_equal_topo(),
     })
 }
 
@@ -820,6 +842,82 @@ pub fn planar_distance(left: &Geometry, right: &Geometry) -> Result<Option<f64>,
         &to_geo_geometry(left)?,
         &to_geo_geometry(right)?,
     )))
+}
+
+/// The metres of a filter distance that is measured over the ground between longitudes and
+/// latitudes, or `None` when the distance is in the units of the column.
+#[must_use]
+pub fn ground_distance(
+    distance: f64,
+    unit: DistanceUnit,
+    crs: CrsId,
+    data_type: DataType,
+) -> Option<f64> {
+    if data_type != DataType::Geometry
+        || crs.coordinate_unit() != Some(tastegeo_crs::CoordinateUnit::Degree)
+        || !distance.is_finite()
+        || distance < 0.0
+    {
+        return None;
+    }
+    match unit {
+        DistanceUnit::Metre => Some(distance),
+        DistanceUnit::Kilometre => Some(distance * 1000.0),
+        DistanceUnit::Foot => Some(distance * 0.3048),
+        DistanceUnit::Crs | DistanceUnit::Degree => None,
+    }
+}
+
+/// The metres between two geometries in longitude and latitude, or `None` when either is empty.
+///
+/// shortcut: a flat map around the middle latitude of `right`, exact to about a percent within a
+/// few hundred kilometres; use a geodesic once stores without one must answer for continents.
+///
+/// # Errors
+/// Returns an error for a geometry that cannot be evaluated.
+fn ground_distance_between(left: &Geometry, right: &Geometry) -> Result<Option<f64>, StoreError> {
+    let Some(extent) = right.envelope() else {
+        return Ok(None);
+    };
+    let latitude = f64::midpoint(extent.min_y, extent.max_y).to_radians();
+    let east = 111_412.84 * latitude.cos() - 93.5 * (3.0 * latitude).cos();
+    let north = 111_132.92 - 559.82 * (2.0 * latitude).cos();
+    if left.envelope().is_none() {
+        return Ok(None);
+    }
+    let flat = |geometry: &Geometry| {
+        to_geo_geometry(geometry).map(|geometry| {
+            geometry.map_coords(|point| geo::Coord {
+                x: point.x * east,
+                y: point.y * north,
+            })
+        })
+    };
+    Ok(Some(Euclidean.distance(&flat(left)?, &flat(right)?)))
+}
+
+/// The area within a distance of a geometry, in the units of its reference system.
+///
+/// # Errors
+/// Returns an error for a geometry that cannot be evaluated.
+pub fn buffer(geometry: &Geometry, distance: f64) -> Result<Geometry, StoreError> {
+    let ring = |line: &geo::LineString<f64>| {
+        line.0
+            .iter()
+            .map(|point| tastegeo_geometry::Coordinate::xy(point.x, point.y))
+            .collect::<Vec<_>>()
+    };
+    let area = to_geo_geometry(geometry)?.buffer(distance);
+    Ok(Geometry::MultiPolygon(
+        area.iter()
+            .map(|polygon| {
+                std::iter::once(polygon.exterior())
+                    .chain(polygon.interiors())
+                    .map(ring)
+                    .collect()
+            })
+            .collect(),
+    ))
 }
 
 /// Converts a validated filter distance to the units used by a native geometry/geography column.
@@ -1598,7 +1696,9 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
                 .find(|attribute| attribute.name == *property)
                 .map(|attribute| attribute.data_type)
                 .ok_or(StoreError::InvalidQuery)?;
-            distance_in_native_units(*distance, *unit, *crs, data_type)?;
+            if ground_distance(*distance, *unit, *crs, data_type).is_none() {
+                distance_in_native_units(*distance, *unit, *crs, data_type)?;
+            }
             if schema.crs == Some(*crs)
                 && matches!(data_type, DataType::Geometry | DataType::Geography)
             {
@@ -1661,6 +1761,10 @@ fn validate_predicate(predicate: &Predicate, schema: &FeatureType) -> Result<(),
             Ok(())
         }
         Predicate::Not(child) => validate_predicate(child, schema),
+        Predicate::Expression(expression) => match expression.kind(schema)? {
+            expression::ValueKind::Boolean => Ok(()),
+            _ => Err(StoreError::InvalidQuery),
+        },
         Predicate::Include | Predicate::Exclude => Ok(()),
     }
 }
@@ -1679,6 +1783,14 @@ pub fn valid_resource_id(value: &str) -> bool {
             !character.is_control()
                 && !matches!(character, '+' | '%' | '\\' | '\u{fffe}' | '\u{ffff}')
         })
+}
+
+impl Literal {
+    /// Whether a column of the type can be compared with the literal as it is.
+    #[must_use]
+    pub fn fits(&self, data_type: DataType) -> bool {
+        literal_matches(self, data_type)
+    }
 }
 
 fn literal_matches(literal: &Literal, data_type: DataType) -> bool {

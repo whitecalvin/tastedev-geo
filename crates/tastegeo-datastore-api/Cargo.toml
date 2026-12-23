@@ -15,6 +15,7 @@ futures-core.workspace = true
 futures-util.workspace = true
 geo.workspace = true
 tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }
+regex.workspace = true
 serde.workspace = true
 same-file = "1.0.6"
 sha2.workspace = true

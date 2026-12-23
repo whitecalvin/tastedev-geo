@@ -9260,7 +9260,7 @@ impl VectorStore for GeoPackageStore {
             || query
                 .predicate
                 .as_ref()
-                .is_some_and(predicate_contains_spatial)
+                .is_some_and(predicate_needs_features)
         {
             return Ok(None);
         }
@@ -9341,7 +9341,7 @@ impl VectorStore for GeoPackageStore {
             || query
                 .predicate
                 .as_ref()
-                .is_some_and(predicate_contains_spatial);
+                .is_some_and(predicate_needs_features);
         let rtree_bbox = validated_rtree_bbox_hint(&query, geometry.as_ref(), &self.rtree_hints);
         let selected = if fallback_predicate {
             schema
@@ -9539,14 +9539,7 @@ fn predicate_sql(
             let (property, parameter) = temporal_operands(property, parameter, data_type);
             Ok(format!(
                 "{property} {} {parameter}",
-                match operator {
-                    Comparison::Equal => "=",
-                    Comparison::NotEqual => "<>",
-                    Comparison::Less => "<",
-                    Comparison::LessOrEqual => "<=",
-                    Comparison::Greater => ">",
-                    Comparison::GreaterOrEqual => ">=",
-                }
+                comparison_sql(*operator)
             ))
         }
         Predicate::ArithmeticCompare {
@@ -9648,7 +9641,7 @@ fn predicate_sql(
                 parameters,
             )
         }
-        Predicate::Spatial { .. } | Predicate::Distance { .. } => {
+        Predicate::Spatial { .. } | Predicate::Distance { .. } | Predicate::Expression(_) => {
             Err(StoreError::UnsupportedCapability(Capability::Filter))
         }
         Predicate::And(children) | Predicate::Or(children) => {
@@ -9669,7 +9662,7 @@ fn predicate_sql(
             ))
         }
         Predicate::Not(child) => Ok(format!(
-            "NOT ({})",
+            "({}) IS NOT TRUE",
             predicate_sql(child, schema, table, geometry_column, id_column, parameters,)?
         )),
         Predicate::Include => Ok("TRUE".to_owned()),
@@ -9720,7 +9713,8 @@ const fn arithmetic_sql(value: tastegeo_datastore_api::Arithmetic) -> &'static s
 const fn comparison_sql(value: Comparison) -> &'static str {
     match value {
         Comparison::Equal => "=",
-        Comparison::NotEqual => "<>",
+        // An absent value differs from every literal, as in GeoServer.
+        Comparison::NotEqual => "IS NOT",
         Comparison::Less => "<",
         Comparison::LessOrEqual => "<=",
         Comparison::Greater => ">",
@@ -9846,13 +9840,17 @@ fn sql_like_to_glob(pattern: &str) -> Result<String, StoreError> {
     }
 }
 
-fn predicate_contains_spatial(predicate: &Predicate) -> bool {
+/// Whether a predicate is evaluated on whole features, not by `SQLite`.
+fn predicate_needs_features(predicate: &Predicate) -> bool {
     match predicate {
-        Predicate::Bbox { .. } | Predicate::Spatial { .. } | Predicate::Distance { .. } => true,
+        Predicate::Bbox { .. }
+        | Predicate::Spatial { .. }
+        | Predicate::Distance { .. }
+        | Predicate::Expression(_) => true,
         Predicate::And(children) | Predicate::Or(children) => {
-            children.iter().any(predicate_contains_spatial)
+            children.iter().any(predicate_needs_features)
         }
-        Predicate::Not(child) => predicate_contains_spatial(child),
+        Predicate::Not(child) => predicate_needs_features(child),
         _ => false,
     }
 }

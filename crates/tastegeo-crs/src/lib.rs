@@ -196,7 +196,8 @@ fn parse_epsg(code: &str) -> Result<CrsId, CrsError> {
         .ok()
         .filter(|code| *code > 0)
         .ok_or(CrsError::InvalidIdentifier)?;
-    Ok(CrsId::Epsg(code))
+    // The code web maps used before Web Mercator had an official one.
+    Ok(CrsId::Epsg(if code == 900_913 { 3857 } else { code }))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

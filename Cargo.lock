@@ -2909,6 +2909,7 @@ dependencies = [
  "futures-core",
  "futures-util",
  "geo",
+ "regex",
  "same-file",
  "serde",
  "serde_json",
@@ -3042,6 +3043,8 @@ dependencies = [
  "tastegeo-geometry",
  "tastegeo-style",
  "thiserror",
+ "tiff",
+ "weezl",
 ]
 
 [[package]]
@@ -3191,6 +3194,7 @@ name = "tastegeo-store-postgis"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "futures-core",
  "futures-util",
  "regex",
@@ -3318,6 +3322,7 @@ dependencies = [
  "font8x8",
  "form_urlencoded",
  "futures-util",
+ "geo",
  "png 0.17.16",
  "serde_json",
  "tastegeo-catalog",

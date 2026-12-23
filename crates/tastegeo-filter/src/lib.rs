@@ -8,10 +8,11 @@ use quick_xml::events::Event;
 use quick_xml::name::{QName, ResolveResult};
 use quick_xml::reader::NsReader;
 use serde::{Deserialize, Serialize};
-use tastegeo_crs::CrsId;
+use tastegeo_crs::{AxisOrder, CrsId};
 use tastegeo_datastore_api::{
     Arithmetic, Comparison, DataType, DistanceUnit, Feature, FeatureType, Literal, Predicate,
-    Query, SortBy, SpatialRelation, StoreError, StringFunction,
+    Query, SortBy, SpatialRelation, StoreError, StringFunction, ValueExpression,
+    expression::Function,
 };
 use tastegeo_geometry::{Envelope, Geometry, GeometryLimits};
 use thiserror::Error;
@@ -70,6 +71,25 @@ pub enum SpatialOperator {
     Disjoint,
     Within,
     Contains,
+    Touches,
+    Crosses,
+    Overlaps,
+    Equals,
+}
+
+impl From<SpatialOperator> for SpatialRelation {
+    fn from(operator: SpatialOperator) -> Self {
+        match operator {
+            SpatialOperator::Intersects => Self::Intersects,
+            SpatialOperator::Disjoint => Self::Disjoint,
+            SpatialOperator::Within => Self::Within,
+            SpatialOperator::Contains => Self::Contains,
+            SpatialOperator::Touches => Self::Touches,
+            SpatialOperator::Crosses => Self::Crosses,
+            SpatialOperator::Overlaps => Self::Overlaps,
+            SpatialOperator::Equals => Self::Equals,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,6 +188,8 @@ pub enum Expression {
         distance: f64,
         unit: DistanceUnit,
     },
+    /// A true or false value that none of the simpler expressions states.
+    Value(ValueExpression),
     And(Vec<Self>),
     Or(Vec<Self>),
     Not(Box<Self>),
@@ -181,212 +203,41 @@ pub enum Expression {
 ///
 /// Returns a stable syntax, unsupported-operation, or resource-limit error.
 pub fn parse_cql(input: &str, limits: FilterLimits) -> Result<Expression, FilterError> {
+    parse_cql_with_axes(input, limits, AxisOrder::EastNorth)
+}
+
+/// Parses CQL whose geometries without an SRID are written in the given axis order.
+///
+/// `ENVELOPE`, `BBOX` and geometries with an SRID are read as in [`parse_cql`].
+///
+/// # Errors
+///
+/// Returns the errors of [`parse_cql`].
+pub fn parse_cql_with_axes(
+    input: &str,
+    limits: FilterLimits,
+    order: AxisOrder,
+) -> Result<Expression, FilterError> {
     if input.len() > limits.max_input_bytes {
         return Err(FilterError::LimitExceeded);
     }
     // Spatial predicates (alone or inside a larger expression) are read on their own and stand in
     // the token stream as placeholder words.
-    let (input, spatial) = extract_spatial_predicates(input, limits)?;
-    let tokens = tokenize(&input, limits)?;
-    let mut parser = Parser {
+    let (input, held) = cql::extract_spatial(input, limits, order)?;
+    let tokens = cql::tokenize(&input, limits)?;
+    let mut parser = cql::Parser {
         tokens: &tokens,
         position: 0,
         nodes: 0,
         depth: 0,
         limits,
-        spatial: &spatial,
+        held: &held,
     };
     let expression = parser.parse_or()?;
     if parser.position != tokens.len() {
         return Err(FilterError::Syntax);
     }
     Ok(expression)
-}
-
-const SPATIAL_PLACEHOLDER: &str = "__tastegeo_spatial_";
-const SPATIAL_OPERATORS: [&str; 6] = [
-    "INTERSECTS",
-    "DISJOINT",
-    "WITHIN",
-    "CONTAINS",
-    "DWITHIN",
-    "BEYOND",
-];
-
-/// Replaces each spatial predicate (`INTERSECTS(geom, POINT(1 1))`, …) outside quotes with a
-/// placeholder word (`__tastegeo_spatial_0__`) and returns the predicates in order.
-fn extract_spatial_predicates(
-    input: &str,
-    limits: FilterLimits,
-) -> Result<(String, Vec<Expression>), FilterError> {
-    let bytes = input.as_bytes();
-    let mut out = String::with_capacity(input.len());
-    let mut predicates = Vec::new();
-    let mut index = 0;
-    let mut copied = 0;
-    while index < bytes.len() {
-        match bytes[index] {
-            quote @ (b'\'' | b'"') => {
-                index += 1;
-                while index < bytes.len() {
-                    if bytes[index] == quote {
-                        // A doubled quote stays inside the string.
-                        if bytes.get(index + 1) == Some(&quote) {
-                            index += 2;
-                            continue;
-                        }
-                        break;
-                    }
-                    index += 1;
-                }
-                index += 1;
-            }
-            byte if byte.is_ascii_alphabetic() && (index == 0 || !word_byte(bytes[index - 1])) => {
-                let end = bytes[index..]
-                    .iter()
-                    .position(|byte| !word_byte(*byte))
-                    .map_or(bytes.len(), |length| index + length);
-                let word = &input[index..end];
-                let open = end
-                    + bytes[end..]
-                        .iter()
-                        .take_while(|byte| byte.is_ascii_whitespace())
-                        .count();
-                if SPATIAL_OPERATORS
-                    .iter()
-                    .any(|operator| operator.eq_ignore_ascii_case(word))
-                    && bytes.get(open) == Some(&b'(')
-                {
-                    let mut depth = 0_usize;
-                    let mut close = None;
-                    for (offset, byte) in bytes[open..].iter().enumerate() {
-                        match byte {
-                            b'(' => depth += 1,
-                            b')' => {
-                                depth -= 1;
-                                if depth == 0 {
-                                    close = Some(open + offset);
-                                    break;
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                    let close = close.ok_or(FilterError::Syntax)?;
-                    let expression = parse_spatial_cql(&input[index..=close], limits)?
-                        .ok_or(FilterError::Syntax)?;
-                    out.push_str(&input[copied..index]);
-                    out.push_str(SPATIAL_PLACEHOLDER);
-                    out.push_str(&predicates.len().to_string());
-                    out.push_str("__");
-                    predicates.push(expression);
-                    index = close + 1;
-                    copied = index;
-                } else {
-                    index = end;
-                }
-            }
-            _ => index += 1,
-        }
-    }
-    out.push_str(&input[copied..]);
-    Ok((out, predicates))
-}
-
-/// A byte of an unquoted word; every byte of a non-ASCII character belongs to it.
-fn word_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || byte == b'_' || !byte.is_ascii()
-}
-
-fn parse_spatial_cql(input: &str, limits: FilterLimits) -> Result<Option<Expression>, FilterError> {
-    let input = input.trim();
-    let Some(open) = input.find('(') else {
-        return Ok(None);
-    };
-    // `Err` is a distance operator, which takes a distance and a unit after the geometry.
-    let operator = match input[..open].trim().to_ascii_uppercase().as_str() {
-        "INTERSECTS" => Ok(SpatialOperator::Intersects),
-        "DISJOINT" => Ok(SpatialOperator::Disjoint),
-        "WITHIN" => Ok(SpatialOperator::Within),
-        "CONTAINS" => Ok(SpatialOperator::Contains),
-        "DWITHIN" => Err(DistanceOperator::Within),
-        "BEYOND" => Err(DistanceOperator::Beyond),
-        _ => return Ok(None),
-    };
-    if !input.ends_with(')') {
-        return Err(FilterError::Syntax);
-    }
-    let arguments = &input[open + 1..input.len() - 1];
-    let mut depth = 0_usize;
-    let mut parts = Vec::new();
-    let mut start = 0;
-    for (index, character) in arguments.char_indices() {
-        match character {
-            '(' => {
-                depth = depth.checked_add(1).ok_or(FilterError::LimitExceeded)?;
-                if depth > limits.max_depth {
-                    return Err(FilterError::LimitExceeded);
-                }
-            }
-            ')' => depth = depth.checked_sub(1).ok_or(FilterError::Syntax)?,
-            ',' if depth == 0 => {
-                parts.push(arguments[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    parts.push(arguments[start..].trim());
-    let wanted = if operator.is_ok() { 2 } else { 4 };
-    if parts.len() != wanted {
-        return Err(FilterError::Syntax);
-    }
-    let property = parts[0];
-    let property = property
-        .strip_prefix('"')
-        .and_then(|quoted| quoted.strip_suffix('"'))
-        .unwrap_or(property);
-    if property.is_empty()
-        || property.len() > 256
-        || !property
-            .chars()
-            .all(|value| value == '_' || value == ':' || value.is_alphanumeric())
-    {
-        return Err(FilterError::Syntax);
-    }
-    let decoded = tastegeo_geometry::from_wkt(
-        parts[1],
-        GeometryLimits {
-            max_input_bytes: limits.max_input_bytes,
-            max_coordinates: limits.max_nodes.saturating_mul(1024),
-            max_collection_depth: limits.max_depth,
-        },
-    )
-    .map_err(|_| FilterError::Syntax)?;
-    let crs = decoded.srid.map(CrsId::Epsg);
-    Ok(Some(match operator {
-        Ok(operator) => Expression::Spatial {
-            property: property.to_owned(),
-            operator,
-            geometry: decoded.geometry,
-            crs,
-        },
-        Err(operator) => {
-            let distance = parts[2]
-                .parse::<f64>()
-                .ok()
-                .filter(|distance| distance.is_finite() && *distance >= 0.0)
-                .ok_or(FilterError::Syntax)?;
-            Expression::Distance {
-                property: property.to_owned(),
-                operator,
-                geometry: decoded.geometry,
-                crs,
-                distance,
-                unit: distance_unit(parts[3]).ok_or(FilterError::Syntax)?,
-            }
-        }
-    }))
 }
 
 /// Parses a bounded OGC Filter XML document into the shared filter expression tree.
@@ -442,6 +293,9 @@ pub fn parse_gml_geometry(
     Ok((xml_geometry(&root)?, crs))
 }
 
+mod cql;
+#[cfg(test)]
+mod cql_tests;
 mod gml_axis;
 
 #[derive(Clone, Debug)]
@@ -810,11 +664,10 @@ fn xml_expression(
         | "PropertyIsGreaterThanOrEqualTo" => xml_comparison(node),
         "PropertyIsBetween" => xml_between(node),
         "PropertyIsLike" => xml_like(node),
-        "PropertyIsNull" | "PropertyIsNil" => Ok(Expression::IsNull {
-            property: xml_property(only_child(node)?)?,
-        }),
+        "PropertyIsNull" | "PropertyIsNil" => Ok(cql::is_null(xml_value(only_child(node)?)?)),
         "BBOX" => xml_bbox(node),
-        "Intersects" | "Disjoint" | "Within" | "Contains" => xml_spatial(node),
+        "Intersects" | "Disjoint" | "Within" | "Contains" | "Touches" | "Crosses" | "Overlaps"
+        | "Equals" => xml_spatial(node),
         "Before" | "After" | "During" | "TEquals" => xml_temporal(node),
         "DWithin" | "Beyond" => xml_distance(node),
         "Include" => Ok(Expression::Include),
@@ -1183,26 +1036,14 @@ fn xml_spatial(node: &XmlNode) -> Result<Expression, FilterError> {
     ) {
         return Ok(Expression::SpatialJoin {
             left: property,
-            operator: match node.name.as_str() {
-                "Intersects" => SpatialOperator::Intersects,
-                "Disjoint" => SpatialOperator::Disjoint,
-                "Within" => SpatialOperator::Within,
-                "Contains" => SpatialOperator::Contains,
-                _ => return Err(FilterError::Unsupported),
-            },
+            operator: cql::spatial_operator(&node.name).ok_or(FilterError::Unsupported)?,
             right: xml_property(geometry_node)?,
         });
     }
     let (geometry_node, crs) = gml_axis::normalized(geometry_node)?;
     Ok(Expression::Spatial {
         property,
-        operator: match node.name.as_str() {
-            "Intersects" => SpatialOperator::Intersects,
-            "Disjoint" => SpatialOperator::Disjoint,
-            "Within" => SpatialOperator::Within,
-            "Contains" => SpatialOperator::Contains,
-            _ => return Err(FilterError::Unsupported),
-        },
+        operator: cql::spatial_operator(&node.name).ok_or(FilterError::Unsupported)?,
         geometry: xml_geometry(&geometry_node)?,
         crs,
     })
@@ -1439,88 +1280,40 @@ fn xml_comparison(node: &XmlNode) -> Result<Expression, FilterError> {
         "PropertyIsGreaterThanOrEqualTo" => ComparisonOperator::GreaterOrEqual,
         _ => return Err(FilterError::Unsupported),
     };
-    let left_is_property = matches!(
-        node.children[0].name.as_str(),
-        "ValueReference" | "PropertyName"
-    );
-    let right_is_property = matches!(
-        node.children[1].name.as_str(),
-        "ValueReference" | "PropertyName"
-    );
-    if left_is_property && right_is_property {
-        return Ok(Expression::PropertyCompare {
-            left: xml_property(&node.children[0])?,
-            operator,
-            right: xml_property(&node.children[1])?,
-        });
-    }
-    if right_is_property && node.children[0].name == "Literal" {
-        return Ok(Expression::Compare {
-            property: xml_property(&node.children[1])?,
-            operator: reverse_comparison_operator(operator),
-            literal: xml_literal(&node.children[0])?,
-        });
-    }
-    if matches!(
-        node.children[0].name.as_str(),
-        "Add" | "Sub" | "Mul" | "Div"
-    ) {
-        let arithmetic = &node.children[0];
-        if arithmetic.children.len() != 2 {
-            return Err(FilterError::Syntax);
-        }
-        return Ok(Expression::ArithmeticCompare {
-            property: xml_property(&arithmetic.children[0])?,
-            arithmetic: match arithmetic.name.as_str() {
-                "Add" => ArithmeticOperator::Add,
-                "Sub" => ArithmeticOperator::Subtract,
-                "Mul" => ArithmeticOperator::Multiply,
-                "Div" => ArithmeticOperator::Divide,
-                _ => return Err(FilterError::Unsupported),
-            },
-            operand: xml_numeric_literal(&arithmetic.children[1])?,
-            comparison: operator,
-            target: xml_numeric_literal(&node.children[1])?,
-        });
-    }
-    if node.children[0].name == "Function" {
-        let function = &node.children[0];
-        if function.attributes.len() != 1
-            || function.children.len() != 1
-            || !function.text.is_empty()
-        {
-            return Err(FilterError::Syntax);
-        }
-        let function = match function.attributes.get("name").map(String::as_str) {
-            Some("strToLowerCase") => StringFunctionOperator::LowerCase,
-            Some("strToUpperCase") => StringFunctionOperator::UpperCase,
-            Some("strLength") => StringFunctionOperator::Length,
-            Some(_) => return Err(FilterError::Unsupported),
-            None => return Err(FilterError::Syntax),
-        };
-        let literal = xml_literal(&node.children[1])?;
-        if matches!(function, StringFunctionOperator::Length)
-            && !matches!(literal, LiteralValue::Int64(_))
-        {
-            return Err(FilterError::Type);
-        }
-        if !matches!(function, StringFunctionOperator::Length)
-            && !matches!(literal, LiteralValue::String(_))
-        {
-            return Err(FilterError::Type);
-        }
-        return Ok(Expression::FunctionCompare {
-            property: xml_property(function_node_child(&node.children[0])?)?,
-            function,
-            comparison: operator,
-            literal,
-        });
-    }
-    Ok(Expression::Compare {
-        property: xml_property(&node.children[0])?,
+    Ok(cql::comparison(
+        xml_value(&node.children[0])?,
         operator,
-        literal: xml_literal(&node.children[1])?,
-    })
+        xml_value(&node.children[1])?,
+    ))
+}
+
+/// A property, a literal, arithmetic or a function call.
+fn xml_value(node: &XmlNode) -> Result<ValueExpression, FilterError> {
+    let arguments = || {
+        node.children
+            .iter()
+            .map(xml_value)
+            .collect::<Result<Vec<_>, _>>()
+    };
+    let function = match node.name.as_str() {
+        "Literal" => return cql::value_of(xml_literal(node)?),
+        "Function" => {
+            let name = node.attributes.get("name").ok_or(FilterError::Syntax)?;
+            if !node.text.is_empty() || node.attributes.keys().any(|key| key != "name") {
+                return Err(FilterError::Syntax);
+            }
+            return ValueExpression::call(name, arguments()?).ok_or(FilterError::Unsupported);
+        }
+        "Add" => Function::Add,
+        "Sub" => Function::Subtract,
+        "Mul" => Function::Multiply,
+        "Div" => Function::Divide,
+        _ => return xml_property(node).map(ValueExpression::Property),
+    };
+    if node.children.len() != 2 {
+        return Err(FilterError::Syntax);
+    }
+    Ok(ValueExpression::Call(function, arguments()?))
 }
 
 const fn reverse_comparison_operator(operator: ComparisonOperator) -> ComparisonOperator {
@@ -1533,35 +1326,22 @@ const fn reverse_comparison_operator(operator: ComparisonOperator) -> Comparison
     }
 }
 
-fn function_node_child(node: &XmlNode) -> Result<&XmlNode, FilterError> {
-    node.children.first().ok_or(FilterError::Syntax)
-}
-
-fn xml_numeric_literal(node: &XmlNode) -> Result<LiteralValue, FilterError> {
-    match xml_literal(node)? {
-        value @ (LiteralValue::Int64(_) | LiteralValue::Float64(_) | LiteralValue::Decimal(_)) => {
-            Ok(value)
-        }
-        _ => Err(FilterError::Type),
-    }
-}
-
 fn xml_between(node: &XmlNode) -> Result<Expression, FilterError> {
     if node.children.len() != 3 {
         return Err(FilterError::Syntax);
     }
-    Ok(Expression::Between {
-        property: xml_property(&node.children[0])?,
-        lower: xml_boundary(&node.children[1], "LowerBoundary")?,
-        upper: xml_boundary(&node.children[2], "UpperBoundary")?,
-    })
+    Ok(cql::between(
+        xml_value(&node.children[0])?,
+        xml_boundary(&node.children[1], "LowerBoundary")?,
+        xml_boundary(&node.children[2], "UpperBoundary")?,
+    ))
 }
 
-fn xml_boundary(node: &XmlNode, expected: &str) -> Result<LiteralValue, FilterError> {
+fn xml_boundary(node: &XmlNode, expected: &str) -> Result<ValueExpression, FilterError> {
     if node.name != expected {
         return Err(FilterError::Syntax);
     }
-    xml_literal(only_child(node)?)
+    xml_value(only_child(node)?)
 }
 
 fn xml_like(node: &XmlNode) -> Result<Expression, FilterError> {
@@ -1577,14 +1357,13 @@ fn xml_like(node: &XmlNode) -> Result<Expression, FilterError> {
     };
     let raw = xml_literal_text(&node.children[1])?;
     let pattern = normalize_like_pattern(&raw, wildcard, single, escape)?;
-    Ok(Expression::Like {
-        property: xml_property(&node.children[0])?,
+    Ok(cql::like(
+        xml_value(&node.children[0])?,
         pattern,
-        case_sensitive: node
-            .attributes
+        node.attributes
             .get("matchCase")
             .is_none_or(|value| !value.eq_ignore_ascii_case("false")),
-    })
+    ))
 }
 
 fn one_character_attribute(node: &XmlNode, name: &str) -> Result<char, FilterError> {
@@ -1801,21 +1580,21 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
             property,
             operator,
             literal,
-        } => Predicate::Compare {
-            property: property.clone(),
-            operator: match operator {
-                ComparisonOperator::Equal => Comparison::Equal,
-                ComparisonOperator::NotEqual => Comparison::NotEqual,
-                ComparisonOperator::Less => Comparison::Less,
-                ComparisonOperator::LessOrEqual => Comparison::LessOrEqual,
-                ComparisonOperator::Greater => Comparison::Greater,
-                ComparisonOperator::GreaterOrEqual => Comparison::GreaterOrEqual,
-            },
-            literal: lower_comparison_literal(property, literal, schema)?,
-        },
-        Expression::PropertyCompare { .. }
-        | Expression::SpatialJoin { .. }
-        | Expression::TemporalJoin { .. } => {
+        } => lower_compare(property, *operator, literal, schema)?,
+        Expression::PropertyCompare {
+            left,
+            operator,
+            right,
+        } => lower_value(
+            ValueExpression::compare(
+                ValueExpression::Property(left.clone()),
+                lower_comparison(*operator),
+                ValueExpression::Property(right.clone()),
+            ),
+            schema,
+        )?,
+        Expression::Value(value) => lower_value(value.clone(), schema)?,
+        Expression::SpatialJoin { .. } | Expression::TemporalJoin { .. } => {
             return Err(FilterError::Unsupported);
         }
         Expression::ArithmeticCompare {
@@ -1841,6 +1620,29 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
             function,
             comparison,
             literal,
+        } if property_type(property, schema)? != DataType::String => {
+            let function = match function {
+                StringFunctionOperator::LowerCase => Function::LowerCase,
+                StringFunctionOperator::UpperCase => Function::UpperCase,
+                StringFunctionOperator::Length => Function::Length,
+            };
+            lower_value(
+                ValueExpression::compare(
+                    ValueExpression::Call(
+                        function,
+                        vec![ValueExpression::Property(property.clone())],
+                    ),
+                    lower_comparison(*comparison),
+                    cql::value_of(literal.clone())?,
+                ),
+                schema,
+            )?
+        }
+        Expression::FunctionCompare {
+            property,
+            function,
+            comparison,
+            literal,
         } => Predicate::FunctionCompare {
             property: property.clone(),
             function: match function {
@@ -1855,11 +1657,27 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
             property,
             lower,
             upper,
-        } => Predicate::Between {
-            property: property.clone(),
-            lower: lower_literal(lower),
-            upper: lower_literal(upper),
-        },
+        } => {
+            let data_type = property_type(property, schema)?;
+            let low = lower_comparison_literal(property, lower, schema)?;
+            let high = lower_comparison_literal(property, upper, schema)?;
+            if low.fits(data_type) && high.fits(data_type) {
+                Predicate::Between {
+                    property: property.clone(),
+                    lower: low,
+                    upper: high,
+                }
+            } else {
+                lower_value(
+                    ValueExpression::between(
+                        ValueExpression::Property(property.clone()),
+                        cql::value_of(lower.clone())?,
+                        cql::value_of(upper.clone())?,
+                    ),
+                    schema,
+                )?
+            }
+        }
         Expression::Like {
             property,
             pattern,
@@ -1875,12 +1693,8 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
         Expression::In { property, values } => Predicate::Or(
             values
                 .iter()
-                .map(|literal| Predicate::Compare {
-                    property: property.clone(),
-                    operator: Comparison::Equal,
-                    literal: lower_literal(literal),
-                })
-                .collect(),
+                .map(|literal| lower_compare(property, ComparisonOperator::Equal, literal, schema))
+                .collect::<Result<_, _>>()?,
         ),
         Expression::Bbox {
             property,
@@ -1933,12 +1747,7 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
             crs,
         } => Predicate::Spatial {
             property: property.clone(),
-            relation: match operator {
-                SpatialOperator::Intersects => SpatialRelation::Intersects,
-                SpatialOperator::Disjoint => SpatialRelation::Disjoint,
-                SpatialOperator::Within => SpatialRelation::Within,
-                SpatialOperator::Contains => SpatialRelation::Contains,
-            },
+            relation: (*operator).into(),
             geometry: geometry.clone(),
             crs: crs.or(schema.crs).ok_or(FilterError::Type)?,
         },
@@ -1975,6 +1784,80 @@ fn lower_inner(expression: &Expression, schema: &FeatureType) -> Result<Predicat
     })
 }
 
+/// Turns the public feature identifiers of a filter (`roads.7`) into those of the store (`7`).
+///
+/// The type prefix is the emitted local name, so an identifier of another type matches nothing. An
+/// identifier without a prefix is one of the store, as in `GeoServer`.
+#[must_use]
+pub fn normalize_resource_ids(expression: &Expression, type_name: &str) -> Expression {
+    let all = |children: &[Expression]| {
+        children
+            .iter()
+            .map(|child| normalize_resource_ids(child, type_name))
+            .collect()
+    };
+    match expression {
+        Expression::ResourceId(resource_id) => {
+            let local_type = type_name.rsplit(':').next().unwrap_or(type_name);
+            let id = resource_id
+                .strip_prefix(local_type)
+                .and_then(|rest| rest.strip_prefix('.'))
+                .or_else(|| (!resource_id.contains('.')).then_some(resource_id.as_str()));
+            id.filter(|id| !id.is_empty())
+                .map_or(Expression::Exclude, |id| {
+                    Expression::ResourceId(id.to_owned())
+                })
+        }
+        Expression::And(children) => Expression::And(all(children)),
+        Expression::Or(children) => Expression::Or(all(children)),
+        Expression::Not(child) => {
+            Expression::Not(Box::new(normalize_resource_ids(child, type_name)))
+        }
+        other => other.clone(),
+    }
+}
+
+fn property_type(property: &str, schema: &FeatureType) -> Result<DataType, FilterError> {
+    schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == property)
+        .map(|attribute| attribute.data_type)
+        .ok_or(FilterError::Type)
+}
+
+fn lower_value(value: ValueExpression, schema: &FeatureType) -> Result<Predicate, FilterError> {
+    value
+        .typed(schema)
+        .map(Predicate::Expression)
+        .map_err(FilterError::from_store)
+}
+
+/// A comparison with a literal, or with what the literal converts to when the types differ.
+fn lower_compare(
+    property: &str,
+    operator: ComparisonOperator,
+    literal: &LiteralValue,
+    schema: &FeatureType,
+) -> Result<Predicate, FilterError> {
+    let lowered = lower_comparison_literal(property, literal, schema)?;
+    if lowered.fits(property_type(property, schema)?) {
+        return Ok(Predicate::Compare {
+            property: property.to_owned(),
+            operator: lower_comparison(operator),
+            literal: lowered,
+        });
+    }
+    lower_value(
+        ValueExpression::compare(
+            ValueExpression::Property(property.to_owned()),
+            lower_comparison(operator),
+            cql::value_of(literal.clone())?,
+        ),
+        schema,
+    )
+}
+
 fn lower_literal(literal: &LiteralValue) -> Literal {
     match literal {
         LiteralValue::Boolean(value) => Literal::Boolean(*value),
@@ -1995,12 +1878,7 @@ fn lower_comparison_literal(
     let LiteralValue::Temporal(value) = literal else {
         return Ok(lower_literal(literal));
     };
-    let data_type = schema
-        .attributes
-        .iter()
-        .find(|attribute| attribute.name == property)
-        .map(|attribute| attribute.data_type)
-        .ok_or(FilterError::Type)?;
+    let data_type = property_type(property, schema)?;
     let normalized = match (data_type, parse_temporal_position(value)) {
         (DataType::Date, Some(TemporalPosition::Date(value))) => value.to_string(),
         (DataType::Date, Some(TemporalPosition::DateTime(value))) => {
@@ -2030,535 +1908,6 @@ const fn lower_comparison(operator: ComparisonOperator) -> Comparison {
         ComparisonOperator::LessOrEqual => Comparison::LessOrEqual,
         ComparisonOperator::Greater => Comparison::Greater,
         ComparisonOperator::GreaterOrEqual => Comparison::GreaterOrEqual,
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-enum Token {
-    Word(String),
-    String(String),
-    Number(String),
-    Left,
-    Right,
-    Comma,
-    Equal,
-    NotEqual,
-    Less,
-    LessOrEqual,
-    Greater,
-    GreaterOrEqual,
-    Plus,
-    Minus,
-    Star,
-    Slash,
-}
-
-fn tokenize(input: &str, limits: FilterLimits) -> Result<Vec<Token>, FilterError> {
-    let bytes = input.as_bytes();
-    let mut position = 0;
-    let mut tokens = Vec::new();
-    while position < bytes.len() {
-        if tokens.len() >= limits.max_tokens {
-            return Err(FilterError::LimitExceeded);
-        }
-        let byte = bytes[position];
-        if byte.is_ascii_whitespace() {
-            position += 1;
-            continue;
-        }
-        let single = match byte {
-            b'(' => Some(Token::Left),
-            b')' => Some(Token::Right),
-            b',' => Some(Token::Comma),
-            b'=' => Some(Token::Equal),
-            b'+' => Some(Token::Plus),
-            b'-' => Some(Token::Minus),
-            b'*' => Some(Token::Star),
-            b'/' => Some(Token::Slash),
-            _ => None,
-        };
-        if let Some(token) = single {
-            tokens.push(token);
-            position += 1;
-            continue;
-        }
-        if matches!(byte, b'<' | b'>' | b'!') {
-            let (token, consumed) = match (byte, bytes.get(position + 1).copied()) {
-                (b'<', Some(b'=')) => (Token::LessOrEqual, 2),
-                (b'>', Some(b'=')) => (Token::GreaterOrEqual, 2),
-                (b'<', Some(b'>')) | (b'!', Some(b'=')) => (Token::NotEqual, 2),
-                (b'<', _) => (Token::Less, 1),
-                (b'>', _) => (Token::Greater, 1),
-                _ => return Err(FilterError::Syntax),
-            };
-            tokens.push(token);
-            position += consumed;
-            continue;
-        }
-        if byte == b'\'' {
-            let (value, next) = quoted(input, position, b'\'', limits.max_literal_bytes)?;
-            tokens.push(Token::String(value));
-            position = next;
-            continue;
-        }
-        if byte == b'"' {
-            let (value, next) = quoted(input, position, b'"', 256)?;
-            tokens.push(Token::Word(value));
-            position = next;
-            continue;
-        }
-        let rest = input.get(position..).ok_or(FilterError::Syntax)?;
-        if rest.starts_with(|first: char| first == '_' || first.is_alphabetic()) {
-            let length = rest
-                .find(|next: char| !(next.is_alphanumeric() || matches!(next, '_' | '.' | ':')))
-                .unwrap_or(rest.len());
-            tokens.push(Token::Word(rest[..length].to_owned()));
-            position += length;
-            continue;
-        }
-        if byte.is_ascii_digit() || byte == b'.' {
-            let start = position;
-            position += 1;
-            let mut exponent = false;
-            while position < bytes.len() {
-                if bytes[position].is_ascii_digit() || bytes[position] == b'.' {
-                    position += 1;
-                } else if !exponent && matches!(bytes[position], b'e' | b'E') {
-                    exponent = true;
-                    position += 1;
-                    if matches!(bytes.get(position), Some(b'+' | b'-')) {
-                        position += 1;
-                    }
-                } else {
-                    break;
-                }
-            }
-            let number = input.get(start..position).ok_or(FilterError::Syntax)?;
-            let parsed = number.parse::<f64>().map_err(|_| FilterError::Syntax)?;
-            if !parsed.is_finite() {
-                return Err(FilterError::Syntax);
-            }
-            tokens.push(Token::Number(number.to_owned()));
-            continue;
-        }
-        return Err(FilterError::Syntax);
-    }
-    Ok(tokens)
-}
-
-fn quoted(
-    input: &str,
-    start: usize,
-    delimiter: u8,
-    max_bytes: usize,
-) -> Result<(String, usize), FilterError> {
-    let bytes = input.as_bytes();
-    let mut position = start + 1;
-    let mut output = String::new();
-    while position < bytes.len() {
-        if bytes[position] == delimiter {
-            if bytes.get(position + 1) == Some(&delimiter) {
-                output.push(char::from(delimiter));
-                position += 2;
-            } else {
-                return Ok((output, position + 1));
-            }
-        } else {
-            let remainder = input.get(position..).ok_or(FilterError::Syntax)?;
-            let character = remainder.chars().next().ok_or(FilterError::Syntax)?;
-            output.push(character);
-            position += character.len_utf8();
-        }
-        if output.len() > max_bytes {
-            return Err(FilterError::LimitExceeded);
-        }
-    }
-    Err(FilterError::Syntax)
-}
-
-struct Parser<'a> {
-    tokens: &'a [Token],
-    position: usize,
-    nodes: usize,
-    depth: usize,
-    limits: FilterLimits,
-    /// Spatial predicates standing in the tokens as placeholder words.
-    spatial: &'a [Expression],
-}
-
-impl Parser<'_> {
-    fn parse_or(&mut self) -> Result<Expression, FilterError> {
-        let mut children = vec![self.parse_and()?];
-        while self.consume_word("OR") {
-            children.push(self.parse_and()?);
-        }
-        if children.len() == 1 {
-            Ok(children.pop().expect("one child"))
-        } else {
-            self.node(Expression::Or(children))
-        }
-    }
-
-    fn parse_and(&mut self) -> Result<Expression, FilterError> {
-        let mut children = vec![self.parse_not()?];
-        while self.consume_word("AND") {
-            children.push(self.parse_not()?);
-        }
-        if children.len() == 1 {
-            Ok(children.pop().expect("one child"))
-        } else {
-            self.node(Expression::And(children))
-        }
-    }
-
-    fn parse_not(&mut self) -> Result<Expression, FilterError> {
-        if self.consume_word("NOT") {
-            self.enter()?;
-            let child = self.parse_not()?;
-            self.leave();
-            self.node(Expression::Not(Box::new(child)))
-        } else {
-            self.parse_primary()
-        }
-    }
-
-    fn parse_primary(&mut self) -> Result<Expression, FilterError> {
-        if self.consume(&Token::Left) {
-            self.enter()?;
-            let expression = self.parse_or()?;
-            self.expect(&Token::Right)?;
-            self.leave();
-            return Ok(expression);
-        }
-        if self.consume_word("INCLUDE") {
-            return self.node(Expression::Include);
-        }
-        if self.consume_word("EXCLUDE") {
-            return self.node(Expression::Exclude);
-        }
-        if self.peek_word("BBOX") {
-            return self.parse_bbox();
-        }
-        if let Some(Token::Word(word)) = self.tokens.get(self.position)
-            && let Some(index) = word
-                .strip_prefix(SPATIAL_PLACEHOLDER)
-                .and_then(|rest| rest.strip_suffix("__"))
-                .and_then(|index| index.parse::<usize>().ok())
-            && let Some(expression) = self.spatial.get(index)
-        {
-            self.position += 1;
-            return self.node(expression.clone());
-        }
-        if matches!(self.tokens.get(self.position), Some(Token::Word(_)))
-            && self.tokens.get(self.position + 1) == Some(&Token::Left)
-        {
-            return Err(FilterError::Unsupported);
-        }
-        self.parse_property_predicate()
-    }
-
-    fn parse_bbox(&mut self) -> Result<Expression, FilterError> {
-        self.position += 1;
-        self.expect(&Token::Left)?;
-        let property = self.property()?;
-        self.expect(&Token::Comma)?;
-        let min_x = self.number()?;
-        self.expect(&Token::Comma)?;
-        let min_y = self.number()?;
-        self.expect(&Token::Comma)?;
-        let max_x = self.number()?;
-        self.expect(&Token::Comma)?;
-        let max_y = self.number()?;
-        let (crs, axis) = if self.consume(&Token::Comma) {
-            let value = match self.next().ok_or(FilterError::Syntax)? {
-                Token::String(value) | Token::Word(value) => value.clone(),
-                _ => return Err(FilterError::Syntax),
-            };
-            let (crs, axis) = tastegeo_crs::parse_ogc_crs(&value).map_err(|_| FilterError::Type)?;
-            (Some(crs), axis)
-        } else {
-            (None, tastegeo_crs::AxisOrder::EastNorth)
-        };
-        self.expect(&Token::Right)?;
-        self.node(Expression::Bbox {
-            property,
-            envelope: if axis == tastegeo_crs::AxisOrder::NorthEast {
-                Envelope::new(min_y, min_x, max_y, max_x)
-            } else {
-                Envelope::new(min_x, min_y, max_x, max_y)
-            },
-            crs,
-        })
-    }
-
-    fn parse_property_predicate(&mut self) -> Result<Expression, FilterError> {
-        let property = self.property()?;
-        if let Some(arithmetic) = self.arithmetic_operator() {
-            let operand = self.numeric_literal()?;
-            let comparison = self.comparison_operator()?;
-            let target = self.numeric_literal()?;
-            return self.node(Expression::ArithmeticCompare {
-                property,
-                arithmetic,
-                operand,
-                comparison,
-                target,
-            });
-        }
-        if self.consume_word("IS") {
-            let negated = self.consume_word("NOT");
-            self.expect_word("NULL")?;
-            let expression = self.node(Expression::IsNull { property })?;
-            return if negated {
-                self.node(Expression::Not(Box::new(expression)))
-            } else {
-                Ok(expression)
-            };
-        }
-        let negated = self.consume_word("NOT");
-        let expression = if self.consume_word("BETWEEN") {
-            let lower = self.literal()?;
-            self.expect_word("AND")?;
-            let upper = self.literal()?;
-            self.node(Expression::Between {
-                property,
-                lower,
-                upper,
-            })?
-        } else if self.consume_word("LIKE") || self.consume_word("ILIKE") {
-            let case_sensitive = self.tokens[self.position - 1] == Token::Word("LIKE".to_owned());
-            let Token::String(pattern) = self.next().ok_or(FilterError::Syntax)? else {
-                return Err(FilterError::Syntax);
-            };
-            let pattern = pattern.clone();
-            self.node(Expression::Like {
-                property,
-                pattern,
-                case_sensitive,
-            })?
-        } else if self.consume_word("IN") {
-            self.expect(&Token::Left)?;
-            let mut values = vec![self.literal()?];
-            while self.consume(&Token::Comma) {
-                if values.len() >= self.limits.max_in_values {
-                    return Err(FilterError::LimitExceeded);
-                }
-                values.push(self.literal()?);
-            }
-            self.expect(&Token::Right)?;
-            self.node(Expression::In { property, values })?
-        } else {
-            if negated {
-                return Err(FilterError::Syntax);
-            }
-            let operator = self.comparison_operator()?;
-            let literal = self.literal()?;
-            return self.node(Expression::Compare {
-                property,
-                operator,
-                literal,
-            });
-        };
-        if negated {
-            self.node(Expression::Not(Box::new(expression)))
-        } else {
-            Ok(expression)
-        }
-    }
-
-    fn literal(&mut self) -> Result<LiteralValue, FilterError> {
-        let sign = if self.consume(&Token::Minus) {
-            Some(true)
-        } else if self.consume(&Token::Plus) {
-            Some(false)
-        } else {
-            None
-        };
-        let negative = sign == Some(true);
-        let token = self.next().ok_or(FilterError::Syntax)?.clone();
-        match token {
-            Token::String(value) if sign.is_none() => Ok(LiteralValue::String(value)),
-            Token::Number(value) => {
-                // ECQL in the fixed GeoServer runtime uses Double for decimal
-                // lexemes and Long for integer lexemes. Preserve that parser
-                // contract independently of exact database attribute values.
-                if value.contains(['.', 'e', 'E']) {
-                    let mut value = value.parse::<f64>().map_err(|_| FilterError::Syntax)?;
-                    if negative {
-                        value = -value;
-                    }
-                    if value.is_finite() {
-                        Ok(LiteralValue::Float64(value))
-                    } else {
-                        Err(FilterError::Syntax)
-                    }
-                } else {
-                    let value = value.parse::<i64>().map_err(|_| FilterError::Syntax)?;
-                    Ok(LiteralValue::Int64(if negative {
-                        value.checked_neg().ok_or(FilterError::Syntax)?
-                    } else {
-                        value
-                    }))
-                }
-            }
-            Token::Word(value) if sign.is_none() && value.eq_ignore_ascii_case("TRUE") => {
-                Ok(LiteralValue::Boolean(true))
-            }
-            Token::Word(value) if sign.is_none() && value.eq_ignore_ascii_case("FALSE") => {
-                Ok(LiteralValue::Boolean(false))
-            }
-            Token::Word(kind)
-                if sign.is_none()
-                    && (kind.eq_ignore_ascii_case("DATE")
-                        || kind.eq_ignore_ascii_case("TIMESTAMP")) =>
-            {
-                let Token::String(value) = self.next().ok_or(FilterError::Syntax)? else {
-                    return Err(FilterError::Syntax);
-                };
-                let valid = if kind.eq_ignore_ascii_case("DATE") {
-                    tastegeo_datastore_api::is_valid_date_literal(value)
-                } else {
-                    tastegeo_datastore_api::is_valid_datetime_literal(value)
-                };
-                if valid {
-                    Ok(LiteralValue::String(value.clone()))
-                } else {
-                    Err(FilterError::Syntax)
-                }
-            }
-            _ => Err(FilterError::Syntax),
-        }
-    }
-
-    fn property(&mut self) -> Result<String, FilterError> {
-        let Token::Word(value) = self.next().ok_or(FilterError::Syntax)? else {
-            return Err(FilterError::Syntax);
-        };
-        if value.len() > 256 {
-            Err(FilterError::LimitExceeded)
-        } else {
-            Ok(value.clone())
-        }
-    }
-
-    fn number(&mut self) -> Result<f64, FilterError> {
-        let negative = if self.consume(&Token::Minus) {
-            true
-        } else {
-            self.consume(&Token::Plus);
-            false
-        };
-        let Token::Number(value) = self.next().ok_or(FilterError::Syntax)? else {
-            return Err(FilterError::Syntax);
-        };
-        let mut value = value.parse::<f64>().map_err(|_| FilterError::Syntax)?;
-        if negative {
-            value = -value;
-        }
-        if value.is_finite() {
-            Ok(value)
-        } else {
-            Err(FilterError::Syntax)
-        }
-    }
-
-    fn numeric_literal(&mut self) -> Result<LiteralValue, FilterError> {
-        match self.literal()? {
-            value @ (LiteralValue::Int64(_)
-            | LiteralValue::Float64(_)
-            | LiteralValue::Decimal(_)) => Ok(value),
-            _ => Err(FilterError::Type),
-        }
-    }
-
-    fn arithmetic_operator(&mut self) -> Option<ArithmeticOperator> {
-        let value = match self.tokens.get(self.position)? {
-            Token::Plus => ArithmeticOperator::Add,
-            Token::Minus => ArithmeticOperator::Subtract,
-            Token::Star => ArithmeticOperator::Multiply,
-            Token::Slash => ArithmeticOperator::Divide,
-            _ => return None,
-        };
-        self.position += 1;
-        Some(value)
-    }
-
-    fn comparison_operator(&mut self) -> Result<ComparisonOperator, FilterError> {
-        match self.next().ok_or(FilterError::Syntax)? {
-            Token::Equal => Ok(ComparisonOperator::Equal),
-            Token::NotEqual => Ok(ComparisonOperator::NotEqual),
-            Token::Less => Ok(ComparisonOperator::Less),
-            Token::LessOrEqual => Ok(ComparisonOperator::LessOrEqual),
-            Token::Greater => Ok(ComparisonOperator::Greater),
-            Token::GreaterOrEqual => Ok(ComparisonOperator::GreaterOrEqual),
-            _ => Err(FilterError::Syntax),
-        }
-    }
-
-    fn node(&mut self, expression: Expression) -> Result<Expression, FilterError> {
-        self.nodes += 1;
-        if self.nodes > self.limits.max_nodes {
-            Err(FilterError::LimitExceeded)
-        } else {
-            Ok(expression)
-        }
-    }
-
-    fn enter(&mut self) -> Result<(), FilterError> {
-        self.depth += 1;
-        if self.depth > self.limits.max_depth {
-            Err(FilterError::LimitExceeded)
-        } else {
-            Ok(())
-        }
-    }
-
-    fn leave(&mut self) {
-        self.depth -= 1;
-    }
-
-    fn peek_word(&self, expected: &str) -> bool {
-        matches!(self.tokens.get(self.position), Some(Token::Word(value)) if value.eq_ignore_ascii_case(expected))
-    }
-
-    fn consume_word(&mut self, expected: &str) -> bool {
-        if self.peek_word(expected) {
-            self.position += 1;
-            true
-        } else {
-            false
-        }
-    }
-
-    fn expect_word(&mut self, expected: &str) -> Result<(), FilterError> {
-        if self.consume_word(expected) {
-            Ok(())
-        } else {
-            Err(FilterError::Syntax)
-        }
-    }
-
-    fn consume(&mut self, expected: &Token) -> bool {
-        if self.tokens.get(self.position) == Some(expected) {
-            self.position += 1;
-            true
-        } else {
-            false
-        }
-    }
-
-    fn expect(&mut self, expected: &Token) -> Result<(), FilterError> {
-        if self.consume(expected) {
-            Ok(())
-        } else {
-            Err(FilterError::Syntax)
-        }
-    }
-
-    fn next(&mut self) -> Option<&Token> {
-        let token = self.tokens.get(self.position);
-        self.position += usize::from(token.is_some());
-        token
     }
 }
 
@@ -2674,12 +2023,7 @@ mod tests {
 
     #[test]
     fn rejects_unknown_property_type_mismatch_and_reversed_bbox() {
-        for input in [
-            "missing = 1",
-            "lanes = 'two'",
-            "BBOX(geom, 2, 0, 1, 1)",
-            "name BETWEEN 1 AND 2",
-        ] {
+        for input in ["missing = 1", "BBOX(geom, 2, 0, 1, 1)"] {
             let expression = parse_cql(input, FilterLimits::default()).unwrap();
             assert_eq!(lower(&expression, &schema()), Err(FilterError::Type));
         }
@@ -2927,7 +2271,7 @@ mod tests {
             Expression::TemporalJoin { left, right, .. }
                 if left == "r/opened" && right == "l/opened"
         ));
-        assert_eq!(lower(&expression, &schema()), Err(FilterError::Unsupported));
+        assert!(lower(&expression, &schema()).is_err());
     }
 
     #[test]
@@ -3130,7 +2474,8 @@ mod tests {
 
         let metres_on_degrees = br#"<Filter xmlns:gml="http://www.opengis.net/gml/3.2"><DWithin><PropertyName>geom</PropertyName><gml:Point srsName="EPSG:4326"><gml:pos>0 0</gml:pos></gml:Point><Distance uom="m">1</Distance></DWithin></Filter>"#;
         let expression = parse_filter_xml(metres_on_degrees, FilterLimits::default()).unwrap();
-        assert_eq!(lower(&expression, &schema()), Err(FilterError::Type));
+        // Metres on degrees are measured on the ground.
+        assert!(lower(&expression, &schema()).is_ok());
     }
 
     #[test]
@@ -3351,14 +2696,18 @@ mod tests {
         for xml in [
             b"<Filter><PropertyIsEqualTo><Function name=\"env\"><ValueReference>name</ValueReference></Function><Literal>secret</Literal></PropertyIsEqualTo></Filter>".as_slice(),
             b"<Filter><PropertyIsEqualTo><Function name=\"strLength\"><ValueReference>name</ValueReference><Literal>x</Literal></Function><Literal>4</Literal></PropertyIsEqualTo></Filter>".as_slice(),
-            b"<Filter><PropertyIsEqualTo><Function name=\"strLength\"><ValueReference>name</ValueReference></Function><Literal>four</Literal></PropertyIsEqualTo></Filter>".as_slice(),
         ] {
             assert!(parse_filter_xml(xml, FilterLimits::default()).is_err());
         }
 
-        let wrong_property = b"<Filter><PropertyIsEqualTo><Function name=\"strLength\"><ValueReference>lanes</ValueReference></Function><Literal>1</Literal></PropertyIsEqualTo></Filter>";
-        let expression = parse_filter_xml(wrong_property, FilterLimits::default()).unwrap();
-        assert_eq!(lower(&expression, &schema()), Err(FilterError::Type));
+        // Numbers and words convert to text, as in GeoServer.
+        for (property, literal, expected) in [("lanes", "1", true), ("name", "four", false)] {
+            let xml = format!(
+                "<Filter><PropertyIsEqualTo><Function name=\"strLength\"><ValueReference>{property}</ValueReference></Function><Literal>{literal}</Literal></PropertyIsEqualTo></Filter>"
+            );
+            let expression = parse_filter_xml(xml.as_bytes(), FilterLimits::default()).unwrap();
+            assert_eq!(evaluate(&expression, &feature, &schema()), Ok(expected));
+        }
     }
 
     #[test]

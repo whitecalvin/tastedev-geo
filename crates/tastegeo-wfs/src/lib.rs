@@ -20,15 +20,16 @@ use quick_xml::{
     Reader, Writer,
     events::{BytesStart, Event},
 };
+use tastegeo_datastore_api::expression::{FUNCTIONS, ValueKind};
 use tastegeo_datastore_api::{
     BoundedFeatureStream, Capability, Comparison, DataType, Feature, FeatureType, InsertIdentity,
     JoinPredicate, JoinProperty, JoinQuery, JoinSortBy, JoinSource, JoinStream, JoinedFeature,
     Literal, Query, QueryContext, SchemaTypeHint, SchemaTypeHints, SortBy, SortDirection,
-    SpatialRelation, StoreError, TemporalRelation, TransactionMode, Value, VectorStore,
+    StoreError, TemporalRelation, TransactionMode, Value, VectorStore,
 };
 use tastegeo_filter::{
-    ComparisonOperator, Expression, FilterLimits, LiteralValue, SpatialOperator, TemporalOperator,
-    lower, parse_cql, parse_filter_xml,
+    ComparisonOperator, Expression, FilterLimits, LiteralValue, TemporalOperator, lower,
+    normalize_resource_ids, parse_cql, parse_cql_with_axes, parse_filter_xml,
 };
 use tastegeo_geometry::{Envelope, GeometryLimits};
 pub use tastegeo_ogc_common::ServiceProvider;
@@ -36,6 +37,7 @@ use tastegeo_ogc_common::{RequestContext, RequestEncoding, Service, Version};
 use thiserror::Error;
 
 mod export;
+pub use export::zip_files;
 mod formats;
 mod geoparquet;
 pub use geoparquet::geoparquet_to_geopackage;
@@ -6640,9 +6642,7 @@ pub fn plan_get_feature_join(
         .to_ascii_lowercase();
     let output_format = match output_format.as_str() {
         "application/json" | "json" => FeatureOutputFormat::GeoJson,
-        "application/gml+xml" | "application/gml+xml; version=3.2" | "gml3" | "text/xml" => {
-            FeatureOutputFormat::Gml
-        }
+        gml if is_gml_format(gml) => FeatureOutputFormat::Gml,
         "csv" | "text/csv" => FeatureOutputFormat::Csv,
         other => download_output_format(other).ok_or(WfsError::InvalidParameter("OUTPUTFORMAT"))?,
     };
@@ -6755,6 +6755,9 @@ fn validate_join_expression_namespaces(
         Expression::Not(child) => {
             validate_join_expression_namespaces(child, aliases, type_names, catalog, context)
         }
+        Expression::Value(value) => value.clone().properties_mut(&mut |property| {
+            validate_join_property_namespace(property, aliases, type_names, catalog, context)
+        }),
         Expression::ResourceId(_) | Expression::Include | Expression::Exclude => Ok(()),
     }
 }
@@ -6952,7 +6955,7 @@ fn lower_join_expression(expression: &Expression) -> Result<JoinPredicate, WfsEr
             crs,
         } => JoinPredicate::SpatialLiteral {
             property: parse_join_property(property)?,
-            relation: join_spatial_relation(*operator),
+            relation: (*operator).into(),
             geometry: geometry.clone(),
             crs: crs.ok_or(WfsError::InvalidFilter)?,
         },
@@ -6962,7 +6965,7 @@ fn lower_join_expression(expression: &Expression) -> Result<JoinPredicate, WfsEr
             right,
         } => JoinPredicate::Spatial {
             left: parse_join_property(left)?,
-            relation: join_spatial_relation(*operator),
+            relation: (*operator).into(),
             right: parse_join_property(right)?,
         },
         Expression::TemporalJoin {
@@ -7003,15 +7006,6 @@ const fn join_comparison(operator: ComparisonOperator) -> Comparison {
         ComparisonOperator::LessOrEqual => Comparison::LessOrEqual,
         ComparisonOperator::Greater => Comparison::Greater,
         ComparisonOperator::GreaterOrEqual => Comparison::GreaterOrEqual,
-    }
-}
-
-const fn join_spatial_relation(operator: SpatialOperator) -> SpatialRelation {
-    match operator {
-        SpatialOperator::Intersects => SpatialRelation::Intersects,
-        SpatialOperator::Disjoint => SpatialRelation::Disjoint,
-        SpatialOperator::Within => SpatialRelation::Within,
-        SpatialOperator::Contains => SpatialRelation::Contains,
     }
 }
 
@@ -8040,7 +8034,15 @@ fn request_properties(
         // `*` asks for every property; OWSLib sends it by default.
         return scalar(context, "PROPERTYNAME")?
             .filter(|value| value.trim() != "*")
-            .map(|value| parse_name_list(value, "PROPERTYNAME"))
+            .map(|value| {
+                // One group in parentheses, as for several types.
+                let value = value.trim();
+                let value = value
+                    .strip_prefix('(')
+                    .and_then(|value| value.strip_suffix(')'))
+                    .unwrap_or(value);
+                parse_name_list(value, "PROPERTYNAME")
+            })
             .transpose();
     }
     let value = request_value_reference(context)?;
@@ -8089,15 +8091,33 @@ fn request_output_format(
     match requested.as_str() {
         "application/json" | "json" => Ok(FeatureOutputFormat::GeoJson),
         "text/csv" | "csv" => Ok(FeatureOutputFormat::Csv),
-        "application/gml+xml"
-        | "application/gml+xml; version=3.2"
-        | "text/xml"
-        | "gml2"
-        | "gml3" => Ok(FeatureOutputFormat::Gml),
+        gml if is_gml_format(gml) => Ok(FeatureOutputFormat::Gml),
         other => download_output_format(other).ok_or(WfsError::InvalidParameter("OUTPUTFORMAT")),
     }
 }
 
+/// The names of GML output; the response is in the GML of the request's WFS version.
+fn is_gml_format(requested: &str) -> bool {
+    matches!(
+        requested
+            // `+` in a query string arrives as a space.
+            .replace("gml xml", "gml+xml")
+            .replace("; ", ";")
+            .as_str(),
+        "application/gml+xml"
+            | "application/gml+xml;version=3.2"
+            | "text/xml"
+            | "text/xml;subtype=gml/2.1.2"
+            | "text/xml;subtype=gml/3.1.1"
+            | "text/xml;subtype=gml/3.2"
+            | "gml2"
+            | "gml3"
+            | "gml32"
+    )
+}
+
+/// `FORMAT_OPTIONS` is `name:value` pairs joined by `;`. As in `GeoServer`, options that do not
+/// apply are passed over.
 fn parse_csv_separator(
     context: &RequestContext,
     output_format: FeatureOutputFormat,
@@ -8106,19 +8126,25 @@ fn parse_csv_separator(
         return Ok(',');
     };
     if output_format != FeatureOutputFormat::Csv {
-        return Err(WfsError::InvalidParameter("FORMAT_OPTIONS"));
+        return Ok(',');
     }
-    let (name, value) = options
-        .split_once(':')
-        .ok_or(WfsError::InvalidParameter("FORMAT_OPTIONS"))?;
-    if !name.eq_ignore_ascii_case("CSVSEPARATOR") || value.contains([':', ';']) {
-        return Err(WfsError::InvalidParameter("FORMAT_OPTIONS"));
-    }
+    let Some(value) = options.split(';').find_map(|option| {
+        let (name, value) = option.split_once(':')?;
+        name.trim()
+            .eq_ignore_ascii_case("CSVSEPARATOR")
+            .then_some(value)
+    }) else {
+        return Ok(',');
+    };
     match value.to_ascii_lowercase().as_str() {
         "comma" | "," => Ok(','),
         "space" => Ok(' '),
         "tab" => Ok('\t'),
-        "semicolon" => Ok(';'),
+        // The separator of the options splits off a bare `;`.
+        "semicolon" | "" => Ok(';'),
+        one if one.chars().count() == 1 && !one.contains(['"', '\r', '\n']) => {
+            Ok(value.chars().next().unwrap_or(','))
+        }
         _ => Err(WfsError::InvalidParameter("FORMAT_OPTIONS")),
     }
 }
@@ -8164,6 +8190,10 @@ fn plan_feature_type_name(context: &RequestContext, version: Version) -> Result<
                 .and_then(|ids| ids.first().map(String::as_str))
         })
         .and_then(|id| feature_id_type_name(id, requested_type));
+    let inferred_type = match scalar(context, ID_TYPE_NAME)? {
+        Some(name) if stored_query_id.is_some() => Some(name),
+        _ => inferred_type,
+    };
     if stored_query_id.is_some() && inferred_type.is_none() {
         return Err(WfsError::StoredQueryFeatureNotFound);
     }
@@ -8272,6 +8302,25 @@ pub fn bind_get_feature_namespace_with_context(
             context,
         )?;
     }
+    // As in GeoServer, WFS 1.1 and later write CQL geometries in the axis order of the layer.
+    if let Some(cql) = scalar(context, "CQL_FILTER")?
+        && plan.filter.is_some()
+        && published
+            .schema
+            .crs
+            .map(tastegeo_crs::CrsId::authority_axis_order)
+            == Some(tastegeo_crs::AxisOrder::NorthEast)
+        && negotiate_version(context)? != V100
+    {
+        plan.filter = Some(
+            parse_cql_with_axes(
+                cql,
+                FilterLimits::default(),
+                tastegeo_crs::AxisOrder::NorthEast,
+            )
+            .map_err(|_| WfsError::InvalidCql)?,
+        );
+    }
     if let Some(filter) = &mut plan.filter {
         canonicalize_feature_expression(
             filter,
@@ -8350,6 +8399,15 @@ fn canonicalize_feature_expression(
         *expression = Expression::Include;
         return Ok(());
     }
+    let canonicalize = |property: &mut String| {
+        canonicalize_feature_property(
+            property,
+            published_prefix,
+            published_namespace,
+            public_schema,
+            context,
+        )
+    };
     match expression {
         Expression::Compare { property, .. }
         | Expression::ArithmeticCompare { property, .. }
@@ -8363,13 +8421,7 @@ fn canonicalize_feature_expression(
             if is_gml_bounded_by_reference(property, context)? {
                 return Err(WfsError::NoSuchAttribute(property.clone()));
             }
-            canonicalize_feature_property(
-                property,
-                published_prefix,
-                published_namespace,
-                public_schema,
-                context,
-            )?;
+            canonicalize(property)?;
         }
         Expression::Bbox {
             property,
@@ -8378,13 +8430,7 @@ fn canonicalize_feature_expression(
         } => {
             normalize_cql_bbox_axis(envelope, crs, public_schema, context)?;
             if !property.is_empty() {
-                canonicalize_feature_property(
-                    property,
-                    published_prefix,
-                    published_namespace,
-                    public_schema,
-                    context,
-                )?;
+                canonicalize(property)?;
                 let geometry_operand = public_schema.attributes.iter().any(|attribute| {
                     attribute.name == *property
                         && matches!(
@@ -8400,20 +8446,8 @@ fn canonicalize_feature_expression(
         Expression::PropertyCompare { left, right, .. }
         | Expression::SpatialJoin { left, right, .. }
         | Expression::TemporalJoin { left, right, .. } => {
-            canonicalize_feature_property(
-                left,
-                published_prefix,
-                published_namespace,
-                public_schema,
-                context,
-            )?;
-            canonicalize_feature_property(
-                right,
-                published_prefix,
-                published_namespace,
-                public_schema,
-                context,
-            )?;
+            canonicalize(left)?;
+            canonicalize(right)?;
         }
         Expression::And(children) | Expression::Or(children) => {
             for child in children {
@@ -8435,6 +8469,12 @@ fn canonicalize_feature_expression(
                 context,
             )?;
         }
+        Expression::Value(value) => value.properties_mut(&mut |property| {
+            if is_gml_bounded_by_reference(property, context)? {
+                return Err(WfsError::NoSuchAttribute(property.clone()));
+            }
+            canonicalize(property)
+        })?,
         Expression::ResourceId(_) | Expression::Include | Expression::Exclude => {}
     }
     Ok(())
@@ -8980,6 +9020,10 @@ fn parse_request_filter(context: &RequestContext) -> Result<Option<Expression>, 
 
 const GET_FEATURE_BY_ID: &str = "http://www.opengis.net/def/query/OGC-WFS/0/GetFeatureById";
 const GET_FEATURE_BY_ID_DEPRECATED: &str = "urn:ogc:def:query:OGC-WFS::GetFeatureById";
+
+/// The full type name of the `ID` of `GetFeatureById`, which only the server sets: the `ID` itself
+/// stays as written, since its prefix is compared literally.
+pub const ID_TYPE_NAME: &str = "ID_TYPENAME";
 
 fn parse_get_feature_by_id(
     context: &RequestContext,
@@ -10909,38 +10953,6 @@ fn store_public_feature_id<S: VectorStore + ?Sized>(
     }
 }
 
-fn normalize_resource_ids(expression: &Expression, type_name: &str) -> Expression {
-    match expression {
-        Expression::ResourceId(resource_id) => {
-            let local_type = type_name.rsplit(':').next().unwrap_or(type_name);
-            // Public FIDs use the emitted local type prefix. Namespace-qualified
-            // type aliases must not turn a different ID into a matching feature.
-            resource_id
-                .strip_prefix(&format!("{local_type}."))
-                .filter(|id| !id.is_empty())
-                .map_or(Expression::Exclude, |id| {
-                    Expression::ResourceId(id.to_owned())
-                })
-        }
-        Expression::And(children) => Expression::And(
-            children
-                .iter()
-                .map(|child| normalize_resource_ids(child, type_name))
-                .collect(),
-        ),
-        Expression::Or(children) => Expression::Or(
-            children
-                .iter()
-                .map(|child| normalize_resource_ids(child, type_name))
-                .collect(),
-        ),
-        Expression::Not(child) => {
-            Expression::Not(Box::new(normalize_resource_ids(child, type_name)))
-        }
-        other => other.clone(),
-    }
-}
-
 fn parse_name_list(value: &str, parameter: &'static str) -> Result<Vec<String>, WfsError> {
     let names = value
         .split(',')
@@ -12808,6 +12820,10 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version, profile: Wf
             "Disjoint",
             "Within",
             "Contains",
+            "Touches",
+            "Crosses",
+            "Overlaps",
+            "Equals",
             "DWithin",
             "Beyond",
         ] {
@@ -12815,7 +12831,26 @@ fn write_wfs_filter_capabilities(xml: &mut String, version: Version, profile: Wf
             xml.push_str(operator);
             xml.push_str("\"/>");
         }
-        xml.push_str("</fes:SpatialOperators></fes:Spatial_Capabilities><fes:Temporal_Capabilities><fes:TemporalOperands><fes:TemporalOperand name=\"gml:TimeInstant\"/><fes:TemporalOperand name=\"gml:TimePeriod\"/></fes:TemporalOperands><fes:TemporalOperators><fes:TemporalOperator name=\"During\"/><fes:TemporalOperator name=\"Before\"/><fes:TemporalOperator name=\"After\"/><fes:TemporalOperator name=\"TEquals\"/></fes:TemporalOperators></fes:Temporal_Capabilities><fes:Functions><fes:Function name=\"strToLowerCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strToUpperCase\"><fes:Returns>xs:string</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function><fes:Function name=\"strLength\"><fes:Returns>xs:int</fes:Returns><fes:Arguments><fes:Argument name=\"string\"><fes:Type>xs:string</fes:Type></fes:Argument></fes:Arguments></fes:Function></fes:Functions></fes:Filter_Capabilities>");
+        xml.push_str("</fes:SpatialOperators></fes:Spatial_Capabilities><fes:Temporal_Capabilities><fes:TemporalOperands><fes:TemporalOperand name=\"gml:TimeInstant\"/><fes:TemporalOperand name=\"gml:TimePeriod\"/></fes:TemporalOperands><fes:TemporalOperators><fes:TemporalOperator name=\"During\"/><fes:TemporalOperator name=\"Before\"/><fes:TemporalOperator name=\"After\"/><fes:TemporalOperator name=\"TEquals\"/></fes:TemporalOperators></fes:Temporal_Capabilities><fes:Functions>");
+        for (name, function, fewest, _) in FUNCTIONS {
+            let returns = match function.returns() {
+                ValueKind::Boolean => "xs:boolean",
+                ValueKind::Number => "xs:double",
+                _ => "xs:string",
+            };
+            let _ = write!(
+                xml,
+                "<fes:Function name=\"{name}\"><fes:Returns>{returns}</fes:Returns><fes:Arguments>"
+            );
+            for index in 1..=*fewest {
+                let _ = write!(
+                    xml,
+                    "<fes:Argument name=\"arg{index}\"><fes:Type>xs:string</fes:Type></fes:Argument>"
+                );
+            }
+            xml.push_str("</fes:Arguments></fes:Function>");
+        }
+        xml.push_str("</fes:Functions></fes:Filter_Capabilities>");
     } else if version == V110 {
         write_wfs_110_filter_capabilities(xml);
     } else {
@@ -12832,6 +12867,10 @@ fn write_wfs_100_filter_capabilities(xml: &mut String) {
         "Intersect",
         "Within",
         "Contains",
+        "Touches",
+        "Crosses",
+        "Overlaps",
+        "Equals",
         "BBOX",
     ] {
         xml.push_str("<ogc:");
@@ -12839,10 +12878,11 @@ fn write_wfs_100_filter_capabilities(xml: &mut String) {
         xml.push_str("/>");
     }
     xml.push_str("</ogc:Spatial_Operators></ogc:Spatial_Capabilities><ogc:Scalar_Capabilities><ogc:Logical_Operators/><ogc:Comparison_Operators><ogc:Simple_Comparisons/><ogc:Between/><ogc:Like/><ogc:NullCheck/></ogc:Comparison_Operators><ogc:Arithmetic_Operators><ogc:Simple_Arithmetic/><ogc:Functions><ogc:Function_Names>");
-    for function in ["strToLowerCase", "strToUpperCase", "strLength"] {
-        xml.push_str("<ogc:Function_Name nArgs=\"1\">");
-        xml.push_str(function);
-        xml.push_str("</ogc:Function_Name>");
+    for (name, _, fewest, _) in FUNCTIONS {
+        let _ = write!(
+            xml,
+            "<ogc:Function_Name nArgs=\"{fewest}\">{name}</ogc:Function_Name>"
+        );
     }
     xml.push_str("</ogc:Function_Names></ogc:Functions></ogc:Arithmetic_Operators></ogc:Scalar_Capabilities></ogc:Filter_Capabilities>");
 }
@@ -12862,6 +12902,10 @@ fn write_wfs_110_filter_capabilities(xml: &mut String) {
         "Intersects",
         "Within",
         "Contains",
+        "Touches",
+        "Crosses",
+        "Overlaps",
+        "Equals",
         "BBOX",
     ] {
         xml.push_str("<ogc:SpatialOperator name=\"");
@@ -12885,10 +12929,11 @@ fn write_wfs_110_filter_capabilities(xml: &mut String) {
         xml.push_str("</ogc:ComparisonOperator>");
     }
     xml.push_str("</ogc:ComparisonOperators><ogc:ArithmeticOperators><ogc:SimpleArithmetic/><ogc:Functions><ogc:FunctionNames>");
-    for function in ["strToLowerCase", "strToUpperCase", "strLength"] {
-        xml.push_str("<ogc:FunctionName nArgs=\"1\">");
-        xml.push_str(function);
-        xml.push_str("</ogc:FunctionName>");
+    for (name, _, fewest, _) in FUNCTIONS {
+        let _ = write!(
+            xml,
+            "<ogc:FunctionName nArgs=\"{fewest}\">{name}</ogc:FunctionName>"
+        );
     }
     xml.push_str("</ogc:FunctionNames></ogc:Functions></ogc:ArithmeticOperators></ogc:Scalar_Capabilities><ogc:Id_Capabilities><ogc:FID/><ogc:EID/></ogc:Id_Capabilities></ogc:Filter_Capabilities>");
 }
@@ -14024,7 +14069,8 @@ mod tests {
         assert!(xml.contains("<fes:Constraint name=\"ImplementsSorting\">"));
         assert!(xml.contains("Filter_Capabilities"));
         assert!(xml.contains("<fes:Function name=\"strLength\">"));
-        assert!(xml.contains("<fes:Returns>xs:int</fes:Returns>"));
+        assert!(xml.contains("<fes:Returns>xs:double</fes:Returns>"));
+        assert!(xml.contains("<fes:SpatialOperator name=\"Touches\"/>"));
         assert!(xml.contains("<fes:ResourceIdentifier name=\"fes:ResourceId\"/>"));
         assert!(xml.contains("<fes:ComparisonOperator name=\"PropertyIsBetween\"/>"));
         assert!(xml.contains("<fes:SpatialOperator name=\"DWithin\"/>"));
@@ -14056,7 +14102,7 @@ mod tests {
         assert!(legacy.contains("<ogc:ComparisonOperator>NullCheck</ogc:ComparisonOperator>"));
         assert!(legacy.contains("<ogc:SimpleArithmetic/>"));
         assert!(legacy.contains("<ogc:FID/><ogc:EID/>"));
-        assert!(!legacy.contains("<ogc:SpatialOperator name=\"Touches\"/>"));
+        assert!(legacy.contains("<ogc:SpatialOperator name=\"Touches\"/>"));
 
         let legacy_100 = String::from_utf8(
             get_capabilities(
@@ -14075,7 +14121,7 @@ mod tests {
             legacy_100.contains("<ogc:Function_Name nArgs=\"1\">strLength</ogc:Function_Name>")
         );
         assert!(legacy_100.contains("<ogc:Intersect/>"));
-        assert!(!legacy_100.contains("<ogc:Touches/>"));
+        assert!(legacy_100.contains("<ogc:Touches/>"));
         assert!(!legacy_100.contains("<ogc:Id_Capabilities>"));
         assert!(legacy_100.contains("<wfs:Capability><wfs:Request>"));
         assert!(legacy_100.contains(
@@ -14995,6 +15041,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn plans_typed_get_feature_parameters_and_axis_order() {
         let plan = plan_get_feature(
             &context(b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads&CQL_FILTER=name%3D%27Main%27&SRSNAME=EPSG%3A3857&SORTBY=name%20D&STARTINDEX=2&COUNT=5&OUTPUTFORMAT=application/json"),
@@ -15082,10 +15129,28 @@ mod tests {
                 .as_slice(),
             b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads&OUTPUTFORMAT=csv&FORMAT_OPTIONS=CSVSEPARATOR%3A%22"
                 .as_slice(),
-            b"SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads&FORMAT_OPTIONS=CSVSEPARATOR%3Asemicolon"
-                .as_slice(),
         ] {
             assert!(plan_get_feature(&context(query), 100).is_err());
+        }
+        // Options that do not apply are passed over, and `;` ends an option.
+        for (query, separator) in [
+            ("FORMAT_OPTIONS=CSVSEPARATOR%3Asemicolon", ','),
+            ("OUTPUTFORMAT=csv&FORMAT_OPTIONS=filename:a.csv", ','),
+            (
+                "OUTPUTFORMAT=csv&FORMAT_OPTIONS=x:y;csvSeparator:%7C;charset:UTF-8",
+                '|',
+            ),
+            ("OUTPUTFORMAT=csv&FORMAT_OPTIONS=csvSeparator:;", ';'),
+            (
+                "OUTPUTFORMAT=text/xml;%20subtype=gml/3.1.1&PROPERTYNAME=(name)",
+                ',',
+            ),
+        ] {
+            let query = format!(
+                "SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=demo:roads&{query}"
+            );
+            let plan = plan_get_feature(&context(query.as_bytes()), 100).unwrap();
+            assert_eq!(plan.csv_separator, separator, "{query}");
         }
     }
 
@@ -16709,10 +16774,15 @@ mod tests {
         assert_eq!(normalized, Expression::ResourceId("1".to_owned()));
         assert_eq!(
             normalize_resource_ids(
-                &Expression::ResourceId("opaque-unknown".to_owned()),
+                &Expression::ResourceId("other.7".to_owned()),
                 &plan.type_name,
             ),
             Expression::Exclude
+        );
+        // As in GeoServer, an identifier without a type is one of the requested type.
+        assert_eq!(
+            normalize_resource_ids(&Expression::ResourceId("7".to_owned()), &plan.type_name),
+            Expression::ResourceId("7".to_owned())
         );
         assert_eq!(public_feature_id(&plan.type_name, "1"), "roads.1");
         assert_eq!(public_feature_id(&plan.type_name, "roads.1"), "roads.1");

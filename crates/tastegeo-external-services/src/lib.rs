@@ -1650,6 +1650,7 @@ fn write_fes_predicate(
             distance,
             unit,
         } => write_fes_distance(output, property, *within, geometry, *crs, *distance, *unit)?,
+        Predicate::Expression(expression) => expression.write_filter_xml(output, "fes")?,
         Predicate::And(children) | Predicate::Or(children) => {
             write_fes_logical(output, predicate, children, depth, nodes)?;
         }
@@ -1719,6 +1720,10 @@ fn write_fes_spatial(
         SpatialRelation::Disjoint => "Disjoint",
         SpatialRelation::Within => "Within",
         SpatialRelation::Contains => "Contains",
+        SpatialRelation::Touches => "Touches",
+        SpatialRelation::Crosses => "Crosses",
+        SpatialRelation::Overlaps => "Overlaps",
+        SpatialRelation::Equals => "Equals",
     };
     write_fes_geometry_operation(output, property, element, geometry, crs_id)
 }

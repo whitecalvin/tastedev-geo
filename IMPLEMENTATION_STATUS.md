@@ -1,3 +1,11 @@
+<!-- BEGIN REQUEST COMPAT 20261223 -->
+> 2026-12-23: CQL 문법과 WMS · WFS 확장 인자를 GeoServer 와 같은 PostGIS 자료로 대조해 빠진 것을 구현했다.
+> CQL: 함수 · 사칙 연산 · 날짜 조건 · 도형 함수를 받고 PostGIS 는 SQL 로, 나머지 저장소는 메모리에서 평가한다. 빈 값은 GeoServer 처럼 참 · 거짓 두 값으로 다뤄 NOT 조건에 빈 값의 피처가 나온다. WFS 1.1 이상은 EPSG:4326 CQL 도형을 위도 · 경도로 읽는다.
+> WMS: ANGLE · CLIP · SORTBY · FEATUREID · MAXFEATURES · STARTINDEX · SLD_BODY · dpi, 형식 PNG8 · GIF · TIFF · GeoTIFF · JPEG-PNG · PDF · KMZ. WFS: FORMAT_OPTIONS 와 형식 이름. 작업공간 없는 이름은 권한 검사 전에 전체 이름으로 바꾼다. `GetFeatureById` 의 `ID` 는 그대로 두고 타입 이름만 서버 내부 인자 `ID_TYPENAME` 으로 전하며, 클라이언트가 보낸 같은 인자는 지운다.
+> 확인: 조건 281개 중 252개, 요청 245개 중 192개가 GeoServer 와 같다. 나머지는 대부분 GeoServer 오류이거나 아래에 적은 차이다. 근거: `resources/verification/cql-compat-20261223`. 서버 시험 355개, 나머지 크레이트 시험 1,126개, 전체 clippy 통과.
+> 한계: SVG · OpenLayers HTML · RSS/Atom · UTFGrid · PALETTE · 장식 배치 · AUTO 좌표계 · 원격 SLD 주소 · CQL 의 `ID IN (…)` · RELATE 는 받지 않는다. 래스터를 돌리면 빈 모서리를 배경색으로 채운다(GeoServer 는 검정). 메모리 평가의 정수 나눗셈과 GeoPackage 로 내보낸 소수 비교는 PostGIS 와 다르다. 잘못된 CLIP 은 무시하지 않고 오류로 답한다.
+<!-- END REQUEST COMPAT 20261223 -->
+
 <!-- BEGIN CONSOLE LARGE DATA EDITS CLIENTS 20261223 -->
 > 2026-12-23: 콘솔 결함 정리, 대용량 자료의 누락 제거, 편집 성능, 새 검색 기능의 실제 확인을 차례로 했다.
 > 콘솔: 화면 이동으로 취소된 요청을 오류로 세지 않는다(시간 초과는 센다). 번역 열쇠에서 빠져 한국어로 나오던 문구 361개를 24개 언어로 추가하고, 복구 화면의 오역 6개를 고쳤다. 스타일 · 저장소 편집 화면의 「재로그인」 단추는 만료된 로그인이 이미 로그인 화면으로 이동하므로 없앴다.

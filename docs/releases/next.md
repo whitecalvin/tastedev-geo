@@ -18,6 +18,12 @@
 - PostGIS 레이어의 WFS 편집이 DB 연결을 다시 써서 더 빨리 저장됩니다.
 - 관리 콘솔에서 한국어로만 나오던 안내 · 오류 문구와 단추가 선택한 언어로 나옵니다.
 - 콘솔에서 화면을 옮기며 취소된 요청을 오류로 세지 않습니다.
+- CQL 필터에서 문자열 · 숫자 함수(strLength, round 등), 사칙 연산, 날짜 조건(BEFORE · AFTER · DURING)을 쓸 수 있습니다.
+- CQL 필터의 NOT 조건이 GeoServer 처럼 값이 비어 있는 피처도 돌려줍니다. 결과 건수가 전보다 늘어날 수 있습니다.
+- WFS 1.1.0 이상의 CQL 필터에서 EPSG:4326 레이어의 도형 좌표를 GeoServer 처럼 위도, 경도 순서로 읽습니다. 경도를 먼저 쓴 필터는 순서를 바꿔야 합니다.
+- WMS 지도를 회전(ANGLE)하거나 다각형으로 자르고(CLIP), 피처의 그리는 순서(SORTBY)와 개수, 해상도(dpi)를 지정할 수 있습니다.
+- WMS 지도를 PNG8 · GIF · TIFF · GeoTIFF · PDF · KMZ 형식과, 투명한 부분이 있으면 PNG 를 고르는 JPEG/PNG 자동 형식으로도 받을 수 있습니다.
+- WMS · WFS 요청에서 워크스페이스 없이 레이어 이름만 적어도 됩니다. 같은 이름이 여러 워크스페이스에 있으면 기본 워크스페이스의 레이어를 씁니다.
 
 ## What's new [en]
 
@@ -33,6 +39,12 @@
 - WFS edits on PostGIS layers are saved faster because database connections are reused.
 - Messages, errors and buttons in the admin console that appeared only in Korean now follow the selected language.
 - The console no longer counts requests cancelled by changing screens as errors.
+- CQL filters now accept text and number functions (such as strLength and round), arithmetic, and date conditions (BEFORE, AFTER, DURING).
+- NOT conditions in CQL filters now also return features whose value is empty, as GeoServer does. Such filters may return more features than before.
+- In WFS 1.1.0 and later, CQL filters on EPSG:4326 layers now read geometry coordinates as latitude, longitude, as GeoServer does. Filters written longitude first must be swapped.
+- WMS maps can be rotated (ANGLE) and cut to a polygon (CLIP), and you can set the drawing order (SORTBY), the number of features and the resolution (dpi).
+- WMS maps are also available as PNG8, GIF, TIFF, GeoTIFF, PDF and KMZ, and in an automatic JPEG/PNG format that picks PNG when the map has transparent areas.
+- WMS and WFS requests accept layer names without the workspace. If several workspaces have the same name, the layer in the default workspace is used.
 
 ## What's new [ja]
 
@@ -48,6 +60,12 @@
 - PostGIS レイヤーの WFS 編集がデータベース接続を再利用し、より速く保存されます。
 - 管理コンソールで韓国語のまま表示されていた案内・エラー・ボタンが、選択した言語で表示されます。
 - 画面の移動で取り消されたリクエストを、コンソールがエラーとして数えなくなりました。
+- CQL フィルターで文字列・数値関数 (strLength、round など)、四則演算、日付条件 (BEFORE・AFTER・DURING) を使えるようになりました。
+- CQL フィルターの NOT 条件が、GeoServer と同じく値が空の地物も返すようになりました。結果の件数が以前より増えることがあります。
+- WFS 1.1.0 以降の CQL フィルターで、EPSG:4326 レイヤーの図形座標を GeoServer と同じく緯度、経度の順に読み取ります。経度を先に書いたフィルターは順序の変更が必要です。
+- WMS の地図を回転 (ANGLE)、多角形で切り抜き (CLIP) でき、描画順 (SORTBY)、地物数、解像度 (dpi) も指定できます。
+- WMS の地図を PNG8・GIF・TIFF・GeoTIFF・PDF・KMZ 形式と、透明部分があれば PNG を選ぶ JPEG/PNG 自動形式でも取得できます。
+- WMS・WFS のリクエストで、ワークスペースなしのレイヤー名を使えます。同じ名前が複数のワークスペースにある場合は、既定のワークスペースのレイヤーを使います。
 
 ## What's new [zh]
 
@@ -63,6 +81,12 @@
 - PostGIS 图层的 WFS 编辑会复用数据库连接,保存更快。
 - 管理控制台中原本只显示韩语的提示、错误和按钮现在按所选语言显示。
 - 控制台不再把切换页面时取消的请求计为错误。
+- CQL 过滤器现在支持文本和数值函数（如 strLength、round）、四则运算以及日期条件（BEFORE、AFTER、DURING）。
+- CQL 过滤器中的 NOT 条件现在与 GeoServer 一样，也会返回值为空的要素，结果数量可能比以前多。
+- 在 WFS 1.1.0 及更高版本中，EPSG:4326 图层的 CQL 过滤器现在与 GeoServer 一样按纬度、经度顺序读取几何坐标。先写经度的过滤器需要调换顺序。
+- WMS 地图可以旋转（ANGLE）、按多边形裁剪（CLIP），还可以指定绘制顺序（SORTBY）、要素数量和分辨率（dpi）。
+- WMS 地图还可输出为 PNG8、GIF、TIFF、GeoTIFF、PDF 和 KMZ，以及自动 JPEG/PNG 格式（地图有透明区域时选用 PNG）。
+- WMS 和 WFS 请求可以使用不带工作区的图层名称。如果多个工作区中有同名图层，则使用默认工作区中的图层。
 
 ## What's new [zh-hant]
 
@@ -78,6 +102,12 @@
 - PostGIS 圖層的 WFS 編輯會重複使用資料庫連線,儲存更快。
 - 管理主控台中原本只顯示韓文的提示、錯誤和按鈕現在依所選語言顯示。
 - 主控台不再把切換畫面時取消的請求計為錯誤。
+- CQL 篩選現在支援文字和數值函式（如 strLength、round）、四則運算以及日期條件（BEFORE、AFTER、DURING）。
+- CQL 篩選中的 NOT 條件現在與 GeoServer 一樣，也會傳回值為空的圖徵，結果數量可能比以前多。
+- 在 WFS 1.1.0 及更新版本中，EPSG:4326 圖層的 CQL 篩選現在與 GeoServer 一樣依緯度、經度順序讀取幾何座標。先寫經度的篩選需要調換順序。
+- WMS 地圖可以旋轉（ANGLE）、依多邊形裁切（CLIP），還可以指定繪製順序（SORTBY）、圖徵數量和解析度（dpi）。
+- WMS 地圖還可輸出為 PNG8、GIF、TIFF、GeoTIFF、PDF 和 KMZ，以及自動 JPEG/PNG 格式（地圖有透明區域時選用 PNG）。
+- WMS 和 WFS 請求可以使用不含工作區的圖層名稱。如果多個工作區有同名圖層，則使用預設工作區中的圖層。
 
 ## What's new [de]
 
@@ -93,6 +123,12 @@
 - WFS-Bearbeitungen an PostGIS-Layern werden schneller gespeichert, weil Datenbankverbindungen wiederverwendet werden.
 - Hinweise, Fehler und Schaltflächen der Verwaltungskonsole, die nur auf Koreanisch erschienen, folgen jetzt der gewählten Sprache.
 - Die Konsole zählt beim Seitenwechsel abgebrochene Anfragen nicht mehr als Fehler.
+- CQL-Filter unterstützen jetzt Text- und Zahlenfunktionen (z. B. strLength, round), Grundrechenarten und Datumsbedingungen (BEFORE, AFTER, DURING).
+- NOT-Bedingungen in CQL-Filtern liefern jetzt wie GeoServer auch Objekte mit leerem Wert. Solche Filter können mehr Objekte liefern als bisher.
+- Ab WFS 1.1.0 lesen CQL-Filter auf EPSG:4326-Layern Geometriekoordinaten wie GeoServer als Breite, Länge. Filter mit der Länge zuerst müssen getauscht werden.
+- WMS-Karten lassen sich drehen (ANGLE) und auf ein Polygon zuschneiden (CLIP); Zeichenreihenfolge (SORTBY), Objektanzahl und Auflösung (dpi) sind einstellbar.
+- WMS-Karten gibt es auch als PNG8, GIF, TIFF, GeoTIFF, PDF und KMZ sowie in einem automatischen JPEG/PNG-Format, das bei transparenten Bereichen PNG wählt.
+- WMS- und WFS-Anfragen akzeptieren Layernamen ohne Arbeitsbereich. Gibt es den Namen in mehreren Arbeitsbereichen, wird der Layer des Standardarbeitsbereichs verwendet.
 
 ## What's new [fr]
 
@@ -108,6 +144,12 @@
 - Les modifications WFS des couches PostGIS s'enregistrent plus vite grâce à la réutilisation des connexions à la base.
 - Les messages, erreurs et boutons de la console d'administration qui n'apparaissaient qu'en coréen suivent désormais la langue choisie.
 - La console ne compte plus comme erreurs les requêtes annulées par un changement d'écran.
+- Les filtres CQL acceptent désormais des fonctions de texte et de nombre (strLength, round, etc.), l'arithmétique et des conditions de date (BEFORE, AFTER, DURING).
+- Les conditions NOT des filtres CQL renvoient désormais aussi les entités dont la valeur est vide, comme GeoServer. Ces filtres peuvent renvoyer plus d'entités qu'avant.
+- À partir de WFS 1.1.0, les filtres CQL sur les couches EPSG:4326 lisent les coordonnées dans l'ordre latitude, longitude, comme GeoServer. Les filtres écrits avec la longitude en premier doivent être inversés.
+- Les cartes WMS peuvent être tournées (ANGLE) et découpées selon un polygone (CLIP) ; l'ordre de dessin (SORTBY), le nombre d'entités et la résolution (dpi) sont réglables.
+- Les cartes WMS sont aussi disponibles en PNG8, GIF, TIFF, GeoTIFF, PDF et KMZ, ainsi que dans un format JPEG/PNG automatique qui choisit PNG si la carte a des zones transparentes.
+- Les requêtes WMS et WFS acceptent les noms de couche sans espace de travail. Si plusieurs espaces de travail ont le même nom, la couche de l'espace par défaut est utilisée.
 
 ## What's new [es]
 
@@ -123,6 +165,12 @@
 - Las ediciones WFS en capas PostGIS se guardan más rápido porque se reutilizan las conexiones a la base de datos.
 - Los mensajes, errores y botones de la consola de administración que solo aparecían en coreano siguen ahora el idioma elegido.
 - La consola ya no cuenta como errores las solicitudes canceladas al cambiar de pantalla.
+- Los filtros CQL admiten ahora funciones de texto y numéricas (como strLength y round), aritmética y condiciones de fecha (BEFORE, AFTER, DURING).
+- Las condiciones NOT de los filtros CQL devuelven ahora también los objetos con valor vacío, como GeoServer. Estos filtros pueden devolver más objetos que antes.
+- Desde WFS 1.1.0, los filtros CQL en capas EPSG:4326 leen las coordenadas como latitud, longitud, igual que GeoServer. Hay que invertir los filtros escritos con la longitud primero.
+- Los mapas WMS se pueden girar (ANGLE) y recortar con un polígono (CLIP), y se puede indicar el orden de dibujo (SORTBY), el número de objetos y la resolución (dpi).
+- Los mapas WMS también están disponibles en PNG8, GIF, TIFF, GeoTIFF, PDF y KMZ, y en un formato JPEG/PNG automático que elige PNG si hay zonas transparentes.
+- Las peticiones WMS y WFS admiten nombres de capa sin el espacio de trabajo. Si varios espacios tienen el mismo nombre, se usa la capa del espacio de trabajo predeterminado.
 
 ## What's new [pt]
 
@@ -138,6 +186,12 @@
 - As edições WFS em camadas PostGIS são salvas mais rápido porque as conexões com o banco são reutilizadas.
 - Mensagens, erros e botões do console de administração que só apareciam em coreano agora seguem o idioma escolhido.
 - O console não conta mais como erros as solicitações canceladas ao mudar de tela.
+- Os filtros CQL aceitam agora funções de texto e numéricas (como strLength e round), aritmética e condições de data (BEFORE, AFTER, DURING).
+- As condições NOT dos filtros CQL devolvem agora também as feições com valor vazio, como o GeoServer. Esses filtros podem devolver mais feições do que antes.
+- A partir do WFS 1.1.0, os filtros CQL em camadas EPSG:4326 leem as coordenadas como latitude, longitude, tal como o GeoServer. Os filtros escritos com a longitude primeiro têm de ser invertidos.
+- Os mapas WMS podem ser rodados (ANGLE) e recortados por um polígono (CLIP), e é possível definir a ordem de desenho (SORTBY), o número de feições e a resolução (dpi).
+- Os mapas WMS também estão disponíveis em PNG8, GIF, TIFF, GeoTIFF, PDF e KMZ, e num formato JPEG/PNG automático que escolhe PNG quando há zonas transparentes.
+- Os pedidos WMS e WFS aceitam nomes de camada sem o espaço de trabalho. Se vários espaços tiverem o mesmo nome, é usada a camada do espaço de trabalho predefinido.
 
 ## What's new [it]
 
@@ -153,6 +207,12 @@
 - Le modifiche WFS sui layer PostGIS si salvano più velocemente perché le connessioni al database vengono riutilizzate.
 - Messaggi, errori e pulsanti della console di amministrazione che apparivano solo in coreano ora seguono la lingua scelta.
 - La console non conta più come errori le richieste annullate dal cambio di schermata.
+- I filtri CQL accettano ora funzioni di testo e numeriche (come strLength e round), operazioni aritmetiche e condizioni di data (BEFORE, AFTER, DURING).
+- Le condizioni NOT dei filtri CQL restituiscono ora anche gli elementi con valore vuoto, come GeoServer. Questi filtri possono restituire più elementi di prima.
+- Da WFS 1.1.0 in poi, i filtri CQL sui layer EPSG:4326 leggono le coordinate come latitudine, longitudine, come GeoServer. I filtri scritti con la longitudine per prima vanno invertiti.
+- Le mappe WMS possono essere ruotate (ANGLE) e ritagliate con un poligono (CLIP); si possono indicare l'ordine di disegno (SORTBY), il numero di elementi e la risoluzione (dpi).
+- Le mappe WMS sono disponibili anche in PNG8, GIF, TIFF, GeoTIFF, PDF e KMZ, e in un formato JPEG/PNG automatico che sceglie PNG se ci sono aree trasparenti.
+- Le richieste WMS e WFS accettano nomi di layer senza lo spazio di lavoro. Se più spazi di lavoro hanno lo stesso nome, si usa il layer di quello predefinito.
 
 ## What's new [ru]
 
@@ -168,6 +228,12 @@
 - Правки WFS в слоях PostGIS сохраняются быстрее благодаря повторному использованию подключений к базе данных.
 - Сообщения, ошибки и кнопки консоли администратора, которые выводились только на корейском, теперь отображаются на выбранном языке.
 - Консоль больше не считает ошибками запросы, отменённые при смене экрана.
+- Фильтры CQL теперь поддерживают текстовые и числовые функции (например, strLength и round), арифметику и условия по дате (BEFORE, AFTER, DURING).
+- Условия NOT в фильтрах CQL теперь, как в GeoServer, возвращают и объекты с пустым значением. Таких объектов в результате может стать больше, чем раньше.
+- Начиная с WFS 1.1.0 фильтры CQL для слоёв EPSG:4326 читают координаты в порядке широта, долгота, как GeoServer. В фильтрах, где первой указана долгота, порядок нужно поменять.
+- Карты WMS можно поворачивать (ANGLE) и обрезать по многоугольнику (CLIP), а также задавать порядок отрисовки (SORTBY), число объектов и разрешение (dpi).
+- Карты WMS доступны также в форматах PNG8, GIF, TIFF, GeoTIFF, PDF и KMZ и в автоматическом формате JPEG/PNG, который выбирает PNG при наличии прозрачных областей.
+- Запросы WMS и WFS принимают имена слоёв без рабочей области. Если имя есть в нескольких рабочих областях, используется слой из области по умолчанию.
 
 ## What's new [uk]
 
@@ -183,6 +249,12 @@
 - Правки WFS у шарах PostGIS зберігаються швидше завдяки повторному використанню підключень до бази даних.
 - Повідомлення, помилки й кнопки консолі адміністратора, які виводилися лише корейською, тепер відображаються вибраною мовою.
 - Консоль більше не вважає помилками запити, скасовані під час зміни екрана.
+- Фільтри CQL тепер підтримують текстові та числові функції (наприклад, strLength і round), арифметику та умови за датою (BEFORE, AFTER, DURING).
+- Умови NOT у фільтрах CQL тепер, як у GeoServer, повертають і об'єкти з порожнім значенням. Результатів може бути більше, ніж раніше.
+- Починаючи з WFS 1.1.0, фільтри CQL для шарів EPSG:4326 читають координати в порядку широта, довгота, як GeoServer. У фільтрах, де першою вказано довготу, порядок треба змінити.
+- Карти WMS можна повертати (ANGLE) й обрізати за багатокутником (CLIP), а також задавати порядок малювання (SORTBY), кількість об'єктів і роздільність (dpi).
+- Карти WMS доступні також у форматах PNG8, GIF, TIFF, GeoTIFF, PDF і KMZ та в автоматичному форматі JPEG/PNG, який вибирає PNG за наявності прозорих ділянок.
+- Запити WMS і WFS приймають назви шарів без робочої області. Якщо назва є в кількох робочих областях, використовується шар із типової.
 
 ## What's new [pl]
 
@@ -198,6 +270,12 @@
 - Edycje WFS w warstwach PostGIS zapisują się szybciej, ponieważ połączenia z bazą są używane ponownie.
 - Komunikaty, błędy i przyciski konsoli administracyjnej widoczne dotąd tylko po koreańsku są teraz w wybranym języku.
 - Konsola nie liczy już jako błędów żądań anulowanych przy zmianie ekranu.
+- Filtry CQL obsługują teraz funkcje tekstowe i liczbowe (np. strLength i round), działania arytmetyczne oraz warunki daty (BEFORE, AFTER, DURING).
+- Warunki NOT w filtrach CQL zwracają teraz także obiekty z pustą wartością, tak jak GeoServer. Takie filtry mogą zwracać więcej obiektów niż wcześniej.
+- Od WFS 1.1.0 filtry CQL na warstwach EPSG:4326 odczytują współrzędne w kolejności szerokość, długość, tak jak GeoServer. W filtrach z długością na pierwszym miejscu trzeba zamienić kolejność.
+- Mapy WMS można obracać (ANGLE) i przycinać do wielokąta (CLIP), a także ustawić kolejność rysowania (SORTBY), liczbę obiektów i rozdzielczość (dpi).
+- Mapy WMS są dostępne również jako PNG8, GIF, TIFF, GeoTIFF, PDF i KMZ oraz w automatycznym formacie JPEG/PNG, który wybiera PNG, gdy mapa ma przezroczyste obszary.
+- Żądania WMS i WFS przyjmują nazwy warstw bez obszaru roboczego. Jeśli nazwa występuje w kilku obszarach, używana jest warstwa z domyślnego.
 
 ## What's new [cs]
 
@@ -213,6 +291,12 @@
 - Úpravy WFS ve vrstvách PostGIS se ukládají rychleji, protože se databázová připojení používají opakovaně.
 - Zprávy, chyby a tlačítka konzole pro správu, které se zobrazovaly jen korejsky, se nyní řídí zvoleným jazykem.
 - Konzole už nepočítá jako chyby požadavky zrušené při změně obrazovky.
+- Filtry CQL nyní podporují textové a číselné funkce (např. strLength a round), aritmetiku a podmínky data (BEFORE, AFTER, DURING).
+- Podmínky NOT ve filtrech CQL nyní stejně jako GeoServer vracejí i prvky s prázdnou hodnotou. Takové filtry mohou vrátit více prvků než dříve.
+- Od WFS 1.1.0 čtou filtry CQL nad vrstvami EPSG:4326 souřadnice v pořadí šířka, délka, stejně jako GeoServer. Ve filtrech s délkou na prvním místě je třeba pořadí prohodit.
+- Mapy WMS lze otočit (ANGLE) a oříznout polygonem (CLIP) a lze nastavit pořadí kreslení (SORTBY), počet prvků a rozlišení (dpi).
+- Mapy WMS jsou k dispozici také jako PNG8, GIF, TIFF, GeoTIFF, PDF a KMZ a v automatickém formátu JPEG/PNG, který při průhledných oblastech zvolí PNG.
+- Požadavky WMS a WFS přijímají názvy vrstev bez pracovního prostoru. Pokud je název ve více prostorech, použije se vrstva z výchozího.
 
 ## What's new [hu]
 
@@ -228,6 +312,12 @@
 - A PostGIS-rétegek WFS-szerkesztései gyorsabban mentődnek, mert az adatbázis-kapcsolatok újra felhasználódnak.
 - Az adminisztrációs konzol eddig csak koreaiul megjelenő üzenetei, hibái és gombjai a választott nyelven láthatók.
 - A konzol már nem számolja hibának a képernyőváltáskor megszakított kéréseket.
+- A CQL-szűrők mostantól szöveg- és számfüggvényeket (pl. strLength, round), alapműveleteket és dátumfeltételeket (BEFORE, AFTER, DURING) is elfogadnak.
+- A CQL-szűrők NOT feltételei a GeoServerhez hasonlóan az üres értékű elemeket is visszaadják. Az ilyen szűrők a korábbinál több elemet adhatnak.
+- A WFS 1.1.0-tól az EPSG:4326 rétegek CQL-szűrői a GeoServerhez hasonlóan szélesség, hosszúság sorrendben olvassák a koordinátákat. A hosszúsággal kezdődő szűrőkben fel kell cserélni a sorrendet.
+- A WMS-térképek elforgathatók (ANGLE) és sokszöggel kivághatók (CLIP), továbbá megadható a rajzolási sorrend (SORTBY), az elemek száma és a felbontás (dpi).
+- A WMS-térképek PNG8, GIF, TIFF, GeoTIFF, PDF és KMZ formátumban is elérhetők, valamint automatikus JPEG/PNG formátumban, amely átlátszó részek esetén PNG-t választ.
+- A WMS- és WFS-kérések munkaterület nélküli rétegneveket is elfogadnak. Ha több munkaterületen is van ilyen név, az alapértelmezett munkaterület rétege érvényes.
 
 ## What's new [ro]
 
@@ -243,6 +333,12 @@
 - Editările WFS pe straturile PostGIS se salvează mai repede, deoarece conexiunile la baza de date sunt refolosite.
 - Mesajele, erorile și butoanele consolei de administrare care apăreau doar în coreeană urmează acum limba aleasă.
 - Consola nu mai numără ca erori cererile anulate la schimbarea ecranului.
+- Filtrele CQL acceptă acum funcții de text și numerice (precum strLength și round), operații aritmetice și condiții de dată (BEFORE, AFTER, DURING).
+- Condițiile NOT din filtrele CQL returnează acum și elementele cu valoare goală, la fel ca GeoServer. Astfel de filtre pot returna mai multe elemente decât înainte.
+- Începând cu WFS 1.1.0, filtrele CQL pe straturi EPSG:4326 citesc coordonatele ca latitudine, longitudine, la fel ca GeoServer. Filtrele scrise cu longitudinea prima trebuie inversate.
+- Hărțile WMS pot fi rotite (ANGLE) și decupate după un poligon (CLIP), iar ordinea de desenare (SORTBY), numărul de elemente și rezoluția (dpi) pot fi stabilite.
+- Hărțile WMS sunt disponibile și ca PNG8, GIF, TIFF, GeoTIFF, PDF și KMZ, precum și într-un format JPEG/PNG automat care alege PNG dacă există zone transparente.
+- Cererile WMS și WFS acceptă nume de straturi fără spațiul de lucru. Dacă mai multe spații au același nume, se folosește stratul din spațiul de lucru implicit.
 
 ## What's new [nl]
 
@@ -258,6 +354,12 @@
 - WFS-bewerkingen op PostGIS-lagen worden sneller opgeslagen doordat databaseverbindingen worden hergebruikt.
 - Meldingen, fouten en knoppen in de beheerconsole die alleen in het Koreaans verschenen, volgen nu de gekozen taal.
 - De console telt verzoeken die door een schermwissel zijn geannuleerd niet meer als fouten.
+- CQL-filters ondersteunen nu tekst- en getalfuncties (zoals strLength en round), rekenbewerkingen en datumvoorwaarden (BEFORE, AFTER, DURING).
+- NOT-voorwaarden in CQL-filters geven nu net als GeoServer ook objecten met een lege waarde terug. Zulke filters kunnen meer objecten opleveren dan voorheen.
+- Vanaf WFS 1.1.0 lezen CQL-filters op EPSG:4326-lagen coördinaten als breedtegraad, lengtegraad, net als GeoServer. Filters met de lengtegraad eerst moeten worden omgedraaid.
+- WMS-kaarten kunnen worden gedraaid (ANGLE) en op een polygoon bijgesneden (CLIP); de tekenvolgorde (SORTBY), het aantal objecten en de resolutie (dpi) zijn instelbaar.
+- WMS-kaarten zijn ook beschikbaar als PNG8, GIF, TIFF, GeoTIFF, PDF en KMZ, en in een automatisch JPEG/PNG-formaat dat PNG kiest bij transparante delen.
+- WMS- en WFS-verzoeken accepteren laagnamen zonder werkruimte. Als meerdere werkruimten dezelfde naam hebben, wordt de laag in de standaardwerkruimte gebruikt.
 
 ## What's new [sv]
 
@@ -273,6 +375,12 @@
 - WFS-redigeringar i PostGIS-lager sparas snabbare eftersom databasanslutningar återanvänds.
 - Meddelanden, fel och knappar i administrationskonsolen som bara visades på koreanska följer nu valt språk.
 - Konsolen räknar inte längre förfrågningar som avbryts vid skärmbyte som fel.
+- CQL-filter stöder nu text- och talfunktioner (t.ex. strLength och round), räkneoperationer och datumvillkor (BEFORE, AFTER, DURING).
+- NOT-villkor i CQL-filter returnerar nu även objekt med tomt värde, precis som GeoServer. Sådana filter kan ge fler objekt än tidigare.
+- Från WFS 1.1.0 läser CQL-filter på EPSG:4326-lager koordinater som latitud, longitud, precis som GeoServer. Filter med longituden först måste kastas om.
+- WMS-kartor kan roteras (ANGLE) och beskäras med en polygon (CLIP), och du kan ange ritordning (SORTBY), antal objekt och upplösning (dpi).
+- WMS-kartor finns även som PNG8, GIF, TIFF, GeoTIFF, PDF och KMZ samt i ett automatiskt JPEG/PNG-format som väljer PNG när kartan har genomskinliga delar.
+- WMS- och WFS-förfrågningar accepterar lagernamn utan arbetsyta. Om flera arbetsytor har samma namn används lagret i standardarbetsytan.
 
 ## What's new [da]
 
@@ -288,6 +396,12 @@
 - WFS-redigeringer i PostGIS-lag gemmes hurtigere, fordi databaseforbindelser genbruges.
 - Meddelelser, fejl og knapper i administrationskonsollen, der kun blev vist på koreansk, følger nu det valgte sprog.
 - Konsollen tæller ikke længere forespørgsler, der annulleres ved skærmskift, som fejl.
+- CQL-filtre understøtter nu tekst- og talfunktioner (f.eks. strLength og round), regneoperationer og datobetingelser (BEFORE, AFTER, DURING).
+- NOT-betingelser i CQL-filtre returnerer nu også objekter med tom værdi, ligesom GeoServer. Sådanne filtre kan give flere objekter end før.
+- Fra WFS 1.1.0 læser CQL-filtre på EPSG:4326-lag koordinater som breddegrad, længdegrad, ligesom GeoServer. Filtre med længdegraden først skal byttes om.
+- WMS-kort kan roteres (ANGLE) og beskæres med en polygon (CLIP), og du kan angive tegnerækkefølge (SORTBY), antal objekter og opløsning (dpi).
+- WMS-kort fås også som PNG8, GIF, TIFF, GeoTIFF, PDF og KMZ samt i et automatisk JPEG/PNG-format, der vælger PNG, når kortet har gennemsigtige områder.
+- WMS- og WFS-anmodninger accepterer lagnavne uden arbejdsområde. Hvis flere arbejdsområder har samme navn, bruges laget i standardarbejdsområdet.
 
 ## What's new [nb]
 
@@ -303,6 +417,12 @@
 - WFS-redigeringer i PostGIS-lag lagres raskere fordi databasetilkoblinger gjenbrukes.
 - Meldinger, feil og knapper i administrasjonskonsollen som bare ble vist på koreansk, følger nå det valgte språket.
 - Konsollen teller ikke lenger forespørsler som avbrytes ved skjermbytte, som feil.
+- CQL-filtre støtter nå tekst- og tallfunksjoner (f.eks. strLength og round), regneoperasjoner og datobetingelser (BEFORE, AFTER, DURING).
+- NOT-betingelser i CQL-filtre returnerer nå også objekter med tom verdi, slik GeoServer gjør. Slike filtre kan gi flere objekter enn før.
+- Fra WFS 1.1.0 leser CQL-filtre på EPSG:4326-lag koordinater som breddegrad, lengdegrad, slik GeoServer gjør. Filtre med lengdegraden først må byttes om.
+- WMS-kart kan roteres (ANGLE) og beskjæres med et polygon (CLIP), og du kan angi tegnerekkefølge (SORTBY), antall objekter og oppløsning (dpi).
+- WMS-kart finnes også som PNG8, GIF, TIFF, GeoTIFF, PDF og KMZ, og i et automatisk JPEG/PNG-format som velger PNG når kartet har gjennomsiktige områder.
+- WMS- og WFS-forespørsler godtar lagnavn uten arbeidsområde. Hvis flere arbeidsområder har samme navn, brukes laget i standardarbeidsområdet.
 
 ## What's new [fi]
 
@@ -318,6 +438,12 @@
 - PostGIS-tasojen WFS-muokkaukset tallentuvat nopeammin, koska tietokantayhteyksiä käytetään uudelleen.
 - Hallintakonsolin viestit, virheet ja painikkeet, jotka näkyivät vain koreaksi, noudattavat nyt valittua kieltä.
 - Konsoli ei enää laske näkymän vaihdon peruuttamia pyyntöjä virheiksi.
+- CQL-suodattimet tukevat nyt teksti- ja lukufunktioita (esim. strLength ja round), laskutoimituksia ja päivämääräehtoja (BEFORE, AFTER, DURING).
+- CQL-suodattimien NOT-ehdot palauttavat nyt GeoServerin tapaan myös kohteet, joiden arvo on tyhjä. Tulos voi sisältää aiempaa enemmän kohteita.
+- WFS 1.1.0:sta alkaen EPSG:4326-tasojen CQL-suodattimet lukevat koordinaatit GeoServerin tapaan järjestyksessä leveysaste, pituusaste. Jos pituusaste on ensin, järjestys on vaihdettava.
+- WMS-karttoja voi kiertää (ANGLE) ja rajata monikulmiolla (CLIP), ja piirtojärjestyksen (SORTBY), kohteiden määrän ja tarkkuuden (dpi) voi määrittää.
+- WMS-kartat saa myös muodoissa PNG8, GIF, TIFF, GeoTIFF, PDF ja KMZ sekä automaattisessa JPEG/PNG-muodossa, joka valitsee PNG:n, jos kartassa on läpinäkyviä alueita.
+- WMS- ja WFS-pyynnöissä voi käyttää tason nimeä ilman työtilaa. Jos sama nimi on useassa työtilassa, käytetään oletustyötilan tasoa.
 
 ## What's new [el]
 
@@ -333,6 +459,12 @@
 - Οι επεξεργασίες WFS σε επίπεδα PostGIS αποθηκεύονται ταχύτερα, επειδή οι συνδέσεις με τη βάση επαναχρησιμοποιούνται.
 - Μηνύματα, σφάλματα και κουμπιά της κονσόλας διαχείρισης που εμφανίζονταν μόνο στα κορεατικά ακολουθούν πλέον την επιλεγμένη γλώσσα.
 - Η κονσόλα δεν μετρά πλέον ως σφάλματα τα αιτήματα που ακυρώνονται με την αλλαγή οθόνης.
+- Τα φίλτρα CQL δέχονται πλέον συναρτήσεις κειμένου και αριθμών (όπως strLength και round), αριθμητικές πράξεις και συνθήκες ημερομηνίας (BEFORE, AFTER, DURING).
+- Οι συνθήκες NOT στα φίλτρα CQL επιστρέφουν πλέον και τα στοιχεία με κενή τιμή, όπως ο GeoServer. Τέτοια φίλτρα μπορεί να επιστρέφουν περισσότερα στοιχεία από πριν.
+- Από το WFS 1.1.0 και μετά, τα φίλτρα CQL σε επίπεδα EPSG:4326 διαβάζουν τις συντεταγμένες ως πλάτος, μήκος, όπως ο GeoServer. Στα φίλτρα με πρώτο το μήκος πρέπει να αλλάξει η σειρά.
+- Οι χάρτες WMS μπορούν να περιστραφούν (ANGLE) και να αποκοπούν με πολύγωνο (CLIP), και ορίζονται η σειρά σχεδίασης (SORTBY), το πλήθος στοιχείων και η ανάλυση (dpi).
+- Οι χάρτες WMS διατίθενται και ως PNG8, GIF, TIFF, GeoTIFF, PDF και KMZ, καθώς και σε αυτόματη μορφή JPEG/PNG που επιλέγει PNG όταν υπάρχουν διαφανείς περιοχές.
+- Τα αιτήματα WMS και WFS δέχονται ονόματα επιπέδων χωρίς τον χώρο εργασίας. Αν το ίδιο όνομα υπάρχει σε πολλούς χώρους, χρησιμοποιείται το επίπεδο του προεπιλεγμένου.
 
 ## What's new [tr]
 
@@ -348,6 +480,12 @@
 - PostGIS katmanlarındaki WFS düzenlemeleri, veritabanı bağlantıları yeniden kullanıldığı için daha hızlı kaydediliyor.
 - Yönetim konsolunda yalnızca Korece görünen iletiler, hatalar ve düğmeler artık seçilen dilde gösteriliyor.
 - Konsol, ekran değiştirilirken iptal edilen istekleri artık hata saymıyor.
+- CQL filtreleri artık metin ve sayı işlevlerini (strLength, round gibi), dört işlemi ve tarih koşullarını (BEFORE, AFTER, DURING) destekliyor.
+- CQL filtrelerindeki NOT koşulları artık GeoServer gibi değeri boş olan nesneleri de döndürüyor. Bu filtreler öncekinden daha fazla nesne döndürebilir.
+- WFS 1.1.0 ve sonrasında EPSG:4326 katmanlarındaki CQL filtreleri koordinatları GeoServer gibi enlem, boylam sırasıyla okur. Boylamın önce yazıldığı filtrelerde sıra değiştirilmelidir.
+- WMS haritaları döndürülebilir (ANGLE) ve bir çokgenle kırpılabilir (CLIP); çizim sırası (SORTBY), nesne sayısı ve çözünürlük (dpi) belirtilebilir.
+- WMS haritaları PNG8, GIF, TIFF, GeoTIFF, PDF ve KMZ olarak ve saydam alan varsa PNG seçen otomatik JPEG/PNG biçiminde de alınabilir.
+- WMS ve WFS istekleri çalışma alanı olmadan katman adlarını kabul eder. Aynı ad birden çok çalışma alanında varsa varsayılan çalışma alanındaki katman kullanılır.
 
 ## What's new [id]
 
@@ -363,6 +501,12 @@
 - Penyuntingan WFS pada layer PostGIS tersimpan lebih cepat karena koneksi basis data digunakan kembali.
 - Pesan, kesalahan, dan tombol konsol admin yang sebelumnya hanya berbahasa Korea kini mengikuti bahasa yang dipilih.
 - Konsol tidak lagi menghitung permintaan yang dibatalkan saat berpindah layar sebagai kesalahan.
+- Filter CQL kini mendukung fungsi teks dan angka (seperti strLength dan round), operasi aritmetika, dan kondisi tanggal (BEFORE, AFTER, DURING).
+- Kondisi NOT dalam filter CQL kini juga mengembalikan fitur yang nilainya kosong, seperti GeoServer. Filter seperti ini dapat menghasilkan lebih banyak fitur daripada sebelumnya.
+- Pada WFS 1.1.0 dan yang lebih baru, filter CQL di layer EPSG:4326 membaca koordinat sebagai lintang, bujur, seperti GeoServer. Filter yang menulis bujur lebih dulu harus ditukar.
+- Peta WMS dapat diputar (ANGLE) dan dipotong dengan poligon (CLIP), serta dapat diatur urutan gambar (SORTBY), jumlah fitur, dan resolusinya (dpi).
+- Peta WMS juga tersedia sebagai PNG8, GIF, TIFF, GeoTIFF, PDF, dan KMZ, serta dalam format JPEG/PNG otomatis yang memilih PNG bila ada area transparan.
+- Permintaan WMS dan WFS menerima nama layer tanpa ruang kerja. Jika beberapa ruang kerja memiliki nama yang sama, layer di ruang kerja default yang digunakan.
 
 ## What's new [vi]
 
@@ -378,3 +522,9 @@
 - Chỉnh sửa WFS trên lớp PostGIS được lưu nhanh hơn nhờ dùng lại kết nối cơ sở dữ liệu.
 - Thông báo, lỗi và nút trong bảng quản trị trước đây chỉ hiện bằng tiếng Hàn nay theo ngôn ngữ đã chọn.
 - Bảng quản trị không còn tính các yêu cầu bị hủy khi chuyển màn hình là lỗi.
+- Bộ lọc CQL nay hỗ trợ hàm văn bản và số (như strLength, round), phép tính số học và điều kiện ngày (BEFORE, AFTER, DURING).
+- Điều kiện NOT trong bộ lọc CQL nay trả về cả đối tượng có giá trị trống, giống GeoServer. Các bộ lọc này có thể trả về nhiều đối tượng hơn trước.
+- Từ WFS 1.1.0 trở lên, bộ lọc CQL trên lớp EPSG:4326 đọc tọa độ theo thứ tự vĩ độ, kinh độ, giống GeoServer. Bộ lọc viết kinh độ trước cần đổi thứ tự.
+- Bản đồ WMS có thể xoay (ANGLE) và cắt theo đa giác (CLIP), đồng thời đặt được thứ tự vẽ (SORTBY), số đối tượng và độ phân giải (dpi).
+- Bản đồ WMS còn có ở dạng PNG8, GIF, TIFF, GeoTIFF, PDF và KMZ, cùng định dạng JPEG/PNG tự động chọn PNG khi bản đồ có vùng trong suốt.
+- Yêu cầu WMS và WFS chấp nhận tên lớp không kèm không gian làm việc. Nếu nhiều không gian làm việc có cùng tên, lớp trong không gian mặc định được dùng.

@@ -15,6 +15,8 @@ mod label_expression;
 pub use label_expression::{LabelExpression, LabelFunction};
 mod css;
 mod mbstyle;
+mod request;
+pub use request::{RequestLayer, RequestStyle, request_layers};
 mod ysld;
 
 pub use convert::{ConvertError, ConvertedStyle};
@@ -47,6 +49,76 @@ impl Default for ParseLimits {
 pub struct Style {
     pub name: Option<String>,
     pub rules: Vec<Rule>,
+}
+
+impl Style {
+    /// Makes every symbol, line and text `factor` times as large, for a map with more dots per
+    /// inch. Sizes a symbolizer leaves out are written down, so that they grow too.
+    pub fn rescale(&mut self, factor: f64) {
+        for symbolizer in self.rules.iter_mut().flat_map(|rule| &mut rule.symbolizers) {
+            let has =
+                |wanted: fn(&StyleParameter) -> bool| symbolizer.parameters.iter().any(wanted);
+            let sized = has(|one| {
+                matches!(
+                    one,
+                    StyleParameter::Size(_) | StyleParameter::ConditionalSize { .. }
+                )
+            });
+            let stroked = symbolizer.kind == SymbolizerKind::Line
+                || has(|one| *one == StyleParameter::HasStroke);
+            let missing_width =
+                stroked && !has(|one| matches!(one, StyleParameter::StrokeWidth(_)));
+            match symbolizer.kind {
+                SymbolizerKind::Point if !sized => {
+                    symbolizer.parameters.push(StyleParameter::Size(6.0));
+                }
+                SymbolizerKind::Text if !sized => {
+                    symbolizer.parameters.push(StyleParameter::Size(10.0));
+                }
+                _ => {}
+            }
+            if missing_width {
+                symbolizer.parameters.push(StyleParameter::StrokeWidth(1.0));
+            }
+            for parameter in &mut symbolizer.parameters {
+                match parameter {
+                    StyleParameter::StrokeWidth(value)
+                    | StyleParameter::Size(value)
+                    | StyleParameter::LabelMaxDisplacement(value)
+                    | StyleParameter::TextDisplacementX(value)
+                    | StyleParameter::TextDisplacementY(value)
+                    | StyleParameter::HaloRadius(value)
+                    | StyleParameter::LabelCharSpacing(value)
+                    | StyleParameter::LabelSpaceAround(value)
+                    | StyleParameter::LabelAutoWrap(value) => *value *= factor,
+                    StyleParameter::StrokeDashArray(values) => {
+                        for value in values {
+                            *value *= factor;
+                        }
+                    }
+                    StyleParameter::ConditionalSize {
+                        when_true,
+                        when_false,
+                        ..
+                    } => {
+                        *when_true *= factor;
+                        *when_false *= factor;
+                    }
+                    StyleParameter::GraphicFill(pattern)
+                    | StyleParameter::GraphicStroke(pattern) => {
+                        for value in [
+                            &mut pattern.size,
+                            &mut pattern.stroke_width,
+                            &mut pattern.gap,
+                        ] {
+                            *value = value.map(|value| value * factor);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

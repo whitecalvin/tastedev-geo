@@ -3,7 +3,11 @@
 
 #[cfg(test)]
 mod colormap_contract;
+mod format;
 mod legend_layout;
+mod options;
+pub use format::MapFormat;
+pub use options::MapOptions;
 mod raster_legend;
 
 use font8x8::{BASIC_FONTS, UnicodeFonts};
@@ -23,7 +27,9 @@ use tastegeo_datastore_api::{
     RasterFeatureInfoQuery, RasterQuery, RasterStore, ResamplingMethod, StoreError, Value,
     VectorStore,
 };
-use tastegeo_filter::{Expression, FilterLimits, lower, parse_cql, parse_filter_xml};
+use tastegeo_filter::{
+    Expression, FilterLimits, lower, normalize_resource_ids, parse_cql, parse_filter_xml,
+};
 use tastegeo_geometry::{Coordinate, Envelope};
 use tastegeo_ogc_common::{OgcException, RequestContext, Service, Version};
 use thiserror::Error;
@@ -233,17 +239,14 @@ fn safe_identifier(value: &str) -> String {
         .collect()
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MapFormat {
-    Png,
-    Jpeg,
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct MapLayer {
     pub name: String,
     pub style: String,
     pub filter: Option<MapFilter>,
+    pub sort: Vec<tastegeo_datastore_api::SortBy>,
+    /// A style sent with the request (`SLD_BODY`), drawn in place of `style`.
+    pub sld: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -269,6 +272,7 @@ pub struct GetMapPlan {
     pub language: Option<String>,
     /// The request's `ENV` values, filled into the styles' `env()` functions.
     pub env: std::collections::BTreeMap<String, String>,
+    pub options: MapOptions,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -352,7 +356,8 @@ pub fn execute_raster_get_map(
     limits: MapExecutionLimits,
 ) -> Result<MapResponse, WmsError> {
     let mut image = render_raster_map_image(plan, input, limits)?;
-    if palette_layer(input) && (!plan.transparent || plan.format != MapFormat::Png) {
+    let cut = plan.options.angle != 0.0 || plan.options.clip.is_some();
+    if (cut || palette_layer(input)) && (!plan.transparent || plan.format == MapFormat::Jpeg) {
         flatten_palette(&mut image, plan.background);
     }
 
@@ -360,6 +365,25 @@ pub fn execute_raster_get_map(
 }
 
 fn render_raster_map_image(
+    plan: &GetMapPlan,
+    input: &RasterRenderInput,
+    limits: MapExecutionLimits,
+) -> Result<tastegeo_render::RasterImage, WmsError> {
+    if plan.options.angle != 0.0 {
+        return render_raster_map_image(&plan.straight(), input, limits)
+            .map(|image| plan.turn_image(&image));
+    }
+    if plan.options.clip.is_some() {
+        let mut whole = plan.clone();
+        whole.options.clip = None;
+        let mut image = render_raster_map_image(&whole, input, limits)?;
+        plan.clip_image(&mut image)?;
+        return Ok(image);
+    }
+    draw_raster_map_image(plan, input, limits)
+}
+
+fn draw_raster_map_image(
     plan: &GetMapPlan,
     input: &RasterRenderInput,
     limits: MapExecutionLimits,
@@ -541,6 +565,7 @@ async fn load_raster_layer<S: RasterStore + ?Sized>(
     context: &QueryContext,
     native_format: Option<&str>,
 ) -> Result<RasterRenderInput, WmsError> {
+    let plan = &plan.straight();
     let schema = store
         .coverage_schema(context, coverage_name)
         .await
@@ -1388,12 +1413,9 @@ pub async fn execute_get_map_from_store_registries(
                 let store = raster_stores
                     .get(&resource.store)
                     .ok_or(WmsError::InvalidLayerInput)?;
-                let style_source = catalog
-                    .styles
-                    .get(&requested.style)
-                    .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
+                let style_source = layer_style(requested, catalog)?;
                 let mut parsed_style = tastegeo_style::parse_sld(
-                    tastegeo_style::apply_env(&style_source.source, &plan.env).as_bytes(),
+                    tastegeo_style::apply_env(style_source, &plan.env).as_bytes(),
                     tastegeo_style::ParseLimits::default(),
                 )
                 .map_err(|_| WmsError::RenderFailure)?;
@@ -1627,6 +1649,7 @@ struct OpenLayer<'a> {
     input: LayerRenderInput,
     stream: std::pin::Pin<Box<futures_util::stream::Peekable<BoundedFeatureStream>>>,
     dimensions: Option<&'a tastegeo_catalog::ResourceMetadata>,
+    clip: Option<geo::MultiPolygon<f64>>,
     screen: vector_hint::Screen,
 }
 
@@ -1701,10 +1724,23 @@ impl OpenLayer<'_> {
             ),
             None => features,
         };
+        if let (Some(area), Some(attribute)) = (&self.clip, &self.input.schema.geometry_attribute) {
+            self.input
+                .features
+                .retain_mut(|feature| match feature.values.get_mut(attribute) {
+                    Some(Value::Geometry(geometry)) => tastegeo_geometry::clip(geometry, area)
+                        .is_some_and(|part| {
+                            *geometry = part;
+                            true
+                        }),
+                    _ => false,
+                });
+        }
         result
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "one query put together in order")]
 async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
     plan: &GetMapPlan,
     requested: &MapLayer,
@@ -1721,15 +1757,15 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
         .resources
         .get(&layer.resource)
         .ok_or(WmsError::InvalidLayerInput)?;
-    let style_source = catalog
-        .styles
-        .get(&requested.style)
-        .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))?;
+    let style_source = layer_style(requested, catalog)?;
     let mut parsed_style = tastegeo_style::parse_sld(
-        tastegeo_style::apply_env(&style_source.source, &plan.env).as_bytes(),
+        tastegeo_style::apply_env(style_source, &plan.env).as_bytes(),
         tastegeo_style::ParseLimits::default(),
     )
     .map_err(|_| WmsError::RenderFailure)?;
+    if let Some(factor) = plan.options.symbol_scale {
+        parsed_style.rescale(factor);
+    }
     // GeoServer's global `generic` style deliberately contains both raster
     // and vector rules. A vector request must not turn the raster branch into
     // an unsupported draw command merely because the SLD parser preserves it.
@@ -1760,11 +1796,12 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
     let padding = vector_hint::rendering_buffer(&parsed_style, scale_denominator(plan)?);
     let dx = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width) * padding;
     let dy = (plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height) * padding;
+    let shown = plan.straight().bbox;
     let query_area = Envelope::new(
-        plan.bbox.min_x - dx,
-        plan.bbox.min_y - dy,
-        plan.bbox.max_x + dx,
-        plan.bbox.max_y + dy,
+        shown.min_x - dx,
+        shown.min_y - dy,
+        shown.max_x + dx,
+        shown.max_y + dy,
     );
     let query_bbox = transform_query_envelope(query_area, plan.crs, source_crs)
         .ok()
@@ -1780,14 +1817,27 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
         .rules
         .iter()
         .any(|rule| rule.transformation.is_some());
+    if requested.sort.iter().any(|sort| {
+        !schema
+            .attributes
+            .iter()
+            .any(|attribute| attribute.name == sort.property)
+    }) {
+        return Err(WmsError::InvalidParameter("SORTBY"));
+    }
+    let clip = options::clip_area(plan, source_crs)?;
     let query = Query {
         type_name: resource.name.clone(),
         properties: None,
         predicate,
         bbox: query_bbox.map(|bbox| (bbox, source_crs)),
-        sort: Vec::new(),
-        offset: 0,
-        limit: limit.filter(|_| !transformed),
+        sort: requested.sort.clone(),
+        offset: plan.options.start_index,
+        limit: limit
+            .filter(|_| !transformed)
+            .into_iter()
+            .chain(plan.options.max_features)
+            .min(),
     };
     if !query
         .required_capabilities()
@@ -1816,8 +1866,20 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
             .resource_metadata
             .get(&layer.resource)
             .filter(|metadata| !metadata.vector_dimensions.is_empty()),
+        clip,
         screen: vector_hint::Screen::default(),
     })
+}
+
+fn layer_style<'a>(requested: &'a MapLayer, catalog: &'a Catalog) -> Result<&'a str, WmsError> {
+    if let Some(sld) = &requested.sld {
+        return Ok(sld);
+    }
+    catalog
+        .styles
+        .get(&requested.style)
+        .map(|style| style.source.as_str())
+        .ok_or_else(|| WmsError::StyleNotDefined(requested.style.clone()))
 }
 
 fn lower_map_filter(
@@ -1828,8 +1890,8 @@ fn lower_map_filter(
         .filter
         .as_ref()
         .map(|filter| {
-            lower(&filter.expression, schema)
-                .map_err(|_| WmsError::InvalidParameter(filter.parameter))
+            let expression = normalize_resource_ids(&filter.expression, &requested.name);
+            lower(&expression, schema).map_err(|_| WmsError::InvalidParameter(filter.parameter))
         })
         .transpose()
 }
@@ -2087,6 +2149,7 @@ fn project_features(
     let mut render_features = Vec::with_capacity(input.features.len());
     let scale = scale_denominator(plan)?;
     let spans = map_generalization_spans(plan, input.source_crs);
+    let shown = plan.straight().bbox;
     for feature in &input.features {
         feature
             .validate_structure(
@@ -2128,17 +2191,17 @@ fn project_features(
             &projected,
             plan.crs,
             Envelope::new(
-                plan.bbox.min_x - dx,
-                plan.bbox.min_y - dy,
-                plan.bbox.max_x + dx,
-                plan.bbox.max_y + dy,
+                shown.min_x - dx,
+                shown.min_y - dy,
+                shown.max_x + dx,
+                shown.max_y + dy,
             ),
             simplify.max_coordinates,
         )
         .map_err(|_| WmsError::RenderFailure)?;
         render_features.push(tastegeo_render::RenderFeature {
             feature: feature.clone(),
-            geometry: projected,
+            geometry: plan.turn_geometry(projected),
         });
     }
     Ok(render_features)
@@ -2364,7 +2427,7 @@ fn map_background(plan: &GetMapPlan) -> [u8; 4] {
         plan.background[0],
         plan.background[1],
         plan.background[2],
-        if plan.transparent && plan.format == MapFormat::Png {
+        if plan.transparent && plan.format != MapFormat::Jpeg {
             0
         } else {
             255
@@ -2377,25 +2440,17 @@ fn encode_map_image(
     image: &tastegeo_render::RasterImage,
     limits: MapExecutionLimits,
 ) -> Result<MapResponse, WmsError> {
-    let (content_type, body) = match plan.format {
-        MapFormat::Png => (
-            "image/png",
-            tastegeo_render::encode_png(image, limits.max_output_bytes),
-        ),
-        MapFormat::Jpeg => (
-            "image/jpeg",
-            tastegeo_render::encode_jpeg(
-                image,
-                limits.jpeg_quality,
-                plan.background,
-                limits.max_output_bytes,
-            ),
-        ),
-    };
-    Ok(MapResponse {
-        content_type,
-        body: body.map_err(|_| WmsError::RenderFailure)?,
-    })
+    let (content_type, body) = plan
+        .format
+        .encode(
+            image,
+            Some(plan),
+            limits.jpeg_quality,
+            plan.background,
+            limits.max_output_bytes,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+    Ok(MapResponse { content_type, body })
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -2601,7 +2656,7 @@ pub fn plan_feature_info(
         parameters: context.parameters.clone(),
         encoding: context.encoding,
     };
-    let map = plan_get_map(&map_context, catalog, limits.map)?;
+    let map = plan_map(&map_context, catalog, limits.map, false)?;
     let requested_query_layers: Vec<&str> = required_parameter(context, "QUERY_LAYERS")?
         .split(',')
         .collect();
@@ -2633,15 +2688,16 @@ pub fn plan_feature_info(
     }) {
         return Err(WmsError::InvalidParameter("QUERY_LAYERS"));
     }
-    let format = match required_parameter(context, "INFO_FORMAT")?
+    let format = match optional_parameter(context, "INFO_FORMAT", "text/plain")?
         .to_ascii_lowercase()
+        .replace(' ', "")
         .as_str()
     {
-        "text/plain" => InfoFormat::Text,
+        "" | "text/plain" => InfoFormat::Text,
         "text/html" => InfoFormat::Html,
         "application/json" | "application/geo+json" => InfoFormat::Json,
         "application/vnd.ogc.gml" | "application/gml+xml" => InfoFormat::Gml,
-        "application/vnd.ogc.gml/3.1.1" => InfoFormat::Gml311,
+        "application/vnd.ogc.gml/3.1.1" | "text/xml;subtype=gml/3.1.1" => InfoFormat::Gml311,
         "text/xml" => InfoFormat::TextXml,
         _ => return Err(WmsError::UnsupportedInfoFormat),
     };
@@ -2658,7 +2714,7 @@ pub fn plan_feature_info(
     let feature_count = optional_parameter(context, "FEATURE_COUNT", "1")?
         .parse::<usize>()
         .ok()
-        .filter(|count| *count > 0 && *count <= limits.max_feature_count)
+        .map(|count| count.min(limits.max_feature_count))
         .ok_or(WmsError::InvalidParameter("FEATURE_COUNT"))?;
     let buffer = optional_parameter(context, "BUFFER", "0")?
         .parse::<u32>()
@@ -2674,7 +2730,11 @@ pub fn plan_feature_info(
     let property_names = match optional_parameter(context, "PROPERTYNAME", "")? {
         "" => Vec::new(),
         value => {
-            let names: Vec<String> = value.split(',').map(str::to_owned).collect();
+            let names: Vec<String> = value
+                .trim_matches(['(', ')'])
+                .split(',')
+                .map(str::to_owned)
+                .collect();
             if names.iter().any(String::is_empty) || names.len() > 256 {
                 return Err(WmsError::InvalidParameter("PROPERTYNAME"));
             }
@@ -2821,7 +2881,16 @@ fn collect_vector_feature_info_hits(
         }
         let source_query = transform_query_envelope(query, plan.map.crs, input.source_crs)?;
         let wrapped_query = wrapped_query_envelope(query, plan.map.crs, input.source_crs);
-        for feature in &input.features {
+        // With an order, the feature drawn last is on top and comes first, as in GeoServer.
+        let ordered = plan
+            .map
+            .layers
+            .iter()
+            .any(|requested| requested.name == *layer && !requested.sort.is_empty());
+        let count = input.features.len();
+        let features = (0..count)
+            .map(|index| &input.features[if ordered { count - 1 - index } else { index }]);
+        for feature in features {
             feature
                 .validate_structure(
                     &input.schema,
@@ -3894,9 +3963,12 @@ fn encode_feature_info_json(
             format!("{prefix}{}", hit.feature.id)
         };
         let mut document = serde_json::json!({"type":"Feature","id":id,"geometry":geometry,"properties":properties});
-        if hit.raster {
+        if hit.raster
+            || !property_names.is_empty() && !property_names.contains(&hit.geometry_attribute)
+        {
             document["geometry"] = serde_json::Value::Null;
-        } else {
+        }
+        if !hit.raster {
             document["geometry_name"] = hit.geometry_attribute.clone().into();
         }
         features.push(document);
@@ -4102,14 +4174,7 @@ pub fn plan_legend(
     let layer_name = required_parameter(context, "LAYER")?;
     let requested_style = optional_parameter(context, "STYLE", "")?;
     let (style_name, source_styles) = resolve_legend_styles(catalog, layer_name, requested_style)?;
-    let format = match required_parameter(context, "FORMAT")?
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "image/png" => MapFormat::Png,
-        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
-        _ => return Err(WmsError::InvalidParameter("FORMAT")),
-    };
+    let format = format::parse(context)?;
     let width = optional_parameter(context, "WIDTH", "20")?
         .parse::<u32>()
         .ok()
@@ -4277,47 +4342,31 @@ pub fn execute_legend(
     if !raster_symbolizers.is_empty() && !has_vector_symbolizers {
         let mut image = raster_background.take().ok_or(WmsError::RenderFailure)?;
         legend_layout::background(&mut image, plan.transparent);
-        let (content_type, body) = match plan.format {
-            MapFormat::Png => (
-                "image/png",
-                tastegeo_render::encode_png(&image, limits.max_output_bytes),
-            ),
-            MapFormat::Jpeg => (
-                "image/jpeg",
-                tastegeo_render::encode_jpeg(
-                    &image,
-                    limits.jpeg_quality,
-                    [255, 255, 255],
-                    limits.max_output_bytes,
-                ),
-            ),
-        };
-        return Ok(MapResponse {
-            content_type,
-            body: body.map_err(|_| WmsError::RenderFailure)?,
-        });
-    }
-    let mut image = legend_layout::vector_image(plan, &active, limits)?;
-    legend_layout::background(&mut image, plan.transparent);
-    let (content_type, body) = match plan.format {
-        MapFormat::Png => (
-            "image/png",
-            tastegeo_render::encode_png(&image, limits.max_output_bytes),
-        ),
-        MapFormat::Jpeg => (
-            "image/jpeg",
-            tastegeo_render::encode_jpeg(
+        let (content_type, body) = plan
+            .format
+            .encode(
                 &image,
+                None,
                 limits.jpeg_quality,
                 [255, 255, 255],
                 limits.max_output_bytes,
-            ),
-        ),
-    };
-    Ok(MapResponse {
-        content_type,
-        body: body.map_err(|_| WmsError::RenderFailure)?,
-    })
+            )
+            .map_err(|_| WmsError::RenderFailure)?;
+        return Ok(MapResponse { content_type, body });
+    }
+    let mut image = legend_layout::vector_image(plan, &active, limits)?;
+    legend_layout::background(&mut image, plan.transparent);
+    let (content_type, body) = plan
+        .format
+        .encode(
+            &image,
+            None,
+            limits.jpeg_quality,
+            [255, 255, 255],
+            limits.max_output_bytes,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+    Ok(MapResponse { content_type, body })
 }
 
 fn raster_legend_image(
@@ -4443,16 +4492,35 @@ pub fn plan_get_map(
     catalog: &Catalog,
     limits: GetMapLimits,
 ) -> Result<GetMapPlan, WmsError> {
+    plan_map(context, catalog, limits, true)
+}
+
+fn plan_map(
+    context: &RequestContext,
+    catalog: &Catalog,
+    limits: GetMapLimits,
+    picture: bool,
+) -> Result<GetMapPlan, WmsError> {
     if context.service != Service::Wms || !context.operation.eq_ignore_ascii_case("GetMap") {
         return Err(WmsError::InvalidOperation);
     }
-    let version = negotiate_version(Some(
-        context
-            .version
-            .ok_or(WmsError::MissingParameter("VERSION"))?,
-    ));
+    // As in GeoServer, a map without VERSION is a 1.1.1 map, and SRS and CRS mean the same.
+    let version = context
+        .version
+        .map_or(V111, |version| negotiate_version(Some(version)));
     let layers = resolve_map_layers(context, catalog, limits.max_layers)?;
-    let crs_parameter = if version == V111 { "SRS" } else { "CRS" };
+    let (crs_parameter, other) = if version == V111 {
+        ("SRS", "CRS")
+    } else {
+        ("CRS", "SRS")
+    };
+    let crs_parameter = if context.parameters.first(crs_parameter).is_none()
+        && context.parameters.first(other).is_some()
+    {
+        other
+    } else {
+        crs_parameter
+    };
     let crs: CrsId = required_parameter(context, crs_parameter)?
         .parse()
         .map_err(|_| WmsError::InvalidParameter(crs_parameter))?;
@@ -4465,40 +4533,36 @@ pub fn plan_get_map(
     if width > limits.max_width || height > limits.max_height || pixels > limits.max_pixels {
         return Err(WmsError::ImageLimit);
     }
-    let format = match required_parameter(context, "FORMAT")?
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "image/png" => MapFormat::Png,
-        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
-        _ => return Err(WmsError::InvalidParameter("FORMAT")),
+    // As in GeoServer, a GetFeatureInfo answer has no picture, so its format may be left out.
+    let format = if picture || !optional_parameter(context, "FORMAT", "")?.is_empty() {
+        format::parse(context)?
+    } else {
+        MapFormat::Png
     };
-    let transparent = match optional_parameter(context, "TRANSPARENT", "FALSE")?
-        .to_ascii_uppercase()
-        .as_str()
-    {
-        "TRUE" => true,
-        "FALSE" => false,
-        _ => return Err(WmsError::InvalidParameter("TRANSPARENT")),
-    };
+    let transparent = optional_parameter(context, "TRANSPARENT", "FALSE")?
+        .trim()
+        .eq_ignore_ascii_case("TRUE");
     let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
-    let dpi = optional_parameter(context, "DPI", "90")?
+    let format_options = |name: &str| {
+        context
+            .parameters
+            .first("FORMAT_OPTIONS")
+            .unwrap_or_default()
+            .split(';')
+            .filter_map(|option| option.split_once(':'))
+            .find(|(key, _)| key.trim().eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.trim())
+    };
+    let dpi = format_options("dpi")
+        .map_or_else(|| optional_parameter(context, "DPI", "90"), Ok)?
         .parse::<u16>()
         .ok()
         .filter(|dpi| *dpi > 0 && *dpi <= limits.max_dpi)
         .ok_or(WmsError::InvalidParameter("DPI"))?;
     Ok(GetMapPlan {
-        antialias: !context
-            .parameters
-            .first("FORMAT_OPTIONS")
-            .unwrap_or_default()
-            .split(';')
-            .any(|option| {
-                option.split_once(':').is_some_and(|(key, value)| {
-                    key.eq_ignore_ascii_case("antialias")
-                        && matches!(value.to_ascii_lowercase().as_str(), "none" | "text")
-                })
-            }),
+        antialias: !format_options("antialias").is_some_and(|value| {
+            value.eq_ignore_ascii_case("none") || value.eq_ignore_ascii_case("text")
+        }),
         version,
         layers,
         crs,
@@ -4511,6 +4575,11 @@ pub fn plan_get_map(
         dpi,
         language: parse_label_language(context.parameters.first("LANGUAGE"))?,
         env: parse_env(context.parameters.first("ENV").unwrap_or_default()),
+        options: MapOptions {
+            // The usual dot is 0.28 mm wide.
+            symbol_scale: format_options("dpi").map(|_| f64::from(dpi) * 0.28 / 25.4),
+            ..options::parse(context, crs)?
+        },
     })
 }
 
@@ -4526,7 +4595,8 @@ fn resolve_map_layers(
     {
         return Err(WmsError::InvalidParameter("LAYERS"));
     }
-    let styles_raw = required_parameter_allow_empty(context, "STYLES")?;
+    // As in GeoServer, a request without STYLES draws the default styles.
+    let styles_raw = optional_parameter(context, "STYLES", "")?;
     let style_names: Vec<_> = if styles_raw.is_empty() {
         vec![""; layer_names.len()]
     } else {
@@ -4537,13 +4607,42 @@ fn resolve_map_layers(
     }
     let filters = parse_map_filters(context, layer_names.len())?;
     let mut layers = Vec::with_capacity(layer_names.len());
-    for ((name, requested_style), filter) in layer_names.into_iter().zip(style_names).zip(filters) {
+    let sorts = options::sort(context, layer_names.len())?;
+    let sent = match optional_parameter(context, "SLD_BODY", "")? {
+        "" => Vec::new(),
+        text => tastegeo_style::request_layers(text, tastegeo_style::ParseLimits::default())
+            .map_err(|_| WmsError::InvalidParameter("SLD_BODY"))?,
+    };
+    for (((name, requested_style), filter), sort) in layer_names
+        .into_iter()
+        .zip(style_names)
+        .zip(filters)
+        .zip(sorts)
+    {
+        // A layer of SLD_BODY takes its style there: the one STYLES names, or the first.
+        let sent = sent
+            .iter()
+            .find(|layer| layer.name == name || name.ends_with(&format!(":{}", layer.name)))
+            .and_then(|layer| {
+                layer
+                    .styles
+                    .iter()
+                    .find(|style| !requested_style.is_empty() && style.name == requested_style)
+                    .or_else(|| layer.styles.first().filter(|_| requested_style.is_empty()))
+            });
+        let sld = sent.and_then(|style| style.source.clone());
+        let requested_style = match sent {
+            Some(style) if sld.is_none() => style.name.as_str(),
+            Some(_) => "",
+            None => requested_style,
+        };
         let style = if catalog.layers.contains_key(name) && !requested_style.is_empty() {
             resolve_requested_style(catalog, requested_style)
                 .ok_or_else(|| WmsError::StyleNotDefined(requested_style.into()))?
         } else {
             requested_style.to_owned()
         };
+        let start = layers.len();
         append_filtered_map_layers(
             &mut layers,
             catalog,
@@ -4552,6 +4651,10 @@ fn resolve_map_layers(
             filter.as_ref(),
             max_layers,
         )?;
+        for layer in &mut layers[start..] {
+            layer.sort.clone_from(&sort);
+            layer.sld.clone_from(&sld);
+        }
     }
     if layers.len() > max_layers {
         return Err(WmsError::InvalidParameter("LAYERS"));
@@ -4598,6 +4701,13 @@ fn parse_map_filters(
     }
     if !cql.is_empty() && !xml.is_empty() {
         return Err(WmsError::InvalidParameter("FILTER"));
+    }
+    if let Some(filter) = options::feature_ids(context)? {
+        return if cql.is_empty() && xml.is_empty() {
+            Ok(vec![Some(filter); layer_count])
+        } else {
+            Err(WmsError::InvalidParameter("FEATUREID"))
+        };
     }
     let (value, name) = if !cql.is_empty() {
         (cql, "CQL_FILTER")
@@ -4653,7 +4763,8 @@ pub fn is_kml_format(format: &str) -> bool {
 
 /// A KML document that lays the PNG of the same map over the earth (a `GroundOverlay`), as
 /// `GeoServer`'s KML reflector does for maps: the image is this request with `FORMAT=image/png`,
-/// and its extent is the map's corners in longitude and latitude.
+/// and its extent is the map's corners in longitude and latitude. `image` names a picture that is
+/// packed with the document (KMZ) instead.
 ///
 /// # Errors
 ///
@@ -4662,6 +4773,7 @@ pub fn kml_ground_overlay(
     plan: &GetMapPlan,
     online_resource: &str,
     parameters: &tastegeo_ogc_common::KvpParameters,
+    image: Option<&str>,
 ) -> Result<MapResponse, WmsError> {
     let bbox = plan.bbox;
     let corners = [
@@ -4704,7 +4816,10 @@ pub fn kml_ground_overlay(
     } else {
         '?'
     };
-    let href = format!("{online_resource}{separator}{}", query.finish());
+    let href = image.map_or_else(
+        || format!("{online_resource}{separator}{}", query.finish()),
+        str::to_owned,
+    );
     let name = plan
         .layers
         .iter()
@@ -4816,6 +4931,8 @@ fn append_map_layers(
             name: name.into(),
             style,
             filter: None,
+            sort: Vec::new(),
+            sld: None,
         });
         return (output.len() <= max_layers)
             .then_some(())
@@ -4884,9 +5001,11 @@ fn parse_dimension(context: &RequestContext, name: &'static str) -> Result<u32, 
 }
 
 fn parse_bbox(value: &str, version: Version, crs: CrsId) -> Result<Envelope, WmsError> {
+    // As in GeoServer, a fifth value may repeat the CRS.
     let values: Vec<f64> = value
-        .split(',')
-        .map(str::parse::<f64>)
+        .splitn(5, ',')
+        .take(4)
+        .map(|value| value.trim().parse::<f64>())
         .collect::<Result<_, _>>()
         .map_err(|_| WmsError::InvalidParameter("BBOX"))?;
     if values.len() != 4 || values.iter().any(|value| !value.is_finite()) {
@@ -4939,14 +5058,7 @@ pub fn blank_exception_image(
             width <= limits.max_width && height <= limits.max_height && *pixels <= limits.max_pixels
         })
         .ok_or(WmsError::ImageLimit)?;
-    let format = match required_parameter(context, "FORMAT")?
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "image/png" => MapFormat::Png,
-        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
-        _ => return Err(WmsError::InvalidParameter("FORMAT")),
-    };
+    let format = format::parse(context)?;
     let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
     let transparent = optional_parameter(context, "TRANSPARENT", "FALSE")?;
     // WMS 1.1.1 requires its vendor BLANK exception to honor transparent PNG output. The configured
@@ -4969,18 +5081,9 @@ pub fn blank_exception_image(
         height,
         rgba,
     };
-    let (content_type, body) = match format {
-        MapFormat::Png => (
-            "image/png",
-            tastegeo_render::encode_png(&image, max_output_bytes)
-                .map_err(WmsError::RasterFailure)?,
-        ),
-        MapFormat::Jpeg => (
-            "image/jpeg",
-            tastegeo_render::encode_jpeg(&image, 90, background, max_output_bytes)
-                .map_err(WmsError::RasterFailure)?,
-        ),
-    };
+    let (content_type, body) = format
+        .encode(&image, None, 90, background, max_output_bytes)
+        .map_err(WmsError::RasterFailure)?;
     Ok(MapResponse { content_type, body })
 }
 
@@ -5013,14 +5116,7 @@ pub fn inimage_exception_image(
             width <= limits.max_width && height <= limits.max_height && *pixels <= limits.max_pixels
         })
         .ok_or(WmsError::ImageLimit)?;
-    let format = match required_parameter(context, "FORMAT")?
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "image/png" => MapFormat::Png,
-        "image/jpeg" | "image/jpg" => MapFormat::Jpeg,
-        _ => return Err(WmsError::InvalidParameter("FORMAT")),
-    };
+    let format = format::parse(context)?;
     let background = parse_color(optional_parameter(context, "BGCOLOR", "0xFFFFFF")?)?;
     let capacity = usize::try_from(pixels.checked_mul(4).ok_or(WmsError::ImageLimit)?)
         .map_err(|_| WmsError::ImageLimit)?;
@@ -5045,18 +5141,9 @@ pub fn inimage_exception_image(
         text.push_str(&exception.message);
     }
     draw_inimage_text(&mut image, &text)?;
-    let (content_type, body) = match format {
-        MapFormat::Png => (
-            "image/png",
-            tastegeo_render::encode_png(&image, max_output_bytes)
-                .map_err(WmsError::RasterFailure)?,
-        ),
-        MapFormat::Jpeg => (
-            "image/jpeg",
-            tastegeo_render::encode_jpeg(&image, 90, background, max_output_bytes)
-                .map_err(WmsError::RasterFailure)?,
-        ),
-    };
+    let (content_type, body) = format
+        .encode(&image, None, 90, background, max_output_bytes)
+        .map_err(WmsError::RasterFailure)?;
     Ok(MapResponse { content_type, body })
 }
 
@@ -5850,7 +5937,16 @@ fn append_operations(xml: &mut String, version: Version, capabilities_format: &s
         xml,
         version,
         "GetMap",
-        &["image/png", "image/jpeg"],
+        &[
+            &format::NAMES.map(|(name, _)| name)[..],
+            // Made by the server from the PNG of the map.
+            &[
+                "application/vnd.google-earth.kml+xml",
+                "application/vnd.google-earth.kmz",
+                "application/pdf",
+            ],
+        ]
+        .concat(),
         online,
         false,
     );
@@ -5882,7 +5978,7 @@ fn append_operations(xml: &mut String, version: Version, capabilities_format: &s
             xml,
             version,
             "GetLegendGraphic",
-            &["image/png", "image/jpeg"],
+            &["image/png", "image/jpeg", "image/gif"],
             online,
             false,
         );
@@ -6735,6 +6831,8 @@ mod tests {
                 name: "roads".into(),
                 style: "default".into(),
                 filter: None,
+                sort: Vec::new(),
+                sld: None,
             }]
         );
 
@@ -6797,6 +6895,8 @@ mod tests {
                 name: "roads".into(),
                 style: "default".into(),
                 filter: None,
+                sort: Vec::new(),
+                sld: None,
             }]
         );
         assert!(plan_get_map(
@@ -7278,6 +7378,8 @@ mod tests {
                 name: "roads".into(),
                 style: "default".into(),
                 filter: None,
+                sort: Vec::new(),
+                sld: None,
             }]
         );
         assert_eq!(plan.bbox, Envelope::new(126.0, 37.0, 127.0, 38.0));
@@ -7303,14 +7405,15 @@ mod tests {
         .unwrap();
         assert_eq!(multiple.layers.len(), 2);
 
-        assert_eq!(
-            plan_get_map(
-                &context(b"SERVICE=WMS&REQUEST=GetMap&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"),
-                &catalog(),
-                map_limits(),
-            ),
-            Err(WmsError::MissingParameter("VERSION"))
-        );
+        // Without VERSION the map is a 1.1.1 one: its extent is longitude first.
+        let plan = plan_get_map(
+            &context(b"SERVICE=WMS&REQUEST=GetMap&LAYERS=roads&STYLES=&CRS=EPSG:4326&BBOX=0,0,2,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"),
+            &catalog(),
+            map_limits(),
+        )
+        .unwrap();
+        assert_eq!(plan.version, V111);
+        assert_eq!(plan.bbox, Envelope::new(0.0, 0.0, 2.0, 1.0));
 
         let plan = plan_get_map(
             &context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=roads&STYLES=default&SRS=EPSG:4326&BBOX=126,37,127,38&WIDTH=1&HEIGHT=1&FORMAT=image/jpeg"),
@@ -7319,6 +7422,107 @@ mod tests {
         assert_eq!(plan.bbox, Envelope::new(126.0, 37.0, 127.0, 38.0));
         assert!(!plan.transparent);
         assert_eq!(plan.dpi, 90);
+    }
+
+    #[test]
+    fn plans_the_extra_map_parameters() {
+        let plan = |extra: &str| {
+            let query = format!(
+                "SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&LAYERS=roads,roads&{extra}"
+            );
+            plan_get_map(&context(query.as_bytes()), &catalog(), map_limits())
+        };
+        let full = plan("FORMAT=image/geotiff8&ANGLE=-90&MAXFEATURES=5&STARTINDEX=2&SORTBY=(name%20D,id)(id)&FEATUREID=roads.1,2&TRANSPARENT=yes&FORMAT_OPTIONS=antialias:none;dpi:180").unwrap();
+        assert_eq!(full.format, MapFormat::GeoTiff8);
+        assert!((full.options.angle - 270.0).abs() < f64::EPSILON);
+        assert_eq!(full.options.max_features, Some(5));
+        assert_eq!(full.options.start_index, 2);
+        assert_eq!(full.layers[0].sort.len(), 2);
+        assert_eq!(full.layers[1].sort.len(), 1);
+        assert_eq!(
+            full.layers[1].filter.as_ref().unwrap().parameter,
+            "FEATUREID"
+        );
+        assert_eq!(
+            (full.dpi, full.antialias, full.transparent),
+            (180, false, false)
+        );
+        assert!((full.options.symbol_scale.unwrap() - 1.984).abs() < 0.001);
+        for (wrong, name) in [
+            ("FORMAT=image/png&SORTBY=name", "SORTBY"),
+            ("FORMAT=image/png&ANGLE=x", "ANGLE"),
+            ("FORMAT=image/png&CLIP=POINT(1%201)", "CLIP"),
+            (
+                "FORMAT=image/png&FEATUREID=1&CQL_FILTER=INCLUDE",
+                "FEATUREID",
+            ),
+            ("FORMAT=image/png&SLD_BODY=bad", "SLD_BODY"),
+        ] {
+            assert_eq!(
+                plan(wrong),
+                Err(WmsError::InvalidParameter(name)),
+                "{wrong}"
+            );
+        }
+    }
+
+    #[test]
+    fn turns_a_map_clockwise_and_cuts_it_to_the_clip_polygon() {
+        let plan = |extra: &str| {
+            let query = format!(
+                "SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&STYLES=&SRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&LAYERS=roads&FORMAT=image/png&{extra}"
+            );
+            plan_get_map(&context(query.as_bytes()), &catalog(), map_limits()).unwrap()
+        };
+        let turned = plan("ANGLE=90");
+        let Geometry::Point(Some(top)) =
+            turned.turn_geometry(Geometry::Point(Some(Coordinate::xy(5.0, 9.0))))
+        else {
+            panic!("a point stays a point");
+        };
+        assert!((top.x - 9.0).abs() < 1e-9 && (top.y - 5.0).abs() < 1e-9);
+
+        // A picture turns the same way: its top row becomes its right column.
+        let straight = turned.straight();
+        let red = [255, 0, 0, 255];
+        let image = tastegeo_render::RasterImage {
+            width: straight.width,
+            height: straight.height,
+            rgba: (0..straight.height)
+                .flat_map(|row| {
+                    let y = straight.bbox.max_y - f64::from(row) - 0.5;
+                    (0..straight.width).flat_map(move |_| if y > 9.0 { red } else { [0; 4] })
+                })
+                .collect(),
+        };
+        let image = turned.turn_image(&image);
+        for (index, pixel) in image.rgba.as_chunks::<4>().0.iter().enumerate() {
+            assert_eq!(*pixel == red, index % 10 == 9, "{index}");
+        }
+
+        let clipped = plan("CLIP=SRID=4326;POLYGON((2%202,6%202,6%208,2%208,2%202))");
+        let mut image = tastegeo_render::RasterImage {
+            width: 10,
+            height: 10,
+            rgba: vec![255; 400],
+        };
+        clipped.clip_image(&mut image).unwrap();
+        let left = image.rgba.as_chunks::<4>().0;
+        assert_eq!(left.iter().filter(|pixel| pixel[3] == 255).count(), 24);
+        assert_eq!((left[22][3], left[21][3], left[12][3]), (255, 0, 0));
+        let area = options::clip_area(&clipped, CrsId::Epsg(4326))
+            .unwrap()
+            .unwrap();
+        let line = Geometry::LineString(vec![Coordinate::xy(0.0, 5.0), Coordinate::xy(10.0, 5.0)]);
+        assert_eq!(
+            tastegeo_geometry::clip(&line, &area)
+                .unwrap()
+                .envelope()
+                .unwrap(),
+            Envelope::new(2.0, 5.0, 6.0, 5.0)
+        );
+        let outside = Geometry::Point(Some(Coordinate::xy(9.0, 9.0)));
+        assert_eq!(tastegeo_geometry::clip(&outside, &area), None);
     }
 
     #[test]
@@ -7402,15 +7606,15 @@ mod tests {
     fn rejects_get_map_catalog_parameter_and_resource_limit_errors() {
         let prefix = "SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0";
         let request = |suffix: &str| context(format!("{prefix}&{suffix}").as_bytes());
-        assert_eq!(
+        assert!(
             plan_get_map(
                 &request(
                     "LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,1,1&WIDTH=1&HEIGHT=1&FORMAT=image/png"
                 ),
                 &catalog(),
                 map_limits()
-            ),
-            Err(WmsError::MissingParameter("STYLES"))
+            )
+            .is_ok()
         );
         assert!(matches!(
             plan_get_map(
@@ -7705,8 +7909,8 @@ mod tests {
         assert!(is_kml_format("application/vnd.google-earth.kml+xml") && is_kml_format("KML"));
         let request = context(b"SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=roads&STYLES=&CRS=EPSG:3857&BBOX=0,0,1113194.9,1118890&WIDTH=256&HEIGHT=256&FORMAT=image/png");
         let plan = plan_get_map(&request, &catalog(), map_limits()).unwrap();
-        let kml =
-            kml_ground_overlay(&plan, "https://maps.example/ows", &request.parameters).unwrap();
+        let kml = kml_ground_overlay(&plan, "https://maps.example/ows", &request.parameters, None)
+            .unwrap();
         assert_eq!(kml.content_type, "application/vnd.google-earth.kml+xml");
         let text = String::from_utf8(kml.body).unwrap();
         assert!(text.contains("<href>https://maps.example/ows?BBOX=0%2C0%2C1113194.9%2C1118890&amp;CRS=EPSG%3A3857"), "{text}");
@@ -8783,12 +8987,15 @@ mod tests {
         let plan = FeatureInfoPlan {
             coverage_band_names: std::collections::BTreeMap::new(),
             map: GetMapPlan {
+                options: MapOptions::default(),
                 antialias: true,
                 version: V130,
                 layers: vec![MapLayer {
                     name: "coverage".to_owned(),
                     style: String::new(),
                     filter: None,
+                    sort: Vec::new(),
+                    sld: None,
                 }],
                 crs: CrsId::Epsg(4326),
                 bbox: Envelope::new(127.0, 37.0, 128.0, 38.0),
@@ -8831,11 +9038,15 @@ mod tests {
                 name: "first".to_owned(),
                 style: String::new(),
                 filter: None,
+                sort: Vec::new(),
+                sld: None,
             },
             MapLayer {
                 name: "second".to_owned(),
                 style: String::new(),
                 filter: None,
+                sort: Vec::new(),
+                sld: None,
             },
         ];
         batch_plan.query_layers = vec!["first".to_owned(), "second".to_owned()];
@@ -9175,8 +9386,9 @@ mod tests {
             context(format!("SERVICE=WMS&REQUEST=GetFeatureInfo&VERSION=1.3.0&LAYERS=roads&STYLES=&QUERY_LAYERS=roads&CRS=EPSG:4326&BBOX=0,0,10,10&WIDTH=10&HEIGHT=10&FORMAT=image/png&INFO_FORMAT=application/json&I=5&J=4&{extra}").as_bytes())
         };
         assert_eq!(
-            plan_feature_info(&request("FEATURE_COUNT=3"), &catalog(), limits),
-            Err(WmsError::InvalidParameter("FEATURE_COUNT"))
+            plan_feature_info(&request("FEATURE_COUNT=3"), &catalog(), limits)
+                .map(|plan| plan.feature_count),
+            Ok(2)
         );
         assert_eq!(
             plan_feature_info(&request("BUFFER=3"), &catalog(), limits),

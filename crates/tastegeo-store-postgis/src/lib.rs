@@ -29,6 +29,7 @@ use tokio_postgres::{Client, Row, RowStream};
 use zeroize::Zeroizing;
 
 mod edit_receipts;
+mod expression_sql;
 mod pool;
 mod recovery_manifest;
 mod recovery_sets;
@@ -1100,9 +1101,8 @@ fn join_selection_sql(alias: &str, attribute: &AttributeDescriptor, output: &str
         DataType::Geography => format!("ST_AsEWKB({property}::geometry)"),
         DataType::Int32 => format!("{property}::int4"),
         DataType::Float64 => format!("{property}::float8"),
-        DataType::String | DataType::Decimal | DataType::Date | DataType::DateTime => {
-            format!("{property}::text")
-        }
+        DataType::String | DataType::Decimal | DataType::Date => format!("{property}::text"),
+        DataType::DateTime => format!("{property}::timestamptz::text"),
         _ => property,
     };
     format!("{expression} AS {}", quote(output))
@@ -1651,8 +1651,13 @@ pub fn plan_query_with_view_parameters(
                 quote(&attribute.name),
                 quote(&attribute.name)
             ),
-            DataType::String | DataType::Decimal | DataType::Date | DataType::DateTime => format!(
+            DataType::String | DataType::Decimal | DataType::Date => format!(
                 "{}::text AS {}",
+                quote(&attribute.name),
+                quote(&attribute.name)
+            ),
+            DataType::DateTime => format!(
+                "{}::timestamptz::text AS {}",
                 quote(&attribute.name),
                 quote(&attribute.name)
             ),
@@ -1831,14 +1836,7 @@ fn predicate_sql(
             Ok(format!(
                 "{} {} ${}{}",
                 property,
-                match operator {
-                    Comparison::Equal => "=",
-                    Comparison::NotEqual => "<>",
-                    Comparison::Less => "<",
-                    Comparison::LessOrEqual => "<=",
-                    Comparison::Greater => ">",
-                    Comparison::GreaterOrEqual => ">=",
-                },
+                comparison_sql(*operator),
                 parameters.len(),
                 parameter_cast
             ))
@@ -1966,9 +1964,13 @@ fn predicate_sql(
                 return Err(StoreError::InvalidQuery);
             };
             let data_type = property_data_type(property, schema)?;
-            let threshold = tastegeo_datastore_api::distance_in_native_units(
-                *distance, *unit, *crs, data_type,
-            )?;
+            let ground = tastegeo_datastore_api::ground_distance(*distance, *unit, *crs, data_type);
+            let threshold = match ground {
+                Some(metres) => metres,
+                None => tastegeo_datastore_api::distance_in_native_units(
+                    *distance, *unit, *crs, data_type,
+                )?,
+            };
             let bytes = tastegeo_geometry::to_wkb_structural(
                 geometry,
                 tastegeo_geometry::WkbOptions::default(),
@@ -1983,6 +1985,22 @@ fn predicate_sql(
             let srid_parameter = parameters.len();
             parameters.push(SqlParameter::Float64(threshold));
             let distance_parameter = parameters.len();
+            if ground.is_some() {
+                let literal = valid_spatial_literal_sql(geometry_parameter, srid_parameter, true);
+                let near = format!(
+                    "ST_DWithin({}::geography, {literal}, ${distance_parameter})",
+                    quote(property)
+                );
+                // The index knows degrees, so it narrows the rows before they are measured.
+                return Ok(match ground_envelope(geometry, threshold) {
+                    _ if !within => format!("NOT {near}"),
+                    Some(envelope) => format!(
+                        "({} AND {near})",
+                        bbox_sql(property, envelope, *crs, false, parameters)?
+                    ),
+                    None => near,
+                });
+            }
             let geography = data_type == DataType::Geography;
             if geography && *srid != 4326 {
                 return Err(StoreError::InvalidQuery);
@@ -2058,9 +2076,12 @@ fn predicate_sql(
             Ok(format!("({})", children.join(separator)))
         }
         Predicate::Not(child) => Ok(format!(
-            "NOT ({})",
+            "({}) IS NOT TRUE",
             predicate_sql(child, schema, relation, parameters)?
         )),
+        Predicate::Expression(expression) => {
+            expression_sql::expression_sql(expression, schema, parameters)
+        }
         Predicate::Include => Ok("TRUE".to_owned()),
         Predicate::Exclude => Ok("FALSE".to_owned()),
     }
@@ -2089,6 +2110,10 @@ const fn spatial_sql(value: SpatialRelation) -> &'static str {
         SpatialRelation::Disjoint => "ST_Disjoint",
         SpatialRelation::Within => "ST_Within",
         SpatialRelation::Contains => "ST_Contains",
+        SpatialRelation::Touches => "ST_Touches",
+        SpatialRelation::Crosses => "ST_Crosses",
+        SpatialRelation::Overlaps => "ST_Overlaps",
+        SpatialRelation::Equals => "ST_Equals",
     }
 }
 
@@ -2106,7 +2131,8 @@ fn valid_spatial_literal_sql(
 const fn comparison_sql(value: Comparison) -> &'static str {
     match value {
         Comparison::Equal => "=",
-        Comparison::NotEqual => "<>",
+        // An absent value differs from every literal, as in GeoServer.
+        Comparison::NotEqual => "IS DISTINCT FROM",
         Comparison::Less => "<",
         Comparison::LessOrEqual => "<=",
         Comparison::Greater => ">",
@@ -2223,6 +2249,29 @@ fn datetime_comparison_literal(value: &str) -> Result<String, StoreError> {
     } else {
         Ok(format!("{}T{time}Z", &value[..index]))
     }
+}
+
+/// The degrees that reach a distance in metres around a geometry, or `None` where they pass a
+/// pole or the date line.
+fn ground_envelope(
+    geometry: &tastegeo_geometry::Geometry,
+    metres: f64,
+) -> Option<tastegeo_geometry::Envelope> {
+    let extent = geometry.envelope()?;
+    // A degree of latitude is 110,574 m at least, so these margins are never short.
+    let north = metres / 110_000.0;
+    let furthest = extent.min_y.abs().max(extent.max_y.abs()) + north;
+    if furthest >= 89.0 {
+        return None;
+    }
+    let east = metres / (110_000.0 * furthest.to_radians().cos());
+    let envelope = tastegeo_geometry::Envelope::new(
+        extent.min_x - east,
+        extent.min_y - north,
+        extent.max_x + east,
+        extent.max_y + north,
+    );
+    (envelope.min_x > -180.0 && envelope.max_x < 180.0).then_some(envelope)
 }
 
 fn bbox_sql(
@@ -3313,6 +3362,15 @@ async fn materialize_insert_identity(
     Ok(materialized)
 }
 
+/// An instant as the database writes it (`2020-01-01 09:00:00+09`) in the form every service and
+/// export expects (`2020-01-01T00:00:00Z`). What has no such form, like `infinity`, is kept.
+fn utc_time(text: String) -> String {
+    chrono::DateTime::parse_from_str(&text, "%Y-%m-%d %H:%M:%S%.f%#z").map_or(text, |time| {
+        time.to_utc()
+            .to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
+    })
+}
+
 fn identity_value(text: &str, data_type: DataType) -> Result<Value, StoreError> {
     match data_type {
         DataType::String => Ok(Value::String(text.to_owned())),
@@ -3340,7 +3398,7 @@ fn identity_value(text: &str, data_type: DataType) -> Result<Value, StoreError> 
             _ => Err(StoreError::InvalidFeature),
         },
         DataType::Date => Ok(Value::Date(text.to_owned())),
-        DataType::DateTime => Ok(Value::DateTime(text.to_owned())),
+        DataType::DateTime => Ok(Value::DateTime(utc_time(text.to_owned()))),
         _ => Err(StoreError::InvalidFeature),
     }
 }
@@ -3773,7 +3831,7 @@ fn decode_value_at(row: &Row, index: usize, data_type: DataType) -> Result<Value
             .map(|value| value.map_or(Value::Null, Value::Date)),
         DataType::DateTime => row
             .try_get::<_, Option<String>>(index)
-            .map(|value| value.map_or(Value::Null, Value::DateTime)),
+            .map(|value| value.map_or(Value::Null, |text| Value::DateTime(utc_time(text)))),
         DataType::Binary => row
             .try_get::<_, Option<Vec<u8>>>(index)
             .map(|value| value.map_or(Value::Null, Value::Binary)),
@@ -4285,7 +4343,7 @@ mod tests {
         assert!(plan.sql().contains("\"name\"::text ILIKE $3"));
         assert!(plan.sql().contains("\"name\" IS NULL"));
         assert!(plan.sql().contains("TRUE"));
-        assert!(plan.sql().contains("NOT (FALSE)"));
+        assert!(plan.sql().contains("(FALSE) IS NOT TRUE"));
         assert_eq!(plan.parameter_count(), 3);
     }
 
@@ -5258,6 +5316,18 @@ mod tests {
             classify_transaction_code(None),
             StoreError::TransactionFailed
         );
+    }
+
+    #[test]
+    fn instants_are_read_as_utc() {
+        for (text, wanted) in [
+            ("2020-01-01 09:00:00+09", "2020-01-01T00:00:00Z"),
+            ("2020-01-01 05:30:00.25+05:30", "2020-01-01T00:00:00.250Z"),
+            ("2019-12-31 19:00:00-05", "2020-01-01T00:00:00Z"),
+            ("infinity", "infinity"),
+        ] {
+            assert_eq!(utc_time(text.to_owned()), wanted);
+        }
     }
 
     fn value_literal(value: &Value) -> Option<Literal> {

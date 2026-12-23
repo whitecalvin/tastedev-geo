@@ -1096,7 +1096,10 @@ fn bounded_sorted_candidates(
 fn predicate_envelope(predicate: &Predicate) -> Option<tastegeo_geometry::Envelope> {
     match predicate {
         Predicate::Bbox { envelope, .. } => Some(*envelope),
-        Predicate::Spatial { geometry, .. } => geometry.envelope(),
+        // What lies apart from a geometry lies anywhere.
+        Predicate::Spatial {
+            relation, geometry, ..
+        } if *relation != tastegeo_datastore_api::SpatialRelation::Disjoint => geometry.envelope(),
         Predicate::And(children) => children.iter().find_map(predicate_envelope),
         Predicate::Or(children) => {
             let mut envelopes = children.iter().map(predicate_envelope);
@@ -1113,6 +1116,7 @@ fn predicate_envelope(predicate: &Predicate) -> Option<tastegeo_geometry::Envelo
             })
         }
         Predicate::ResourceId(_)
+        | Predicate::Spatial { .. }
         | Predicate::Distance { .. }
         | Predicate::Not(_)
         | Predicate::Compare { .. }
@@ -1121,6 +1125,7 @@ fn predicate_envelope(predicate: &Predicate) -> Option<tastegeo_geometry::Envelo
         | Predicate::Between { .. }
         | Predicate::Like { .. }
         | Predicate::IsNull { .. }
+        | Predicate::Expression(_)
         | Predicate::Include
         | Predicate::Exclude => None,
     }

@@ -7,6 +7,7 @@ license.workspace = true
 
 publish.workspace = true
 [dependencies]
+chrono.workspace = true
 async-trait.workspace = true
 tastegeo-crs = { path = "../tastegeo-crs", version = "0.1.0" }
 tastegeo-datastore-api = { path = "../tastegeo-datastore-api", version = "0.1.0" }

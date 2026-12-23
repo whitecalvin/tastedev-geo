@@ -5,7 +5,7 @@ mod recovery;
 use super::{
     GeoPackageGeometryMetadata, GeoPackageStore, GeoPackageZRequirement, INTEGRITY_PROGRESS_OPS,
     MAX_ROW_BYTES, MAX_SCALAR_BYTES, cancelled, decode, decoded_fallback_predicate,
-    geopackage_binary, plan_sql, predicate_contains_spatial, quote, read_only,
+    geopackage_binary, plan_sql, predicate_needs_features, quote, read_only,
     validate_binary_envelope, validate_decoded_value, validate_value_ref, value_ref_bytes,
 };
 use async_trait::async_trait;
@@ -712,7 +712,7 @@ fn select_rows(
         || query
             .predicate
             .as_ref()
-            .is_some_and(predicate_contains_spatial);
+            .is_some_and(predicate_needs_features);
     let mut planned = query.clone();
     if fallback {
         planned.predicate = None;

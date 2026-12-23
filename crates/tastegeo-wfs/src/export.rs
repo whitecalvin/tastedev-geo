@@ -221,6 +221,19 @@ fn kml_geometry(xml: &mut String, geometry: &Geometry) {
 
 // ── Zip ──────────────────────────────────────────────────────────────────────────────────────
 
+/// A zip archive of the named files.
+///
+/// # Errors
+///
+/// Returns an output-limit error when the archive needs more than plain zip can hold.
+pub fn zip_files(files: &[(&str, &[u8])]) -> Result<Vec<u8>, WfsError> {
+    let mut zip = ZipWriter::new();
+    for (name, data) in files {
+        zip.add(name, data)?;
+    }
+    zip.finish()
+}
+
 /// A small deflating zip writer (no zip64: every entry and the archive stay under 4 GiB).
 pub(crate) struct ZipWriter {
     out: Vec<u8>,
@@ -791,9 +804,17 @@ fn sql_value(value: &Value) -> Result<Option<rusqlite::types::Value>, WfsError> 
         Value::Int64(value) => Sql::Integer(*value),
         Value::Float64(value) => Sql::Real(*value),
         Value::Decimal(value) => Sql::Text(value.to_string()),
-        Value::String(value) | Value::Date(value) | Value::DateTime(value) => {
-            Sql::Text(value.clone())
+        // A GeoPackage writes instants with three digits of a second.
+        Value::DateTime(value) => {
+            Sql::Text(chrono::DateTime::parse_from_rfc3339(value).map_or_else(
+                |_| value.clone(),
+                |time| {
+                    time.to_utc()
+                        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+                },
+            ))
         }
+        Value::String(value) | Value::Date(value) => Sql::Text(value.clone()),
         Value::Binary(value) => Sql::Blob(value.clone()),
         Value::Geometry(_) => return Ok(None),
     }))

@@ -20,6 +20,8 @@ jpeg-encoder.workspace = true
 png.workspace = true
 tastegeo-style = { path = "../tastegeo-style", version = "0.1.0" }
 thiserror.workspace = true
+tiff.workspace = true
+weezl = "0.1"
 
 [lints]
 workspace = true

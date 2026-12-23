@@ -314,12 +314,7 @@ fn relates(
     operator: SpatialOperator,
     geometry: &Geometry,
 ) -> Result<bool, CswException> {
-    let relation = match operator {
-        SpatialOperator::Intersects => SpatialRelation::Intersects,
-        SpatialOperator::Disjoint => SpatialRelation::Disjoint,
-        SpatialOperator::Within => SpatialRelation::Within,
-        SpatialOperator::Contains => SpatialRelation::Contains,
-    };
+    let relation = SpatialRelation::from(operator);
     match record.bounds {
         // A record without a place lies apart from every geometry.
         None => Ok(relation == SpatialRelation::Disjoint),

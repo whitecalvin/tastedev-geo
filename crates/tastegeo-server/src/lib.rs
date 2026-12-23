@@ -7086,16 +7086,22 @@ impl OwsHandler for WmsOwsHandler {
                     message: "missing or invalid requested map size".to_owned(),
                 });
             }
-            // KML (GeoServer's KML reflector): the same map as a PNG laid over the earth.
-            if context
-                .parameters
-                .first("FORMAT")
-                .is_some_and(tastegeo_wms::is_kml_format)
-            {
-                let mut png = context.clone();
+            // KML (GeoServer's KML reflector): the same map as a PNG laid over the earth. KMZ
+            // packs the PNG with it, and PDF is a page with the PNG on it.
+            let wanted = context.parameters.first("FORMAT").unwrap_or_default();
+            let kml = tastegeo_wms::is_kml_format(wanted);
+            let kmz = matches!(
+                wanted.trim().to_ascii_lowercase().as_str(),
+                "application/vnd.google-earth.kmz" | "kmz"
+            );
+            let pdf = wanted.trim().eq_ignore_ascii_case("application/pdf");
+            let mut png = context.clone();
+            if kml || kmz || pdf {
                 png.parameters = context.parameters.with_value("FORMAT", "image/png");
-                let plan = tastegeo_wms::plan_get_map(&png, &self.catalog, self.map_limits)
-                    .map_err(|error| error.to_ogc_exception())?;
+            }
+            let plan = tastegeo_wms::plan_get_map(&png, &self.catalog, self.map_limits)
+                .map_err(|error| error.to_ogc_exception())?;
+            let overlay = |image| {
                 let online_resource = self
                     .settings
                     .read()
@@ -7103,13 +7109,13 @@ impl OwsHandler for WmsOwsHandler {
                     .metadata
                     .online_resource
                     .clone();
-                let response =
-                    tastegeo_wms::kml_ground_overlay(&plan, &online_resource, &png.parameters)
-                        .map_err(|error| error.to_ogc_exception())?;
+                tastegeo_wms::kml_ground_overlay(&plan, &online_resource, &png.parameters, image)
+                    .map_err(|error| error.to_ogc_exception())
+            };
+            if kml {
+                let response = overlay(None)?;
                 (response.content_type, response.body)
             } else {
-                let plan = tastegeo_wms::plan_get_map(context, &self.catalog, self.map_limits)
-                    .map_err(|error| error.to_ogc_exception())?;
                 if self.vector_stores.is_empty() && self.raster_stores.is_empty() {
                     return Err(tastegeo_wms::WmsError::InvalidLayerInput.to_ogc_exception());
                 }
@@ -7133,7 +7139,26 @@ impl OwsHandler for WmsOwsHandler {
                 .await
                 .map_err(|error| error.to_ogc_exception())?;
                 incomplete_maps::MAPS.record(incomplete);
-                (response.content_type, response.body)
+                let failed = || tastegeo_wms::WmsError::RenderFailure.to_ogc_exception();
+                if kmz {
+                    let picture = "images/map.png";
+                    let document = overlay(Some(picture))?;
+                    let files = [
+                        ("doc.kml", document.body.as_slice()),
+                        (picture, response.body.as_slice()),
+                    ];
+                    (
+                        "application/vnd.google-earth.kmz",
+                        tastegeo_wfs::zip_files(&files).map_err(|_| failed())?,
+                    )
+                } else if pdf {
+                    (
+                        "application/pdf",
+                        print::map_pdf(&response.body).ok_or_else(failed)?,
+                    )
+                } else {
+                    (response.content_type, response.body)
+                }
             }
         } else if context.operation.eq_ignore_ascii_case("GetFeatureInfo") {
             if context.parameters.values("QUERY_LAYERS").is_empty() {
@@ -15491,6 +15516,7 @@ mod new_layers;
 pub mod publication_operations;
 mod recovery_catalog;
 mod recovery_set;
+mod request_names;
 
 /// `POST …/datastores/{store}/sqlview-preview.json` (a TASTEGEO addition): runs a SQL view of a
 /// `PostGIS` store with its default parameters and returns its columns and first ten rows, so an
@@ -28410,6 +28436,16 @@ async fn dispatch_ows(
     };
     match context {
         Ok(mut context) => {
+            context.workspace.clone_from(&workspace);
+            // Only the server sets this one; a client's would name a type other than the one read.
+            context.parameters = context.parameters.without(tastegeo_wfs::ID_TYPE_NAME);
+            if let Some((_, catalog)) = state
+                .rest_catalog
+                .as_ref()
+                .and_then(|runtime| runtime.catalog_snapshot())
+            {
+                request_names::normalize(&mut context, &catalog);
+            }
             if let Some(workspace) = &workspace {
                 workspace_services::bind_context(&mut context, workspace);
             }
@@ -29043,10 +29079,21 @@ fn apply_ows_download_headers(context: &RequestContext, response: &mut Response)
         Some("application/vnd.apache.parquet") => "parquet",
         _ => return,
     };
-    let filename = format!(
-        "{}.{extension}",
-        download_stem(context).unwrap_or_else(|| "features".to_owned())
-    );
+    let named = context
+        .parameters
+        .first("FORMAT_OPTIONS")
+        .unwrap_or_default()
+        .split(';')
+        .filter_map(|option| option.split_once(':'))
+        .find(|(name, _)| name.trim().eq_ignore_ascii_case("filename"))
+        .map(|(_, name)| name.trim().replace(['/', '\\', '"'], "_"))
+        .filter(|name| !name.is_empty());
+    let filename = named.unwrap_or_else(|| {
+        format!(
+            "{}.{extension}",
+            download_stem(context).unwrap_or_else(|| "features".to_owned())
+        )
+    });
     let Ok(value) = HeaderValue::from_str(&attachment(&filename)) else {
         return;
     };
@@ -29941,6 +29988,9 @@ fn stored_query_type_name(context: &RequestContext) -> Option<&str> {
     let stored_query = context.parameters.first("STOREDQUERY_ID")?;
     if !stored_query.eq_ignore_ascii_case(CURRENT) && stored_query != DEPRECATED {
         return None;
+    }
+    if let Some(type_name) = context.parameters.first(tastegeo_wfs::ID_TYPE_NAME) {
+        return Some(type_name);
     }
     context
         .parameters
@@ -38025,6 +38075,7 @@ mod tests {
             &tastegeo_wms::FeatureInfoPlan {
                 coverage_band_names: std::collections::BTreeMap::new(),
                 map: tastegeo_wms::GetMapPlan {
+                    options: tastegeo_wms::MapOptions::default(),
                     antialias: true,
                     version: tastegeo_ogc_common::Version {
                         major: 1,
@@ -38035,6 +38086,8 @@ mod tests {
                         name: "nurc:Img_Sample".into(),
                         style: String::new(),
                         filter: None,
+                        sort: Vec::new(),
+                        sld: None,
                     }],
                     crs: raster_schema.crs,
                     bbox: raster_schema.envelope,
@@ -41895,7 +41948,7 @@ mod tests {
 
         let response = app
             .oneshot(
-                Request::get("/wms?VERSION=1.3.0&REQUEST=GetMap&LAYERS=missing&STYLES=&CRS=EPSG%3A4326&BBOX=-10%2C-10%2C10%2C10&WIDTH=128&HEIGHT=24&FORMAT=image%2Fgif&EXCEPTIONS=INIMAGE")
+                Request::get("/wms?VERSION=1.3.0&REQUEST=GetMap&LAYERS=missing&STYLES=&CRS=EPSG%3A4326&BBOX=-10%2C-10%2C10%2C10&WIDTH=128&HEIGHT=24&FORMAT=image%2Fwebp&EXCEPTIONS=INIMAGE")
                     .body(Body::empty())
                     .unwrap(),
             )

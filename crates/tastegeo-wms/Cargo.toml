@@ -13,6 +13,7 @@ tastegeo-crs = { path = "../tastegeo-crs", version = "0.1.0" }
 tastegeo-datastore-api = { path = "../tastegeo-datastore-api", version = "0.1.0" }
 tastegeo-filter = { path = "../tastegeo-filter", version = "0.1.0" }
 futures-util.workspace = true
+geo.workspace = true
 font8x8.workspace = true
 tastegeo-geometry = { path = "../tastegeo-geometry", version = "0.1.0" }
 form_urlencoded.workspace = true

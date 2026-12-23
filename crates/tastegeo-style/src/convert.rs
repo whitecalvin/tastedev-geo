@@ -691,6 +691,9 @@ pub(crate) fn write_filter(out: &mut String, expression: &Expression) -> Result<
             write_filter(out, inner)?;
             out.push_str("</ogc:Not>");
         }
+        Expression::Value(value) => value.write_filter_xml(out, "ogc").map_err(|_| {
+            ConvertError::Unsupported("a filter with a geometry or a pattern function".into())
+        })?,
         other => {
             return Err(ConvertError::Unsupported(format!(
                 "filter {}",

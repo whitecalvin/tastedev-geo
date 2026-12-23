@@ -25,6 +25,8 @@ pub use legend_text::legend_label;
 mod font_stroke;
 mod map_clip;
 mod marks;
+mod palette;
+pub use palette::{encode_gif, encode_png8, encode_tiff};
 mod scanline;
 pub use decimate::generalize_geometry;
 mod text;
