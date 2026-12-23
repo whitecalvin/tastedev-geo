@@ -4,6 +4,7 @@
 > WMS: ANGLE · CLIP · SORTBY · FEATUREID · MAXFEATURES · STARTINDEX · SLD_BODY · dpi, 형식 PNG8 · GIF · TIFF · GeoTIFF · JPEG-PNG · PDF · KMZ. WFS: FORMAT_OPTIONS 와 형식 이름. 작업공간 없는 이름은 권한 검사 전에 전체 이름으로 바꾼다. `GetFeatureById` 의 `ID` 는 그대로 두고 타입 이름만 서버 내부 인자 `ID_TYPENAME` 으로 전하며, 클라이언트가 보낸 같은 인자는 지운다.
 > 확인: 조건 281개 중 252개, 요청 245개 중 192개가 GeoServer 와 같다. 나머지는 대부분 GeoServer 오류이거나 아래에 적은 차이다. 근거: `resources/verification/cql-compat-20261223`. 서버 시험 355개, 나머지 크레이트 시험 1,126개, 전체 clippy 통과.
 > 한계: SVG · OpenLayers HTML · RSS/Atom · UTFGrid · PALETTE · 장식 배치 · AUTO 좌표계 · 원격 SLD 주소 · CQL 의 `ID IN (…)` · RELATE 는 받지 않는다. 래스터를 돌리면 빈 모서리를 배경색으로 채운다(GeoServer 는 검정). 메모리 평가의 정수 나눗셈과 GeoPackage 로 내보낸 소수 비교는 PostGIS 와 다르다. 잘못된 CLIP 은 무시하지 않고 오류로 답한다.
+> 부하 시험(2026-12-23 22:54 ~ 12-24 00:59, 125.2분, 한 장비의 노드 3개 · TLS PostGIS): 요청 1,468,293건 중 실패 233건이며 DB 재시작 중 200건, 노드 강제 종료 중 33건이다. 그 밖의 시간과 한 노드씩 정상 재시작할 때는 실패가 없었다. 분별 중앙값 10~17ms, 95% 값의 최대 255ms, DB 재시작 때 최대 6.9초. 노드 메모리는 최대 113MB 이고 계속 늘지 않았다. DB 연결은 최대 29개, 스스로 끝난 서버와 타일 캐시 오류는 없다. 성공으로 답한 추가 중 대조한 400개는 모두 DB 에 있었다. 실제 두 장비 시험은 하지 않았다.
 <!-- END REQUEST COMPAT 20261223 -->
 
 <!-- BEGIN CONSOLE LARGE DATA EDITS CLIENTS 20261223 -->
