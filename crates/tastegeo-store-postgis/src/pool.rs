@@ -1,9 +1,10 @@
-//! Read connections, kept for a short time after a finished read: connecting anew for every map
-//! costs more than most of its queries. Bursts wait here instead of taking every connection the
-//! database has.
+//! Connections, kept for a short time after a finished read or edit: connecting anew for every map
+//! costs more than most of its queries. Bursts of reads wait here instead of taking every
+//! connection the database has.
 
 use std::ops::Deref;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
@@ -65,13 +66,13 @@ impl Pool {
     }
 }
 
-pub(super) struct ReadClient {
+pub(super) struct PooledClient {
     client: Client,
     pool: Arc<Pool>,
     _busy: Option<OwnedSemaphorePermit>,
 }
 
-impl Deref for ReadClient {
+impl Deref for PooledClient {
     type Target = Client;
 
     fn deref(&self) -> &Client {
@@ -79,16 +80,22 @@ impl Deref for ReadClient {
     }
 }
 
-impl ReadClient {
+impl PooledClient {
+    /// `bounded` waits for a turn among the reads. Edits do not: one may wait long for a row lock.
     pub(super) async fn acquire(
         url: &str,
+        bounded: bool,
         connect: impl Future<Output = Result<Client, StoreError>>,
     ) -> Result<Self, StoreError> {
         let pool = Pool::of(url);
-        let busy = tokio::time::timeout(MAX_WAIT, pool.busy.clone().acquire_owned())
-            .await
-            .ok()
-            .and_then(Result::ok);
+        let busy = if bounded {
+            tokio::time::timeout(MAX_WAIT, pool.busy.clone().acquire_owned())
+                .await
+                .ok()
+                .and_then(Result::ok)
+        } else {
+            None
+        };
         let kept = pool.idle().pop();
         let client = match kept {
             Some((client, _)) => client,
@@ -147,7 +154,7 @@ type Rows<T> = Pin<Box<dyn Stream<Item = Result<T, StoreError>> + Send>>;
 
 struct Held<T> {
     rows: Rows<T>,
-    client: Option<ReadClient>,
+    client: Option<PooledClient>,
 }
 
 impl<T> Stream for Held<T> {
@@ -165,5 +172,79 @@ impl<T> Stream for Held<T> {
             _ => {}
         }
         next
+    }
+}
+
+/// The reads of a transaction. One that did not reach its end sends a cancel request, which may
+/// arrive after the commit and stop the next user's query: that connection is not kept.
+#[derive(Default)]
+pub(super) struct Reads(Arc<AtomicUsize>);
+
+impl Reads {
+    pub(super) fn begin(&self) {
+        self.0.fetch_add(1, Ordering::AcqRel);
+    }
+
+    pub(super) fn finished(&self) -> bool {
+        self.0.load(Ordering::Acquire) == 0
+    }
+
+    pub(super) fn until_end<T: 'static>(&self, rows: Rows<T>) -> Rows<T> {
+        Box::pin(Counted {
+            rows,
+            open: Some(self.0.clone()),
+        })
+    }
+}
+
+struct Counted<T> {
+    rows: Rows<T>,
+    open: Option<Arc<AtomicUsize>>,
+}
+
+impl<T> Stream for Counted<T> {
+    type Item = Result<T, StoreError>;
+
+    fn poll_next(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let next = self.rows.as_mut().poll_next(context);
+        match &next {
+            Poll::Ready(None) => {
+                if let Some(open) = self.open.take() {
+                    open.fetch_sub(1, Ordering::AcqRel);
+                }
+            }
+            Poll::Ready(Some(Err(_))) => self.open = None,
+            _ => {}
+        }
+        next
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Reads, Rows, StoreError};
+    use futures_util::{StreamExt as _, stream};
+
+    #[tokio::test]
+    async fn a_transaction_is_finished_once_every_read_reached_its_end() {
+        let rows = |rows: Vec<Result<u8, StoreError>>| -> Rows<u8> { Box::pin(stream::iter(rows)) };
+        let reads = Reads::default();
+        assert!(reads.finished());
+        reads.begin();
+        let mut whole = reads.until_end(rows(vec![Ok(1)]));
+        assert!(whole.next().await.is_some());
+        assert!(!reads.finished());
+        assert!(whole.next().await.is_none());
+        assert!(reads.finished());
+
+        reads.begin();
+        drop(reads.until_end(rows(vec![Ok(1)])));
+        assert!(!reads.finished());
+
+        let reads = Reads::default();
+        reads.begin();
+        let failed = reads.until_end(rows(vec![Err(StoreError::Cancelled)]));
+        assert_eq!(failed.count().await, 1);
+        assert!(!reads.finished());
     }
 }

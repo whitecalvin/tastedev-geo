@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/auth/session';
 import { activeConnection } from '@/lib/servers/active';
 import { tasteGeoRequest, TasteGeoClientError } from '@/lib/tastegeo/client';
 import { prepareRestSample, safeSampleText, type SampleInput } from '@/lib/help/rest-api';
+import { translatorFor } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 const LIMIT = 65_536;
@@ -15,14 +16,15 @@ async function boundedText(response: Response | Request, limit: number): Promise
 }
 
 async function run(request: Request, transport: 'GET' | 'POST'): Promise<Response> {
+  const t = translatorFor(request);
   const denied = await requireApiUser(request);
   if (denied) { if (transport === 'POST') auditRequest(request, await getAdminSession(), denied.status); return denied; }
-  const user = await getAdminSession(); if (!user) return Response.json({ message: '로그인이 필요합니다.' }, { status: 401 });
+  const user = await getAdminSession(); if (!user) return Response.json({ message: t('로그인이 필요합니다.') }, { status: 401 });
   let target: Awaited<ReturnType<typeof activeConnection>>;
   try { target = await activeConnection(); } catch (error) { return apiErrorResponse(error); }
-  if (!target || request.headers.get('x-tastegeo-server-id') !== target.id) return Response.json({ message: '선택한 연결이 바뀌었습니다. 연결을 확인해 주세요.' }, { status: 409 });
+  if (!target || request.headers.get('x-tastegeo-server-id') !== target.id) return Response.json({ message: t('선택한 연결이 바뀌었습니다. 연결을 확인해 주세요.') }, { status: 409 });
   const serverId = target.id;
-  if (transport === 'POST' && !request.headers.has('x-tastegeo-draft-owner')) return Response.json({ message: '로그인 상태를 확인한 뒤 실행해 주세요.' }, { status: 400 });
+  if (transport === 'POST' && !request.headers.has('x-tastegeo-draft-owner')) return Response.json({ message: t('로그인 상태를 확인한 뒤 실행해 주세요.') }, { status: 400 });
   let prepared: ReturnType<typeof prepareRestSample>;
   try {
     let input: SampleInput;
@@ -31,13 +33,13 @@ async function run(request: Request, transport: 'GET' | 'POST'): Promise<Respons
       input = { sample: query.get('sample') ?? '', params: Object.fromEntries(query) };
     } else {
       const body = await boundedText(request, 4_096);
-      if (body.truncated) return Response.json({ message: '샘플 요청은 4KiB 이하여야 합니다.' }, { status: 413 });
+      if (body.truncated) return Response.json({ message: t('샘플 요청은 4KiB 이하여야 합니다.') }, { status: 413 });
       input = JSON.parse(body.text) as SampleInput;
     }
-    if (!input || typeof input.sample !== 'string') throw Error('샘플을 선택해 주세요.');
+    if (!input || typeof input.sample !== 'string') throw Error(t('샘플을 선택해 주세요.'));
     prepared = prepareRestSample(input, user.role, transport);
   } catch (error) {
-    const message = error instanceof Error ? error.message : '요청이 올바르지 않습니다.';
+    const message = error instanceof Error ? t(error.message) : t('요청이 올바르지 않습니다.');
     const status = error instanceof BodyReadError ? error.status : message === 'FORBIDDEN_ROLE' ? 403 : 400;
     if (transport === 'POST') auditRequest(request, user, status);
     return Response.json({ message }, { status });

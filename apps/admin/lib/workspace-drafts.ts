@@ -1,6 +1,7 @@
 import { resourceDefinitions, type ResourceId } from './tastegeo/resources';
 import { parseSldDraft } from './sld-draft';
 import { publicationProgress } from './help/publication-progress';
+import { k } from '@/lib/i18n/format';
 
 const PREFIX = 'tastegeo-admin.edit:';
 type StorageReader = Pick<Storage, 'length' | 'key' | 'getItem'>;
@@ -28,7 +29,7 @@ export function workspaceDrafts(storage: StorageReader, owner: string, serverId:
       if (field === 'publication.wizard.v1' && href === 'publication') {
         const progress = publicationProgress(value, owner, serverId);
         if (!progress) continue;
-        href = '/admin/catalog/publish'; label = '레이어 발행 마법사'; name = progress.config.layer;
+        href = '/admin/catalog/publish'; label = k('레이어 발행 마법사'); name = progress.config.layer;
         // Removing the only pointer to an uncertain server operation would defeat recovery.
         canDiscard = !progress.createKey && !progress.recordId;
         recovery = { kind: 'publication', id: progress.recordId ?? progress.createKey, targetRevision: progress.targetRevision };
@@ -51,13 +52,13 @@ export function workspaceDrafts(storage: StorageReader, owner: string, serverId:
           if (sldUrl.pathname !== '/admin/catalog/styles/edit') continue;
           const draft = parseSldDraft(raw, { owner, serverId, route, create: sldUrl.searchParams.get('new') === '1' });
           if (!draft || field !== `sld.editor.v1:${draft.create ? 'new' : 'edit'}` || draft.text === draft.baseline) continue;
-          label = 'SLD 스타일'; name = draft.name;
+          label = k('SLD 스타일'); name = draft.name;
         } else if (url.pathname === '/admin/catalog/layers/view' && field.startsWith('layerDetail.')) {
           const meaningful = field === 'layerDetail.edit' && Array.isArray(value.changes) && value.changes.length > 0
             || field === 'layerDetail.editSave' && typeof value.key === 'string'
             || field.startsWith('layerDetail.attributes.') && value.fields && value.original;
           if (!meaningful) continue;
-          label = '피처 편집'; name = url.searchParams.get('name') ?? '';
+          label = k('피처 편집'); name = url.searchParams.get('name') ?? '';
           const workspace = url.searchParams.get('workspace');
           recovery = { kind: 'feature', layer: workspace && !name.includes(':') ? `${workspace}:${name}` : name,
             ...(field === 'layerDetail.editSave' ? { key: value.key, generation: value.generation } : {}) };

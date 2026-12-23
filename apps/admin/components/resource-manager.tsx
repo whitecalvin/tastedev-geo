@@ -28,7 +28,6 @@ import { useEditSession } from '@/components/edit-session';
 import { useTabDirty } from '@/components/workspace-tabs';
 import { CATALOG_VERSION, hasPrivatePlaceholder, sanitizeCatalogText } from '@/lib/catalog-draft';
 import { roleAtLeast } from '@/lib/auth/roles';
-import { loginPath } from '@/lib/auth/navigation';
 import { useTabState } from '@/lib/tab-state';
 
 type Scope = { workspace?: string; store?: string };
@@ -310,7 +309,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
   const storeLabel = resource === 'coverages' ? t('커버리지스토어') : t('데이터스토어');
 
   return <div className="flex flex-col gap-8">
-    <PageHeader eyebrow={t('카탈로그')} title={t(definition.label)} description={t('TASTEGEO 카탈로그의 {0} 목록과 설정을 관리합니다.', definition.label)}>
+    <PageHeader eyebrow={t('카탈로그')} title={t(definition.label)} description={t('TASTEGEO 카탈로그의 {0} 목록과 설정을 관리합니다.', t(definition.label))}>
       <button type="button" onClick={() => void load()} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />{t('새로고침')}</button>
       {canWrite && (resource === 'layers' || resource === 'workspaces') ? <Link href="/admin/catalog/publish" className={buttonClass}><Wand2 size={14} aria-hidden="true" />{t('레이어 발행 마법사')}</Link> : null}
       {canWrite && isStyleResource(resource) ? (
@@ -325,7 +324,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
 
     {notice ? <Notice tone={notice.kind === 'success' ? 'ok' : 'danger'} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
 
-    <section aria-label={t('{0} 목록', definition.label)} className="min-w-0">
+    <section aria-label={t('{0} 목록', t(definition.label))} className="min-w-0">
       <div className="flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:flex-wrap sm:items-end">
         {definition.scope !== 'none' ? <label className={labelClass}><span className="text-xs font-normal text-muted">{t('워크스페이스')}</span><select value={scope.workspace ?? ''} onChange={(event) => { setPage(1); setChecked(new Set()); setScope({ workspace: event.target.value, store: undefined }); }} className={`${inputClass} min-w-44`}><option value="">{t('선택')}</option>{workspaces.map((item) => <option value={item.name} key={item.name}>{item.name}</option>)}</select></label> : null}
         {definition.scope === 'workspace-store' ? <label className={labelClass}><span className="text-xs font-normal text-muted">{storeLabel}</span><input value={scope.store ?? ''} onChange={(event) => { setPage(1); setChecked(new Set()); setScope((current) => ({ ...current, store: event.target.value })); }} placeholder={t('{0} 이름', storeLabel)} className={`${inputClass} min-w-52`} /></label> : null}
@@ -346,7 +345,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           : error ? <Notice tone="danger" title={t('목록을 불러오지 못했습니다')}><p>{t(error.message)}</p><button type="button" onClick={() => void load()} className={`${buttonClass} mt-2`}>{t('다시 시도')}</button></Notice>
           : loading ? <Loading />
           : pageItems.length === 0 ? <EmptyState>{t('조건에 맞는')} {t(definition.label)}{t('이(가) 없습니다.')}</EmptyState>
-          : <TableWrap label={t('{0} 표', definition.label)}>
+          : <TableWrap label={t('{0} 표', t(definition.label))}>
             <thead><tr>
               <Th className="w-10"><input type="checkbox" aria-label={t('이 쪽 모두 고르기')} checked={pageItems.length > 0 && pageItems.every((item) => checked.has(item.name))} onChange={(event) => setChecked((current) => { const next = new Set(current); for (const item of pageItems) { if (event.target.checked) next.add(item.name); else next.delete(item.name); } return next; })} /></Th>
               <Th className="w-16">{t('번호')}</Th><Th>{t('이름')}</Th><Th>{t('REST 리소스')}</Th><Th className="w-28 text-right">{t('작업')}</Th>
@@ -393,7 +392,6 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
           {hasPrivatePlaceholder({ text: editor.text, values: editor.values }) ? <Notice tone="danger">{t('비밀 값은 초안에 보관하지 않습니다. 필요한 값을 다시 입력하세요.')}</Notice> : null}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={buttonClass} onClick={() => void compareCurrent()}>{t('현재 데이터 비교')}</button>
-            <button type="button" className={buttonClass} onClick={() => window.location.assign(loginPath(window.location.pathname + window.location.search))}>{t('재로그인')}</button>
           </div>
           {comparison ? <section aria-label={t('현재 서버 데이터')} className="space-y-3">
             {comparison.missing ? <Notice tone="danger">{t('서버에서 삭제된 항목입니다. 이 초안으로 다시 만들거나 덮어쓰지 않습니다.')}</Notice> : <>

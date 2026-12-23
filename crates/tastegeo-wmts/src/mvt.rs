@@ -5,6 +5,8 @@
 //! are scaled into tile space (`EXTENT` units, y down), clipped to the tile plus `BUFFER`, and
 //! encoded with the command/zigzag scheme of the specification.
 
+use std::collections::HashMap;
+
 use tastegeo_geometry::{Coordinate, Geometry, LineString, Polygon};
 
 /// Media type of a vector tile.
@@ -386,30 +388,58 @@ fn geometry_commands(geometry: &TileGeometry) -> (u32, Vec<u32>) {
 /// Encodes one vector tile with a single layer. An empty layer still yields a valid tile.
 #[must_use]
 pub fn encode_tile(layer_name: &str, features: &[MvtFeature]) -> Vec<u8> {
-    let mut keys: Vec<&str> = Vec::new();
-    let mut values: Vec<&MvtValue> = Vec::new();
-    let mut layer = Vec::new();
-    varint_field(&mut layer, 15, 2);
-    bytes_field(&mut layer, 1, layer_name.as_bytes());
+    let mut tile = TileWriter::new(layer_name);
     for feature in features {
+        tile.add(feature);
+    }
+    tile.finish()
+}
+
+/// A vector tile of one layer that grows feature by feature, keeping only their encoded form.
+pub struct TileWriter {
+    layer: Vec<u8>,
+    keys: HashMap<String, u32>,
+    /// Encoded values, so doubles are told apart by their bits.
+    values: HashMap<Vec<u8>, u32>,
+    value_bytes: usize,
+}
+
+impl TileWriter {
+    #[must_use]
+    pub fn new(layer_name: &str) -> Self {
+        let mut layer = Vec::new();
+        varint_field(&mut layer, 15, 2);
+        bytes_field(&mut layer, 1, layer_name.as_bytes());
+        Self {
+            layer,
+            keys: HashMap::new(),
+            values: HashMap::new(),
+            value_bytes: 0,
+        }
+    }
+
+    /// About how many bytes the finished tile takes.
+    #[must_use]
+    pub fn size(&self) -> usize {
+        self.layer.len() + self.value_bytes
+    }
+
+    pub fn add(&mut self, feature: &MvtFeature) {
         let mut tags = Vec::with_capacity(feature.properties.len() * 2);
         for (name, value) in &feature.properties {
-            let key_index = keys
-                .iter()
-                .position(|known| *known == name)
-                .unwrap_or_else(|| {
-                    keys.push(name);
-                    keys.len() - 1
-                });
-            let value_index = values
-                .iter()
-                .position(|known| same_value(known, value))
-                .unwrap_or_else(|| {
-                    values.push(value);
-                    values.len() - 1
-                });
-            tags.push(u32::try_from(key_index).unwrap_or(u32::MAX));
-            tags.push(u32::try_from(value_index).unwrap_or(u32::MAX));
+            let next = u32::try_from(self.keys.len()).unwrap_or(u32::MAX);
+            let name_index = match self.keys.get(name) {
+                Some(known) => *known,
+                None => *self.keys.entry(name.clone()).or_insert(next),
+            };
+            let next = u32::try_from(self.values.len()).unwrap_or(u32::MAX);
+            let encoded = encode_value(value);
+            let length = encoded.len();
+            let value = *self.values.entry(encoded).or_insert(next);
+            if value == next {
+                self.value_bytes += length + 2;
+            }
+            tags.extend([name_index, value]);
         }
         let (kind, commands) = geometry_commands(&feature.geometry);
         let mut encoded = Vec::new();
@@ -422,47 +452,52 @@ pub fn encode_tile(layer_name: &str, features: &[MvtFeature]) -> Vec<u8> {
         }
         varint_field(&mut encoded, 3, u64::from(kind));
         packed(&mut encoded, 4, &commands);
-        bytes_field(&mut layer, 2, &encoded);
+        bytes_field(&mut self.layer, 2, &encoded);
     }
-    for name in keys {
-        bytes_field(&mut layer, 3, name.as_bytes());
-    }
-    for value in values {
-        let mut encoded = Vec::new();
-        match value {
-            MvtValue::String(text) => bytes_field(&mut encoded, 1, text.as_bytes()),
-            MvtValue::Double(number) => {
-                key(&mut encoded, 3, 1);
-                encoded.extend_from_slice(&number.to_le_bytes());
-            }
-            MvtValue::Int(number) => {
-                #[allow(
-                    clippy::cast_sign_loss,
-                    reason = "zigzag encoding of a signed 64-bit value"
-                )]
-                let zig = ((number << 1) ^ (number >> 63)) as u64;
-                varint_field(&mut encoded, 6, zig);
-            }
-            MvtValue::Bool(flag) => varint_field(&mut encoded, 7, u64::from(*flag)),
+
+    #[must_use]
+    pub fn finish(mut self) -> Vec<u8> {
+        let mut keys = self.keys.into_iter().collect::<Vec<_>>();
+        keys.sort_unstable_by_key(|(_, index)| *index);
+        for (name, _) in keys {
+            bytes_field(&mut self.layer, 3, name.as_bytes());
         }
-        bytes_field(&mut layer, 4, &encoded);
+        let mut values = self.values.into_iter().collect::<Vec<_>>();
+        values.sort_unstable_by_key(|(_, index)| *index);
+        for (value, _) in values {
+            bytes_field(&mut self.layer, 4, &value);
+        }
+        varint_field(&mut self.layer, 5, u64::from(EXTENT));
+        let mut tile = Vec::with_capacity(self.layer.len() + 8);
+        bytes_field(&mut tile, 3, &self.layer);
+        tile
     }
-    varint_field(&mut layer, 5, u64::from(EXTENT));
-    let mut tile = Vec::with_capacity(layer.len() + 8);
-    bytes_field(&mut tile, 3, &layer);
-    tile
+}
+
+fn encode_value(value: &MvtValue) -> Vec<u8> {
+    let mut encoded = Vec::new();
+    match value {
+        MvtValue::String(text) => bytes_field(&mut encoded, 1, text.as_bytes()),
+        MvtValue::Double(number) => {
+            key(&mut encoded, 3, 1);
+            encoded.extend_from_slice(&number.to_le_bytes());
+        }
+        MvtValue::Int(number) => {
+            #[allow(
+                clippy::cast_sign_loss,
+                reason = "zigzag encoding of a signed 64-bit value"
+            )]
+            let zig = ((number << 1) ^ (number >> 63)) as u64;
+            varint_field(&mut encoded, 6, zig);
+        }
+        MvtValue::Bool(flag) => varint_field(&mut encoded, 7, u64::from(*flag)),
+    }
+    encoded
 }
 
 fn varint_field(buffer: &mut Vec<u8>, field: u32, value: u64) {
     key(buffer, field, 0);
     varint(buffer, value);
-}
-
-fn same_value(left: &MvtValue, right: &MvtValue) -> bool {
-    match (left, right) {
-        (MvtValue::Double(a), MvtValue::Double(b)) => a.to_bits() == b.to_bits(),
-        _ => left == right,
-    }
 }
 
 /// The numeric MVT id of a datastore feature id (`roads.12` → 12), when it ends in digits.
@@ -577,5 +612,22 @@ mod tests {
         assert_eq!(feature_id("roads"), None);
         // An empty layer is still a tile.
         assert_ne!(encode_tile("empty", &[]), [] as [u8; 0]);
+    }
+
+    /// Values are looked up, not scanned, so a tile of many different ones is encoded in time.
+    #[test]
+    fn tiles_with_many_distinct_values_are_encoded_in_linear_time() {
+        let mut tile = TileWriter::new("many");
+        for index in 0..200_000_i32 {
+            tile.add(&MvtFeature {
+                id: None,
+                geometry: TileGeometry::Points(vec![(index % 4096, index / 4096)]),
+                properties: vec![("n".into(), MvtValue::Int(i64::from(index)))],
+            });
+        }
+        assert_eq!((tile.keys.len(), tile.values.len()), (1, 200_000));
+        let size = tile.size();
+        let length = tile.finish().len();
+        assert!(length.abs_diff(size) < 200_000, "{length} {size}");
     }
 }

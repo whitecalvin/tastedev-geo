@@ -1,3 +1,12 @@
+<!-- BEGIN CONSOLE LARGE DATA EDITS CLIENTS 20261223 -->
+> 2026-12-23: 콘솔 결함 정리, 대용량 자료의 누락 제거, 편집 성능, 새 검색 기능의 실제 확인을 차례로 했다.
+> 콘솔: 화면 이동으로 취소된 요청을 오류로 세지 않는다(시간 초과는 센다). 번역 열쇠에서 빠져 한국어로 나오던 문구 361개를 24개 언어로 추가하고, 복구 화면의 오역 6개를 고쳤다. 스타일 · 저장소 편집 화면의 「재로그인」 단추는 만료된 로그인이 이미 로그인 화면으로 이동하므로 없앴다.
+> 대용량: 열 지도 · 점 묶기는 레이어 전체를 나눠 읽어 모은 뒤 그린다. 전에는 첫 10만 개만 쓰거나, 저장소를 거친 열 지도는 빈 지도였다. 벡터 타일은 1만 개 제한을 없애고 나눠 읽으며, 20초 · 64 MB 를 넘으면 「빠진 지도」에 기록한다. 타일 부호화의 값 찾기를 목록 순회에서 해시로 바꿨다.
+> 편집: WFS-T 요청마다 새로 열던 DB 연결을 조회와 같은 보관소에서 다시 쓴다. 정상 커밋했고 트랜잭션 안의 조회를 끝까지 읽은 연결만 되돌린다. 격리한 TLS PostGIS · 개발판에서 한 명은 중앙값 72 → 22~24 ms, 동시 16명은 초당 87 → 183~218건이다. 잠금은 원래 연결 하나를 계속 쓰고 있어 고치지 않았다. 측정: `resources/verification/edit-connections-20261223/measure.py`.
+> 클라이언트: QGIS 3.44.7 과 그 안의 OWSLib 0.32 로 CSW 공간 · 거리 검색, WFS · WMS CQL 거리 조건, QGIS 조건식을 확인했다. 기대값은 받은 자료에서 GEOS 로 따로 계산했고 모두 같다. 근거: `resources/verification/search-clients-20261223`.
+> 한계: QGIS WMS 는 접속 주소에 붙인 `CQL_FILTER` 를 능력 문서의 GetMap 주소로 바꾸며 버린다. 「GetMap 주소 무시」 옵션을 켜야 한다. CQL 의 식별자 조건 `IN ('레이어.1')` 은 받지 않는다. QGIS MetaSearch 는 화면이 아니라 같은 형식의 요청으로 확인했다. 실제 장비 두 대의 클러스터는 공유 저장소가 없어 하지 않았다.
+<!-- END CONSOLE LARGE DATA EDITS CLIENTS 20261223 -->
+
 <!-- BEGIN CSW CREATED CREATOR 20261217 -->
 > 2026-12-17: CSW 레코드에 등록일(`dct:created`, ISO `CI_Date` creation)과 작성자(`dc:creator`)를 채운다. 카탈로그가 레이어 · 레이어 그룹이 처음 생긴 시각을 상태 파일에 기록하고(`created`, GeoServer 자료 디렉터리를 가져올 때는 `dateCreated`), 작성자는 서버 담당자(기관, 없으면 이름)이다. ISO 레코드의 인용 날짜에는 등록일과 수정일(revision)을 함께 적는다. `dct:created` · `apiso:CreationDate` · `dc:creator` 로 검색 · 정렬할 수 있고 GetCapabilities 의 검색 항목 목록에도 알린다.
 > 확인: 카탈로그 시험(새 레이어만 등록 시각 · 지운 레이어 정리 · GeoServer 값 가져오기 · 형식 검사), CSW 시험(검색 세 가지 · Dublin Core full · ISO 날짜 두 종류 · 없을 때 nilReason), 서버 표본 설치 시험(등록 시각 기록과 CSW 응답), 서버 전체 시험, clippy 통과.

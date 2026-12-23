@@ -2422,8 +2422,12 @@ impl VectorStore for PostgisStore {
         mode: TransactionMode,
     ) -> Result<Box<dyn Transaction>, StoreError> {
         check_cancelled(context)?;
-        let (client, transport_policy) =
-            connect_transaction_client(context, self.connection_url.as_str()).await?;
+        let (client, transport_policy) = connect_transaction_client(
+            context,
+            self.connection_url.as_str(),
+            self.transport_policy,
+        )
+        .await?;
         let begin = match mode {
             TransactionMode::ReadOnly => "BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY",
             TransactionMode::ReadWrite => "BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE",
@@ -2446,6 +2450,7 @@ impl VectorStore for PostgisStore {
             relation: self.relation.clone(),
             schema: self.schema.clone(),
             writable: mode == TransactionMode::ReadWrite,
+            reads: pool::Reads::default(),
         }))
     }
 }
@@ -2587,8 +2592,12 @@ impl VectorStore for PostgisCatalogStore {
         mode: TransactionMode,
     ) -> Result<Box<dyn Transaction>, StoreError> {
         check_cancelled(context)?;
-        let (client, transport_policy) =
-            connect_transaction_client(context, self.connection_url.as_str()).await?;
+        let (client, transport_policy) = connect_transaction_client(
+            context,
+            self.connection_url.as_str(),
+            self.transport_policy,
+        )
+        .await?;
         let begin = match mode {
             TransactionMode::ReadOnly => "BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY",
             TransactionMode::ReadWrite => "BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE",
@@ -2610,6 +2619,7 @@ impl VectorStore for PostgisCatalogStore {
             transport_policy,
             relations: self.relations.clone(),
             writable: mode == TransactionMode::ReadWrite,
+            reads: pool::Reads::default(),
         }))
     }
 }
@@ -2625,30 +2635,30 @@ fn check_cancelled(context: &QueryContext) -> Result<(), StoreError> {
 async fn connect_transaction_client(
     context: &QueryContext,
     connection_url: &str,
-) -> Result<(Client, TransportPolicy), StoreError> {
-    check_cancelled(context)?;
-    let acquire = async {
-        let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
-            .await
-            .map_err(|_| StoreError::TransactionFailed)?;
-        client
-            .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
-            .await
-            .map_err(|_| StoreError::TransactionFailed)?;
-        Ok((client, transport_policy))
-    };
-    tokio::select! {
-        biased;
-        () = context.cancellation.cancelled() => Err(StoreError::Cancelled),
-        result = tokio::time::timeout(INITIALIZE_TIMEOUT, acquire) => result.map_err(|_| StoreError::Backend)?,
-    }
+    expected_policy: TransportPolicy,
+) -> Result<(pool::PooledClient, TransportPolicy), StoreError> {
+    connect_pooled_client(context, connection_url, expected_policy, false)
+        .await
+        .map_err(|error| match error {
+            StoreError::Cancelled => error,
+            _ => StoreError::TransactionFailed,
+        })
 }
 
 async fn connect_stream_client(
     context: &QueryContext,
     connection_url: &str,
     expected_policy: TransportPolicy,
-) -> Result<(pool::ReadClient, TransportPolicy), StoreError> {
+) -> Result<(pool::PooledClient, TransportPolicy), StoreError> {
+    connect_pooled_client(context, connection_url, expected_policy, true).await
+}
+
+async fn connect_pooled_client(
+    context: &QueryContext,
+    connection_url: &str,
+    expected_policy: TransportPolicy,
+    bounded: bool,
+) -> Result<(pool::PooledClient, TransportPolicy), StoreError> {
     check_cancelled(context)?;
     let connect = async {
         let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
@@ -2663,7 +2673,7 @@ async fn connect_stream_client(
             .map_err(|_| StoreError::Backend)?;
         Ok(client)
     };
-    let acquire = pool::ReadClient::acquire(connection_url, connect);
+    let acquire = pool::PooledClient::acquire(connection_url, bounded, connect);
     tokio::select! {
         biased;
         () = context.cancellation.cancelled() => Err(StoreError::Cancelled),
@@ -2867,11 +2877,12 @@ async fn execute_join_query(
 }
 
 struct PostgisTransaction {
-    client: Client,
+    client: pool::PooledClient,
     transport_policy: TransportPolicy,
     relation: Relation,
     schema: FeatureType,
     writable: bool,
+    reads: pool::Reads,
 }
 
 struct PendingQueryCancellation {
@@ -2963,7 +2974,8 @@ impl Transaction for PostgisTransaction {
         context: &QueryContext,
         query: Query,
     ) -> Result<FeatureStream, StoreError> {
-        execute_query(
+        self.reads.begin();
+        let rows = execute_query(
             &self.client,
             self.transport_policy,
             &self.relation,
@@ -2971,7 +2983,8 @@ impl Transaction for PostgisTransaction {
             context,
             query,
         )
-        .await
+        .await?;
+        Ok(self.reads.until_end(rows))
     }
 
     async fn insert(
@@ -3026,7 +3039,12 @@ impl Transaction for PostgisTransaction {
     }
 
     async fn commit(self: Box<Self>) -> Result<(), StoreError> {
-        commit_transaction(&self.client).await
+        let result = commit_transaction(&self.client).await;
+        if self.reads.finished() {
+            self.client.after(result)
+        } else {
+            result
+        }
     }
 
     async fn rollback(self: Box<Self>) -> Result<(), StoreError> {
@@ -3038,10 +3056,11 @@ impl Transaction for PostgisTransaction {
 }
 
 struct PostgisCatalogTransaction {
-    client: Client,
+    client: pool::PooledClient,
     transport_policy: TransportPolicy,
     relations: BTreeMap<String, (Relation, FeatureType)>,
     writable: bool,
+    reads: pool::Reads,
 }
 
 #[async_trait]
@@ -3090,11 +3109,12 @@ impl Transaction for PostgisCatalogTransaction {
         context: &QueryContext,
         query: Query,
     ) -> Result<FeatureStream, StoreError> {
+        self.reads.begin();
         let (relation, schema) = self
             .relations
             .get(&query.type_name)
             .ok_or(StoreError::TypeNotFound)?;
-        execute_query(
+        let rows = execute_query(
             &self.client,
             self.transport_policy,
             relation,
@@ -3102,7 +3122,8 @@ impl Transaction for PostgisCatalogTransaction {
             context,
             query,
         )
-        .await
+        .await?;
+        Ok(self.reads.until_end(rows))
     }
 
     async fn insert(
@@ -3169,7 +3190,12 @@ impl Transaction for PostgisCatalogTransaction {
     }
 
     async fn commit(self: Box<Self>) -> Result<(), StoreError> {
-        commit_transaction(&self.client).await
+        let result = commit_transaction(&self.client).await;
+        if self.reads.finished() {
+            self.client.after(result)
+        } else {
+            result
+        }
     }
 
     async fn rollback(self: Box<Self>) -> Result<(), StoreError> {
@@ -5060,11 +5086,14 @@ mod tests {
             AttributeWriteMode::Defaulted
         );
         let mut transaction = PostgisTransaction {
-            client,
+            client: pool::PooledClient::acquire(&url, false, async { Ok(client) })
+                .await
+                .unwrap(),
             transport_policy,
             relation,
             schema,
             writable: true,
+            reads: pool::Reads::default(),
         };
         let identifiers = transaction
             .insert(

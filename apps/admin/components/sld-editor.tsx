@@ -25,7 +25,6 @@ import { LegendPreview } from '@/components/legend-preview';
 import { useEditSession } from '@/components/edit-session';
 import { CATALOG_VERSION, hasPrivatePlaceholder, sanitizeCatalogText } from '@/lib/catalog-draft';
 import { encodeSldDraft, parseSldDraft, sldDraftKey, type SldDraft, type SldDraftScope } from '@/lib/sld-draft';
-import { loginPath } from '@/lib/auth/navigation';
 import { CLASS_METHODS, RAMPS, attributeNames, classifyQuery, parseClassifyResult, type ClassMethodId, type ClassifyResult, type RampId } from '@/lib/tastegeo/classify';
 
 /**
@@ -206,7 +205,6 @@ function BoundSldEditor() {
       {restored ? <Notice tone="warning">{t('본인 계정의 SLD 초안을 복원했습니다. 현재 스타일과 비교한 뒤 저장하세요.')}</Notice> : null}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void compare()} disabled={saving || original === null} className={buttonClass}>{t('현재 스타일 비교')}</button>
-        <button type="button" onClick={() => router.push(loginPath(window.location.pathname + window.location.search))} className={buttonClass}>{t('재로그인')}</button>
       </div>
       {comparison ? <Section title={t('현재 서버 스타일')}>
         {comparison.missing ? <Notice tone="danger">{t('서버에서 스타일이 삭제됐습니다. 초안을 자동으로 재생성하지 않습니다.')}</Notice> : <>

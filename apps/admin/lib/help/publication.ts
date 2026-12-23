@@ -1,8 +1,9 @@
 import { IDENTIFIER } from '@/lib/tastegeo/names';
+import { k, kf } from '@/lib/i18n/format';
 
 export const publicationSteps = ['workspace', 'datastore', 'featuretype', 'style', 'apply', 'verify'] as const;
 export type PublicationStep = typeof publicationSteps[number];
-export const publicationLabels: Record<PublicationStep, string> = { workspace: '워크스페이스 생성', datastore: 'PostGIS 저장소 등록', featuretype: '피처 타입·레이어 발행', style: 'SLD 스타일 생성', apply: '레이어 스타일 적용', verify: '피처 조회·지도 확인' };
+export const publicationLabels: Record<PublicationStep, string> = { workspace: k('워크스페이스 생성'), datastore: k('PostGIS 저장소 등록'), featuretype: k('피처 타입·레이어 발행'), style: k('SLD 스타일 생성'), apply: k('레이어 스타일 적용'), verify: k('피처 조회·지도 확인') };
 export type PublicationConfig = { workspace: string; store: string; layer: string; schema: string; table: string; geometry: 'point' | 'line' | 'polygon' };
 export type PublicationRecord = { id: string; owner: string; serverId: string; target: string; config: PublicationConfig; revision: number; createdAt: string; steps: Partial<Record<PublicationStep, { state: 'pending' | 'applied' | 'done' | 'failed'; status?: number; message?: string; snapshot?: string; etag?: string; operationKey?: string; operationEtag?: string }>>; layerSnapshot?: string; lockRecoveries?: number };
 export class PublicationError extends Error {
@@ -10,10 +11,10 @@ export class PublicationError extends Error {
 }
 export function publicationConfig(value: unknown): PublicationConfig {
   const input = value as PublicationConfig;
-  if (!input || !['point', 'line', 'polygon'].includes(input.geometry)) throw new PublicationError(400, '도형 종류를 선택하세요.');
+  if (!input || !['point', 'line', 'polygon'].includes(input.geometry)) throw new PublicationError(400, k('도형 종류를 선택하세요.'));
   const result = { geometry: input.geometry } as PublicationConfig;
   for (const key of ['workspace', 'store', 'layer', 'schema', 'table'] as const) {
-    if (typeof input[key] !== 'string' || !IDENTIFIER.test(input[key])) throw new PublicationError(400, `${key}: 한글·영문·숫자·밑줄 이름(63자 이하)을 입력하세요.`);
+    if (typeof input[key] !== 'string' || !IDENTIFIER.test(input[key])) throw new PublicationError(400, kf('{0}: 한글·영문·숫자·밑줄 이름(63자 이하)을 입력하세요.', key));
     result[key] = input[key];
   }
   return result;

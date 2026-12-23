@@ -9,6 +9,7 @@ import { workspaceDrafts, type WorkspaceDraft } from '@/lib/workspace-drafts';
 import { removeDraftKeys } from '@/lib/tab-state';
 import { useT } from '@/lib/i18n/client';
 import { buttonClass } from '@/lib/ui';
+import { k } from '@/lib/i18n/format';
 
 export function WorkspaceDrafts() {
   const { owner } = useEditSession();
@@ -77,7 +78,7 @@ function DraftList() {
         return <li key={draft.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-draft={draft.id} data-recovery-state={status.state}>
         <div className="min-w-0"><p className="break-all text-sm">{t(draft.label)}{draft.name ? ` · ${draft.name}` : ''}</p>
           <p className="mt-1 text-xs font-semibold" role="status">{t(status.title)}</p><p className="mt-1 text-xs text-muted">{t(status.note)}</p></div>
-        <div className="flex flex-wrap gap-2">{recoveryRequest(draft, owner, serverId) ? <button type="button" className={buttonClass} disabled={blocked} onClick={() => void probe(draft)}>{t('작업 상태 조회')}</button> : null}<button type="button" className={buttonClass} disabled={blocked} onClick={() => void act(draft, false)}>{t(draft.recovery ? status.action : '복원')}</button>
+        <div className="flex flex-wrap gap-2">{recoveryRequest(draft, owner, serverId) ? <button type="button" className={buttonClass} disabled={blocked} onClick={() => void probe(draft)}>{t('작업 상태 조회')}</button> : null}<button type="button" className={buttonClass} disabled={blocked} onClick={() => void act(draft, false)}>{t(draft.recovery ? status.action : k('복원'))}</button>
           <button type="button" className={buttonClass} disabled={blocked || !draft.canDiscard} onClick={() => void act(draft, true)}>{t('초안 삭제')}</button></div>
       </li>; })}
     </ul>}

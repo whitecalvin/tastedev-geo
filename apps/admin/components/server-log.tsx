@@ -108,7 +108,7 @@ export function ServerLog() {
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
-      <PageHeader eyebrow={t('시스템')} title={t('서버 로그')} description={t('{0}의 최근 로그 — 요청 · 감사 · 서버 시작과 종료. {1}', server?.name ?? '연결', capacity ? `서버가 최근 ${capacity.toLocaleString(currentTag())}줄을 기억합니다.` : '')}>
+      <PageHeader eyebrow={t('시스템')} title={t('서버 로그')} description={t('{0}의 최근 로그 — 요청 · 감사 · 서버 시작과 종료. {1}', server?.name ?? t('연결'), capacity ? t('서버가 최근 {0}줄을 기억합니다.', capacity.toLocaleString(currentTag())) : '')}>
         <button type="button" onClick={() => void reload(filter)} className={buttonClass}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />{t('새로고침')}</button>
       </PageHeader>
 

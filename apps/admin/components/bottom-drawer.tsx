@@ -61,7 +61,7 @@ export function BottomDrawer({ shut, onToggle }: { shut: boolean; onToggle: () =
                   <tr key={one.id} onClick={() => setPicked(one.id)} aria-selected={picked === one.id} className={`cursor-pointer ${picked === one.id ? 'bg-[var(--bg-chosen)]' : 'hover:bg-[var(--bg-row)]'}`}>
                     <td className="whitespace-nowrap px-3 py-0.5 tabular-nums text-muted">{time(one.at)}</td>
                     <td className={`px-2 py-0.5 font-mono ${MUTATING.has(one.method) ? 'text-accent' : ''}`}>{one.method}</td>
-                    <td className={`px-2 py-0.5 tabular-nums ${one.failed ? 'text-danger' : 'text-[var(--ink-soft)]'}`}>{one.status ?? (one.error ? t('실패') : '…')}</td>
+                    <td className={`px-2 py-0.5 tabular-nums ${one.failed ? 'text-danger' : 'text-[var(--ink-soft)]'}`}>{one.status ?? (one.failed ? t('실패') : one.error ?? '…')}</td>
                     <td className="px-2 py-0.5 text-right tabular-nums text-muted">{one.ms ?? ''}</td>
                     <td className="max-w-0 truncate px-2 py-0.5 font-mono" title={one.url}>{one.url}</td>
                   </tr>

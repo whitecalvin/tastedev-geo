@@ -289,6 +289,17 @@ pub struct LayerRenderInput {
     pub features: Vec<Feature>,
     pub style: tastegeo_style::Style,
     pub source_crs: CrsId,
+    /// A heat map or stacked points read in batches; `features` is empty then.
+    gathered: Option<transform::Gathered>,
+}
+
+impl LayerRenderInput {
+    fn transformation(&self) -> Option<&tastegeo_style::Transformation> {
+        self.style
+            .rules
+            .iter()
+            .find_map(|rule| rule.transformation.as_ref())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1247,6 +1258,7 @@ pub async fn execute_vector_get_map_from_store<S: VectorStore + ?Sized>(
                 store,
                 context,
                 limits.max_features_per_layer,
+                limits.simplify,
             )
             .await?,
         );
@@ -1289,6 +1301,7 @@ pub async fn execute_vector_get_map_from_stores(
                 store.as_ref(),
                 context,
                 limits.max_features_per_layer,
+                limits.simplify,
             )
             .await?,
         );
@@ -1350,20 +1363,26 @@ pub async fn execute_get_map_from_store_registries(
                 let mut opened =
                     open_vector_layer(plan, requested, catalog, store.as_ref(), &context, None)
                         .await?;
-                let more = opened.fill(limits.max_features_per_layer, &context).await?;
-                // A heat map or point stacker needs every feature at once.
-                let whole = opened
-                    .input
-                    .style
-                    .rules
-                    .iter()
-                    .any(|rule| rule.transformation.is_some());
-                if more && whole {
-                    incomplete.push(requested.name.clone());
-                }
-                batches |= more && !whole;
+                // A heat map or point stacker is drawn once, from every feature.
+                let more = if opened.input.transformation().is_some() {
+                    let complete = opened
+                        .gather(
+                            plan,
+                            limits.max_features_per_layer,
+                            limits.simplify,
+                            &context,
+                        )
+                        .await?;
+                    if !complete {
+                        incomplete.push(requested.name.clone());
+                    }
+                    false
+                } else {
+                    opened.fill(limits.max_features_per_layer, &context).await?
+                };
+                batches |= more;
                 order.push(LayerSlot::Vector(vector_inputs.len()));
-                vector_inputs.push((opened, more && !whole, context));
+                vector_inputs.push((opened, more, context));
             }
             tastegeo_catalog::ResourceKind::Coverage => {
                 let store = raster_stores
@@ -1447,7 +1466,7 @@ enum LayerSlot {
 
 /// Further batches of one map are read for this long; what is left then stays out. Ends well
 /// before the server's 30 second request limit, so the client still gets what was drawn.
-const BATCH_TIME: std::time::Duration = std::time::Duration::from_secs(20);
+pub const BATCH_TIME: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Draws the layers one after the other onto one canvas, and a large layer batch by batch, so
 /// no more than one batch of it is in memory. The renderer draws feature by feature and places
@@ -1588,11 +1607,18 @@ async fn load_vector_layer<S: VectorStore + ?Sized>(
     store: &S,
     context: &QueryContext,
     max_features_per_layer: usize,
+    simplify: tastegeo_render::SimplifyLimits,
 ) -> Result<LayerRenderInput, WmsError> {
     let limit = u64::try_from(max_features_per_layer).map_err(|_| WmsError::InvalidLayerInput)?;
     let mut opened =
         open_vector_layer(plan, requested, catalog, store, context, Some(limit)).await?;
-    opened.fill(usize::MAX, context).await?;
+    if opened.input.transformation().is_some() {
+        opened
+            .gather(plan, max_features_per_layer, simplify, context)
+            .await?;
+    } else {
+        opened.fill(usize::MAX, context).await?;
+    }
     Ok(opened.input)
 }
 
@@ -1605,6 +1631,46 @@ struct OpenLayer<'a> {
 }
 
 impl OpenLayer<'_> {
+    /// Reads the whole layer in batches of `max` into what its transformation keeps of them;
+    /// false when the time or a limit ended the reading early.
+    async fn gather(
+        &mut self,
+        plan: &GetMapPlan,
+        max: usize,
+        simplify: tastegeo_render::SimplifyLimits,
+        context: &QueryContext,
+    ) -> Result<bool, WmsError> {
+        let transformation = self
+            .input
+            .transformation()
+            .filter(|transformation| transform::supported(transformation))
+            .cloned()
+            .ok_or(WmsError::RenderFailure)?;
+        let started = std::time::Instant::now();
+        let frame = map_frame(plan);
+        let mut gathered = transform::Gathered::new(&transformation, frame);
+        let mut more = self.fill(max, context).await?;
+        let mut complete = true;
+        loop {
+            let features = project_features(plan, &self.input, simplify)?;
+            gathered.add(&transformation, &features, frame);
+            if !more {
+                break;
+            }
+            if started.elapsed() >= BATCH_TIME {
+                complete = false;
+                break;
+            }
+            // What was read before a failure still counts.
+            let next = self.fill(max, context).await;
+            complete &= next.is_ok();
+            more = next.unwrap_or(false);
+        }
+        self.input.features = Vec::new();
+        self.input.gathered = Some(gathered);
+        Ok(complete)
+    }
+
     /// Replaces the batch with the next `max` features; true when more follow.
     async fn fill(&mut self, max: usize, context: &QueryContext) -> Result<bool, WmsError> {
         let mut features = Vec::new();
@@ -1667,9 +1733,12 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
     // GeoServer's global `generic` style deliberately contains both raster
     // and vector rules. A vector request must not turn the raster branch into
     // an unsupported draw command merely because the SLD parser preserves it.
+    // A heat map's raster rule colours the surface made from the features.
     for rule in &mut parsed_style.rules {
-        rule.symbolizers
-            .retain(|symbolizer| symbolizer.kind != tastegeo_style::SymbolizerKind::Raster);
+        if rule.transformation.is_none() {
+            rule.symbolizers
+                .retain(|symbolizer| symbolizer.kind != tastegeo_style::SymbolizerKind::Raster);
+        }
     }
     parsed_style
         .rules
@@ -1707,6 +1776,10 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
             bbox
         });
     let predicate = lower_map_filter(requested, &schema)?;
+    let transformed = parsed_style
+        .rules
+        .iter()
+        .any(|rule| rule.transformation.is_some());
     let query = Query {
         type_name: resource.name.clone(),
         properties: None,
@@ -1714,7 +1787,7 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
         bbox: query_bbox.map(|bbox| (bbox, source_crs)),
         sort: Vec::new(),
         offset: 0,
-        limit,
+        limit: limit.filter(|_| !transformed),
     };
     if !query
         .required_capabilities()
@@ -1736,6 +1809,7 @@ async fn open_vector_layer<'a, S: VectorStore + ?Sized>(
             features: Vec::new(),
             style: parsed_style,
             source_crs,
+            gathered: None,
         },
         stream: Box::pin(BoundedFeatureStream::new(stream, context).peekable()),
         dimensions: catalog
@@ -1773,8 +1847,7 @@ pub async fn query_layer_features(
     bbox: Envelope,
     crs: CrsId,
     context: &QueryContext,
-    max_features: usize,
-) -> Result<(FeatureType, Vec<Feature>), WmsError> {
+) -> Result<(FeatureType, BoundedFeatureStream), WmsError> {
     let layer = catalog
         .layers
         .get(layer_name)
@@ -1807,7 +1880,7 @@ pub async fn query_layer_features(
             .map(|bbox| (bbox, source_crs)),
         sort: Vec::new(),
         offset: 0,
-        limit: Some(u64::try_from(max_features).map_err(|_| WmsError::InvalidLayerInput)?),
+        limit: None,
     };
     if !query
         .required_capabilities()
@@ -1820,11 +1893,7 @@ pub async fn query_layer_features(
         .query(context, query)
         .await
         .map_err(|error| store_error(&error))?;
-    let features = BoundedFeatureStream::new(stream, context)
-        .try_collect::<Vec<_>>()
-        .await
-        .map_err(|error| store_error(&error))?;
-    Ok((schema, features))
+    Ok((schema, BoundedFeatureStream::new(stream, context)))
 }
 
 fn vector_source_crs(
@@ -1989,6 +2058,92 @@ fn map_spans_with_padding(plan: &GetMapPlan, source: CrsId, padding: f64) -> [f6
     spans.map(|span| if span.is_finite() { span * 0.8 } else { 0.0 })
 }
 
+fn map_frame(plan: &GetMapPlan) -> transform::MapFrame {
+    transform::MapFrame {
+        bbox: plan.bbox,
+        width: plan.width,
+        height: plan.height,
+    }
+}
+
+/// The features of one layer, generalized and in the CRS of the map.
+fn project_features(
+    plan: &GetMapPlan,
+    input: &LayerRenderInput,
+    simplify: tastegeo_render::SimplifyLimits,
+) -> Result<Vec<tastegeo_render::RenderFeature>, WmsError> {
+    let geometry_attribute = input
+        .schema
+        .geometry_attribute
+        .as_ref()
+        .ok_or(WmsError::InvalidLayerInput)?;
+    let geometry_nullable = input
+        .schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == *geometry_attribute)
+        .ok_or(WmsError::InvalidLayerInput)?
+        .nullable;
+    let mut render_features = Vec::with_capacity(input.features.len());
+    let scale = scale_denominator(plan)?;
+    let spans = map_generalization_spans(plan, input.source_crs);
+    for feature in &input.features {
+        feature
+            .validate_structure(
+                &input.schema,
+                tastegeo_geometry::GeometryLimits {
+                    max_coordinates: simplify.max_coordinates,
+                    ..tastegeo_geometry::GeometryLimits::default()
+                },
+            )
+            .map_err(|_| WmsError::InvalidFeatureData)?;
+        let geometry = match feature.values.get(geometry_attribute) {
+            Some(Value::Geometry(geometry)) => geometry,
+            None | Some(Value::Null) if geometry_nullable => continue,
+            None | Some(_) => return Err(WmsError::InvalidFeatureData),
+        };
+        let clipped = tastegeo_render::clip_geometry_for_map(
+            geometry,
+            input.source_crs,
+            plan.crs,
+            simplify.max_coordinates,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+        if clipped.envelope().is_none() {
+            continue;
+        }
+        let generalized = tastegeo_render::generalize_geometry(&clipped, spans, simplify)
+            .map_err(|_| WmsError::RenderFailure)?;
+        let projected = tastegeo_render::reproject_geometry_for_map(
+            &generalized,
+            input.source_crs,
+            plan.crs,
+            simplify.max_coordinates,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+        let padding = vector_hint::rendering_buffer(&input.style, scale);
+        let dx = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width) * padding;
+        let dy = (plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height) * padding;
+        let projected = tastegeo_render::wrap_geometry_for_map(
+            &projected,
+            plan.crs,
+            Envelope::new(
+                plan.bbox.min_x - dx,
+                plan.bbox.min_y - dy,
+                plan.bbox.max_x + dx,
+                plan.bbox.max_y + dy,
+            ),
+            simplify.max_coordinates,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+        render_features.push(tastegeo_render::RenderFeature {
+            feature: feature.clone(),
+            geometry: projected,
+        });
+    }
+    Ok(render_features)
+}
+
 #[allow(clippy::too_many_lines)]
 fn render_vector_map_image(
     plan: &GetMapPlan,
@@ -2017,93 +2172,24 @@ fn render_vector_map_image(
         {
             return Err(WmsError::InvalidLayerInput);
         }
-        let geometry_attribute = input
-            .schema
-            .geometry_attribute
-            .as_ref()
-            .ok_or(WmsError::InvalidLayerInput)?;
-        let geometry_nullable = input
-            .schema
-            .attributes
-            .iter()
-            .find(|attribute| attribute.name == *geometry_attribute)
-            .ok_or(WmsError::InvalidLayerInput)?
-            .nullable;
-        let mut render_features = Vec::with_capacity(input.features.len());
-        let spans = map_generalization_spans(plan, input.source_crs);
-        for feature in &input.features {
-            feature
-                .validate_structure(
-                    &input.schema,
-                    tastegeo_geometry::GeometryLimits {
-                        max_coordinates: limits.simplify.max_coordinates,
-                        ..tastegeo_geometry::GeometryLimits::default()
-                    },
-                )
-                .map_err(|_| WmsError::InvalidFeatureData)?;
-            let geometry = match feature.values.get(geometry_attribute) {
-                Some(Value::Geometry(geometry)) => geometry,
-                None | Some(Value::Null) if geometry_nullable => continue,
-                None | Some(_) => return Err(WmsError::InvalidFeatureData),
-            };
-            let clipped = tastegeo_render::clip_geometry_for_map(
-                geometry,
-                input.source_crs,
-                plan.crs,
-                limits.simplify.max_coordinates,
-            )
-            .map_err(|_| WmsError::RenderFailure)?;
-            if clipped.envelope().is_none() {
-                continue;
-            }
-            let generalized =
-                tastegeo_render::generalize_geometry(&clipped, spans, limits.simplify)
-                    .map_err(|_| WmsError::RenderFailure)?;
-            let projected = tastegeo_render::reproject_geometry_for_map(
-                &generalized,
-                input.source_crs,
-                plan.crs,
-                limits.simplify.max_coordinates,
-            )
-            .map_err(|_| WmsError::RenderFailure)?;
-            let padding = vector_hint::rendering_buffer(&input.style, viewport.scale_denominator);
-            let dx = (plan.bbox.max_x - plan.bbox.min_x) / f64::from(plan.width) * padding;
-            let dy = (plan.bbox.max_y - plan.bbox.min_y) / f64::from(plan.height) * padding;
-            let projected = tastegeo_render::wrap_geometry_for_map(
-                &projected,
-                plan.crs,
-                Envelope::new(
-                    plan.bbox.min_x - dx,
-                    plan.bbox.min_y - dy,
-                    plan.bbox.max_x + dx,
-                    plan.bbox.max_y + dy,
-                ),
-                limits.simplify.max_coordinates,
-            )
-            .map_err(|_| WmsError::RenderFailure)?;
-            render_features.push(tastegeo_render::RenderFeature {
-                feature: feature.clone(),
-                geometry: projected,
-            });
-        }
+        let render_features = project_features(plan, input, limits.simplify)?;
         let request_style = request_label_style(&input.style, plan.language.as_deref());
-        let frame = transform::MapFrame {
-            bbox: plan.bbox,
-            width: plan.width,
-            height: plan.height,
+        let frame = map_frame(plan);
+        let gathered = |transformation| {
+            if let Some(gathered) = &input.gathered {
+                return std::borrow::Cow::Borrowed(gathered);
+            }
+            let mut gathered = transform::Gathered::new(transformation, frame);
+            gathered.add(transformation, &render_features, frame);
+            std::borrow::Cow::Owned(gathered)
         };
-        let transformation = input
-            .style
-            .rules
-            .iter()
-            .find_map(|rule| rule.transformation.as_ref());
-        let mut layer_plan = match transformation {
+        let mut layer_plan = match input.transformation() {
             Some(transformation) if !transform::supported(transformation) => {
                 return Err(WmsError::RenderFailure);
             }
             // A heat map is a picture: draw what came before it, then the surface over it.
             Some(transformation) if transform::is_heatmap(transformation) => {
-                let surface = transform::heatmap(transformation, &render_features, frame);
+                let surface = transform::heatmap(transformation, &gathered(transformation), frame);
                 let heat = heatmap_image(plan, &request_style, &surface, limits)?;
                 let mut below = render_vector_stage(
                     &tastegeo_render::RenderPlan {
@@ -2127,7 +2213,7 @@ fn render_vector_map_image(
             }
             Some(transformation) => {
                 let (schema, stacked) =
-                    transform::point_stacker(transformation, &render_features, frame);
+                    transform::point_stacker(transformation, &gathered(transformation));
                 tastegeo_render::build_plan(
                     &request_style,
                     &schema,
@@ -2473,6 +2559,15 @@ pub struct FeatureInfoLimits {
     pub raster: tastegeo_render::RasterLimits,
 }
 
+impl FeatureInfoLimits {
+    const fn simplify(self) -> tastegeo_render::SimplifyLimits {
+        tastegeo_render::SimplifyLimits {
+            max_coordinates: self.max_coordinates,
+            max_operations: 20_000_000,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FeatureInfoResponse {
     pub content_type: &'static str,
@@ -2680,12 +2775,7 @@ fn collect_vector_feature_info_hits(
             return Err(WmsError::InvalidLayerInput);
         }
         // A transformed layer answers with what the map draws: stacked points, or the heat value.
-        if let Some(transformation) = input
-            .style
-            .rules
-            .iter()
-            .find_map(|rule| rule.transformation.as_ref())
-        {
+        if let Some(transformation) = input.transformation() {
             hits.extend(transformed_feature_info_hits(
                 plan,
                 input,
@@ -2940,35 +3030,20 @@ fn transformed_feature_info_hits(
     if !transform::supported(transformation) {
         return Err(WmsError::RenderFailure);
     }
-    let geometry_attribute = input
-        .schema
-        .geometry_attribute
-        .as_ref()
-        .ok_or(WmsError::InvalidLayerInput)?;
-    let mut features = Vec::with_capacity(input.features.len());
-    for feature in &input.features {
-        let Some(Value::Geometry(geometry)) = feature.values.get(geometry_attribute) else {
-            continue;
-        };
-        let projected = tastegeo_render::reproject_geometry_for_map(
-            geometry,
-            input.source_crs,
-            plan.map.crs,
-            limits.max_coordinates,
-        )
-        .map_err(|_| WmsError::RenderFailure)?;
-        features.push(tastegeo_render::RenderFeature {
-            feature: feature.clone(),
-            geometry: projected,
-        });
-    }
-    let frame = transform::MapFrame {
-        bbox: plan.map.bbox,
-        width: plan.map.width,
-        height: plan.map.height,
+    let frame = map_frame(&plan.map);
+    let gathered = if let Some(gathered) = &input.gathered {
+        std::borrow::Cow::Borrowed(gathered)
+    } else {
+        let mut gathered = transform::Gathered::new(transformation, frame);
+        gathered.add(
+            transformation,
+            &project_features(&plan.map, input, limits.simplify())?,
+            frame,
+        );
+        std::borrow::Cow::Owned(gathered)
     };
     if transform::is_heatmap(transformation) {
-        let surface = transform::heatmap(transformation, &features, frame);
+        let surface = transform::heatmap(transformation, &gathered, frame);
         let at = usize::try_from(plan.pixel_y)
             .ok()
             .zip(usize::try_from(plan.pixel_x).ok())
@@ -3003,7 +3078,7 @@ fn transformed_feature_info_hits(
             geometry_attribute: "geom".into(),
         }]);
     }
-    let (mut schema, stacked) = transform::point_stacker(transformation, &features, frame);
+    let (mut schema, stacked) = transform::point_stacker(transformation, &gathered);
     schema.crs = Some(plan.map.crs);
     let stacked_input = LayerRenderInput {
         identifier_attribute: None,
@@ -3013,6 +3088,7 @@ fn transformed_feature_info_hits(
         features: Vec::new(),
         style: input.style.clone(),
         source_crs: plan.map.crs,
+        gathered: None,
     };
     let mut hits = Vec::new();
     for stack in stacked {
@@ -3103,6 +3179,7 @@ pub async fn execute_feature_info_from_store<S: VectorStore + ?Sized>(
                 store,
                 context,
                 limits.max_features_per_layer,
+                limits.simplify(),
             )
             .await?,
         );
@@ -3150,6 +3227,7 @@ pub async fn execute_feature_info_from_stores(
                 store.as_ref(),
                 context,
                 limits.max_features_per_layer,
+                limits.simplify(),
             )
             .await?,
         );
@@ -3206,6 +3284,7 @@ pub async fn execute_mixed_feature_info_from_store_registries(
                         store.as_ref(),
                         context,
                         limits.max_features_per_layer,
+                        limits.simplify(),
                     )
                     .await?,
                 );
@@ -6210,6 +6289,7 @@ mod tests {
             features: vec![feature],
             style,
             source_crs: CrsId::Epsg(4326),
+            gathered: None,
         }
     }
 

@@ -120,7 +120,7 @@ export function Monitor() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t('시스템')} title={t('모니터링')} description={t('{0}의 요청 · 오류 · 응답 시간 · 타일 캐시 — {1}초마다 /metrics 를 읽습니다.', server?.name ?? '연결', interval)}>
+      <PageHeader eyebrow={t('시스템')} title={t('모니터링')} description={t('{0}의 요청 · 오류 · 응답 시간 · 타일 캐시 — {1}초마다 /metrics 를 읽습니다.', server?.name ?? t('연결'), interval)}>
         <select value={interval} onChange={(event) => setIntervalSeconds(Number(event.target.value) as (typeof INTERVALS)[number])} aria-label={t('읽는 간격')} className={inputClass}>
           {INTERVALS.map((one) => <option key={one} value={one}>{one}{t('초마다')}</option>)}
         </select>
@@ -146,7 +146,7 @@ export function Monitor() {
             <StatTile label={t('타일 캐시 적중(누적)')} value={totals?.cacheHitRate != null ? percent(totals.cacheHitRate) : '—'} secondary={t('WMTS 캐시')} />
           </Ledger>
 
-          <p className="text-xs text-muted">{points.length < 2 ? t('두 번 이상 읽으면 그래프가 그려집니다.') : t('최근 {0} — 이 화면을 연 뒤의 값만 보입니다.', minutes > 0 ? `${minutes}분` : `${points.length * interval}초`)}</p>
+          <p className="text-xs text-muted">{points.length < 2 ? t('두 번 이상 읽으면 그래프가 그려집니다.') : t('최근 {0} — 이 화면을 연 뒤의 값만 보입니다.', minutes > 0 ? t('{0}분', minutes) : t('{0}초', points.length * interval))}</p>
 
           <div className="grid gap-8 xl:grid-cols-2">
             <Section title={t('초당 요청')} aside={t('서비스별')}>

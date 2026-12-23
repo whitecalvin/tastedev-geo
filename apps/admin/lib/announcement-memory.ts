@@ -7,6 +7,7 @@
 // - 안 읽음(종 점): 읽지 않았고 닫지도 않은 것. 긴급이 하나라도 있으면 점은 danger 색.
 
 import { rememberDismissed, visibleAnnouncements, type Announcement } from "@/lib/tastedev-announcements/announcements";
+import { k, kf } from '@/lib/i18n/format';
 
 export const SEEN_KEY = "tastegeo.announcements.seen";
 export const READ_KEY = "tastegeo.announcements.read";
@@ -54,7 +55,7 @@ export function forgetDismissed(seen: readonly string[], id: string): string[] {
 
 /** 종 이름(풍선 · 접근성). */
 export function bellLabel(unread: number): string {
-  return unread > 0 ? `공지사항 (안 읽음 ${unread}건)` : "공지사항";
+  return unread > 0 ? kf('공지사항 (안 읽음 {0}건)', unread) : k('공지사항');
 }
 
 function dateText(value: string | null): string | null {

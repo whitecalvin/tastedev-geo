@@ -18,6 +18,7 @@ import {
   EDIT_FEATURE_LIMIT, EDIT_SRS, EMPTY_EDIT_STATE, applyChanges, fieldProblem, fieldValue, newFeatureId, parseEditFeatures,
   revertChange, undoChange, withChange, transactionResultProblem, type Change, type EditFeature, type EditState, type FeatureSchema, type Geometry, type GeometryKind,
 } from '@/lib/tastegeo/feature-edit';
+import { k } from '@/lib/i18n/format';
 
 /**
  * 피처 편집(WFS-T) — 레이어 상세 지도에서 피처를 골라 속성을 고치고, 도형을 그리거나 옮기거나 지운다.
@@ -260,7 +261,7 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
       if (body.key === pendingSave.key && body.state === 'completed' && body.result
         && ['inserted', 'updated', 'deleted'].every(key => Number.isSafeInteger(body.result[key]) && body.result[key] >= 0)
         && !transactionResultProblem(pendingSave.changes, body.result)) { await applySaveResult(body.result); return; }
-      setNotice(t(body.state === 'blocked' ? '복구 세대 또는 데이터가 바뀌었습니다. 현재 데이터를 비교하세요.' : '완료 결과가 없습니다. 쓰기를 실행하지 않았습니다. 필요하면 같은 요청으로 명시적으로 재시도하세요.'));
+      setNotice(t(body.state === 'blocked' ? k('복구 세대 또는 데이터가 바뀌었습니다. 현재 데이터를 비교하세요.') : k('완료 결과가 없습니다. 쓰기를 실행하지 않았습니다. 필요하면 같은 요청으로 명시적으로 재시도하세요.')));
     } catch (caught) { setError(caught instanceof Error ? caught.message : t('저장 결과를 확인하지 못했습니다.')); }
     finally { setBusy(false); }
   };
@@ -378,8 +379,8 @@ export function FeatureEditor({ map, layer, onSaved }: { map: OlMap; layer: stri
             </ul>
           ) : <p className="text-xs text-muted">{t('아직 바꾼 것이 없습니다.')}</p>}
           <div className="flex flex-wrap gap-2">
-            {pendingSave ? <button type="button" className={`${buttonClass} !h-9`} disabled={busy} onClick={() => void save(false)}>{t(pendingSave.overwrite?'덮어쓰고 저장':'같은 요청으로 재시도')}</button> : null}
-            <button type="button" onClick={() => void (pendingSave ? inspectSave() : save(false))} disabled={busy || (!edit.changes.length && !pendingSave)} className={`${primaryButtonClass} !h-9`}>{busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t(pendingSave ? '저장 결과 확인' : '저장')}</button>
+            {pendingSave ? <button type="button" className={`${buttonClass} !h-9`} disabled={busy} onClick={() => void save(false)}>{t(pendingSave.overwrite?k('덮어쓰고 저장'):k('같은 요청으로 재시도'))}</button> : null}
+            <button type="button" onClick={() => void (pendingSave ? inspectSave() : save(false))} disabled={busy || (!edit.changes.length && !pendingSave)} className={`${primaryButtonClass} !h-9`}>{busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}{t(pendingSave ? k('저장 결과 확인') : k('저장'))}</button>
             <button type="button" onClick={() => { discardEditFields(owner); setEdit((current) => ({ ...EMPTY_EDIT_STATE, nextId: current.nextId })); setSelected(null); setConflicts([]); }} disabled={frozen || !edit.changes.length} className={`${buttonClass} !h-9`}><RotateCcw size={14} aria-hidden="true" />{t('모두 버리기')}</button>
           </div>
         </div>

@@ -101,28 +101,48 @@ type Stack = (
     Coordinate,
 );
 
-/// `vec:PointStacker`: one feature per occupied cell, with the counts as attributes.
-#[allow(
-    clippy::too_many_lines,
-    reason = "the cell pass and the output schema read together"
-)]
-pub(crate) fn point_stacker(
+/// What a transformation keeps of the features it has seen, so a layer can be read in batches.
+#[derive(Clone, Debug)]
+pub(crate) struct Gathered {
+    cells: BTreeMap<(i64, i64), Stack>,
+    grid: Vec<f64>,
+}
+
+impl Gathered {
+    pub(crate) fn new(transformation: &Transformation, frame: MapFrame) -> Self {
+        let cells = if is_heatmap(transformation) {
+            let (_, width, height) = heat_grid(transformation, frame);
+            width * height
+        } else {
+            0
+        };
+        Self {
+            cells: BTreeMap::new(),
+            grid: vec![0.0; cells],
+        }
+    }
+
+    pub(crate) fn add(
+        &mut self,
+        transformation: &Transformation,
+        features: &[RenderFeature],
+        frame: MapFrame,
+    ) {
+        if is_heatmap(transformation) {
+            add_heat(&mut self.grid, transformation, features, frame);
+        } else {
+            add_stacks(&mut self.cells, transformation, features, frame);
+        }
+    }
+}
+
+fn add_stacks(
+    cells: &mut BTreeMap<(i64, i64), Stack>,
     transformation: &Transformation,
     features: &[RenderFeature],
     frame: MapFrame,
-) -> (FeatureType, Vec<RenderFeature>) {
+) {
     let cell = number(&transformation.parameters, "cellSize", 20.0, 1.0..=1024.0);
-    let normalize = transformation
-        .parameters
-        .get("normalize")
-        .is_some_and(|value| value.eq_ignore_ascii_case("true"));
-    let keep_single = transformation
-        .parameters
-        .get("preserveLocation")
-        .is_some_and(|value| {
-            value.eq_ignore_ascii_case("single") || value.eq_ignore_ascii_case("superimposed")
-        });
-    let mut cells: BTreeMap<(i64, i64), Stack> = BTreeMap::new();
     for feature in features {
         let Some(point) = anchor(&feature.geometry) else {
             continue;
@@ -138,13 +158,9 @@ pub(crate) fn point_stacker(
         entry.2 += point.x;
         entry.3 += point.y;
     }
-    let most = cells.values().map(|cell| cell.0).max().unwrap_or(1).max(1);
-    let most_unique = cells
-        .values()
-        .map(|cell| cell.1.len())
-        .max()
-        .unwrap_or(1)
-        .max(1);
+}
+
+fn stack_schema(normalize: bool) -> FeatureType {
     let mut attributes = vec![
         AttributeDescriptor {
             name: "geom".into(),
@@ -175,16 +191,42 @@ pub(crate) fn point_stacker(
             });
         }
     }
-    let schema = FeatureType {
+    FeatureType {
         name: "stacked".into(),
         attributes,
         geometry_attribute: Some("geom".into()),
         crs: None,
-    };
+    }
+}
+
+/// `vec:PointStacker`: one feature per occupied cell, with the counts as attributes.
+pub(crate) fn point_stacker(
+    transformation: &Transformation,
+    gathered: &Gathered,
+) -> (FeatureType, Vec<RenderFeature>) {
+    let cells = &gathered.cells;
+    let normalize = transformation
+        .parameters
+        .get("normalize")
+        .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+    let keep_single = transformation
+        .parameters
+        .get("preserveLocation")
+        .is_some_and(|value| {
+            value.eq_ignore_ascii_case("single") || value.eq_ignore_ascii_case("superimposed")
+        });
+    let most = cells.values().map(|cell| cell.0).max().unwrap_or(1).max(1);
+    let most_unique = cells
+        .values()
+        .map(|cell| cell.1.len())
+        .max()
+        .unwrap_or(1)
+        .max(1);
+    let schema = stack_schema(normalize);
     let stacked = cells
-        .into_values()
+        .values()
         .enumerate()
-        .map(|(index, (count, unique, sum_x, sum_y, first))| {
+        .map(|(index, &(count, ref unique, sum_x, sum_y, first))| {
             #[allow(clippy::cast_precision_loss, reason = "counts of a bounded map")]
             let location = if keep_single && unique.len() == 1 {
                 first
@@ -233,24 +275,18 @@ pub(crate) fn point_stacker(
     (schema, stacked)
 }
 
-/// `vec:Heatmap`: the weighted density at every map pixel, scaled so the densest is 1.
-#[allow(
-    clippy::too_many_lines,
-    reason = "gathering, blurring and scaling share the grid"
-)]
-pub(crate) fn heatmap(
-    transformation: &Transformation,
-    features: &[RenderFeature],
-    frame: MapFrame,
-) -> Vec<f32> {
-    let radius = number(
+fn heat_radius(transformation: &Transformation) -> f64 {
+    number(
         &transformation.parameters,
         "radiusPixels",
         10.0,
         1.0..=256.0,
-    );
+    )
+}
+
+/// Pixels per grid cell, and the grid's width and height in cells.
+fn heat_grid(transformation: &Transformation, frame: MapFrame) -> (f64, usize, usize) {
     let per_cell = number(&transformation.parameters, "pixelsPerCell", 1.0, 1.0..=64.0);
-    let weight = transformation.parameters.get("weightAttr");
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -260,7 +296,18 @@ pub(crate) fn heatmap(
         (f64::from(frame.width) / per_cell).ceil().max(1.0) as usize,
         (f64::from(frame.height) / per_cell).ceil().max(1.0) as usize,
     );
-    let mut grid = vec![0.0_f64; grid_width * grid_height];
+    (per_cell, grid_width, grid_height)
+}
+
+fn add_heat(
+    grid: &mut [f64],
+    transformation: &Transformation,
+    features: &[RenderFeature],
+    frame: MapFrame,
+) {
+    let radius = heat_radius(transformation);
+    let (per_cell, grid_width, grid_height) = heat_grid(transformation, frame);
+    let weight = transformation.parameters.get("weightAttr");
     // Points just outside the map still warm its edge.
     let margin = radius / per_cell;
     for feature in features {
@@ -296,6 +343,16 @@ pub(crate) fn heatmap(
         );
         grid[cy * grid_width + cx] += amount;
     }
+}
+
+/// `vec:Heatmap`: the weighted density at every map pixel, scaled so the densest is 1.
+pub(crate) fn heatmap(
+    transformation: &Transformation,
+    gathered: &Gathered,
+    frame: MapFrame,
+) -> Vec<f32> {
+    let radius = heat_radius(transformation);
+    let (per_cell, grid_width, grid_height) = heat_grid(transformation, frame);
     // A separable Gaussian whose radius covers about three standard deviations.
     let reach = (radius / per_cell).ceil().max(1.0);
     let sigma = (reach / 3.0).max(0.5);
@@ -335,7 +392,7 @@ pub(crate) fn heatmap(
         }
         out
     };
-    let grid = blur(&blur(&grid, true), false);
+    let grid = blur(&blur(&gathered.grid, true), false);
     let most = grid.iter().copied().fold(0.0_f64, f64::max);
     let width = usize::try_from(frame.width).unwrap_or(0);
     let height = usize::try_from(frame.height).unwrap_or(0);
@@ -399,6 +456,15 @@ mod tests {
         }
     }
 
+    /// One feature at a time, as a layer read in batches.
+    fn gathered(transformation: &Transformation, features: &[RenderFeature]) -> Gathered {
+        let mut gathered = Gathered::new(transformation, frame());
+        for feature in features {
+            gathered.add(transformation, std::slice::from_ref(feature), frame());
+        }
+        gathered
+    }
+
     #[test]
     fn stacks_points_into_cells_with_counts() {
         let features = [
@@ -407,14 +473,12 @@ mod tests {
             point(2.0, 98.0, 1),
             point(80.0, 20.0, 1),
         ];
-        let (schema, stacked) = point_stacker(
-            &transformation(
-                "vec:PointStacker",
-                &[("cellSize", "10"), ("normalize", "true")],
-            ),
-            &features,
-            frame(),
+        let transformation = transformation(
+            "vec:PointStacker",
+            &[("cellSize", "10"), ("normalize", "true")],
         );
+        let (schema, stacked) =
+            point_stacker(&transformation, &gathered(&transformation, &features));
         assert_eq!(schema.geometry_attribute.as_deref(), Some("geom"));
         assert_eq!(stacked.len(), 2);
         let counts = stacked
@@ -447,14 +511,11 @@ mod tests {
     #[test]
     fn heatmap_peaks_at_the_heaviest_point_and_fades_with_distance() {
         let features = [point(50.0, 50.0, 3), point(20.0, 80.0, 1)];
-        let surface = heatmap(
-            &transformation(
-                "vec:Heatmap",
-                &[("weightAttr", "w"), ("radiusPixels", "12")],
-            ),
-            &features,
-            frame(),
+        let weighted = transformation(
+            "vec:Heatmap",
+            &[("weightAttr", "w"), ("radiusPixels", "12")],
         );
+        let surface = heatmap(&weighted, &gathered(&weighted, &features), frame());
         assert_eq!(surface.len(), 100 * 100);
         let at = |x: usize, y: usize| surface[y * 100 + x];
         assert!((at(50, 50) - 1.0).abs() < 1e-6, "{}", at(50, 50));

@@ -1,9 +1,22 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { redactBody, redactUrl } from '@/components/request-log';
+import { installRequestLog, redactBody, redactUrl, requestLog } from '@/components/request-log';
 import { flattenProperties, resourceOfHref } from '@/components/property-panel';
 
 describe('request log', () => {
+  it('does not count requests the screen cancelled as errors, but counts timeouts and network failures', async () => {
+    const saved = globalThis.window;
+    const reply = (_input: RequestInfo | URL, init?: RequestInit) => init?.signal?.aborted ? Promise.reject(init.signal.reason) : Promise.reject(new TypeError('network'));
+    globalThis.window = { fetch: reply, location: { href: 'http://localhost/admin', origin: 'http://localhost' }, dispatchEvent: () => true } as unknown as typeof globalThis.window;
+    try {
+      installRequestLog();
+      await assert.rejects(window.fetch('/api/tastegeo/map?a=1', { signal: AbortSignal.abort() }));
+      await assert.rejects(window.fetch('/api/tastegeo/map?a=2', { signal: AbortSignal.abort(new DOMException('late', 'TimeoutError')) }));
+      await assert.rejects(window.fetch('/api/tastegeo/map?a=3'));
+      assert.deepEqual(requestLog().map((one) => one.failed), [false, true, true]);
+    } finally { globalThis.window = saved; }
+  });
+
   it('hides secrets in logged request bodies', () => {
     const body = JSON.stringify({ name: 'GIS', authMode: 'basic', username: 'admin', secret: 'p"ass', nested: { passwd: 'x', token: 'tkn', currentPassword: 'old' } });
     const hidden = redactBody(body);

@@ -243,7 +243,7 @@ async function saveGroup(serverId: string, workspace: string, group: string, cha
     await loadChildren(serverId, path, true);
     setTreeNotice({ tone: 'ok', text: done });
   } catch (error) {
-    setTreeNotice({ tone: 'danger', text: tr('레이어 그룹 {0} 을(를) 바꾸지 못했습니다 — {1}', group, error instanceof Error ? error.message : '알 수 없는 오류') });
+    setTreeNotice({ tone: 'danger', text: tr('레이어 그룹 {0} 을(를) 바꾸지 못했습니다 — {1}', group, error instanceof Error ? error.message : tr('알 수 없는 오류')) });
   }
 }
 

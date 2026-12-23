@@ -15,6 +15,7 @@ import { recordAudit } from '@/lib/auth/audit';
 import { readUsers, updateUser, usersFilePath, writeUsers } from '@/lib/auth/users';
 import { translatorFor } from '@/lib/i18n/server';
 import { AUTH_BODY_MAX, BodyReadError, readBodyText } from '@/lib/http/bounded-body';
+import { k } from '@/lib/i18n/format';
 
 export const runtime = 'nodejs';
 
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
   try {
     body = JSON.parse(await readBodyText(request, AUTH_BODY_MAX, { signal: request.signal }));
   } catch (error) {
-    if (error instanceof BodyReadError) return problem(error.status, error.code, t(error.status === 413 ? '요청이 너무 큽니다.' : '요청 형식이 올바르지 않습니다.'));
+    if (error instanceof BodyReadError) return problem(error.status, error.code, t(error.status === 413 ? k('요청이 너무 큽니다.') : k('요청 형식이 올바르지 않습니다.')));
     return problem(400, 'INVALID_JSON', t('요청 형식이 올바르지 않습니다.'));
   }
   const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, PASSWORD_MAX + 1) : '');

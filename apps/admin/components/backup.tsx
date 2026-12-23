@@ -143,7 +143,7 @@ export function Backup() {
         done.push(t('연결 {0}개 더함{1}{2}', added, skip.length ? t(', 같은 이름 {0}개 건너뜀', skip.length) : '', failed.length ? t(', 실패: {0}', failed.join(', ')) : ''));
         if (add.some((one) => one.hadSecret)) done.push(t('비밀번호 · 토큰은 연결 관리에서 다시 넣으세요'));
       }
-      setNotice({ tone: 'ok', text: t('복원했습니다 — {0}.', done.join(' · ') || '바꾼 것 없음') });
+      setNotice({ tone: 'ok', text: t('복원했습니다 — {0}.', done.join(' · ') || t('바꾼 것 없음')) });
     } finally { setBusy(null); }
   };
 
@@ -152,7 +152,7 @@ export function Backup() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t('시스템')} title={t('백업 · 복원')} description={t('{0}의 카탈로그와 이 관리 콘솔의 연결 목록을 한 파일로 받고, 그 파일로 되살립니다. 비밀 값은 담지 않습니다.', server?.name ?? '연결')} />
+      <PageHeader eyebrow={t('시스템')} title={t('백업 · 복원')} description={t('{0}의 카탈로그와 이 관리 콘솔의 연결 목록을 한 파일로 받고, 그 파일로 되살립니다. 비밀 값은 담지 않습니다.', server?.name ?? t('연결'))} />
       {notice ? <Notice tone={notice.tone} onClose={() => setNotice(null)}>{t(notice.text)}</Notice> : null}
 
       <div className="grid gap-8 xl:grid-cols-2">

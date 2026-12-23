@@ -1,5 +1,6 @@
 import { editStorageKey } from './edit-storage';
 import { sanitizeCatalogText } from './catalog-draft';
+import { k } from '@/lib/i18n/format';
 
 export type SldDraftScope = { owner: string; serverId: string; route: string; create: boolean };
 export type SldDraft = SldDraftScope & { connectionVersion?: string; workspace: string | null; name: string; text: string; baseline: string; version: string | null };
@@ -18,8 +19,8 @@ export function parseSldDraft(raw: string | null, scope: SldDraftScope): SldDraf
 }
 export function encodeSldDraft(draft: SldDraft): string {
   // Reject oversized input before scanning XML/URLs or duplicating the string.
-  if (draft.text.length + draft.baseline.length > 200_000) throw new Error('초안 보관 한도를 초과했습니다. 내용을 별도 파일로 보관하세요.');
+  if (draft.text.length + draft.baseline.length > 200_000) throw new Error(k('초안 보관 한도를 초과했습니다. 내용을 별도 파일로 보관하세요.'));
   const text = JSON.stringify({ ...draft, text: sanitizeCatalogText(draft.text), baseline: sanitizeCatalogText(draft.baseline) });
-  if (text.length > 200_000) throw new Error('초안 보관 한도를 초과했습니다. 내용을 별도 파일로 보관하세요.');
+  if (text.length > 200_000) throw new Error(k('초안 보관 한도를 초과했습니다. 내용을 별도 파일로 보관하세요.'));
   return text;
 }

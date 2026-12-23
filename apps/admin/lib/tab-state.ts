@@ -11,6 +11,7 @@ import { editStorageKey, isEditFieldKey } from '@/lib/edit-storage';
 // 탭을 닫으면 그 탭의 상태도 지운다(dropTabState). 비밀번호 같은 비밀 값은 남기지 않는다(쓰는 쪽이 이 훅을 쓰지 않는다).
 
 import { unboundParams } from '@/lib/servers/tab-binding';
+import { tr } from '@/lib/i18n/client';
 
 const PREFIX = 'tastegeo-admin.tab:';
 const MAX_VALUE_CHARS = 200_000;
@@ -68,9 +69,9 @@ function read(storageKey: string): unknown {
 function write(storageKey: string, value: unknown, strict = false) {
   if (strict) {
     const text = JSON.stringify(value);
-    if (text === undefined || text.length > MAX_VALUE_CHARS) throw new Error('저장 의도 보관 한도를 초과했습니다. 변경을 나누어 저장하세요.');
+    if (text === undefined || text.length > MAX_VALUE_CHARS) throw new Error(tr('저장 의도 보관 한도를 초과했습니다. 변경을 나누어 저장하세요.'));
     try { sessionStorage.setItem(storageKey, text); }
-    catch { throw new Error('저장 의도를 브라우저에 보관하지 못했습니다. 저장 요청을 보내지 않았습니다.'); }
+    catch { throw new Error(tr('저장 의도를 브라우저에 보관하지 못했습니다. 저장 요청을 보내지 않았습니다.')); }
     values.set(storageKey, value); emit(storageKey); return;
   }
   values.set(storageKey, value);

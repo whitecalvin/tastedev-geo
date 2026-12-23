@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { Notice } from '@/components/ui/notice';
 import { probeServer, refreshServers, selectServer, useServers } from './server-store';
+import { k } from '@/lib/i18n/format';
 
 export function ServerSummary({ connection, canEdit, canProbe }: { connection: ServerConnectionView; canEdit: boolean; canProbe: boolean }) {
   const t = useT(), router = useRouter(), servers = useServers();
@@ -28,17 +29,17 @@ export function ServerSummary({ connection, canEdit, canProbe }: { connection: S
     if (canProbe) await probeServer(connection.id);
     router.refresh();
   }
-  const labels: Record<string, string> = { online: '연결됨', offline: '연결되지 않음', checking: '확인 중…' };
+  const labels: Record<string, string> = { online: k('연결됨'), offline: k('연결되지 않음'), checking: k('확인 중…') };
   const rows: [string, string][] = [
-    ['연결 이름', connection.name], ['종류', KIND_LABELS[connection.kind]], ['주소', connection.baseUrl],
-    ['현재 사용 여부', t(active ? '현재 사용 중' : '현재 사용하지 않음')],
-    ['연결 상태', t(status ? labels[status.state] : '아직 확인하지 않음')],
-    ['응답 시간', status?.ms != null ? `${status.ms} ms` : '—'],
-    ['마지막 확인 시각', status?.checkedAt ? new Date(status.checkedAt).toLocaleString(currentTag()) : '—'],
-    ['서버 버전', status?.version || '—'], ['인증 방식', t(AUTH_LABELS[connection.authMode])],
-    ...(connection.authMode === 'basic' ? [['계정 이름', connection.username] as [string, string]] : []),
-    ['비밀 값', t(connection.hasSecret ? '저장됨 · 값은 표시하지 않음' : '저장된 비밀 값 없음')],
-    ['요청 제한 시간', `${connection.timeoutMs} ms`],
+    [k('연결 이름'), connection.name], [k('종류'), KIND_LABELS[connection.kind]], [k('주소'), connection.baseUrl],
+    [k('현재 사용 여부'), t(active ? k('현재 사용 중') : k('현재 사용하지 않음'))],
+    [k('연결 상태'), t(status ? labels[status.state] : k('아직 확인하지 않음'))],
+    [k('응답 시간'), status?.ms != null ? `${status.ms} ms` : '—'],
+    [k('마지막 확인 시각'), status?.checkedAt ? new Date(status.checkedAt).toLocaleString(currentTag()) : '—'],
+    [k('서버 버전'), status?.version || '—'], [k('인증 방식'), t(AUTH_LABELS[connection.authMode])],
+    ...(connection.authMode === 'basic' ? [[k('계정 이름'), connection.username] as [string, string]] : []),
+    [k('비밀 값'), t(connection.hasSecret ? k('저장됨 · 값은 표시하지 않음') : k('저장된 비밀 값 없음'))],
+    [k('요청 제한 시간'), `${connection.timeoutMs} ms`],
   ];
   return <div className="space-y-5" data-server-summary={connection.id}>
     <PageHeader title={t('서버 연결 요약')} description={connection.name}>

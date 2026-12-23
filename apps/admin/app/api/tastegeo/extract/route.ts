@@ -3,6 +3,7 @@ import { tasteGeoRequest } from '@/lib/tastegeo/client';
 import { extractExecuteXml, extractProblem, type ExtractRequest } from '@/lib/tastegeo/extract';
 import { parseExecutionStatus } from '@/lib/tastegeo/wps';
 import { translatorFor } from '@/lib/i18n/server';
+import { k } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export const POST = audited(async (request: Request) => {
   const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
   const body = await request.json().catch(() => null) as ExtractRequest | null;
-  const problem = body ? extractProblem(body) : '요청이 올바르지 않습니다.';
+  const problem = body ? extractProblem(body) : k('요청이 올바르지 않습니다.');
   if (!body || problem) return Response.json({ status: 400, code: 'INVALID_REQUEST', message: t(problem ?? '요청이 올바르지 않습니다.'), details: [] }, { status: 400 });
   try {
     const response = await tasteGeoRequest('/wps', { method: 'POST', headers: { 'content-type': 'application/xml', accept: 'application/xml' }, body: extractExecuteXml(body) });

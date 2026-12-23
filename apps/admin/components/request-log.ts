@@ -17,7 +17,7 @@ export type RequestEntry = {
   url: string;
   status: number | null;
   ms: number | null;
-  /** 실패(4xx · 5xx · 네트워크) — 서랍의 「오류」. */
+  /** 실패(4xx · 5xx · 네트워크) — 서랍의 「오류」. 화면이 스스로 취소한 요청은 넣지 않는다. */
   failed: boolean;
   requestBody: string | null;
   responseText: string | null;
@@ -35,6 +35,8 @@ function emit() { entries = entries.slice(-LIMIT); for (const listen of listener
 function subscribe(listen: () => void) { listeners.add(listen); return () => listeners.delete(listen); }
 const EMPTY: RequestEntry[] = [];
 export function useRequestLog(): RequestEntry[] { return useSyncExternalStore(subscribe, () => entries, () => EMPTY); }
+/** 지금까지의 기록. 시험용으로 내보낸다. */
+export function requestLog(): readonly RequestEntry[] { return entries; }
 export function clearRequestLog() { entries = []; emit(); }
 
 /** 비밀 값을 가린다(JSON 의 secret · password · token 같은 키). 시험용으로 내보낸다. */
@@ -57,6 +59,11 @@ function pathOf(input: RequestInfo | URL): string | null {
   } catch { return null; }
 }
 
+/** 화면 이동 · 다시 그리기로 스스로 취소한 요청인가(시간 초과는 실패로 센다). */
+function cancelled(signal: AbortSignal | null | undefined): boolean {
+  return Boolean(signal?.aborted) && !(signal?.reason instanceof DOMException && signal.reason.name === 'TimeoutError');
+}
+
 let installed = false;
 
 /** 한 번만 감싼다(AdminShell 이 부른다). */
@@ -74,6 +81,7 @@ export function installRequestLog() {
     entries = [...entries, entry];
     emit();
     const started = performance.now();
+    const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
     const update = (patch: Partial<RequestEntry>) => { entries = entries.map((one) => (one.id === entry.id ? { ...one, ...patch } : one)); emit(); };
     try {
       let response = await original(input, init);
@@ -108,13 +116,15 @@ export function installRequestLog() {
         if (body?.code === 'CONNECTION_VERSION_CHANGED' || body?.code === 'CONNECTION_VERSION_REQUIRED') window.dispatchEvent(new Event('tastegeo:connection-changed'));
       }
       const ms = Math.round(performance.now() - started);
+      if (cancelled(signal)) { update({ ms, error: tr('취소') }); return response; }
       update({ status: response.status, ms, failed: !response.ok });
       if (!response.ok) {
         void response.clone().text().then((text) => update({ responseText: redactBody(text).slice(0, 4000) })).catch(() => undefined);
       }
       return response;
     } catch (error) {
-      update({ ms: Math.round(performance.now() - started), failed: true, error: error instanceof Error ? error.message : tr('요청 실패') });
+      if (cancelled(signal)) update({ ms: Math.round(performance.now() - started), error: tr('취소') });
+      else update({ ms: Math.round(performance.now() - started), failed: true, error: error instanceof Error ? error.message : tr('요청 실패') });
       throw error;
     }
   };

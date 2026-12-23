@@ -21,6 +21,7 @@ import { recordAudit } from '@/lib/auth/audit';
 import { readUsers, usersFilePath } from '@/lib/auth/users';
 import { translatorFor } from '@/lib/i18n/server';
 import { AUTH_BODY_MAX, BodyReadError, readBodyBytes } from '@/lib/http/bounded-body';
+import { k } from '@/lib/i18n/format';
 
 export const runtime = 'nodejs';
 
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
     const bytes = await readBodyBytes(request, AUTH_BODY_MAX, { signal: request.signal });
     formData = await new Response(bytes, { headers: { 'content-type': request.headers.get('content-type') ?? '' } }).formData();
   } catch (error) {
-    if (error instanceof BodyReadError) return Response.json({ status: error.status, code: error.code, message: t(error.status === 413 ? '로그인 요청이 너무 큽니다.' : '로그인 요청 형식이 올바르지 않습니다.'), details: [] }, { status: error.status });
+    if (error instanceof BodyReadError) return Response.json({ status: error.status, code: error.code, message: t(error.status === 413 ? k('로그인 요청이 너무 큽니다.') : k('로그인 요청 형식이 올바르지 않습니다.')), details: [] }, { status: error.status });
     return Response.json({ status: 400, code: 'INVALID_FORM', message: t('로그인 요청 형식이 올바르지 않습니다.'), details: [] }, { status: 400 });
   }
   const username = String(formData.get('username') ?? '').slice(0, 160);

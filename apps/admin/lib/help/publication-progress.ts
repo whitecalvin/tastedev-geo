@@ -1,5 +1,6 @@
 import { editStorageKey } from '../edit-storage';
 import type { PublicationConfig, PublicationRecord } from './publication';
+import { k } from '@/lib/i18n/format';
 
 export type PublicationProgress = {
   owner: string; serverId: string; config: PublicationConfig;
@@ -11,7 +12,7 @@ export const publicationProgressKey = (owner: string, serverId: string) => editS
  * record; a fresh browser must never substitute its default form values. */
 export function publicationServerProgress(owner: string, serverId: string, record: Pick<PublicationRecord, 'id' | 'config'>, targetRevision: string): PublicationProgress {
   const progress = publicationProgress({ owner, serverId, config: record.config, recordId: record.id, createKey: record.id, targetRevision }, owner, serverId);
-  if (!progress) throw Error('서버 발행 기록의 입력과 작업 키를 확인할 수 없습니다.');
+  if (!progress) throw Error(k('서버 발행 기록의 입력과 작업 키를 확인할 수 없습니다.'));
   return progress;
 }
 export function publicationProgress(value: unknown, owner: string, serverId: string): PublicationProgress | null {
@@ -36,19 +37,19 @@ export function readPublicationHistory(storage: ProgressStorage, owner: string, 
   const raw = storage.getItem(publicationHistoryKey(owner, serverId));
   if (!raw) return [];
   const rows: unknown = JSON.parse(raw);
-  if (!Array.isArray(rows) || rows.length > 100) throw Error('이전 진행 기록을 확인할 수 없습니다. 원본을 보존했습니다.');
+  if (!Array.isArray(rows) || rows.length > 100) throw Error(k('이전 진행 기록을 확인할 수 없습니다. 원본을 보존했습니다.'));
   return rows.map(value => publicationProgress(value, owner, serverId)).filter((value): value is PublicationProgress => value !== null);
 }
 export function archivePublicationProgress(storage: ProgressStorage, input: PublicationProgress): PublicationProgress[] {
   const safe = publicationProgress(input, input.owner, input.serverId);
-  if (!safe) throw Error('보관할 진행 상태를 확인할 수 없습니다.');
+  if (!safe) throw Error(k('보관할 진행 상태를 확인할 수 없습니다.'));
   const key = publicationHistoryKey(input.owner, input.serverId), raw = storage.getItem(key);
   const rows = raw ? JSON.parse(raw) as unknown : [];
-  if (!Array.isArray(rows) || rows.length > 100 || rows.some(value => !publicationProgress(value, input.owner, input.serverId))) throw Error('이전 진행 기록을 확인할 수 없습니다. 원본을 보존했습니다.');
+  if (!Array.isArray(rows) || rows.length > 100 || rows.some(value => !publicationProgress(value, input.owner, input.serverId))) throw Error(k('이전 진행 기록을 확인할 수 없습니다. 원본을 보존했습니다.'));
   const kept = rows.map(value => publicationProgress(value, input.owner, input.serverId)!);
   const identity = (value: PublicationProgress) => value.recordId ?? value.createKey ?? JSON.stringify([value.targetRevision, value.config]);
   if (!kept.some(value => identity(value) === identity(safe))) {
-    if (kept.length === 100) throw Error('보관된 진행 기록이 100개입니다. 기록을 별도로 보존한 뒤 정리하세요. 새 작업을 시작하지 않았습니다.');
+    if (kept.length === 100) throw Error(k('보관된 진행 기록이 100개입니다. 기록을 별도로 보존한 뒤 정리하세요. 새 작업을 시작하지 않았습니다.'));
     kept.push(safe);
   }
   storage.setItem(key, JSON.stringify(kept));

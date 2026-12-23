@@ -139,7 +139,7 @@ export function StoreWizard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t('카탈로그')} title={t('저장소 마법사')} description={t('JSON 없이 저장소를 만들고 레이어를 게시합니다 — {0}.', server ? `${server.name}(${serverKind === 'geoserver' ? 'GeoServer' : 'TASTEGEO'})` : '연결을 먼저 고르세요')}>
+      <PageHeader eyebrow={t('카탈로그')} title={t('저장소 마법사')} description={t('JSON 없이 저장소를 만들고 레이어를 게시합니다 — {0}.', server ? `${server.name}(${serverKind === 'geoserver' ? 'GeoServer' : 'TASTEGEO'})` : t('연결을 먼저 고르세요'))}>
         <Link href="/admin/catalog/publish" className={buttonClass}>{t('레이어 발행 마법사 · 중단 복구')}</Link>
         <Link href={catalogHref(storeResource, { workspace: input.workspace || undefined })} className={buttonClass}>{t('JSON 으로 등록')}</Link>
       </PageHeader>

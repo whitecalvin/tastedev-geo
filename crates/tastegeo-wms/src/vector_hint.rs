@@ -79,6 +79,10 @@ impl Screen {
         catalog: &Catalog,
         limits: tastegeo_render::SimplifyLimits,
     ) -> Result<(), WmsError> {
+        // Heat maps and stacked points count every feature, however small.
+        if input.transformation().is_some() {
+            return Ok(());
+        }
         let Some(layer) = catalog.layers.get(&input.layer_name) else {
             return Ok(());
         };

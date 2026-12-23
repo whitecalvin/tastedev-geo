@@ -112,7 +112,7 @@ export function TileCache() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t('서비스')} title={t('타일 캐시')} description={t('{0}의 GeoWebCache — 캐시하는 레이어의 타일을 미리 만들고, 다시 만들고, 비웁니다.', server?.name ?? '연결')}>
+      <PageHeader eyebrow={t('서비스')} title={t('타일 캐시')} description={t('{0}의 GeoWebCache — 캐시하는 레이어의 타일을 미리 만들고, 다시 만들고, 비웁니다.', server?.name ?? t('연결'))}>
         <button type="button" onClick={() => { void load(); void loadTasks(); }} className={buttonClass}><RefreshCw size={14} aria-hidden="true" />{t('새로고침')}</button>
       </PageHeader>
 

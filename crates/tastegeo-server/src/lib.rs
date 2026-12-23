@@ -42,7 +42,7 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use futures_util::{Stream, TryStreamExt as _};
+use futures_util::{Stream, StreamExt as _, TryStreamExt as _};
 use ipnet::IpNet;
 use quick_xml::Reader;
 use quick_xml::events::Event;
@@ -6771,7 +6771,6 @@ pub struct WmsOwsHandler {
     execution_limits: tastegeo_wms::MapExecutionLimits,
     feature_info_limits: tastegeo_wms::FeatureInfoLimits,
     legend_limits: tastegeo_wms::LegendLimits,
-    max_features: u64,
     max_scan_features: u64,
     max_output_bytes: usize,
 }
@@ -6803,47 +6802,72 @@ impl WmsOwsHandler {
             max_y + pad_y,
         );
         let context =
-            tastegeo_datastore_api::QueryContext::new(request_id.to_owned(), self.max_features)
+            tastegeo_datastore_api::QueryContext::new(request_id.to_owned(), MAX_DRAWN_FEATURES)
                 .with_max_scan_features(self.max_scan_features);
-        let max_features =
-            usize::try_from(self.max_features).map_err(|_| wmts_cache_exception())?;
-        let (schema, features) = tastegeo_wms::query_layer_features(
+        let started = std::time::Instant::now();
+        let (schema, mut features) = tastegeo_wms::query_layer_features(
             &self.catalog,
             &self.vector_stores,
             &plan.layer,
             bbox,
             target,
             &context,
-            max_features,
         )
         .await
         .map_err(|_| wmts_cache_exception())?;
-        if features.len() == max_features {
-            incomplete_maps::MAPS.record(vec![plan.layer.clone()]);
-        }
         let source = schema.crs.ok_or_else(wmts_cache_exception)?;
-        let geometry_attribute = schema.geometry_attribute;
+        let geometry_attribute = schema.geometry_attribute.map(Arc::<str>::from);
         let max_coordinates = self.execution_limits.simplify.max_coordinates;
-        let layer = plan.layer.clone();
         let tile_bbox = plan.bbox;
-        tokio::task::spawn_blocking(move || {
-            let encoded = features
-                .iter()
-                .filter_map(|feature| {
-                    mvt_feature(
+        let mut tile = mvt::TileWriter::new(&plan.layer);
+        let mut read_any = false;
+        // Batches keep one part of a large layer in memory besides the encoded tile.
+        loop {
+            let mut batch = Vec::new();
+            let mut more = true;
+            while more && batch.len() < self.execution_limits.max_features_per_layer {
+                match features.next().await {
+                    Some(Ok(feature)) => batch.push(feature),
+                    Some(Err(_)) if !read_any && batch.is_empty() => {
+                        return Err(wmts_cache_exception());
+                    }
+                    Some(Err(_)) => {
+                        incomplete_maps::MAPS.record(vec![plan.layer.clone()]);
+                        more = false;
+                    }
+                    None => more = false,
+                }
+            }
+            read_any = true;
+            let geometry_attribute = geometry_attribute.clone();
+            tile = tokio::task::spawn_blocking(move || {
+                for feature in &batch {
+                    if let Some(feature) = mvt_feature(
                         feature,
                         geometry_attribute.as_deref(),
                         source,
                         target,
                         tile_bbox,
                         max_coordinates,
-                    )
-                })
-                .collect::<Vec<_>>();
-            mvt::encode_tile(&layer, &encoded)
-        })
-        .await
-        .map_err(|_| wmts_cache_exception())
+                    ) {
+                        tile.add(&feature);
+                    }
+                }
+                tile
+            })
+            .await
+            .map_err(|_| wmts_cache_exception())?;
+            if !more {
+                break;
+            }
+            if started.elapsed() >= tastegeo_wms::BATCH_TIME
+                || tile.size() >= self.execution_limits.max_output_bytes
+            {
+                incomplete_maps::MAPS.record(vec![plan.layer.clone()]);
+                break;
+            }
+        }
+        Ok(tile.finish())
     }
 }
 
@@ -6940,7 +6964,6 @@ impl WmsOwsHandler {
             execution_limits,
             feature_info_limits,
             legend_limits,
-            max_features,
             max_scan_features,
             max_output_bytes,
         }
@@ -7126,7 +7149,8 @@ impl OwsHandler for WmsOwsHandler {
             let query_context = with_raster_dimensions(
                 tastegeo_datastore_api::QueryContext::new(
                     context.request_id.clone(),
-                    self.max_features,
+                    // Rows read: a heat map or stacked points answer from the whole layer.
+                    MAX_DRAWN_FEATURES,
                 )
                 .with_max_scan_features(self.max_scan_features)
                 .with_max_pixels(self.map_limits.max_pixels),
@@ -30334,7 +30358,7 @@ mod tests {
     use axum::body::Body;
     use axum::body::to_bytes;
     use axum::http::Request;
-    use futures_util::{StreamExt as _, stream};
+    use futures_util::stream;
     use http_body_util::BodyExt as _;
     use std::collections::{BTreeMap, BTreeSet, VecDeque};
     use std::sync::Mutex;

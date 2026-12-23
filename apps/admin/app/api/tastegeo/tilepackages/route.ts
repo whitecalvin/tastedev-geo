@@ -2,6 +2,7 @@ import { apiErrorResponse, audited, requireApiUser } from '@/lib/tastegeo/auth';
 import { TasteGeoClientError, tasteGeoRequest } from '@/lib/tastegeo/client';
 import { packageRequestProblem, parsePackages, type PackageRequest } from '@/lib/tastegeo/tile-packages';
 import { translatorFor } from '@/lib/i18n/server';
+import { k } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export const POST = audited(async (request: Request) => {
   const t = translatorFor(request);
   const denied = await requireApiUser(request); if (denied) return denied;
   const body = await request.json().catch(() => null) as PackageRequest | null;
-  const problem = body ? packageRequestProblem(body) : '요청이 올바르지 않습니다.';
+  const problem = body ? packageRequestProblem(body) : k('요청이 올바르지 않습니다.');
   if (!body || problem) return Response.json({ status: 400, code: 'INVALID_REQUEST', message: t(problem ?? '요청이 올바르지 않습니다.'), details: [] }, { status: 400 });
   try {
     const response = await tasteGeoRequest('/rest/tilepackages', {

@@ -142,7 +142,7 @@ export async function tasteGeoJson<T>(path: string, init?: RequestInit, query?: 
 }
 
 export function normalizeClientError(error: unknown): ApiErrorBody {
-  if (error instanceof BodyReadError) return { status: error.status, code: error.code, message: k(error.status === 413 ? '요청이 너무 큽니다.' : '요청이 올바르지 않습니다.'), details: [] };
+  if (error instanceof BodyReadError) return { status: error.status, code: error.code, message: error.status === 413 ? k('요청이 너무 큽니다.') : k('요청이 올바르지 않습니다.'), details: [] };
   if (error instanceof TasteGeoClientError) return error.body;
   if (error instanceof ConnectionConflict) return { status: error.status, code: error.code, message: error.message, details: [] };
   return { status: 500, code: 'INTERNAL_ERROR', message: k('요청을 처리하지 못했습니다.'), details: [] };
