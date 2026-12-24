@@ -216,11 +216,7 @@ async fn known_collection(
     if list.iter().any(|collection| collection.id == id) {
         Ok(())
     } else {
-        Err(problem(
-            StatusCode::NOT_FOUND,
-            "NotFound",
-            "no such collection",
-        ))
+        Err(super::ogc_features::missing_collection(state, client_ip, headers, id).await)
     }
 }
 

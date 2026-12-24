@@ -24,6 +24,7 @@
 - WMS 지도를 회전(ANGLE)하거나 다각형으로 자르고(CLIP), 피처의 그리는 순서(SORTBY)와 개수, 해상도(dpi)를 지정할 수 있습니다.
 - WMS 지도를 PNG8 · GIF · TIFF · GeoTIFF · PDF · KMZ 형식과, 투명한 부분이 있으면 PNG 를 고르는 JPEG/PNG 자동 형식으로도 받을 수 있습니다.
 - WMS · WFS 요청에서 워크스페이스 없이 레이어 이름만 적어도 됩니다. 같은 이름이 여러 워크스페이스에 있으면 기본 워크스페이스의 레이어를 씁니다.
+- DB 가 잠시 멈춘 동안의 요청에 「레이어 없음」 같은 틀린 오류 대신 일시 장애(HTTP 503)로 답합니다. 레이어 목록은 그대로 유지되고, DB 가 꺼진 채 시작한 서버도 DB 가 켜지면 레이어를 스스로 되찾습니다.
 
 ## What's new [en]
 
@@ -45,6 +46,7 @@
 - WMS maps can be rotated (ANGLE) and cut to a polygon (CLIP), and you can set the drawing order (SORTBY), the number of features and the resolution (dpi).
 - WMS maps are also available as PNG8, GIF, TIFF, GeoTIFF, PDF and KMZ, and in an automatic JPEG/PNG format that picks PNG when the map has transparent areas.
 - WMS and WFS requests accept layer names without the workspace. If several workspaces have the same name, the layer in the default workspace is used.
+- While a database is briefly down, requests get a temporary error (HTTP 503) instead of a wrong "layer missing" error. Layers stay listed, and a server started without its database brings them back once it answers.
 
 ## What's new [ja]
 
@@ -66,6 +68,7 @@
 - WMS の地図を回転 (ANGLE)、多角形で切り抜き (CLIP) でき、描画順 (SORTBY)、地物数、解像度 (dpi) も指定できます。
 - WMS の地図を PNG8・GIF・TIFF・GeoTIFF・PDF・KMZ 形式と、透明部分があれば PNG を選ぶ JPEG/PNG 自動形式でも取得できます。
 - WMS・WFS のリクエストで、ワークスペースなしのレイヤー名を使えます。同じ名前が複数のワークスペースにある場合は、既定のワークスペースのレイヤーを使います。
+- DB が一時的に停止している間、「レイヤーがない」という誤ったエラーではなく一時障害(HTTP 503)を返します。レイヤー一覧は保たれ、DB 停止中に起動したサーバーも DB が復旧すると自動でレイヤーを戻します。
 
 ## What's new [zh]
 
@@ -87,6 +90,7 @@
 - WMS 地图可以旋转（ANGLE）、按多边形裁剪（CLIP），还可以指定绘制顺序（SORTBY）、要素数量和分辨率（dpi）。
 - WMS 地图还可输出为 PNG8、GIF、TIFF、GeoTIFF、PDF 和 KMZ，以及自动 JPEG/PNG 格式（地图有透明区域时选用 PNG）。
 - WMS 和 WFS 请求可以使用不带工作区的图层名称。如果多个工作区中有同名图层，则使用默认工作区中的图层。
+- 数据库短暂停止期间,请求返回临时故障(HTTP 503),不再误报“图层不存在”。图层列表保持不变;数据库停止时启动的服务器,也会在数据库恢复后自动恢复图层。
 
 ## What's new [zh-hant]
 
@@ -108,6 +112,7 @@
 - WMS 地圖可以旋轉（ANGLE）、依多邊形裁切（CLIP），還可以指定繪製順序（SORTBY）、圖徵數量和解析度（dpi）。
 - WMS 地圖還可輸出為 PNG8、GIF、TIFF、GeoTIFF、PDF 和 KMZ，以及自動 JPEG/PNG 格式（地圖有透明區域時選用 PNG）。
 - WMS 和 WFS 請求可以使用不含工作區的圖層名稱。如果多個工作區有同名圖層，則使用預設工作區中的圖層。
+- 資料庫短暫停止期間,請求會傳回暫時故障(HTTP 503),不再誤報「圖層不存在」。圖層清單保持不變;資料庫停止時啟動的伺服器,也會在資料庫恢復後自動恢復圖層。
 
 ## What's new [de]
 
@@ -129,6 +134,7 @@
 - WMS-Karten lassen sich drehen (ANGLE) und auf ein Polygon zuschneiden (CLIP); Zeichenreihenfolge (SORTBY), Objektanzahl und Auflösung (dpi) sind einstellbar.
 - WMS-Karten gibt es auch als PNG8, GIF, TIFF, GeoTIFF, PDF und KMZ sowie in einem automatischen JPEG/PNG-Format, das bei transparenten Bereichen PNG wählt.
 - WMS- und WFS-Anfragen akzeptieren Layernamen ohne Arbeitsbereich. Gibt es den Namen in mehreren Arbeitsbereichen, wird der Layer des Standardarbeitsbereichs verwendet.
+- Ist eine Datenbank kurz nicht erreichbar, erhalten Anfragen einen vorübergehenden Fehler (HTTP 503) statt fälschlich „Layer fehlt“. Layer bleiben gelistet; ein ohne Datenbank gestarteter Server stellt sie wieder her, sobald sie antwortet.
 
 ## What's new [fr]
 
@@ -150,6 +156,7 @@
 - Les cartes WMS peuvent être tournées (ANGLE) et découpées selon un polygone (CLIP) ; l'ordre de dessin (SORTBY), le nombre d'entités et la résolution (dpi) sont réglables.
 - Les cartes WMS sont aussi disponibles en PNG8, GIF, TIFF, GeoTIFF, PDF et KMZ, ainsi que dans un format JPEG/PNG automatique qui choisit PNG si la carte a des zones transparentes.
 - Les requêtes WMS et WFS acceptent les noms de couche sans espace de travail. Si plusieurs espaces de travail ont le même nom, la couche de l'espace par défaut est utilisée.
+- Pendant une brève panne de la base de données, les requêtes reçoivent une erreur temporaire (HTTP 503) au lieu d'un faux « couche absente ». Les couches restent listées, et un serveur démarré sans sa base les rétablit dès qu'elle répond.
 
 ## What's new [es]
 
@@ -171,6 +178,7 @@
 - Los mapas WMS se pueden girar (ANGLE) y recortar con un polígono (CLIP), y se puede indicar el orden de dibujo (SORTBY), el número de objetos y la resolución (dpi).
 - Los mapas WMS también están disponibles en PNG8, GIF, TIFF, GeoTIFF, PDF y KMZ, y en un formato JPEG/PNG automático que elige PNG si hay zonas transparentes.
 - Las peticiones WMS y WFS admiten nombres de capa sin el espacio de trabajo. Si varios espacios tienen el mismo nombre, se usa la capa del espacio de trabajo predeterminado.
+- Durante una caída breve de la base de datos, las solicitudes reciben un error temporal (HTTP 503) en lugar de un falso «capa inexistente». Las capas siguen en la lista y un servidor iniciado sin su base las recupera cuando esta responde.
 
 ## What's new [pt]
 
@@ -192,6 +200,7 @@
 - Os mapas WMS podem ser rodados (ANGLE) e recortados por um polígono (CLIP), e é possível definir a ordem de desenho (SORTBY), o número de feições e a resolução (dpi).
 - Os mapas WMS também estão disponíveis em PNG8, GIF, TIFF, GeoTIFF, PDF e KMZ, e num formato JPEG/PNG automático que escolhe PNG quando há zonas transparentes.
 - Os pedidos WMS e WFS aceitam nomes de camada sem o espaço de trabalho. Se vários espaços tiverem o mesmo nome, é usada a camada do espaço de trabalho predefinido.
+- Durante uma breve queda da base de dados, os pedidos recebem um erro temporário (HTTP 503) em vez de um falso “camada inexistente”. As camadas continuam listadas, e um servidor iniciado sem a base recupera-as quando ela responde.
 
 ## What's new [it]
 
@@ -213,6 +222,7 @@
 - Le mappe WMS possono essere ruotate (ANGLE) e ritagliate con un poligono (CLIP); si possono indicare l'ordine di disegno (SORTBY), il numero di elementi e la risoluzione (dpi).
 - Le mappe WMS sono disponibili anche in PNG8, GIF, TIFF, GeoTIFF, PDF e KMZ, e in un formato JPEG/PNG automatico che sceglie PNG se ci sono aree trasparenti.
 - Le richieste WMS e WFS accettano nomi di layer senza lo spazio di lavoro. Se più spazi di lavoro hanno lo stesso nome, si usa il layer di quello predefinito.
+- Durante una breve interruzione del database, le richieste ricevono un errore temporaneo (HTTP 503) invece di un errato «layer mancante». I layer restano in elenco e un server avviato senza database li ripristina appena questo risponde.
 
 ## What's new [ru]
 
@@ -234,6 +244,7 @@
 - Карты WMS можно поворачивать (ANGLE) и обрезать по многоугольнику (CLIP), а также задавать порядок отрисовки (SORTBY), число объектов и разрешение (dpi).
 - Карты WMS доступны также в форматах PNG8, GIF, TIFF, GeoTIFF, PDF и KMZ и в автоматическом формате JPEG/PNG, который выбирает PNG при наличии прозрачных областей.
 - Запросы WMS и WFS принимают имена слоёв без рабочей области. Если имя есть в нескольких рабочих областях, используется слой из области по умолчанию.
+- Пока база данных ненадолго недоступна, запросы получают временную ошибку (HTTP 503), а не ложное «слой отсутствует». Слои остаются в списке, а сервер, запущенный без базы, сам вернёт их, когда она ответит.
 
 ## What's new [uk]
 
@@ -255,6 +266,7 @@
 - Карти WMS можна повертати (ANGLE) й обрізати за багатокутником (CLIP), а також задавати порядок малювання (SORTBY), кількість об'єктів і роздільність (dpi).
 - Карти WMS доступні також у форматах PNG8, GIF, TIFF, GeoTIFF, PDF і KMZ та в автоматичному форматі JPEG/PNG, який вибирає PNG за наявності прозорих ділянок.
 - Запити WMS і WFS приймають назви шарів без робочої області. Якщо назва є в кількох робочих областях, використовується шар із типової.
+- Поки база даних тимчасово недоступна, запити отримують тимчасову помилку (HTTP 503), а не хибне «шар відсутній». Шари лишаються у списку, а сервер, запущений без бази, сам поверне їх, коли вона відповість.
 
 ## What's new [pl]
 
@@ -276,6 +288,7 @@
 - Mapy WMS można obracać (ANGLE) i przycinać do wielokąta (CLIP), a także ustawić kolejność rysowania (SORTBY), liczbę obiektów i rozdzielczość (dpi).
 - Mapy WMS są dostępne również jako PNG8, GIF, TIFF, GeoTIFF, PDF i KMZ oraz w automatycznym formacie JPEG/PNG, który wybiera PNG, gdy mapa ma przezroczyste obszary.
 - Żądania WMS i WFS przyjmują nazwy warstw bez obszaru roboczego. Jeśli nazwa występuje w kilku obszarach, używana jest warstwa z domyślnego.
+- Podczas krótkiej przerwy w działaniu bazy danych żądania otrzymują błąd tymczasowy (HTTP 503) zamiast błędnego „brak warstwy”. Warstwy pozostają na liście, a serwer uruchomiony bez bazy przywraca je, gdy baza odpowie.
 
 ## What's new [cs]
 
@@ -297,6 +310,7 @@
 - Mapy WMS lze otočit (ANGLE) a oříznout polygonem (CLIP) a lze nastavit pořadí kreslení (SORTBY), počet prvků a rozlišení (dpi).
 - Mapy WMS jsou k dispozici také jako PNG8, GIF, TIFF, GeoTIFF, PDF a KMZ a v automatickém formátu JPEG/PNG, který při průhledných oblastech zvolí PNG.
 - Požadavky WMS a WFS přijímají názvy vrstev bez pracovního prostoru. Pokud je název ve více prostorech, použije se vrstva z výchozího.
+- Při krátkém výpadku databáze dostanou požadavky dočasnou chybu (HTTP 503) místo mylného „vrstva chybí“. Vrstvy zůstávají v seznamu a server spuštěný bez databáze je obnoví, jakmile databáze odpoví.
 
 ## What's new [hu]
 
@@ -318,6 +332,7 @@
 - A WMS-térképek elforgathatók (ANGLE) és sokszöggel kivághatók (CLIP), továbbá megadható a rajzolási sorrend (SORTBY), az elemek száma és a felbontás (dpi).
 - A WMS-térképek PNG8, GIF, TIFF, GeoTIFF, PDF és KMZ formátumban is elérhetők, valamint automatikus JPEG/PNG formátumban, amely átlátszó részek esetén PNG-t választ.
 - A WMS- és WFS-kérések munkaterület nélküli rétegneveket is elfogadnak. Ha több munkaterületen is van ilyen név, az alapértelmezett munkaterület rétege érvényes.
+- Az adatbázis rövid leállásakor a kérések átmeneti hibát (HTTP 503) kapnak a téves „hiányzó réteg” helyett. A rétegek a listában maradnak, az adatbázis nélkül indított kiszolgáló pedig visszaállítja őket, amint az válaszol.
 
 ## What's new [ro]
 
@@ -339,6 +354,7 @@
 - Hărțile WMS pot fi rotite (ANGLE) și decupate după un poligon (CLIP), iar ordinea de desenare (SORTBY), numărul de elemente și rezoluția (dpi) pot fi stabilite.
 - Hărțile WMS sunt disponibile și ca PNG8, GIF, TIFF, GeoTIFF, PDF și KMZ, precum și într-un format JPEG/PNG automat care alege PNG dacă există zone transparente.
 - Cererile WMS și WFS acceptă nume de straturi fără spațiul de lucru. Dacă mai multe spații au același nume, se folosește stratul din spațiul de lucru implicit.
+- În timpul unei scurte întreruperi a bazei de date, cererile primesc o eroare temporară (HTTP 503) în locul falsului „strat inexistent”. Straturile rămân listate, iar un server pornit fără bază le restabilește când aceasta răspunde.
 
 ## What's new [nl]
 
@@ -360,6 +376,7 @@
 - WMS-kaarten kunnen worden gedraaid (ANGLE) en op een polygoon bijgesneden (CLIP); de tekenvolgorde (SORTBY), het aantal objecten en de resolutie (dpi) zijn instelbaar.
 - WMS-kaarten zijn ook beschikbaar als PNG8, GIF, TIFF, GeoTIFF, PDF en KMZ, en in een automatisch JPEG/PNG-formaat dat PNG kiest bij transparante delen.
 - WMS- en WFS-verzoeken accepteren laagnamen zonder werkruimte. Als meerdere werkruimten dezelfde naam hebben, wordt de laag in de standaardwerkruimte gebruikt.
+- Als een database even niet bereikbaar is, krijgen verzoeken een tijdelijke fout (HTTP 503) in plaats van een onterechte ‘laag ontbreekt’. Lagen blijven in de lijst; een server die zonder database start, herstelt ze zodra die antwoordt.
 
 ## What's new [sv]
 
@@ -381,6 +398,7 @@
 - WMS-kartor kan roteras (ANGLE) och beskäras med en polygon (CLIP), och du kan ange ritordning (SORTBY), antal objekt och upplösning (dpi).
 - WMS-kartor finns även som PNG8, GIF, TIFF, GeoTIFF, PDF och KMZ samt i ett automatiskt JPEG/PNG-format som väljer PNG när kartan har genomskinliga delar.
 - WMS- och WFS-förfrågningar accepterar lagernamn utan arbetsyta. Om flera arbetsytor har samma namn används lagret i standardarbetsytan.
+- När en databas tillfälligt ligger nere får förfrågningar ett tillfälligt fel (HTTP 503) i stället för ett felaktigt ”lagret saknas”. Lagren finns kvar i listan, och en server som startats utan databasen återställer dem när den svarar.
 
 ## What's new [da]
 
@@ -402,6 +420,7 @@
 - WMS-kort kan roteres (ANGLE) og beskæres med en polygon (CLIP), og du kan angive tegnerækkefølge (SORTBY), antal objekter og opløsning (dpi).
 - WMS-kort fås også som PNG8, GIF, TIFF, GeoTIFF, PDF og KMZ samt i et automatisk JPEG/PNG-format, der vælger PNG, når kortet har gennemsigtige områder.
 - WMS- og WFS-anmodninger accepterer lagnavne uden arbejdsområde. Hvis flere arbejdsområder har samme navn, bruges laget i standardarbejdsområdet.
+- Når en database kortvarigt er nede, får forespørgsler en midlertidig fejl (HTTP 503) i stedet for et forkert »laget mangler«. Lagene bliver på listen, og en server startet uden databasen gendanner dem, når den svarer.
 
 ## What's new [nb]
 
@@ -423,6 +442,7 @@
 - WMS-kart kan roteres (ANGLE) og beskjæres med et polygon (CLIP), og du kan angi tegnerekkefølge (SORTBY), antall objekter og oppløsning (dpi).
 - WMS-kart finnes også som PNG8, GIF, TIFF, GeoTIFF, PDF og KMZ, og i et automatisk JPEG/PNG-format som velger PNG når kartet har gjennomsiktige områder.
 - WMS- og WFS-forespørsler godtar lagnavn uten arbeidsområde. Hvis flere arbeidsområder har samme navn, brukes laget i standardarbeidsområdet.
+- Når en database er nede en kort stund, får forespørsler en midlertidig feil (HTTP 503) i stedet for en feilaktig «laget mangler». Lagene blir stående i listen, og en server startet uten databasen gjenoppretter dem når den svarer.
 
 ## What's new [fi]
 
@@ -444,6 +464,7 @@
 - WMS-karttoja voi kiertää (ANGLE) ja rajata monikulmiolla (CLIP), ja piirtojärjestyksen (SORTBY), kohteiden määrän ja tarkkuuden (dpi) voi määrittää.
 - WMS-kartat saa myös muodoissa PNG8, GIF, TIFF, GeoTIFF, PDF ja KMZ sekä automaattisessa JPEG/PNG-muodossa, joka valitsee PNG:n, jos kartassa on läpinäkyviä alueita.
 - WMS- ja WFS-pyynnöissä voi käyttää tason nimeä ilman työtilaa. Jos sama nimi on useassa työtilassa, käytetään oletustyötilan tasoa.
+- Kun tietokanta on hetken poissa käytöstä, pyynnöt saavat tilapäisen virheen (HTTP 503) virheellisen ”taso puuttuu” -ilmoituksen sijaan. Tasot pysyvät luettelossa, ja ilman tietokantaa käynnistetty palvelin palauttaa ne, kun se vastaa.
 
 ## What's new [el]
 
@@ -465,6 +486,7 @@
 - Οι χάρτες WMS μπορούν να περιστραφούν (ANGLE) και να αποκοπούν με πολύγωνο (CLIP), και ορίζονται η σειρά σχεδίασης (SORTBY), το πλήθος στοιχείων και η ανάλυση (dpi).
 - Οι χάρτες WMS διατίθενται και ως PNG8, GIF, TIFF, GeoTIFF, PDF και KMZ, καθώς και σε αυτόματη μορφή JPEG/PNG που επιλέγει PNG όταν υπάρχουν διαφανείς περιοχές.
 - Τα αιτήματα WMS και WFS δέχονται ονόματα επιπέδων χωρίς τον χώρο εργασίας. Αν το ίδιο όνομα υπάρχει σε πολλούς χώρους, χρησιμοποιείται το επίπεδο του προεπιλεγμένου.
+- Όσο μια βάση δεδομένων είναι προσωρινά εκτός λειτουργίας, τα αιτήματα λαμβάνουν προσωρινό σφάλμα (HTTP 503) αντί για λανθασμένο «το επίπεδο λείπει». Τα επίπεδα μένουν στη λίστα και επανέρχονται μόνα τους σε διακομιστή που ξεκίνησε χωρίς τη βάση.
 
 ## What's new [tr]
 
@@ -486,6 +508,7 @@
 - WMS haritaları döndürülebilir (ANGLE) ve bir çokgenle kırpılabilir (CLIP); çizim sırası (SORTBY), nesne sayısı ve çözünürlük (dpi) belirtilebilir.
 - WMS haritaları PNG8, GIF, TIFF, GeoTIFF, PDF ve KMZ olarak ve saydam alan varsa PNG seçen otomatik JPEG/PNG biçiminde de alınabilir.
 - WMS ve WFS istekleri çalışma alanı olmadan katman adlarını kabul eder. Aynı ad birden çok çalışma alanında varsa varsayılan çalışma alanındaki katman kullanılır.
+- Veritabanı kısa süre kapalıyken istekler yanlış “katman yok” hatası yerine geçici hata (HTTP 503) alır. Katmanlar listede kalır; veritabanı olmadan başlatılan sunucu, veritabanı yanıt verince katmanları kendiliğinden geri getirir.
 
 ## What's new [id]
 
@@ -507,6 +530,7 @@
 - Peta WMS dapat diputar (ANGLE) dan dipotong dengan poligon (CLIP), serta dapat diatur urutan gambar (SORTBY), jumlah fitur, dan resolusinya (dpi).
 - Peta WMS juga tersedia sebagai PNG8, GIF, TIFF, GeoTIFF, PDF, dan KMZ, serta dalam format JPEG/PNG otomatis yang memilih PNG bila ada area transparan.
 - Permintaan WMS dan WFS menerima nama layer tanpa ruang kerja. Jika beberapa ruang kerja memiliki nama yang sama, layer di ruang kerja default yang digunakan.
+- Saat basis data berhenti sebentar, permintaan menerima galat sementara (HTTP 503), bukan galat keliru “layer tidak ada”. Layer tetap terdaftar, dan server yang dijalankan tanpa basis data memulihkannya begitu basis data menjawab.
 
 ## What's new [vi]
 
@@ -528,3 +552,4 @@
 - Bản đồ WMS có thể xoay (ANGLE) và cắt theo đa giác (CLIP), đồng thời đặt được thứ tự vẽ (SORTBY), số đối tượng và độ phân giải (dpi).
 - Bản đồ WMS còn có ở dạng PNG8, GIF, TIFF, GeoTIFF, PDF và KMZ, cùng định dạng JPEG/PNG tự động chọn PNG khi bản đồ có vùng trong suốt.
 - Yêu cầu WMS và WFS chấp nhận tên lớp không kèm không gian làm việc. Nếu nhiều không gian làm việc có cùng tên, lớp trong không gian mặc định được dùng.
+- Khi cơ sở dữ liệu tạm ngừng, yêu cầu nhận lỗi tạm thời (HTTP 503) thay vì lỗi sai “không có lớp”. Danh sách lớp được giữ nguyên, và máy chủ khởi động khi thiếu cơ sở dữ liệu sẽ tự khôi phục các lớp khi cơ sở dữ liệu trả lời.

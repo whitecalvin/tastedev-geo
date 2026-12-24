@@ -4251,6 +4251,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
         transaction_handles::check_before_commit(&summary, plan, false)?;
         return match release_token_bounded(locks, lock_id, owner).await {
             Ok(true) => Ok(summary),
+            Err(WfsError::StoreUnavailable) => Err(WfsError::StoreUnavailable),
             Ok(false) | Err(_) => Err(WfsError::LockHasExpired),
         };
     }
@@ -4277,15 +4278,12 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     let mut transaction = store
         .begin_for_types(context, TransactionMode::ReadWrite, &targets)
         .await
-        .map_err(|_| WfsError::InvalidQuery)?;
+        .map_err(edit_error)?;
     if let Some(intent) = &context.edit_intent {
         let claim = transaction.claim_edit(intent).await;
         match claim {
             Ok(Some(receipt)) => {
-                transaction
-                    .rollback()
-                    .await
-                    .map_err(|_| WfsError::InvalidQuery)?;
+                transaction.rollback().await.map_err(edit_error)?;
                 if receipt.scope != intent.scope {
                     return Err(WfsError::InvalidParameter("EDIT_SCOPE"));
                 }
@@ -4303,17 +4301,14 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                 return Ok(summary);
             }
             Ok(None) => {}
-            Err(_) => {
+            Err(error) => {
                 let _ = transaction.rollback().await;
-                return Err(WfsError::InvalidQuery);
+                return Err(edit_error(error));
             }
         }
     }
     if let Err(error) = transaction_handles::validate_plan_budget(plan) {
-        transaction
-            .rollback()
-            .await
-            .map_err(|_| WfsError::InvalidQuery)?;
+        transaction.rollback().await.map_err(edit_error)?;
         return Err(error);
     }
     let mutation_permit = match begin_transaction_mutation_permit(
@@ -4326,10 +4321,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     {
         Ok(permit) => permit,
         Err(error) => {
-            transaction
-                .rollback()
-                .await
-                .map_err(|_| WfsError::InvalidQuery)?;
+            transaction.rollback().await.map_err(edit_error)?;
             return Err(error);
         }
     };
@@ -4388,7 +4380,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                     }
                     Ok(())
                 })
-                .map_err(|_| WfsError::InvalidQuery),
+                .map_err(edit_error),
             TransactionOperation::Update { query, values } => {
                 let before = if versions.is_some() {
                     transaction_features(transaction.as_mut(), context, query).await
@@ -4407,7 +4399,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                             transaction
                                 .insert(context, &query.type_name, vec![after.clone()])
                                 .await
-                                .map_err(|_| WfsError::InvalidQuery)
+                                .map_err(edit_error)
                                 .and_then(|ids| {
                                     if ids.len() != 1
                                         || !inserted_identifiers_fit(store, &query.type_name, &ids)
@@ -4430,13 +4422,13 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                                 .map(|count| {
                                     summary.updated = summary.updated.saturating_add(count);
                                 })
-                                .map_err(|_| WfsError::InvalidQuery)
+                                .map_err(edit_error)
                         }
                     }
                     Ok(before) => transaction
                         .update(context, query.clone(), values.clone())
                         .await
-                        .map_err(|_| WfsError::InvalidQuery)
+                        .map_err(edit_error)
                         .and_then(|count| {
                             if usize::try_from(count).ok() != Some(before.len()) {
                                 return Err(WfsError::InvalidQuery);
@@ -4475,7 +4467,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                                 }
                             }));
                         })
-                        .map_err(|_| WfsError::InvalidQuery),
+                        .map_err(edit_error),
                 }
             }
             TransactionOperation::Replace {
@@ -4492,7 +4484,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                         transaction
                             .insert(context, type_name, vec![feature.clone()])
                             .await
-                            .map_err(|_| WfsError::InvalidQuery)
+                            .map_err(edit_error)
                             .and_then(|ids| {
                                 if ids.len() != 1 {
                                     return Err(WfsError::InvalidQuery);
@@ -4522,7 +4514,7 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                     Ok(1) => transaction
                         .insert(context, type_name, vec![feature.clone()])
                         .await
-                        .map_err(|_| WfsError::InvalidQuery)
+                        .map_err(edit_error)
                         .and_then(|ids| {
                             if ids.len() != 1 || !inserted_identifiers_fit(store, type_name, &ids) {
                                 return Err(WfsError::InvalidQuery);
@@ -4543,20 +4535,21 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
                             });
                             Ok(())
                         }),
-                    Ok(_) | Err(_) => Err(WfsError::InvalidQuery),
+                    Ok(_) => Err(WfsError::InvalidQuery),
+                    Err(error) => Err(edit_error(error)),
                 },
             },
         };
-        if result.is_err() {
+        if let Err(error) = result {
             let rollback_result = transaction.rollback().await;
             let permit_result = match (lock_authorization, mutation_permit.as_ref()) {
                 (Some((locks, _)), Some(guard)) => end_mutation_bounded(locks, &guard.permit).await,
                 _ => Ok(()),
             };
-            if rollback_result.is_err() || permit_result.is_err() {
-                return Err(WfsError::InvalidQuery);
-            }
-            return Err(WfsError::InvalidQuery);
+            return Err(match (error, rollback_result, permit_result) {
+                (WfsError::StoreUnavailable, ..) => WfsError::StoreUnavailable,
+                _ => WfsError::InvalidQuery,
+            });
         }
     }
     if let Err(error) = transaction_handles::check_before_commit(
@@ -4576,13 +4569,13 @@ async fn execute_transaction_internal<S: VectorStore + ?Sized>(
     }
     if let Some(intent) = &context.edit_intent {
         let result = serde_json::to_string(&summary).map_err(|_| WfsError::InvalidQuery)?;
-        if transaction.record_edit(intent, &result).await.is_err() {
+        if let Err(error) = transaction.record_edit(intent, &result).await {
             let _ = transaction.rollback().await;
             if let (Some((locks, _)), Some(guard)) = (lock_authorization, mutation_permit.as_ref())
             {
                 let _ = end_mutation_bounded(locks, &guard.permit).await;
             }
-            return Err(WfsError::InvalidQuery);
+            return Err(edit_error(error));
         }
     }
     if transaction.commit().await.is_err() {
@@ -4699,14 +4692,10 @@ async fn transaction_features(
     let stream = transaction
         .query(context, query.clone())
         .await
-        .map_err(|_| WfsError::InvalidQuery)?;
+        .map_err(edit_error)?;
     let mut stream = BoundedFeatureStream::new(stream, context);
     let mut features = Vec::new();
-    while let Some(feature) = stream
-        .try_next()
-        .await
-        .map_err(|_| WfsError::InvalidQuery)?
-    {
+    while let Some(feature) = stream.try_next().await.map_err(edit_error)? {
         features.push(feature);
     }
     Ok(features)
@@ -4775,13 +4764,9 @@ async fn transaction_mutation_keys(
         let stream = transaction
             .query(context, query.clone())
             .await
-            .map_err(|_| WfsError::InvalidQuery)?;
+            .map_err(edit_error)?;
         let mut stream = BoundedFeatureStream::new(stream, context);
-        while let Some(feature) = stream
-            .try_next()
-            .await
-            .map_err(|_| WfsError::InvalidQuery)?
-        {
+        while let Some(feature) = stream.try_next().await.map_err(edit_error)? {
             extend_extent(
                 extents.entry(query.type_name.clone()).or_default(),
                 feature.values.values(),
@@ -4958,6 +4943,8 @@ pub enum WfsError {
     OutputLimit,
     #[error("WFS query or feature stream is invalid")]
     InvalidQuery,
+    #[error("The data store is unavailable for now")]
+    StoreUnavailable,
     #[error("indexed feature record is unavailable")]
     UnavailableFeatureRecord,
     #[error("WFS query exceeds the configured resource limit")]
@@ -4980,6 +4967,16 @@ fn store_error(error: &StoreError) -> WfsError {
         | StoreError::ScanLimitExceeded
         | StoreError::RasterLimitExceeded => WfsError::ResourceLimit,
         StoreError::UnavailableFeatureRecord => WfsError::UnavailableFeatureRecord,
+        StoreError::Unavailable => WfsError::StoreUnavailable,
+        _ => WfsError::InvalidQuery,
+    }
+}
+
+/// Of a transaction's statements before its commit.
+#[allow(clippy::needless_pass_by_value)] // for `map_err`
+fn edit_error(error: StoreError) -> WfsError {
+    match error {
+        StoreError::Unavailable => WfsError::StoreUnavailable,
         _ => WfsError::InvalidQuery,
     }
 }
@@ -19997,6 +19994,129 @@ mod tests {
             execute_transaction(&read_only, &QueryContext::new("tx-denied", 10), &plan).await,
             Err(WfsError::InvalidQuery)
         );
+    }
+
+    struct AwayStore {
+        inner: AtomicStore,
+        at: &'static str,
+    }
+
+    struct AwayTransaction {
+        inner: Box<dyn Transaction>,
+        at: &'static str,
+    }
+
+    impl AwayStore {
+        fn answer(at: &str, step: &str) -> Result<(), StoreError> {
+            if at == step {
+                Err(StoreError::Unavailable)
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    #[async_trait]
+    impl VectorStore for AwayStore {
+        fn capabilities(&self) -> Capabilities {
+            self.inner.capabilities()
+        }
+        async fn feature_types(&self, c: &QueryContext) -> Result<Vec<FeatureType>, StoreError> {
+            self.inner.feature_types(c).await
+        }
+        async fn schema(&self, c: &QueryContext, name: &str) -> Result<FeatureType, StoreError> {
+            self.inner.schema(c, name).await
+        }
+        async fn query(&self, c: &QueryContext, q: Query) -> Result<FeatureStream, StoreError> {
+            self.inner.query(c, q).await
+        }
+        async fn begin(
+            &self,
+            c: &QueryContext,
+            mode: TransactionMode,
+        ) -> Result<Box<dyn Transaction>, StoreError> {
+            Self::answer(self.at, "begin")?;
+            Ok(Box::new(AwayTransaction {
+                inner: self.inner.begin(c, mode).await?,
+                at: self.at,
+            }))
+        }
+    }
+
+    #[async_trait]
+    impl Transaction for AwayTransaction {
+        async fn query(&mut self, c: &QueryContext, q: Query) -> Result<FeatureStream, StoreError> {
+            self.inner.query(c, q).await
+        }
+        async fn insert(
+            &mut self,
+            c: &QueryContext,
+            name: &str,
+            features: Vec<Feature>,
+        ) -> Result<Vec<String>, StoreError> {
+            self.inner.insert(c, name, features).await
+        }
+        async fn update(
+            &mut self,
+            c: &QueryContext,
+            q: Query,
+            values: BTreeMap<String, Value>,
+        ) -> Result<u64, StoreError> {
+            self.inner.update(c, q, values).await
+        }
+        async fn delete(&mut self, c: &QueryContext, q: Query) -> Result<u64, StoreError> {
+            AwayStore::answer(self.at, "delete")?;
+            self.inner.delete(c, q).await
+        }
+        async fn commit(self: Box<Self>) -> Result<(), StoreError> {
+            // What a backend answers when the connection is lost during the commit.
+            if self.at == "commit" {
+                return Err(StoreError::TransactionFailed);
+            }
+            self.inner.commit().await
+        }
+        async fn rollback(self: Box<Self>) -> Result<(), StoreError> {
+            Err(StoreError::Unavailable)
+        }
+    }
+
+    #[tokio::test]
+    async fn only_an_edit_that_was_not_saved_is_answered_as_a_store_that_is_away() {
+        let schema = catalog().feature_types[0].schema.clone();
+        let plan = TransactionPlan {
+            handles: TransactionHandles::default(),
+            response_limit: None,
+            version: V200,
+            lock_id: None,
+            release_action: LockAction::All,
+            operations: vec![TransactionOperation::Delete {
+                query: Query {
+                    type_name: "roads".to_owned(),
+                    properties: None,
+                    predicate: None,
+                    bbox: None,
+                    sort: Vec::new(),
+                    offset: 0,
+                    limit: None,
+                },
+            }],
+        };
+        for (at, expected) in [
+            ("begin", WfsError::StoreUnavailable),
+            ("delete", WfsError::StoreUnavailable),
+            // It may have been saved: sending it again could apply it twice.
+            ("commit", WfsError::InvalidQuery),
+        ] {
+            let store = AwayStore {
+                inner: atomic_store(schema.clone(), Arc::default(), false, true),
+                at,
+            };
+            assert_eq!(
+                execute_transaction(&store, &QueryContext::new("away", 10), &plan).await,
+                Err(expected),
+                "{at}"
+            );
+        }
     }
 
     #[tokio::test]

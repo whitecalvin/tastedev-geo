@@ -107,6 +107,8 @@ pub enum WmsError {
     ResourceLimit,
     #[error("WMS data service failed")]
     StoreFailure,
+    #[error("The data store is unavailable for now")]
+    StoreUnavailable,
     #[error("GetMap rendering failed")]
     RenderFailure,
     #[error("GetMap rendering failed")]
@@ -140,6 +142,11 @@ impl WmsError {
             | Self::RenderFailure
             | Self::RasterFailure(_) => OgcException {
                 code: "NoApplicableCode",
+                locator: None,
+                message: self.to_string(),
+            },
+            Self::StoreUnavailable => OgcException {
+                code: tastegeo_ogc_common::STORE_UNAVAILABLE,
                 locator: None,
                 message: self.to_string(),
             },
@@ -216,6 +223,7 @@ fn store_error(error: &StoreError) -> WmsError {
         | StoreError::UnsupportedCapability(_)
         | StoreError::InvalidQuery => WmsError::InvalidLayerInput,
         StoreError::InvalidFeature | StoreError::InvalidRasterChunk => WmsError::InvalidFeatureData,
+        StoreError::Unavailable => WmsError::StoreUnavailable,
         StoreError::InvalidSchema
         | StoreError::Cancelled
         | StoreError::TransactionFailed
@@ -1536,6 +1544,11 @@ async fn draw_batches(
                     }
                     // What was read before a failure is still drawn.
                     let next = opened.fill(limits.max_features_per_layer, context).await;
+                    // Except when the store went away: the whole map can be drawn a moment later,
+                    // and part of it would stay in the tile cache.
+                    if next == Err(WmsError::StoreUnavailable) {
+                        return Err(WmsError::StoreUnavailable);
+                    }
                     if next.is_err() {
                         incomplete.push(requested.name.clone());
                     }
@@ -1686,6 +1699,9 @@ impl OpenLayer<'_> {
             }
             // What was read before a failure still counts.
             let next = self.fill(max, context).await;
+            if next == Err(WmsError::StoreUnavailable) {
+                return Err(WmsError::StoreUnavailable);
+            }
             complete &= next.is_ok();
             more = next.unwrap_or(false);
         }

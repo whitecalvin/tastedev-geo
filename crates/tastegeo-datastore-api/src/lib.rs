@@ -3569,6 +3569,9 @@ pub enum StoreError {
     TransactionConflict,
     #[error("data-store backend failed")]
     Backend,
+    /// The database is away for now. Nothing was changed, so the request can be sent again.
+    #[error("data store is unavailable for now")]
+    Unavailable,
     #[error("data-store index references an unavailable feature record")]
     UnavailableFeatureRecord,
 }

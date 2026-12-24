@@ -19,8 +19,38 @@ pub enum TransportPolicy {
     ExplicitCleartext,
 }
 
-#[derive(Debug)]
-pub struct TransportError;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransportError {
+    /// The configuration or the credentials are wrong; trying again does not help.
+    Refused,
+    /// The database is away for now (stopped, restarting, unreachable, or full).
+    Unavailable,
+}
+
+/// Whether `error` means the database is away, rather than that it rejected the statement.
+#[must_use]
+pub fn is_outage(error: &tokio_postgres::Error) -> bool {
+    match error.code() {
+        Some(code) => is_outage_code(code),
+        None => {
+            error.is_closed()
+                || std::error::Error::source(error)
+                    .is_some_and(<dyn std::error::Error>::is::<std::io::Error>)
+        }
+    }
+}
+
+fn is_outage_code(code: &SqlState) -> bool {
+    // Class 08 holds the connection exceptions.
+    code.code().starts_with("08")
+        || [
+            SqlState::ADMIN_SHUTDOWN,
+            SqlState::CRASH_SHUTDOWN,
+            SqlState::CANNOT_CONNECT_NOW,
+            SqlState::TOO_MANY_CONNECTIONS,
+        ]
+        .contains(code)
+}
 
 const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -45,11 +75,11 @@ fn connection_timeout(config: &Config) -> Duration {
 /// # Errors
 /// Returns a non-disclosing error for invalid configuration or a downgrade-capable SSL mode.
 pub fn policy(connection_url: &str) -> Result<TransportPolicy, TransportError> {
-    let config = Config::from_str(connection_url).map_err(|_| TransportError)?;
+    let config = Config::from_str(connection_url).map_err(|_| TransportError::Refused)?;
     match config.get_ssl_mode() {
         SslMode::Require => Ok(TransportPolicy::VerifiedTls),
         SslMode::Disable => Ok(TransportPolicy::ExplicitCleartext),
-        _ => Err(TransportError),
+        _ => Err(TransportError::Refused),
     }
 }
 
@@ -73,7 +103,7 @@ pub async fn connect_with_policy(
     connection_url: &str,
     selected: TransportPolicy,
 ) -> Result<(Client, TransportPolicy), TransportError> {
-    let mut config = Config::from_str(connection_url).map_err(|_| TransportError)?;
+    let mut config = Config::from_str(connection_url).map_err(|_| TransportError::Refused)?;
     config.ssl_mode(match selected {
         TransportPolicy::VerifiedTls => SslMode::Require,
         TransportPolicy::ExplicitCleartext => SslMode::Disable,
@@ -81,7 +111,7 @@ pub async fn connect_with_policy(
     let timeout = connection_timeout(&config);
     let client = tokio::time::timeout(timeout, connect_when_free(&config, selected))
         .await
-        .map_err(|_| TransportError)??;
+        .map_err(|_| TransportError::Unavailable)??;
     Ok((client, selected))
 }
 
@@ -96,7 +126,10 @@ async fn connect_when_free(
             Err(error) if error.code() == Some(&SqlState::TOO_MANY_CONNECTIONS) => {
                 tokio::time::sleep(BUSY_RETRY).await;
             }
-            Err(_) => return Err(TransportError),
+            Err(error) if error.code().is_none_or(is_outage_code) => {
+                return Err(TransportError::Unavailable);
+            }
+            Err(_) => return Err(TransportError::Refused),
         }
     }
 }
@@ -153,12 +186,12 @@ fn tls_connector() -> Result<MakeRustlsConnect, TransportError> {
         add_root_file(&mut roots, Path::new(&path))?;
     }
     if roots.is_empty() {
-        return Err(TransportError);
+        return Err(TransportError::Refused);
     }
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
-        .map_err(|_| TransportError)?
+        .map_err(|_| TransportError::Refused)?
         .with_root_certificates(roots)
         .with_no_client_auth();
     Ok(MakeRustlsConnect::new(config))
@@ -168,34 +201,38 @@ fn add_root_file(roots: &mut RootCertStore, path: &Path) -> Result<(), Transport
     const MAX_BYTES: usize = 1_048_576;
     let name = path.as_os_str().to_string_lossy();
     if !path.is_absolute() || name.starts_with("\\\\") || name.starts_with("//") {
-        return Err(TransportError);
+        return Err(TransportError::Refused);
     }
     if !std::fs::metadata(path)
-        .map_err(|_| TransportError)?
+        .map_err(|_| TransportError::Refused)?
         .is_file()
     {
-        return Err(TransportError);
+        return Err(TransportError::Refused);
     }
-    let file = std::fs::File::open(path).map_err(|_| TransportError)?;
-    if !file.metadata().map_err(|_| TransportError)?.is_file() {
-        return Err(TransportError);
+    let file = std::fs::File::open(path).map_err(|_| TransportError::Refused)?;
+    if !file
+        .metadata()
+        .map_err(|_| TransportError::Refused)?
+        .is_file()
+    {
+        return Err(TransportError::Refused);
     }
     let mut bytes = Vec::new();
     file.take((MAX_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
-        .map_err(|_| TransportError)?;
+        .map_err(|_| TransportError::Refused)?;
     if bytes.len() > MAX_BYTES {
-        return Err(TransportError);
+        return Err(TransportError::Refused);
     }
     let mut count = 0;
     for cert in CertificateDer::pem_slice_iter(&bytes) {
         roots
-            .add(cert.map_err(|_| TransportError)?)
-            .map_err(|_| TransportError)?;
+            .add(cert.map_err(|_| TransportError::Refused)?)
+            .map_err(|_| TransportError::Refused)?;
         count += 1;
     }
     if count == 0 {
-        return Err(TransportError);
+        return Err(TransportError::Refused);
     }
     Ok(())
 }
@@ -203,6 +240,29 @@ fn add_root_file(roots: &mut RootCertStore, path: &Path) -> Result<(), Transport
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_database_that_is_away_is_told_from_a_wrong_configuration() {
+        for code in ["08006", "08P01", "57P01", "57P02", "57P03", "53300"] {
+            assert!(is_outage_code(&SqlState::from_code(code)), "{code}");
+        }
+        // A cancelled statement, a missing table, a wrong password, a full disk.
+        for code in ["57014", "42P01", "28P01", "53100"] {
+            assert!(!is_outage_code(&SqlState::from_code(code)), "{code}");
+        }
+        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = free.local_addr().unwrap().port();
+        drop(free);
+        let url = format!("host=127.0.0.1 port={port} user=geo dbname=geo sslmode=");
+        assert_eq!(
+            connect(&format!("{url}disable")).await.err(),
+            Some(TransportError::Unavailable)
+        );
+        assert_eq!(
+            connect(&format!("{url}prefer")).await.err(),
+            Some(TransportError::Refused)
+        );
+    }
 
     #[test]
     fn explicit_ca_file_is_local_bounded_and_not_silently_ignored() {

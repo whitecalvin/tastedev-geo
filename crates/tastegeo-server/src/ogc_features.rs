@@ -135,6 +135,17 @@ pub(crate) async fn internal(
     if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
         return Err(status.into_response());
     }
+    if status == StatusCode::SERVICE_UNAVAILABLE {
+        let mut refused = problem(
+            status,
+            tastegeo_ogc_common::STORE_UNAVAILABLE,
+            "the data store is unavailable for now",
+        );
+        if let Some(wait) = response.headers().get("retry-after") {
+            refused.headers_mut().insert("retry-after", wait.clone());
+        }
+        return Err(refused);
+    }
     let body = axum::body::to_bytes(response.into_body(), state.limits.max_output_bytes)
         .await
         .map_err(|_| {
@@ -145,6 +156,21 @@ pub(crate) async fn internal(
             )
         })?;
     Ok((status, content_type, body.to_vec()))
+}
+
+/// For a collection that is not listed: a layer whose store has not answered yet is not listed
+/// either, and the WFS tells the two apart.
+pub(crate) async fn missing_collection(
+    state: &AppState,
+    client_ip: ClientIp,
+    headers: &HeaderMap,
+    id: &str,
+) -> Response {
+    let pairs = [("REQUEST", "DescribeFeatureType"), ("TYPENAMES", id)];
+    match wfs(state, client_ip, headers, &pairs).await {
+        Err(response) if response.status() == StatusCode::SERVICE_UNAVAILABLE => response,
+        _ => problem(StatusCode::NOT_FOUND, "NotFound", "no such collection"),
+    }
 }
 
 /// A feature type the caller may read, from the WFS capabilities.
@@ -335,7 +361,7 @@ pub(crate) async fn collection(
                 "application/json",
                 &collection_json(&base, found),
             ),
-            None => problem(StatusCode::NOT_FOUND, "NotFound", "no such collection"),
+            None => missing_collection(&state, client_ip, &headers, &id).await,
         },
         Err(response) => response,
     }
@@ -539,7 +565,7 @@ pub(crate) async fn items(
     };
     match collections_of(&state, client_ip, &headers).await {
         Ok(list) if list.iter().any(|collection| collection.id == id) => {}
-        Ok(_) => return problem(StatusCode::NOT_FOUND, "NotFound", "no such collection"),
+        Ok(_) => return missing_collection(&state, client_ip, &headers, &id).await,
         Err(response) => return response,
     }
     let (limit, offset) = (query.limit.to_string(), query.offset.to_string());
@@ -579,7 +605,7 @@ pub(crate) async fn item(
 ) -> Response {
     match collections_of(&state, client_ip, &headers).await {
         Ok(list) if list.iter().any(|collection| collection.id == id) => {}
-        Ok(_) => return problem(StatusCode::NOT_FOUND, "NotFound", "no such collection"),
+        Ok(_) => return missing_collection(&state, client_ip, &headers, &id).await,
         Err(response) => return response,
     }
     let pairs = [

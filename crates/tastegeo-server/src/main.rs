@@ -102,7 +102,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     let cluster_wake = Arc::new(tokio::sync::Notify::new());
     let durable_store = durable_store.map(|store| store.with_stale_signal(cluster_wake.clone()));
     let mut reloadable =
-        ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.catalog)
+        ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.configured)
             .with_layer_rules(layer_rules)
             .with_security_directory(directory);
     if let Some(store) = durable_store {
@@ -568,7 +568,7 @@ async fn recover_durable_runtime(
             .save(&state)
             .map_err(|_| std::io::Error::other("runtime state repair failed"))?;
     }
-    recovered.catalog = state.catalog;
+    recovered.configured = state.catalog;
     Ok((recovered, Some(store), layer_rules, state.security))
 }
 
@@ -1129,7 +1129,7 @@ mod tests {
         .await
         .unwrap();
         assert!(durable.is_some());
-        assert!(recovered.catalog.stores.contains_key("demo:pending"));
+        assert!(recovered.configured.stores.contains_key("demo:pending"));
         assert_eq!(
             recovered
                 .handler

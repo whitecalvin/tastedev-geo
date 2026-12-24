@@ -9,7 +9,7 @@ use tastegeo_wfs::{
     FeatureLockBackend, FeatureLockKey, FeatureMutationPermit, LockAction, LockLeaseAcquisition,
     WfsError,
 };
-use tokio::sync::{Mutex, MutexGuard};
+use tokio::sync::{MappedMutexGuard, Mutex, MutexGuard};
 use tokio_postgres::Client;
 #[cfg(test)]
 use tokio_postgres::NoTls;
@@ -80,7 +80,8 @@ impl LockTableNames {
 }
 
 pub struct PostgisFeatureLockBackend {
-    client: Arc<Mutex<Client>>,
+    /// `None` while the database has not answered since the start.
+    client: Arc<Mutex<Option<Client>>>,
     connection_url: Option<String>,
     tables: LockTableNames,
     max_features_per_lock: usize,
@@ -90,7 +91,8 @@ pub struct PostgisFeatureLockBackend {
 }
 
 impl PostgisFeatureLockBackend {
-    /// Connects only when the operator-created lease tables already exist.
+    /// Connects only when the operator-created lease tables already exist. A database that is
+    /// away for now is connected, and its tables are verified, by the first operation.
     ///
     /// # Errors
     /// Returns a non-disclosing query error when connection, table verification, or limits fail.
@@ -108,14 +110,12 @@ impl PostgisFeatureLockBackend {
             max_active_tokens,
             max_duration,
         )?;
-        let (client, _) = tastegeo_postgis_transport::connect(connection_url)
-            .await
-            .map_err(|_| WfsError::InvalidQuery)?;
-        client
-            .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
-            .await
-            .map_err(|_| WfsError::InvalidQuery)?;
-        verify_tables(&client, &tables).await?;
+        let client = match open(connection_url, &tables).await {
+            Ok(client) => Some(client),
+            // The first operation connects; until then locks answer that the store is away.
+            Err(WfsError::StoreUnavailable) => None,
+            Err(error) => return Err(error),
+        };
         Ok(Self {
             client: Arc::new(Mutex::new(client)),
             connection_url: Some(connection_url.to_owned()),
@@ -128,29 +128,19 @@ impl PostgisFeatureLockBackend {
     }
 
     // Reconnect only before a new operation, never replay an ambiguous SQL/COMMIT.
-    async fn lock_client(&self) -> Result<MutexGuard<'_, Client>, WfsError> {
+    async fn lock_client(&self) -> Result<MappedMutexGuard<'_, Client>, WfsError> {
         let mut client = self.client.lock().await;
-        if client.is_closed() {
+        if client.as_ref().is_none_or(Client::is_closed) {
             let url = self
                 .connection_url
                 .as_deref()
                 .ok_or(WfsError::InvalidQuery)?;
-            let replacement = tokio::time::timeout(Duration::from_secs(5), async {
-                let (replacement, _) = tastegeo_postgis_transport::connect(url)
-                    .await
-                    .map_err(|_| WfsError::InvalidQuery)?;
-                replacement
-                    .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
-                    .await
-                    .map_err(|_| WfsError::InvalidQuery)?;
-                verify_tables(&replacement, &self.tables).await?;
-                Ok::<_, WfsError>(replacement)
-            })
-            .await
-            .map_err(|_| WfsError::InvalidQuery)??;
-            *client = replacement;
+            let replacement = tokio::time::timeout(Duration::from_secs(5), open(url, &self.tables))
+                .await
+                .map_err(|_| WfsError::StoreUnavailable)??;
+            *client = Some(replacement);
         }
-        Ok(client)
+        MutexGuard::try_map(client, Option::as_mut).map_err(|_| WfsError::InvalidQuery)
     }
 
     #[cfg(test)]
@@ -163,7 +153,7 @@ impl PostgisFeatureLockBackend {
         max_duration: Duration,
     ) -> Self {
         Self {
-            client: Arc::new(Mutex::new(client)),
+            client: Arc::new(Mutex::new(Some(client))),
             connection_url: None,
             tables,
             max_features_per_lock,
@@ -285,7 +275,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
                     &[&token, &owner],
                 )
                 .await
-                .map_err(|_| WfsError::InvalidQuery)?;
+                .map_err(db_error)?;
             if row.is_none() {
                 return Err(WfsError::InvalidQuery);
             }
@@ -295,7 +285,7 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
                     &[&token, &owner],
                 )
                 .await
-                .map_err(|_| WfsError::InvalidQuery)?;
+                .map_err(db_error)?;
             Ok(())
         }
         .await;
@@ -600,13 +590,25 @@ impl FeatureLockBackend for PostgisFeatureLockBackend {
     }
 }
 
+async fn open(connection_url: &str, tables: &LockTableNames) -> Result<Client, WfsError> {
+    let (client, _) = tastegeo_postgis_transport::connect(connection_url)
+        .await
+        .map_err(connect_error)?;
+    client
+        .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
+        .await
+        .map_err(db_error)?;
+    verify_tables(&client, tables).await?;
+    Ok(client)
+}
+
 /// Every caller takes the advisory lock next. A later isolation level would keep reading what was
 /// there before the lock was free, and fail when another server had changed it.
 async fn begin(client: &Client) -> Result<(), WfsError> {
     client
         .batch_execute("BEGIN ISOLATION LEVEL READ COMMITTED")
         .await
-        .map_err(|_| WfsError::InvalidQuery)
+        .map_err(db_error)
 }
 
 async fn finish<T>(client: &mut Client, result: Result<T, WfsError>) -> Result<T, WfsError> {
@@ -636,7 +638,7 @@ async fn serialize_lock_operations(
         )
         .await
         .map(|_| ())
-        .map_err(|_| WfsError::InvalidQuery)
+        .map_err(db_error)
 }
 
 async fn cleanup_expired(client: &Client, tokens: &str, mutations: &str) -> Result<(), WfsError> {
@@ -645,7 +647,7 @@ async fn cleanup_expired(client: &Client, tokens: &str, mutations: &str) -> Resu
             "DELETE FROM {tokens} WHERE expires_at <= clock_timestamp(); DELETE FROM {mutations} WHERE expires_at <= clock_timestamp();"
         ))
         .await
-        .map_err(|_| WfsError::InvalidQuery)
+        .map_err(db_error)
 }
 
 async fn ensure_capacity(
@@ -663,7 +665,7 @@ async fn ensure_capacity(
             &[],
         )
         .await
-        .map_err(|_| WfsError::InvalidQuery)?;
+        .map_err(db_error)?;
     let token_count: i64 = row.try_get(0).map_err(|_| WfsError::InvalidQuery)?;
     let feature_count: i64 = row.try_get(1).map_err(|_| WfsError::InvalidQuery)?;
     let token_count = usize::try_from(token_count).map_err(|_| WfsError::InvalidQuery)?;
@@ -742,7 +744,7 @@ async fn verify_columns(
             &[&qualified],
         )
         .await
-        .map_err(|_| WfsError::InvalidQuery)?;
+        .map_err(db_error)?;
     if rows.len() != expected.len()
         || rows.iter().zip(expected).any(|(row, expected)| {
             !matches!(row.try_get::<_, String>(0), Ok(value) if value == expected.0)
@@ -766,7 +768,7 @@ async fn verify_primary_key(
             &[&qualified],
         )
         .await
-        .map_err(|_| WfsError::InvalidQuery)?;
+        .map_err(db_error)?;
     if rows.len() != expected.len()
         || rows
             .iter()
@@ -870,8 +872,20 @@ fn quote(identifier: &str) -> String {
     format!("\"{identifier}\"")
 }
 
-fn db_error(_error: tokio_postgres::Error) -> WfsError {
-    WfsError::InvalidQuery
+#[allow(clippy::needless_pass_by_value)] // for `map_err`
+fn db_error(error: tokio_postgres::Error) -> WfsError {
+    if tastegeo_postgis_transport::is_outage(&error) {
+        WfsError::StoreUnavailable
+    } else {
+        WfsError::InvalidQuery
+    }
+}
+
+fn connect_error(error: tastegeo_postgis_transport::TransportError) -> WfsError {
+    match error {
+        tastegeo_postgis_transport::TransportError::Unavailable => WfsError::StoreUnavailable,
+        tastegeo_postgis_transport::TransportError::Refused => WfsError::InvalidQuery,
+    }
 }
 
 #[cfg(test)]

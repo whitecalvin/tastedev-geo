@@ -289,6 +289,9 @@ pub enum ParseError {
     InvalidVersion,
 }
 
+/// The exception code of a request whose data store is away for now; answered with HTTP 503.
+pub const STORE_UNAVAILABLE: &str = "ServiceUnavailable";
+
 /// Safe, service-neutral representation of an OGC exception.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OgcException {

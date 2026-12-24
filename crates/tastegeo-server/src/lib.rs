@@ -1129,6 +1129,16 @@ pub trait OwsHandler: Send + Sync {
         std::collections::BTreeSet::new()
     }
 
+    /// Those of them whose database is away and whose layers this handler cannot serve or list.
+    fn disconnected_stores(&self) -> std::collections::BTreeSet<String> {
+        std::collections::BTreeSet::new()
+    }
+
+    /// The served catalog and its open vector stores, for a handler built while a database is away.
+    fn open_stores(&self) -> Option<(&tastegeo_catalog::Catalog, &VectorStores)> {
+        None
+    }
+
     /// Describes a WMTS layer whose tiles are rendered and cached, for tile seeding.
     fn wmts_seed_layer(&self, _layer: &str) -> Option<WmtsSeedLayer> {
         None
@@ -1239,6 +1249,8 @@ pub struct ReloadableOwsHandler {
 
 pub struct StagedCatalogMutation {
     expected_generation: u64,
+    /// The handler to replace; its open stores serve on while their database is away.
+    previous: Arc<dyn OwsHandler>,
     catalog: tastegeo_catalog::Catalog,
     settings: [Option<RuntimeServiceSettings>; 4],
     /// Replacement layer rules (state restore); `None` keeps the current rules.
@@ -1533,7 +1545,7 @@ impl ReloadableOwsHandler {
                 ],
             )
         };
-        let staging = ReloadableOwsHandler::new_with_catalog(handler, catalog);
+        let staging = ReloadableOwsHandler::new_with_catalog(handler.clone(), catalog);
         mutation(&staging)?;
         let catalog = staging
             .catalog_snapshot()
@@ -1541,6 +1553,7 @@ impl ReloadableOwsHandler {
             .ok_or_else(E::unavailable)?;
         Ok(StagedCatalogMutation {
             expected_generation,
+            previous: handler,
             catalog,
             settings,
             layer_rules: None,
@@ -1566,6 +1579,7 @@ impl ReloadableOwsHandler {
         }
         Ok(StagedCatalogMutation {
             expected_generation,
+            previous: active.handler.clone(),
             catalog,
             settings: [
                 active
@@ -4381,6 +4395,10 @@ impl OwsHandler for ReloadableOwsHandler {
         self.snapshot().unavailable_stores()
     }
 
+    fn disconnected_stores(&self) -> std::collections::BTreeSet<String> {
+        self.snapshot().disconnected_stores()
+    }
+
     fn update_service_settings(
         &self,
         service: tastegeo_ogc_common::Service,
@@ -4396,6 +4414,57 @@ pub struct StoreAssemblyIssue {
     pub code: &'static str,
 }
 
+/// The database did not answer, unlike a table that is missing from one that did.
+const POSTGIS_DISCONNECTED: &str = "postgis-connection-unavailable";
+
+type VectorStores =
+    std::collections::BTreeMap<String, Arc<dyn tastegeo_datastore_api::VectorStore>>;
+
+const fn postgis_issue(error: &tastegeo_datastore_api::StoreError) -> &'static str {
+    match error {
+        tastegeo_datastore_api::StoreError::Unavailable => POSTGIS_DISCONNECTED,
+        _ => "postgis-relation-unavailable",
+    }
+}
+
+/// Puts the stores of `previous` that are defined as before in place of those whose database is
+/// away: they know their tables, so the layers stay listed and work as soon as it answers.
+/// Returns their names. They stay among the issues, so they are opened again later.
+fn keep_open_stores(
+    source: &tastegeo_catalog::Catalog,
+    assembly: &mut StoreAssembly,
+    previous: Option<&dyn OwsHandler>,
+) -> std::collections::BTreeSet<String> {
+    let mut kept = std::collections::BTreeSet::new();
+    let Some((before, open)) = previous.and_then(OwsHandler::open_stores) else {
+        return kept;
+    };
+    let relation = |catalog: &tastegeo_catalog::Catalog, name: &str| {
+        let resource = catalog.resources.get(name)?;
+        let view = catalog
+            .resource_metadata
+            .get(name)
+            .and_then(|metadata| metadata.virtual_table.clone());
+        Some((resource.store.clone(), resource.native_name.clone(), view))
+    };
+    for issue in &assembly.issues {
+        let name = &issue.store;
+        if issue.code == POSTGIS_DISCONNECTED
+            && source.stores.get(name) == before.stores.get(name)
+            && source
+                .resources
+                .iter()
+                .filter(|(_, resource)| resource.store == *name)
+                .all(|(resource, _)| relation(source, resource) == relation(before, resource))
+            && let Some(store) = open.get(name)
+        {
+            assembly.vector_stores.insert(name.clone(), store.clone());
+            kept.insert(name.clone());
+        }
+    }
+    kept
+}
+
 /// The stores among `issues` that may answer later without any change of the configuration.
 fn unavailable_stores(issues: &[StoreAssemblyIssue]) -> std::collections::BTreeSet<String> {
     issues
@@ -4403,7 +4472,8 @@ fn unavailable_stores(issues: &[StoreAssemblyIssue]) -> std::collections::BTreeS
         .filter(|issue| {
             matches!(
                 issue.code,
-                "postgis-relation-unavailable"
+                POSTGIS_DISCONNECTED
+                    | "postgis-relation-unavailable"
                     | "external-wfs-discovery-failed"
                     | "external-wms-discovery-failed"
                     | "file-store-source-unavailable"
@@ -4422,6 +4492,12 @@ pub struct StoreAssembly {
         std::collections::BTreeMap<String, Arc<dyn tastegeo_datastore_api::RasterStore>>,
     pub issues: Vec<StoreAssemblyIssue>,
     pub outbound_metrics: Vec<tastegeo_outbound_http::OutboundHttpMetricsHandle>,
+}
+
+impl StoreAssembly {
+    fn serves(&self, store: &str) -> bool {
+        self.vector_stores.contains_key(store) || self.raster_stores.contains_key(store)
+    }
 }
 
 fn shared_postgis_store_groups(
@@ -4556,7 +4632,7 @@ pub async fn assemble_vector_stores_with_file_edit_generation(
                             code: if retry_individual {
                                 "postgis-shared-backend-unavailable"
                             } else {
-                                "postgis-relation-unavailable"
+                                postgis_issue(&error)
                             },
                         });
                     }
@@ -4661,21 +4737,24 @@ pub async fn assemble_vector_stores_with_file_edit_generation(
                     .iter()
                     .filter_map(|resource| resource.native_name.clone())
                     .collect::<Vec<_>>();
-                let Ok(backend) =
-                    tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations_and_views(
+                let backend =
+                    match tastegeo_store_postgis::PostgisCatalogStore::connect_named_relations_and_views(
                         secret.expose(),
                         native_schema,
                         &tables,
                         &views,
                     )
                     .await
-                else {
-                    assembly.issues.push(StoreAssemblyIssue {
-                        store: store_name.clone(),
-                        code: "postgis-relation-unavailable",
-                    });
-                    continue;
-                };
+                    {
+                        Ok(backend) => backend,
+                        Err(error) => {
+                            assembly.issues.push(StoreAssemblyIssue {
+                                store: store_name.clone(),
+                                code: postgis_issue(&error),
+                            });
+                            continue;
+                        }
+                    };
                 let backend: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(backend);
                 let mut failed = false;
                 for (resource, native_name) in resources.iter().zip(&native_names) {
@@ -5691,7 +5770,12 @@ impl WfsOwsHandler {
             .locks
             .token_feature_keys(lock_id, owner)
             .await
-            .map_err(|_| wfs_exception(&tastegeo_wfs::WfsError::LockHasExpired))?;
+            .map_err(|error| {
+                wfs_exception(match error {
+                    tastegeo_wfs::WfsError::StoreUnavailable => &error,
+                    _ => &tastegeo_wfs::WfsError::LockHasExpired,
+                })
+            })?;
         let mut names = std::collections::BTreeSet::new();
         for key in keys {
             if !catalog
@@ -6406,7 +6490,10 @@ impl OwsHandler for WfsOwsHandler {
             };
             let summary = match summary {
                 Ok(summary) => summary,
-                Err(error) if plan.version.major == 1 => {
+                Err(error)
+                    if plan.version.major == 1
+                        && error != tastegeo_wfs::WfsError::StoreUnavailable =>
+                {
                     return wfs_legacy::failed_transaction(
                         plan.version,
                         &error,
@@ -6652,6 +6739,7 @@ fn wfs_exception(error: &tastegeo_wfs::WfsError) -> OgcException {
         tastegeo_wfs::WfsError::InvalidOperation => {
             ("OperationNotSupported", Some("REQUEST".to_owned()))
         }
+        tastegeo_wfs::WfsError::StoreUnavailable => (tastegeo_ogc_common::STORE_UNAVAILABLE, None),
     };
     OgcException {
         code,
@@ -6814,7 +6902,10 @@ impl WmsOwsHandler {
             &context,
         )
         .await
-        .map_err(|_| wmts_cache_exception())?;
+        .map_err(|error| match error {
+            tastegeo_wms::WmsError::StoreUnavailable => error.to_ogc_exception(),
+            _ => wmts_cache_exception(),
+        })?;
         let source = schema.crs.ok_or_else(wmts_cache_exception)?;
         let geometry_attribute = schema.geometry_attribute.map(Arc::<str>::from);
         let max_coordinates = self.execution_limits.simplify.max_coordinates;
@@ -6828,6 +6919,10 @@ impl WmsOwsHandler {
             while more && batch.len() < self.execution_limits.max_features_per_layer {
                 match features.next().await {
                     Some(Ok(feature)) => batch.push(feature),
+                    // Part of the tile would stay in the cache.
+                    Some(Err(tastegeo_datastore_api::StoreError::Unavailable)) => {
+                        return Err(tastegeo_wms::WmsError::StoreUnavailable.to_ogc_exception());
+                    }
                     Some(Err(_)) if !read_any && batch.is_empty() => {
                         return Err(wmts_cache_exception());
                     }
@@ -7323,6 +7418,7 @@ pub struct CatalogOwsHandler {
     wcs: WcsOwsHandler,
     outbound_metrics: Vec<tastegeo_outbound_http::OutboundHttpMetricsHandle>,
     unavailable_stores: std::collections::BTreeSet<String>,
+    disconnected_stores: std::collections::BTreeSet<String>,
 }
 
 pub struct WmtsOwsHandler {
@@ -7620,10 +7716,17 @@ impl WmtsOwsHandler {
             return Ok(wmts_tile_response(&plan, body));
         }
         let epoch = cache.epoch(&key.layer);
-        if meta.count() > 1
-            && let Ok(tiles) =
-                render_wmts_metatile(renderer, &plan, &meta, context, principal).await
-        {
+        let block = if meta.count() > 1 {
+            match render_wmts_metatile(renderer, &plan, &meta, context, principal).await {
+                Err(error) if error.code == tastegeo_ogc_common::STORE_UNAVAILABLE => {
+                    return Err(error);
+                }
+                block => block.ok(),
+            }
+        } else {
+            None
+        };
+        if let Some(tiles) = block {
             let wanted = tiles
                 .iter()
                 .find(|(row, column, _)| *row == plan.row && *column == plan.column)
@@ -10914,6 +11017,14 @@ impl OwsHandler for CatalogOwsHandler {
         self.unavailable_stores.clone()
     }
 
+    fn disconnected_stores(&self) -> std::collections::BTreeSet<String> {
+        self.disconnected_stores.clone()
+    }
+
+    fn open_stores(&self) -> Option<(&tastegeo_catalog::Catalog, &VectorStores)> {
+        Some((&self.wms.catalog, &self.wms.vector_stores))
+    }
+
     fn update_service_settings(
         &self,
         service: tastegeo_ogc_common::Service,
@@ -11006,7 +11117,11 @@ impl Default for OwsBootstrapLimits {
 
 pub struct OwsBootstrap {
     pub handler: Arc<dyn OwsHandler>,
+    /// What the handler serves.
     pub catalog: tastegeo_catalog::Catalog,
+    /// That, and the layers of stores that did not answer: the configuration to keep, so that
+    /// those layers return when their stores do.
+    pub configured: tastegeo_catalog::Catalog,
     pub source_counts: CatalogCounts,
     pub active_counts: CatalogCounts,
     pub catalog_issues: Vec<tastegeo_catalog::CatalogImportIssue>,
@@ -11317,14 +11432,19 @@ impl CatalogRebuilder {
         &self,
         staged: &StagedCatalogMutation,
     ) -> Result<Arc<dyn OwsHandler>, BootstrapError> {
-        let bootstrap = bootstrap_ows_from_catalog_with_runtime_backends(
+        let bootstrap = Box::pin(activate_catalog(
             staged.catalog.clone(),
+            &std::collections::BTreeMap::new(),
+            Vec::new(),
             self.online_resource.clone(),
             &self.limits,
-            self.feature_locks.clone(),
-            self.feature_versions.clone(),
-            self.tile_cache.clone(),
-        )
+            RuntimeBackends {
+                feature_locks: self.feature_locks.clone(),
+                feature_versions: self.feature_versions.clone(),
+                tile_cache: self.tile_cache.clone(),
+            },
+            Some(staged.previous.as_ref()),
+        ))
         .await?;
         let handler = bootstrap.handler;
         for (service, settings) in [
@@ -11408,18 +11528,10 @@ pub async fn bootstrap_ows_from_data_dir_with_runtime_backends(
     tile_cache: Option<Arc<tastegeo_tile_cache::FileTileCache>>,
 ) -> Result<OwsBootstrap, BootstrapError> {
     let imported = tastegeo_catalog::import_geoserver_data_dir(root, max_xml_bytes)?;
-    let source_counts = CatalogCounts::from_catalog(&imported.catalog);
-    let namespace_imports = source_wfs_namespace_imports(&imported.catalog);
-    let assembly = assemble_vector_stores(&imported.catalog).await?;
-    let store_issues = assembly.issues.clone();
-    let mut active_catalog = active_catalog(&imported.catalog, &assembly)?;
-    annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
-    annotate_vector_dimensions(&mut active_catalog, &assembly, limits).await;
-    let handler = build_catalog_ows_handler(
-        active_catalog.clone(),
-        assembly,
+    Box::pin(activate_catalog(
+        imported.catalog,
         &imported.service_metadata,
-        namespace_imports,
+        imported.issues,
         online_resource,
         limits,
         RuntimeBackends {
@@ -11427,17 +11539,9 @@ pub async fn bootstrap_ows_from_data_dir_with_runtime_backends(
             feature_versions,
             tile_cache,
         },
-    )
-    .await?;
-    activate_handler_cache_revisions(&handler).await?;
-    Ok(OwsBootstrap {
-        handler: Arc::new(handler),
-        active_counts: CatalogCounts::from_catalog(&active_catalog),
-        catalog: active_catalog,
-        source_counts,
-        catalog_issues: imported.issues,
-        store_issues,
-    })
+        None,
+    ))
+    .await
 }
 
 /// Constructs a complete OWS snapshot directly from a validated durable catalog.
@@ -11457,6 +11561,34 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
     feature_versions: Option<Arc<tastegeo_wfs::FeatureVersionManager>>,
     tile_cache: Option<Arc<tastegeo_tile_cache::FileTileCache>>,
 ) -> Result<OwsBootstrap, BootstrapError> {
+    Box::pin(activate_catalog(
+        source,
+        &std::collections::BTreeMap::new(),
+        Vec::new(),
+        online_resource,
+        limits,
+        RuntimeBackends {
+            feature_locks,
+            feature_versions,
+            tile_cache,
+        },
+        None,
+    ))
+    .await
+}
+
+async fn activate_catalog(
+    source: tastegeo_catalog::Catalog,
+    service_metadata: &std::collections::BTreeMap<
+        String,
+        tastegeo_catalog::ImportedServiceMetadata,
+    >,
+    catalog_issues: Vec<tastegeo_catalog::CatalogImportIssue>,
+    online_resource: String,
+    limits: &OwsBootstrapLimits,
+    backends: RuntimeBackends,
+    previous: Option<&dyn OwsHandler>,
+) -> Result<OwsBootstrap, BootstrapError> {
     source.validate()?;
     let source_counts = CatalogCounts::from_catalog(&source);
     let namespace_imports = source_wfs_namespace_imports(&source);
@@ -11466,23 +11598,26 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
             options.writable = false;
         }
     }
-    let assembly = assemble_vector_stores(&opened).await?;
+    let mut assembly = assemble_vector_stores(&opened).await?;
     let store_issues = assembly.issues.clone();
+    let kept = keep_open_stores(&source, &mut assembly, previous);
     let mut active_catalog = active_catalog(&source, &assembly)?;
     annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
-    annotate_vector_dimensions(&mut active_catalog, &assembly, limits).await;
+    annotate_vector_dimensions(&mut active_catalog, &assembly, limits, &kept, previous).await;
+    let away = unavailable_stores(&store_issues);
+    let mut configured =
+        catalog_with_stores(&source, |name| assembly.serves(name) || away.contains(name))?;
+    configured
+        .resource_metadata
+        .extend(active_catalog.resource_metadata.clone());
     let handler = build_catalog_ows_handler(
         active_catalog.clone(),
         assembly,
-        &std::collections::BTreeMap::new(),
+        service_metadata,
         namespace_imports,
         online_resource,
         limits,
-        RuntimeBackends {
-            feature_locks,
-            feature_versions,
-            tile_cache,
-        },
+        backends,
     )
     .await?;
     activate_handler_cache_revisions(&handler).await?;
@@ -11490,8 +11625,9 @@ pub async fn bootstrap_ows_from_catalog_with_runtime_backends(
         handler: Arc::new(handler),
         active_counts: CatalogCounts::from_catalog(&active_catalog),
         catalog: active_catalog,
+        configured,
         source_counts,
-        catalog_issues: Vec::new(),
+        catalog_issues,
         store_issues,
     })
 }
@@ -11560,7 +11696,7 @@ async fn reload_ows_from_data_dir_with_lock_backend(
     )
     .await?;
     if let (Some(cache), Some(previous)) = (tile_cache, previous_catalog) {
-        let affected = cache_affected_layers(&previous, &bootstrap.catalog);
+        let affected = cache_affected_layers(&previous, &bootstrap.configured);
         tokio::task::spawn_blocking(move || {
             for layer in affected {
                 cache
@@ -11572,7 +11708,7 @@ async fn reload_ows_from_data_dir_with_lock_backend(
         .await
         .map_err(|_| BootstrapError::TileCacheInvalidation)??;
     }
-    let generation = target.reload_with_catalog(bootstrap.handler, bootstrap.catalog);
+    let generation = target.reload_with_catalog(bootstrap.handler, bootstrap.configured);
     Ok(OwsReloadReport {
         generation,
         catalog_issues: bootstrap.catalog_issues,
@@ -11807,11 +11943,15 @@ fn active_catalog(
     source: &tastegeo_catalog::Catalog,
     assembly: &StoreAssembly,
 ) -> Result<tastegeo_catalog::Catalog, tastegeo_catalog::CatalogError> {
+    catalog_with_stores(source, |name| assembly.serves(name))
+}
+
+fn catalog_with_stores(
+    source: &tastegeo_catalog::Catalog,
+    keep: impl Fn(&str) -> bool,
+) -> Result<tastegeo_catalog::Catalog, tastegeo_catalog::CatalogError> {
     let mut active = source.clone();
-    active.stores.retain(|name, store| match store.kind {
-        tastegeo_catalog::StoreKind::Vector => assembly.vector_stores.contains_key(name),
-        tastegeo_catalog::StoreKind::Raster => assembly.raster_stores.contains_key(name),
-    });
+    active.stores.retain(|name, _| keep(name));
     active
         .file_store_options
         .retain(|name, _| active.stores.contains_key(name));
@@ -11844,6 +11984,8 @@ async fn annotate_vector_dimensions(
     catalog: &mut tastegeo_catalog::Catalog,
     assembly: &StoreAssembly,
     limits: &OwsBootstrapLimits,
+    kept: &std::collections::BTreeSet<String>,
+    previous: Option<&dyn OwsHandler>,
 ) {
     let context =
         tastegeo_datastore_api::QueryContext::new("bootstrap-dimensions", limits.max_features);
@@ -11867,6 +12009,18 @@ async fn annotate_vector_dimensions(
         })
         .collect::<Vec<_>>();
     for (key, type_name, store, dimensions) in wanted {
+        // The database is away: the values read before stand.
+        if kept.contains(&store) {
+            if let Some(known) = previous
+                .and_then(OwsHandler::open_stores)
+                .and_then(|(before, _)| before.resource_metadata.get(&key))
+                && known.vector_dimensions == dimensions
+                && let Some(metadata) = catalog.resource_metadata.get_mut(&key)
+            {
+                metadata.dimensions.clone_from(&known.dimensions);
+            }
+            continue;
+        }
         let Some(store) = assembly.vector_stores.get(&store) else {
             continue;
         };
@@ -12238,6 +12392,14 @@ async fn build_catalog_ows_handler(
     .await?;
     let tile_cache = backends.tile_cache;
     let unavailable_stores = unavailable_stores(&assembly.issues);
+    let disconnected_stores = assembly
+        .issues
+        .iter()
+        .filter(|issue| {
+            issue.code == POSTGIS_DISCONNECTED && !assembly.vector_stores.contains_key(&issue.store)
+        })
+        .map(|issue| issue.store.clone())
+        .collect();
     let mut combined = tastegeo_datastore_api::RoutedVectorStore::new();
     for resource in catalog
         .resources
@@ -12432,6 +12594,7 @@ async fn build_catalog_ows_handler(
         wcs: coverage_handler,
         outbound_metrics: assembly.outbound_metrics,
         unavailable_stores,
+        disconnected_stores,
     })
 }
 
@@ -15517,6 +15680,8 @@ pub mod publication_operations;
 mod recovery_catalog;
 mod recovery_set;
 mod request_names;
+#[cfg(test)]
+mod store_outage_tests;
 
 /// `POST …/datastores/{store}/sqlview-preview.json` (a TASTEGEO addition): runs a SQL view of a
 /// `PostGIS` store with its default parameters and returns its columns and first ten rows, so an
@@ -17211,8 +17376,6 @@ pub async fn recover_unavailable_stores(
 async fn reopen_unavailable_stores(state: &AppState) -> Option<bool> {
     let runtime = state.rest_catalog.as_ref()?;
     let rebuilder = state.catalog_rebuilder.as_ref()?;
-    // Without durable state the catalog in memory has no missing layers to return to.
-    runtime.durable_store()?;
     let missing = runtime.unavailable_stores();
     if missing.is_empty() {
         return None;
@@ -28514,6 +28677,8 @@ async fn dispatch_ows(
                     {
                         Ok(names) => names,
                         Err(exception) => {
+                            let exception =
+                                store_away(&state, &context, principal.as_ref(), exception);
                             let response = ows_exception_response(
                                 &context,
                                 &exception,
@@ -28775,6 +28940,7 @@ async fn dispatch_ows(
                     )
                         .into_response(),
                     Err(exception) => {
+                        let exception = store_away(&state, &context, principal.as_ref(), exception);
                         ows_exception_response(&context, &exception, state.limits.max_output_bytes)
                     }
                 };
@@ -29368,7 +29534,73 @@ fn legacy_wfs_basic_exception(
     None
 }
 
+/// `exception`, or that the store is away when the request names a layer missing from this server
+/// only because its database has not answered since the start. A caller who may not use the layer
+/// gets `exception`, as for a layer that does not exist.
+fn store_away(
+    state: &AppState,
+    context: &RequestContext,
+    principal: Option<&Principal>,
+    exception: OgcException,
+) -> OgcException {
+    let Some(runtime) = &state.rest_catalog else {
+        return exception;
+    };
+    let away = runtime.disconnected_stores();
+    if away.is_empty() {
+        return exception;
+    }
+    let Some((_, catalog)) = runtime.catalog_snapshot() else {
+        return exception;
+    };
+    let layers = layer_rule_names(context, None);
+    let names = layers
+        .iter()
+        .map(|(workspace, layer)| match workspace {
+            Some(workspace) => format!("{workspace}:{layer}"),
+            None => layer.clone(),
+        })
+        .collect::<Vec<_>>();
+    let layer_away = |name: &String| {
+        catalog
+            .layers
+            .get(name)
+            .and_then(|layer| catalog.resources.get(&layer.resource))
+            .is_some_and(|resource| away.contains(&resource.store))
+    };
+    let action = operation_action(&context.operation);
+    if names.iter().any(|name| {
+        layer_away(name)
+            || catalog
+                .layer_groups
+                .get(name)
+                .is_some_and(|group| group.layers.iter().any(layer_away))
+    }) && workspace_services::out_of_scope_response(state, context, Some(&names)).is_none()
+        && authorize_request_with_names(&state.policy, principal, action, context, Some(&names))
+            == Decision::Allow
+        && catalog_visibility::layer_denial(state, context, principal, action, &layers).is_none()
+    {
+        return tastegeo_wms::WmsError::StoreUnavailable.to_ogc_exception();
+    }
+    exception
+}
+
 fn ows_exception_response(
+    context: &RequestContext,
+    exception: &OgcException,
+    max_output_bytes: usize,
+) -> Response {
+    let mut response = service_exception_response(context, exception, max_output_bytes);
+    if exception.code == tastegeo_ogc_common::STORE_UNAVAILABLE {
+        *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+        response
+            .headers_mut()
+            .insert("retry-after", HeaderValue::from_static("5"));
+    }
+    response
+}
+
+fn service_exception_response(
     context: &RequestContext,
     exception: &OgcException,
     max_output_bytes: usize,

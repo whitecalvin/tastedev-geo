@@ -253,7 +253,7 @@ impl PostgisStore {
         };
         tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
             .await
-            .map_err(|_| StoreError::Backend)?
+            .map_err(|_| StoreError::Unavailable)?
     }
 
     /// Connects to an explicitly named relation after discovering its primary-key column.
@@ -286,7 +286,7 @@ impl PostgisStore {
         };
         tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
             .await
-            .map_err(|_| StoreError::Backend)?
+            .map_err(|_| StoreError::Unavailable)?
     }
 
     #[must_use]
@@ -317,7 +317,7 @@ impl PostgisStore {
                 &[],
             )
             .await
-            .map_err(|_| StoreError::Backend)?;
+            .map_err(|error| read_error(&error))?;
             for row in candidates {
                 let schema: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
                 let table: String = row.try_get(1).map_err(|_| StoreError::Backend)?;
@@ -343,7 +343,7 @@ impl PostgisStore {
         };
         tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
             .await
-            .map_err(|_| StoreError::Backend)?
+            .map_err(|_| StoreError::Unavailable)?
     }
 }
 
@@ -525,7 +525,7 @@ impl PostgisCatalogStore {
         };
         tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
             .await
-            .map_err(|_| StoreError::Backend)?
+            .map_err(|_| StoreError::Unavailable)?
     }
 }
 
@@ -542,7 +542,7 @@ async fn discover_named_relation(
             &[&schema, &table],
         )
         .await
-        .map_err(|_| StoreError::Backend)?;
+        .map_err(|error| read_error(&error))?;
     if rows.is_empty() {
         return Err(StoreError::TypeNotFound);
     }
@@ -762,11 +762,11 @@ async fn connect_client(
 ) -> Result<(Arc<Client>, TransportPolicy), StoreError> {
     let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
         .await
-        .map_err(|_| StoreError::Backend)?;
+        .map_err(connect_error)?;
     client
         .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
         .await
-        .map_err(|_| StoreError::Backend)?;
+        .map_err(|error| read_error(&error))?;
     Ok((Arc::new(client), transport_policy))
 }
 
@@ -777,7 +777,7 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
             &[&relation.schema, &relation.table],
         )
         .await
-        .map_err(|_| StoreError::Backend)?;
+        .map_err(|error| read_error(&error))?;
     if rows.is_empty() {
         return Err(StoreError::TypeNotFound);
     }
@@ -787,7 +787,7 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
             &[&relation.schema, &relation.table],
         )
         .await
-        .map_err(|_| StoreError::Backend)?;
+        .map_err(|error| read_error(&error))?;
     let mut spatial_columns = BTreeMap::new();
     for row in geometry_rows {
         let name = row
@@ -879,7 +879,7 @@ async fn discover_schema_type_hints(
             &[&relation.schema, &relation.table],
         )
         .await
-        .map_err(|_| StoreError::Backend)?;
+        .map_err(|error| read_error(&error))?;
     let mut hints = SchemaTypeHints::new();
     for row in rows {
         let name = row
@@ -2485,7 +2485,7 @@ impl VectorStore for PostgisStore {
             biased;
             () = context.cancellation.cancelled() => return Err(StoreError::Cancelled),
             result = tokio::time::timeout(INITIALIZE_TIMEOUT, client.batch_execute(begin)) => {
-                result.map_err(|_| StoreError::TransactionFailed)?.map_err(|_| StoreError::TransactionFailed)?;
+                result.map_err(|_| StoreError::Unavailable)?.map_err(|error| classify_transaction_error(&error))?;
             }
         }
         if mode == TransactionMode::ReadWrite
@@ -2655,7 +2655,7 @@ impl VectorStore for PostgisCatalogStore {
             biased;
             () = context.cancellation.cancelled() => return Err(StoreError::Cancelled),
             result = tokio::time::timeout(INITIALIZE_TIMEOUT, client.batch_execute(begin)) => {
-                result.map_err(|_| StoreError::TransactionFailed)?.map_err(|_| StoreError::TransactionFailed)?;
+                result.map_err(|_| StoreError::Unavailable)?.map_err(|error| classify_transaction_error(&error))?;
             }
         }
         if mode == TransactionMode::ReadWrite
@@ -2689,7 +2689,7 @@ async fn connect_transaction_client(
     connect_pooled_client(context, connection_url, expected_policy, false)
         .await
         .map_err(|error| match error {
-            StoreError::Cancelled => error,
+            StoreError::Cancelled | StoreError::Unavailable => error,
             _ => StoreError::TransactionFailed,
         })
 }
@@ -2712,21 +2712,21 @@ async fn connect_pooled_client(
     let connect = async {
         let (client, transport_policy) = tastegeo_postgis_transport::connect(connection_url)
             .await
-            .map_err(|_| StoreError::Backend)?;
+            .map_err(connect_error)?;
         if transport_policy != expected_policy {
             return Err(StoreError::Backend);
         }
         client
             .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
             .await
-            .map_err(|_| StoreError::Backend)?;
+            .map_err(|error| read_error(&error))?;
         Ok(client)
     };
     let acquire = pool::PooledClient::acquire(connection_url, bounded, connect);
     tokio::select! {
         biased;
         () = context.cancellation.cancelled() => Err(StoreError::Cancelled),
-        result = tokio::time::timeout(INITIALIZE_TIMEOUT, acquire) => Ok((result.map_err(|_| StoreError::Backend)??, expected_policy)),
+        result = tokio::time::timeout(INITIALIZE_TIMEOUT, acquire) => Ok((result.map_err(|_| StoreError::Unavailable)??, expected_policy)),
     }
 }
 
@@ -2769,7 +2769,7 @@ async fn execute_query(
     let rows = tokio::select! {
         result = &mut query_rows => {
             pending_cancellation.disarm();
-            result.map_err(|_| StoreError::Backend)?
+            result.map_err(|error| read_error(&error))?
         }
         () = context.cancellation.cancelled() => {
             pending_cancellation.cancel().await;
@@ -2871,7 +2871,7 @@ async fn query_one(
     tokio::select! {
         result = &mut answer => {
             pending_cancellation.disarm();
-            result.map_err(|_| StoreError::Backend)
+            result.map_err(|error| read_error(&error))
         }
         () = context.cancellation.cancelled() => {
             pending_cancellation.cancel().await;
@@ -2902,7 +2902,7 @@ async fn execute_join_query(
     let rows = tokio::select! {
         result = &mut query_rows => {
             pending_cancellation.disarm();
-            result.map_err(|_| StoreError::Backend)?
+            result.map_err(|error| read_error(&error))?
         }
         () = context.cancellation.cancelled() => {
             pending_cancellation.cancel().await;
@@ -3500,11 +3500,32 @@ async fn commit_transaction(client: &Client) -> Result<(), StoreError> {
         // 오류 반환 전에 잔여 row lock을 해제한다. 연결 종료도 마지막 rollback 경계다.
         let _ = client.batch_execute("ROLLBACK").await;
     }
-    result.map_err(|error| classify_transaction_error(&error))
+    // A connection lost here leaves open whether the edit was saved: never `Unavailable`, which
+    // tells the client to send it again.
+    result.map_err(|error| classify_transaction_code(error.code()))
 }
 
+/// For statements before the commit: a lost connection rolls them back.
 fn classify_transaction_error(error: &tokio_postgres::Error) -> StoreError {
+    if tastegeo_postgis_transport::is_outage(error) {
+        return StoreError::Unavailable;
+    }
     classify_transaction_code(error.code())
+}
+
+fn read_error(error: &tokio_postgres::Error) -> StoreError {
+    if tastegeo_postgis_transport::is_outage(error) {
+        StoreError::Unavailable
+    } else {
+        StoreError::Backend
+    }
+}
+
+fn connect_error(error: tastegeo_postgis_transport::TransportError) -> StoreError {
+    match error {
+        tastegeo_postgis_transport::TransportError::Unavailable => StoreError::Unavailable,
+        tastegeo_postgis_transport::TransportError::Refused => StoreError::Backend,
+    }
 }
 
 fn classify_transaction_code(code: Option<&SqlState>) -> StoreError {
@@ -3597,9 +3618,9 @@ impl Stream for PostgisFeatureStream {
                 self.remaining -= 1;
                 Poll::Ready(Some(decode_feature(&row, &self.projected)))
             }
-            Poll::Ready(Some(Err(_))) => {
+            Poll::Ready(Some(Err(error))) => {
                 self.terminal = true;
-                Poll::Ready(Some(Err(StoreError::Backend)))
+                Poll::Ready(Some(Err(read_error(&error))))
             }
             Poll::Ready(None) => {
                 self.terminal = true;
@@ -3712,9 +3733,9 @@ impl Stream for PostgisJoinStream {
                 self.remaining -= 1;
                 Poll::Ready(Some(decode_joined_feature(&row, &self.projections)))
             }
-            Poll::Ready(Some(Err(_))) => {
+            Poll::Ready(Some(Err(error))) => {
                 self.terminal = true;
-                Poll::Ready(Some(Err(StoreError::Backend)))
+                Poll::Ready(Some(Err(read_error(&error))))
             }
             Poll::Ready(None) => {
                 self.terminal = true;

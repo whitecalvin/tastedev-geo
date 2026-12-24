@@ -698,23 +698,38 @@ async fn layers_return_when_their_store_answers_again() {
     store
         .save(&DurableRestState::new(file_catalog(&path, false)))
         .unwrap();
-    let runtime = Arc::new(
-        ReloadableOwsHandler::new_with_catalog(bootstrap.handler, file_catalog(&path, false))
-            .with_durable_store(store),
-    );
-    let state = AppState::new(RequestLimits::default())
-        .with_ows_handler(runtime.clone())
-        .with_rest_catalog(runtime.clone())
-        .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(online, limits)));
-    assert_eq!(runtime.unavailable_stores().len(), 1);
-    assert_eq!(reopen_unavailable_stores(&state).await, Some(false));
-    let generation = runtime.catalog_snapshot().unwrap().0;
+    assert!(!bootstrap.catalog.layers.contains_key("demo:roads"));
+    let handler = || {
+        ReloadableOwsHandler::new_with_catalog(
+            bootstrap.handler.clone(),
+            bootstrap.configured.clone(),
+        )
+    };
+    // Without saved state, what the server started from still names the layers.
+    for runtime in [handler().with_durable_store(store), handler()] {
+        let runtime = Arc::new(runtime);
+        let state = AppState::new(RequestLimits::default())
+            .with_ows_handler(runtime.clone())
+            .with_rest_catalog(runtime.clone())
+            .with_catalog_rebuilder(Arc::new(CatalogRebuilder::new(
+                online.clone(),
+                limits,
+            )));
+        assert_eq!(runtime.unavailable_stores().len(), 1);
+        assert_eq!(reopen_unavailable_stores(&state).await, Some(false));
+        let generation = runtime.catalog_snapshot().unwrap().0;
 
-    std::fs::rename(&away, &path).unwrap();
-    assert_eq!(reopen_unavailable_stores(&state).await, Some(true));
-    assert_eq!(runtime.catalog_snapshot().unwrap().0, generation + 1);
-    assert!(runtime.unavailable_stores().is_empty());
-    assert_eq!(reopen_unavailable_stores(&state).await, None);
-    // The shared state is as it was: nothing for the other servers to apply.
-    assert_eq!(runtime.durable_store().unwrap().load_newer().unwrap(), None);
+        std::fs::rename(&away, &path).unwrap();
+        assert_eq!(reopen_unavailable_stores(&state).await, Some(true));
+        assert_eq!(runtime.catalog_snapshot().unwrap().0, generation + 1);
+        assert!(runtime.unavailable_stores().is_empty());
+        assert_eq!(reopen_unavailable_stores(&state).await, None);
+        if let Some(store) = runtime.durable_store() {
+            // The shared state is as it was: nothing for the other servers to apply.
+            assert_eq!(store.load_newer().unwrap(), None);
+        }
+        drop(state);
+        drop(runtime);
+        std::fs::rename(&path, &away).unwrap();
+    }
 }
