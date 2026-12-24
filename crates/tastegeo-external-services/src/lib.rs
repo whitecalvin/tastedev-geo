@@ -20,7 +20,7 @@ use tastegeo_datastore_api::{
 };
 use tastegeo_outbound_http::{
     OutboundHttpClient, OutboundHttpError, OutboundHttpMetricsHandle, OutboundHttpMetricsSnapshot,
-    OutboundTransport,
+    OutboundTransport, is_outage_status,
 };
 use thiserror::Error;
 use url::Url;
@@ -93,6 +93,8 @@ pub struct ExternalWfsSchemaSet {
 pub enum ExternalServiceError {
     #[error("external service request was denied or failed")]
     Request,
+    #[error("external service did not answer")]
+    Unavailable,
     #[error("external service returned an unsuccessful status")]
     HttpStatus,
     #[error("external service media type is unsupported")]
@@ -106,8 +108,30 @@ pub enum ExternalServiceError {
 }
 
 impl From<OutboundHttpError> for ExternalServiceError {
-    fn from(_: OutboundHttpError) -> Self {
-        Self::Request
+    fn from(error: OutboundHttpError) -> Self {
+        if error.is_outage() {
+            Self::Unavailable
+        } else {
+            Self::Request
+        }
+    }
+}
+
+/// A request for data that brought no response.
+const fn request_store_error(error: OutboundHttpError) -> StoreError {
+    if error.is_outage() {
+        StoreError::Unavailable
+    } else {
+        StoreError::Backend
+    }
+}
+
+/// A response that is not the data asked for.
+const fn response_store_error(status: u16) -> StoreError {
+    if is_outage_status(status) {
+        StoreError::Unavailable
+    } else {
+        StoreError::Backend
     }
 }
 
@@ -892,7 +916,7 @@ impl<T: OutboundTransport> ExternalWmsStore<T> {
             .get_stream(&location, |candidate| (self.url_check)(candidate));
         let response = tokio::select! {
             () = context.cancellation.cancelled() => return Err(StoreError::Cancelled),
-            response = request => response.map_err(|_| StoreError::Backend)?,
+            response = request => response.map_err(request_store_error)?,
         };
         let expected_media_type = match self.map_format {
             ExternalWmsMapFormat::Png => {
@@ -906,7 +930,7 @@ impl<T: OutboundTransport> ExternalWmsStore<T> {
             return if context.cancellation.is_cancelled() {
                 Err(StoreError::Cancelled)
             } else {
-                Err(StoreError::Backend)
+                Err(response_store_error(response.status))
             };
         }
         let body = collect_stream_body(
@@ -973,12 +997,12 @@ impl<T: OutboundTransport> ExternalWmsStore<T> {
             .get_stream(&location, |candidate| (self.url_check)(candidate));
         let response = tokio::select! {
             () = context.cancellation.cancelled() => return Err(StoreError::Cancelled),
-            response = request => response.map_err(|_| StoreError::Backend)?,
+            response = request => response.map_err(request_store_error)?,
         };
         if response.status != 200
             || !feature_info_media_matches(query.format, response.content_type.as_deref())
         {
-            return Err(StoreError::Backend);
+            return Err(response_store_error(response.status));
         }
         let body = collect_stream_body(
             context,
@@ -1529,13 +1553,13 @@ impl<T: OutboundTransport> ExternalWfsStore<T> {
             .get_stream(&location, |candidate| (self.url_check)(candidate));
         let response = tokio::select! {
             () = context.cancellation.cancelled() => return Err(StoreError::Cancelled),
-            response = request => response.map_err(|_| StoreError::Backend)?,
+            response = request => response.map_err(request_store_error)?,
         };
         if context.cancellation.is_cancelled() {
             return Err(StoreError::Cancelled);
         }
         if response.status != 200 || !is_geojson_media_type(response.content_type.as_deref()) {
-            return Err(StoreError::Backend);
+            return Err(response_store_error(response.status));
         }
         let body = collect_stream_body(
             context,
@@ -2167,7 +2191,7 @@ async fn collect_stream_body(
         };
         let chunk = chunk.map_err(|error| match error {
             OutboundHttpError::ResponseLimit => limit_error.clone(),
-            _ => StoreError::Backend,
+            error => request_store_error(error),
         })?;
         if output.len().saturating_add(chunk.len()) > maximum {
             return Err(limit_error);
@@ -2404,6 +2428,9 @@ fn validate_response(
     body: &[u8],
     wms: bool,
 ) -> Result<(), ExternalServiceError> {
+    if is_outage_status(status) {
+        return Err(ExternalServiceError::Unavailable);
+    }
     if status != 200 {
         return Err(ExternalServiceError::HttpStatus);
     }
@@ -3415,6 +3442,45 @@ mod tests {
                 .err(),
             Some(StoreError::FeatureLimitExceeded)
         );
+    }
+
+    #[tokio::test]
+    async fn a_service_that_is_away_is_told_apart_from_one_that_fails() {
+        let query = Query {
+            type_name: "remote:roads".to_owned(),
+            properties: None,
+            predicate: None,
+            bbox: None,
+            sort: Vec::new(),
+            offset: 0,
+            limit: Some(1),
+        };
+        for (status, expected, discovery) in [
+            (
+                503,
+                StoreError::Unavailable,
+                ExternalServiceError::Unavailable,
+            ),
+            (500, StoreError::Backend, ExternalServiceError::HttpStatus),
+        ] {
+            let answer = || TransportResponse {
+                status,
+                content_type: Some("text/plain".to_owned()),
+                location: None,
+                body: b"no".to_vec(),
+            };
+            // After the one answer the connection fails, as when a proxy stops too.
+            let error = wfs_store(answer())
+                .query(&QueryContext::new("external-wfs-away", 1), query.clone())
+                .await
+                .err();
+            assert_eq!(error, Some(expected), "{status}");
+            let error = service_client_responses(vec![answer(), answer()])
+                .fetch_wms("https://maps.example.com/wms", |_| true)
+                .await
+                .err();
+            assert_eq!(error, Some(discovery), "{status}");
+        }
     }
 
     #[tokio::test]

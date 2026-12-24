@@ -1129,13 +1129,14 @@ pub trait OwsHandler: Send + Sync {
         std::collections::BTreeSet::new()
     }
 
-    /// Those of them whose database is away and whose layers this handler cannot serve or list.
+    /// Those of them whose database or external service is away and whose layers this handler
+    /// cannot serve or list.
     fn disconnected_stores(&self) -> std::collections::BTreeSet<String> {
         std::collections::BTreeSet::new()
     }
 
-    /// The served catalog and its open vector stores, for a handler built while a database is away.
-    fn open_stores(&self) -> Option<(&tastegeo_catalog::Catalog, &VectorStores)> {
+    /// What it serves from, for a handler built while a database or an external service is away.
+    fn open_stores(&self) -> Option<OpenStores<'_>> {
         None
     }
 
@@ -1251,6 +1252,8 @@ pub struct StagedCatalogMutation {
     expected_generation: u64,
     /// The handler to replace; its open stores serve on while their database is away.
     previous: Arc<dyn OwsHandler>,
+    /// Stores of `previous` that were away and have just answered.
+    answering: std::collections::BTreeSet<String>,
     catalog: tastegeo_catalog::Catalog,
     settings: [Option<RuntimeServiceSettings>; 4],
     /// Replacement layer rules (state restore); `None` keeps the current rules.
@@ -1554,6 +1557,7 @@ impl ReloadableOwsHandler {
         Ok(StagedCatalogMutation {
             expected_generation,
             previous: handler,
+            answering: std::collections::BTreeSet::new(),
             catalog,
             settings,
             layer_rules: None,
@@ -1580,6 +1584,7 @@ impl ReloadableOwsHandler {
         Ok(StagedCatalogMutation {
             expected_generation,
             previous: active.handler.clone(),
+            answering: std::collections::BTreeSet::new(),
             catalog,
             settings: [
                 active
@@ -4427,18 +4432,39 @@ const fn postgis_issue(error: &tastegeo_datastore_api::StoreError) -> &'static s
     }
 }
 
-/// Puts the stores of `previous` that are defined as before in place of those whose database is
-/// away: they know their tables, so the layers stay listed and work as soon as it answers.
-/// Returns their names. They stay among the issues, so they are opened again later.
-fn keep_open_stores(
+/// An external service did not answer, unlike one whose answer cannot be used.
+const EXTERNAL_DISCONNECTED: &str = "external-service-unavailable";
+
+type RasterStores =
+    std::collections::BTreeMap<String, Arc<dyn tastegeo_datastore_api::RasterStore>>;
+
+type OutboundMetrics =
+    std::collections::BTreeMap<String, tastegeo_outbound_http::OutboundHttpMetricsHandle>;
+
+/// The served catalog of a handler and the stores it has open.
+#[derive(Clone, Copy)]
+pub struct OpenStores<'a> {
+    catalog: &'a tastegeo_catalog::Catalog,
+    vector: &'a VectorStores,
+    raster: &'a RasterStores,
+    outbound_metrics: &'a OutboundMetrics,
+}
+
+const fn is_external(endpoint: &tastegeo_catalog::StoreEndpoint) -> bool {
+    matches!(
+        endpoint,
+        tastegeo_catalog::StoreEndpoint::ExternalWfs { .. }
+            | tastegeo_catalog::StoreEndpoint::ExternalWms { .. }
+    )
+}
+
+/// Whether `source` defines the store `name` and what it publishes as `before` does. An external
+/// store also keeps the URL checks it was opened with.
+fn defined_as_before(
     source: &tastegeo_catalog::Catalog,
-    assembly: &mut StoreAssembly,
-    previous: Option<&dyn OwsHandler>,
-) -> std::collections::BTreeSet<String> {
-    let mut kept = std::collections::BTreeSet::new();
-    let Some((before, open)) = previous.and_then(OwsHandler::open_stores) else {
-        return kept;
-    };
+    before: &tastegeo_catalog::Catalog,
+    name: &str,
+) -> bool {
     let relation = |catalog: &tastegeo_catalog::Catalog, name: &str| {
         let resource = catalog.resources.get(name)?;
         let view = catalog
@@ -4447,22 +4473,76 @@ fn keep_open_stores(
             .and_then(|metadata| metadata.virtual_table.clone());
         Some((resource.store.clone(), resource.native_name.clone(), view))
     };
+    source.stores.get(name) == before.stores.get(name)
+        && source.stores.get(name).is_some_and(|store| {
+            !is_external(&store.endpoint) || source.url_checks == before.url_checks
+        })
+        && source
+            .resources
+            .iter()
+            .filter(|(_, resource)| resource.store == *name)
+            .all(|(resource, _)| relation(source, resource) == relation(before, resource))
+}
+
+/// External stores a change of the configuration waits for only briefly: those it leaves as they
+/// were, or that were away already. One that hangs would hold up every change; without its answer
+/// it stays as it is and is asked again in the background. Not those in `answering`.
+fn settled_external_stores(
+    source: &tastegeo_catalog::Catalog,
+    previous: &dyn OwsHandler,
+    answering: &std::collections::BTreeSet<String>,
+) -> std::collections::BTreeSet<String> {
+    let away = previous.unavailable_stores();
+    let open = previous.open_stores();
+    source
+        .stores
+        .iter()
+        .filter(|(name, store)| {
+            is_external(&store.endpoint)
+                && !answering.contains(*name)
+                && (away.contains(*name)
+                    || open.is_some_and(|open| defined_as_before(source, open.catalog, name)))
+        })
+        .map(|(name, _)| name.clone())
+        .collect()
+}
+
+/// Puts the stores of `previous` that are defined as before in place of those whose database or
+/// service is away: they know their layers, so these stay listed and work as soon as it answers.
+/// Returns their names. They stay among the issues, so they are opened again later.
+fn keep_open_stores(
+    source: &tastegeo_catalog::Catalog,
+    assembly: &mut StoreAssembly,
+    previous: Option<&dyn OwsHandler>,
+) -> std::collections::BTreeSet<String> {
+    let mut kept = std::collections::BTreeSet::new();
+    let Some(open) = previous.and_then(OwsHandler::open_stores) else {
+        return kept;
+    };
     for issue in &assembly.issues {
         let name = &issue.store;
-        if issue.code == POSTGIS_DISCONNECTED
-            && source.stores.get(name) == before.stores.get(name)
-            && source
-                .resources
-                .iter()
-                .filter(|(_, resource)| resource.store == *name)
-                .all(|(resource, _)| relation(source, resource) == relation(before, resource))
-            && let Some(store) = open.get(name)
-        {
-            assembly.vector_stores.insert(name.clone(), store.clone());
-            kept.insert(name.clone());
+        if !is_disconnected(issue.code) || !defined_as_before(source, open.catalog, name) {
+            continue;
         }
+        if let Some(store) = open.vector.get(name) {
+            assembly.vector_stores.insert(name.clone(), store.clone());
+        } else if let Some(store) = open.raster.get(name) {
+            assembly.raster_stores.insert(name.clone(), store.clone());
+        } else {
+            continue;
+        }
+        if let Some(metrics) = open.outbound_metrics.get(name) {
+            assembly
+                .outbound_metrics
+                .insert(name.clone(), metrics.clone());
+        }
+        kept.insert(name.clone());
     }
     kept
+}
+
+fn is_disconnected(code: &str) -> bool {
+    matches!(code, POSTGIS_DISCONNECTED | EXTERNAL_DISCONNECTED)
 }
 
 /// The stores among `issues` that may answer later without any change of the configuration.
@@ -4473,6 +4553,7 @@ fn unavailable_stores(issues: &[StoreAssemblyIssue]) -> std::collections::BTreeS
             matches!(
                 issue.code,
                 POSTGIS_DISCONNECTED
+                    | EXTERNAL_DISCONNECTED
                     | "postgis-relation-unavailable"
                     | "external-wfs-discovery-failed"
                     | "external-wms-discovery-failed"
@@ -4486,12 +4567,11 @@ fn unavailable_stores(issues: &[StoreAssemblyIssue]) -> std::collections::BTreeS
 
 #[derive(Default)]
 pub struct StoreAssembly {
-    pub vector_stores:
-        std::collections::BTreeMap<String, Arc<dyn tastegeo_datastore_api::VectorStore>>,
-    pub raster_stores:
-        std::collections::BTreeMap<String, Arc<dyn tastegeo_datastore_api::RasterStore>>,
+    pub vector_stores: VectorStores,
+    pub raster_stores: RasterStores,
     pub issues: Vec<StoreAssemblyIssue>,
-    pub outbound_metrics: Vec<tastegeo_outbound_http::OutboundHttpMetricsHandle>,
+    /// By store.
+    pub outbound_metrics: OutboundMetrics,
 }
 
 impl StoreAssembly {
@@ -4554,8 +4634,15 @@ fn shared_postgis_store_groups(
 pub async fn assemble_vector_stores(
     catalog: &tastegeo_catalog::Catalog,
 ) -> Result<StoreAssembly, tastegeo_catalog::CatalogError> {
+    assemble_stores(catalog, &std::collections::BTreeSet::new()).await
+}
+
+async fn assemble_stores(
+    catalog: &tastegeo_catalog::Catalog,
+    settled: &std::collections::BTreeSet<String>,
+) -> Result<StoreAssembly, tastegeo_catalog::CatalogError> {
     let generation = std::env::var("TASTEGEO_EDIT_RECOVERY_GENERATION").ok();
-    assemble_vector_stores_with_file_edit_generation(catalog, generation.as_deref()).await
+    assemble_all_stores(catalog, generation.as_deref(), settled).await
 }
 
 /// Assembles explicit file-write consent using an operator-trusted recovery generation.
@@ -4563,11 +4650,25 @@ pub async fn assemble_vector_stores(
 ///
 /// # Errors
 /// Returns catalog graph errors; per-store failures are retained as inactive diagnostics.
-#[allow(clippy::too_many_lines)]
 pub async fn assemble_vector_stores_with_file_edit_generation(
     catalog: &tastegeo_catalog::Catalog,
     file_edit_generation: Option<&str>,
 ) -> Result<StoreAssembly, tastegeo_catalog::CatalogError> {
+    assemble_all_stores(
+        catalog,
+        file_edit_generation,
+        &std::collections::BTreeSet::new(),
+    )
+    .await
+}
+
+#[allow(clippy::too_many_lines)]
+async fn assemble_all_stores(
+    catalog: &tastegeo_catalog::Catalog,
+    file_edit_generation: Option<&str>,
+    settled: &std::collections::BTreeSet<String>,
+) -> Result<StoreAssembly, tastegeo_catalog::CatalogError> {
+    let mut external = Vec::new();
     catalog.validate()?;
     let resolver = tastegeo_security::SecretResolver::new(tastegeo_security::ProcessEnvironment);
     let context = tastegeo_datastore_api::QueryContext::new("store-assembly", 1);
@@ -4817,45 +4918,9 @@ pub async fn assemble_vector_stores_with_file_edit_generation(
                 });
                 continue;
             }
-            tastegeo_catalog::StoreEndpoint::ExternalWfs {
-                capabilities,
-                credential,
-            } => {
-                let authorization = match credential.as_ref().map(|value| resolver.resolve(value)) {
-                    Some(Ok(value)) => Some(value),
-                    Some(Err(_)) => {
-                        assembly.issues.push(StoreAssemblyIssue {
-                            store: store_name.clone(),
-                            code: "external-wfs-credential-unavailable",
-                        });
-                        continue;
-                    }
-                    None => None,
-                };
-                let Ok(client) = external_service_client(capabilities, authorization) else {
-                    assembly.issues.push(StoreAssemblyIssue {
-                        store: store_name.clone(),
-                        code: "external-wfs-endpoint-invalid",
-                    });
-                    continue;
-                };
-                let checks = Arc::new(catalog.url_checks.clone());
-                let url_check: Arc<dyn Fn(&str) -> bool + Send + Sync> =
-                    Arc::new(move |candidate| checks.confirms(candidate));
-                let Ok(Ok(routed)) = tokio::time::timeout(
-                    Duration::from_secs(30),
-                    assemble_external_wfs_store(&client, capabilities, &resources, url_check),
-                )
-                .await
-                else {
-                    assembly.issues.push(StoreAssemblyIssue {
-                        store: store_name.clone(),
-                        code: "external-wfs-discovery-failed",
-                    });
-                    continue;
-                };
-                assembly.outbound_metrics.push(client.metrics_handle());
-                routed
+            tastegeo_catalog::StoreEndpoint::ExternalWfs { .. } => {
+                external.push((store_name.as_str(), resources));
+                continue;
             }
             tastegeo_catalog::StoreEndpoint::ExternalWms { .. } => {
                 assembly.issues.push(StoreAssemblyIssue {
@@ -4870,7 +4935,8 @@ pub async fn assemble_vector_stores_with_file_edit_generation(
             .vector_stores
             .insert(store_name.clone(), Arc::new(routed));
     }
-    assemble_raster_stores(catalog, &mut assembly).await;
+    assemble_raster_stores(catalog, &mut external, &mut assembly);
+    assemble_external_stores(catalog, external, settled, &mut assembly).await;
     assembly
         .issues
         .sort_by(|left, right| left.store.cmp(&right.store).then(left.code.cmp(right.code)));
@@ -4910,36 +4976,167 @@ fn external_service_client(
     Ok(tastegeo_external_services::ExternalServiceClient::new(http))
 }
 
+/// Time for an external service to describe its layers.
+const EXTERNAL_DISCOVERY_TIMEOUT: Duration = Duration::from_secs(30);
+/// The same for a store that does without: see [`settled_external_stores`].
+const SETTLED_DISCOVERY_TIMEOUT: Duration = Duration::from_secs(5);
+
+enum OpenedExternalStore {
+    Vector(tastegeo_datastore_api::RoutedVectorStore),
+    Raster(tastegeo_datastore_api::RoutedRasterStore),
+}
+
+async fn open_external_store(
+    catalog: &tastegeo_catalog::Catalog,
+    store_name: &str,
+    resources: &[&tastegeo_catalog::Resource],
+    limit: Duration,
+) -> Result<
+    (
+        OpenedExternalStore,
+        tastegeo_outbound_http::OutboundHttpMetricsHandle,
+    ),
+    &'static str,
+> {
+    let (wfs, location, credential) = match &catalog.stores[store_name].endpoint {
+        tastegeo_catalog::StoreEndpoint::ExternalWfs {
+            capabilities,
+            credential,
+        } => (true, capabilities, credential),
+        tastegeo_catalog::StoreEndpoint::ExternalWms {
+            capabilities,
+            credential,
+            ..
+        } => (false, capabilities, credential),
+        _ => return Err("external-store-kind-invalid"),
+    };
+    let authorization = credential
+        .as_ref()
+        .map(|value| {
+            tastegeo_security::SecretResolver::new(tastegeo_security::ProcessEnvironment)
+                .resolve(value)
+        })
+        .transpose()
+        .map_err(|_| {
+            if wfs {
+                "external-wfs-credential-unavailable"
+            } else {
+                "external-wms-credential-unavailable"
+            }
+        })?;
+    let client = external_service_client(location, authorization).map_err(|()| {
+        if wfs {
+            "external-wfs-endpoint-invalid"
+        } else {
+            "external-wms-endpoint-invalid"
+        }
+    })?;
+    let checks = Arc::new(catalog.url_checks.clone());
+    let url_check: Arc<dyn Fn(&str) -> bool + Send + Sync> =
+        Arc::new(move |candidate| checks.confirms(candidate));
+    let opened = tokio::time::timeout(limit, async {
+        if wfs {
+            assemble_external_wfs_store(&client, location, resources, url_check)
+                .await
+                .map(OpenedExternalStore::Vector)
+        } else {
+            assemble_external_wms_store(&client, location, resources, url_check)
+                .await
+                .map(OpenedExternalStore::Raster)
+        }
+    })
+    .await
+    .unwrap_or(Err(
+        tastegeo_external_services::ExternalServiceError::Unavailable,
+    ))
+    .map_err(|error| match error {
+        tastegeo_external_services::ExternalServiceError::Unavailable => EXTERNAL_DISCONNECTED,
+        _ if wfs => "external-wfs-discovery-failed",
+        _ => "external-wms-discovery-failed",
+    })?;
+    Ok((opened, client.metrics_handle()))
+}
+
+/// Asks all external services at once, so that several that hang take the time of one.
+async fn assemble_external_stores(
+    catalog: &tastegeo_catalog::Catalog,
+    stores: Vec<(&str, Vec<&tastegeo_catalog::Resource>)>,
+    settled: &std::collections::BTreeSet<String>,
+    assembly: &mut StoreAssembly,
+) {
+    let opened = futures_util::future::join_all(stores.iter().map(|(name, resources)| {
+        let limit = if settled.contains(*name) {
+            SETTLED_DISCOVERY_TIMEOUT
+        } else {
+            EXTERNAL_DISCOVERY_TIMEOUT
+        };
+        open_external_store(catalog, name, resources, limit)
+    }))
+    .await;
+    for ((name, _), opened) in stores.into_iter().zip(opened) {
+        let name = name.to_owned();
+        let (store, metrics) = match opened {
+            Ok(opened) => opened,
+            Err(code) => {
+                assembly
+                    .issues
+                    .push(StoreAssemblyIssue { store: name, code });
+                continue;
+            }
+        };
+        assembly.outbound_metrics.insert(name.clone(), metrics);
+        match store {
+            OpenedExternalStore::Vector(store) => {
+                assembly.vector_stores.insert(name, Arc::new(store));
+            }
+            OpenedExternalStore::Raster(store) => {
+                assembly.raster_stores.insert(name, Arc::new(store));
+            }
+        }
+    }
+}
+
 async fn assemble_external_wfs_store<T: tastegeo_outbound_http::OutboundTransport + 'static>(
     client: &tastegeo_external_services::ExternalServiceClient<T>,
     capabilities: &str,
     resources: &[&tastegeo_catalog::Resource],
     url_check: Arc<dyn Fn(&str) -> bool + Send + Sync>,
-) -> Result<tastegeo_datastore_api::RoutedVectorStore, ()> {
+) -> Result<
+    tastegeo_datastore_api::RoutedVectorStore,
+    tastegeo_external_services::ExternalServiceError,
+> {
+    let invalid = tastegeo_external_services::ExternalServiceError::InvalidCapabilities;
     let discovered = client
         .discover_wfs_schemas(capabilities, Arc::clone(&url_check))
-        .await
-        .map_err(|_| ())?;
+        .await?;
     let mut routed = tastegeo_datastore_api::RoutedVectorStore::new();
     for resource in resources {
-        let native_name = resource.native_name.as_deref().ok_or(())?;
-        let schema = discovered.schemas.get(native_name).cloned().ok_or(())?;
+        let native_name = resource.native_name.as_deref().ok_or(invalid)?;
+        let schema = discovered
+            .schemas
+            .get(native_name)
+            .cloned()
+            .ok_or(invalid)?;
         let backend = client
             .wfs_store(capabilities, schema, Arc::clone(&url_check))
-            .map_err(|_| ())?;
+            .map_err(|_| invalid)?;
         routed
             .add_route(
                 resource.name.clone(),
                 native_name.to_owned(),
                 Arc::new(backend),
             )
-            .map_err(|_| ())?;
+            .map_err(|_| invalid)?;
     }
     Ok(routed)
 }
 
 #[allow(clippy::too_many_lines)]
-async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &mut StoreAssembly) {
+fn assemble_raster_stores<'a>(
+    catalog: &'a tastegeo_catalog::Catalog,
+    external: &mut Vec<(&'a str, Vec<&'a tastegeo_catalog::Resource>)>,
+    assembly: &mut StoreAssembly,
+) {
     for (store_name, store) in &catalog.stores {
         if store.kind != tastegeo_catalog::StoreKind::Raster {
             continue;
@@ -4960,10 +5157,7 @@ async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &
             continue;
         }
         if let tastegeo_catalog::StoreEndpoint::ExternalWms {
-            capabilities,
-            credential,
-            disabled_layers,
-            ..
+            disabled_layers, ..
         } = &store.endpoint
         {
             let resources = resources
@@ -4982,45 +5176,7 @@ async fn assemble_raster_stores(catalog: &tastegeo_catalog::Catalog, assembly: &
                 });
                 continue;
             }
-            let resolver =
-                tastegeo_security::SecretResolver::new(tastegeo_security::ProcessEnvironment);
-            let authorization = match credential.as_ref().map(|value| resolver.resolve(value)) {
-                Some(Ok(value)) => Some(value),
-                Some(Err(_)) => {
-                    assembly.issues.push(StoreAssemblyIssue {
-                        store: store_name.clone(),
-                        code: "external-wms-credential-unavailable",
-                    });
-                    continue;
-                }
-                None => None,
-            };
-            let Ok(client) = external_service_client(capabilities, authorization) else {
-                assembly.issues.push(StoreAssemblyIssue {
-                    store: store_name.clone(),
-                    code: "external-wms-endpoint-invalid",
-                });
-                continue;
-            };
-            let checks = Arc::new(catalog.url_checks.clone());
-            let url_check: Arc<dyn Fn(&str) -> bool + Send + Sync> =
-                Arc::new(move |candidate| checks.confirms(candidate));
-            let Ok(Ok(routed)) = tokio::time::timeout(
-                Duration::from_secs(30),
-                assemble_external_wms_store(&client, capabilities, &resources, url_check),
-            )
-            .await
-            else {
-                assembly.issues.push(StoreAssemblyIssue {
-                    store: store_name.clone(),
-                    code: "external-wms-discovery-failed",
-                });
-                continue;
-            };
-            assembly.outbound_metrics.push(client.metrics_handle());
-            assembly
-                .raster_stores
-                .insert(store_name.clone(), Arc::new(routed));
+            external.push((store_name.as_str(), resources));
             continue;
         }
         let mut routed = tastegeo_datastore_api::RoutedRasterStore::new();
@@ -5104,21 +5260,24 @@ async fn assemble_external_wms_store<T: tastegeo_outbound_http::OutboundTranspor
     capabilities: &str,
     resources: &[&tastegeo_catalog::Resource],
     url_check: Arc<dyn Fn(&str) -> bool + Send + Sync>,
-) -> Result<tastegeo_datastore_api::RoutedRasterStore, ()> {
+) -> Result<
+    tastegeo_datastore_api::RoutedRasterStore,
+    tastegeo_external_services::ExternalServiceError,
+> {
+    let invalid = tastegeo_external_services::ExternalServiceError::InvalidCapabilities;
     let discovered = client
         .discover_wms_runtime(capabilities, Arc::clone(&url_check))
-        .await
-        .map_err(|_| ())?;
+        .await?;
     let layers = resources
         .iter()
         .map(|resource| {
-            let native_name = resource.native_name.as_deref().ok_or(())?;
+            let native_name = resource.native_name.as_deref().ok_or(invalid)?;
             discovered
                 .layers
                 .iter()
                 .find(|layer| layer.name == native_name)
                 .cloned()
-                .ok_or(())
+                .ok_or(invalid)
         })
         .collect::<Result<Vec<_>, _>>()?;
     let backend: Arc<dyn tastegeo_datastore_api::RasterStore> = Arc::new(
@@ -5130,18 +5289,18 @@ async fn assemble_external_wms_store<T: tastegeo_outbound_http::OutboundTranspor
                 &discovered,
                 &url_check,
             )
-            .map_err(|_| ())?,
+            .map_err(|_| invalid)?,
     );
     let mut routed = tastegeo_datastore_api::RoutedRasterStore::new();
     for resource in resources {
-        let native_name = resource.native_name.as_deref().ok_or(())?;
+        let native_name = resource.native_name.as_deref().ok_or(invalid)?;
         routed
             .add_route(
                 resource.name.clone(),
                 native_name.to_owned(),
                 Arc::clone(&backend),
             )
-            .map_err(|_| ())?;
+            .map_err(|_| invalid)?;
     }
     Ok(routed)
 }
@@ -7416,7 +7575,7 @@ pub struct CatalogOwsHandler {
     wfs: WfsOwsHandler,
     wmts: WmtsOwsHandler,
     wcs: WcsOwsHandler,
-    outbound_metrics: Vec<tastegeo_outbound_http::OutboundHttpMetricsHandle>,
+    outbound_metrics: OutboundMetrics,
     unavailable_stores: std::collections::BTreeSet<String>,
     disconnected_stores: std::collections::BTreeSet<String>,
 }
@@ -8348,7 +8507,7 @@ impl WcsOwsHandler {
             .raster_store
             .query_raster(&query_context, query.clone())
             .await
-            .map_err(|_| wcs_execution_exception())?;
+            .map_err(|error| wcs_store_exception(&error))?;
         let mut output_schema = schema.clone();
         output_schema.envelope = query.envelope;
         output_schema.width = query.width;
@@ -8360,7 +8519,7 @@ impl WcsOwsHandler {
         while let Some(chunk) = bounded_stream
             .try_next()
             .await
-            .map_err(|_| wcs_execution_exception())?
+            .map_err(|error| wcs_store_exception(&error))?
         {
             assembler.push(&chunk)?;
         }
@@ -8709,6 +8868,15 @@ fn wcs_parameter_exception(locator: &str) -> OgcException {
         code: "InvalidParameterValue",
         locator: Some(locator.to_owned()),
         message: "WCS coverage request parameter is invalid".to_owned(),
+    }
+}
+
+fn wcs_store_exception(error: &tastegeo_datastore_api::StoreError) -> OgcException {
+    match error {
+        tastegeo_datastore_api::StoreError::Unavailable => {
+            tastegeo_wms::WmsError::StoreUnavailable.to_ogc_exception()
+        }
+        _ => wcs_execution_exception(),
     }
 }
 
@@ -10992,7 +11160,7 @@ impl OwsHandler for CatalogOwsHandler {
 
     fn outbound_metrics(&self) -> Vec<tastegeo_outbound_http::OutboundHttpMetricsSnapshot> {
         self.outbound_metrics
-            .iter()
+            .values()
             .map(tastegeo_outbound_http::OutboundHttpMetricsHandle::snapshot)
             .collect()
     }
@@ -11021,8 +11189,13 @@ impl OwsHandler for CatalogOwsHandler {
         self.disconnected_stores.clone()
     }
 
-    fn open_stores(&self) -> Option<(&tastegeo_catalog::Catalog, &VectorStores)> {
-        Some((&self.wms.catalog, &self.wms.vector_stores))
+    fn open_stores(&self) -> Option<OpenStores<'_>> {
+        Some(OpenStores {
+            catalog: &self.wms.catalog,
+            vector: &self.wms.vector_stores,
+            raster: &self.wms.raster_stores,
+            outbound_metrics: &self.outbound_metrics,
+        })
     }
 
     fn update_service_settings(
@@ -11443,7 +11616,7 @@ impl CatalogRebuilder {
                 feature_versions: self.feature_versions.clone(),
                 tile_cache: self.tile_cache.clone(),
             },
-            Some(staged.previous.as_ref()),
+            Some((staged.previous.as_ref(), &staged.answering)),
         ))
         .await?;
         let handler = bootstrap.handler;
@@ -11587,7 +11760,7 @@ async fn activate_catalog(
     online_resource: String,
     limits: &OwsBootstrapLimits,
     backends: RuntimeBackends,
-    previous: Option<&dyn OwsHandler>,
+    previous: Option<(&dyn OwsHandler, &std::collections::BTreeSet<String>)>,
 ) -> Result<OwsBootstrap, BootstrapError> {
     source.validate()?;
     let source_counts = CatalogCounts::from_catalog(&source);
@@ -11598,7 +11771,11 @@ async fn activate_catalog(
             options.writable = false;
         }
     }
-    let mut assembly = assemble_vector_stores(&opened).await?;
+    let settled = previous.map_or_else(std::collections::BTreeSet::new, |(handler, answering)| {
+        settled_external_stores(&source, handler, answering)
+    });
+    let previous = previous.map(|(handler, _)| handler);
+    let mut assembly = assemble_stores(&opened, &settled).await?;
     let store_issues = assembly.issues.clone();
     let kept = keep_open_stores(&source, &mut assembly, previous);
     let mut active_catalog = active_catalog(&source, &assembly)?;
@@ -12013,7 +12190,7 @@ async fn annotate_vector_dimensions(
         if kept.contains(&store) {
             if let Some(known) = previous
                 .and_then(OwsHandler::open_stores)
-                .and_then(|(before, _)| before.resource_metadata.get(&key))
+                .and_then(|open| open.catalog.resource_metadata.get(&key))
                 && known.vector_dimensions == dimensions
                 && let Some(metadata) = catalog.resource_metadata.get_mut(&key)
             {
@@ -12395,9 +12572,7 @@ async fn build_catalog_ows_handler(
     let disconnected_stores = assembly
         .issues
         .iter()
-        .filter(|issue| {
-            issue.code == POSTGIS_DISCONNECTED && !assembly.vector_stores.contains_key(&issue.store)
-        })
+        .filter(|issue| is_disconnected(issue.code) && !assembly.serves(&issue.store))
         .map(|issue| issue.store.clone())
         .collect();
     let mut combined = tastegeo_datastore_api::RoutedVectorStore::new();
@@ -17388,15 +17563,18 @@ async fn reopen_unavailable_stores(state: &AppState) -> Option<bool> {
     let Ok(assembly) = assemble_vector_stores(&catalog).await else {
         return Some(false);
     };
-    if !fewer(&unavailable_stores(&assembly.issues)) {
+    let still = unavailable_stores(&assembly.issues);
+    if !fewer(&still) {
         return Some(false);
     }
     drop(assembly);
     let _guard = state.catalog_mutation_gate.lock().await;
     let (generation, catalog) = runtime.catalog_snapshot()?;
-    let Ok(staged) = runtime.stage_catalog_replacement(generation, catalog.as_ref().clone()) else {
+    let Ok(mut staged) = runtime.stage_catalog_replacement(generation, catalog.as_ref().clone())
+    else {
         return Some(false);
     };
+    staged.answering = missing.difference(&still).cloned().collect();
     let Ok(handler) = rebuilder.rebuild(&staged).await else {
         return Some(false);
     };
@@ -29535,7 +29713,7 @@ fn legacy_wfs_basic_exception(
 }
 
 /// `exception`, or that the store is away when the request names a layer missing from this server
-/// only because its database has not answered since the start. A caller who may not use the layer
+/// only because its database or external service has not answered since the start. A caller who may not use the layer
 /// gets `exception`, as for a layer that does not exist.
 fn store_away(
     state: &AppState,

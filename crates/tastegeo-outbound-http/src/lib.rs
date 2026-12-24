@@ -29,6 +29,8 @@ const MAX_AUTHORIZATION_BYTES: usize = 4_096;
 pub struct OutboundHttpLimits {
     pub timeout: Duration,
     pub connect_timeout: Duration,
+    /// Longest wait for a streamed response to begin.
+    pub response_timeout: Duration,
     pub max_response_bytes: usize,
     pub max_attempts: u8,
     pub retry_backoff: Duration,
@@ -41,11 +43,14 @@ impl Default for OutboundHttpLimits {
         Self {
             timeout: Duration::from_secs(30),
             connect_timeout: Duration::from_secs(5),
+            // Below the 30 seconds a caller's own request may take: a caller that gives up first
+            // drops the attempt, and the circuit would never learn that the service hangs.
+            response_timeout: Duration::from_secs(20),
             max_response_bytes: 16 * 1024 * 1024,
             max_attempts: 2,
             retry_backoff: Duration::from_millis(100),
             circuit_failure_threshold: 5,
-            circuit_cooldown: Duration::from_secs(30),
+            circuit_cooldown: Duration::from_secs(10),
         }
     }
 }
@@ -55,6 +60,7 @@ impl OutboundHttpLimits {
         if self.timeout.is_zero()
             || self.connect_timeout.is_zero()
             || self.connect_timeout > self.timeout
+            || self.response_timeout.is_zero()
             || self.max_response_bytes == 0
             || self.max_response_bytes > 512 * 1024 * 1024
             || self.max_attempts == 0
@@ -225,12 +231,26 @@ pub enum OutboundHttpError {
     ClientInitialization,
     #[error("outbound HTTP request failed")]
     RequestFailed,
+    #[error("outbound HTTP request timed out")]
+    TimedOut,
     #[error("outbound HTTP response metadata is invalid")]
     InvalidResponse,
     #[error("outbound HTTP response exceeded its limit")]
     ResponseLimit,
     #[error("outbound HTTP circuit is open")]
     CircuitOpen,
+}
+
+impl OutboundHttpError {
+    /// Whether the service did not answer, unlike a request that was refused or an answer that
+    /// cannot be used.
+    #[must_use]
+    pub const fn is_outage(self) -> bool {
+        matches!(
+            self,
+            Self::ResolutionFailed | Self::RequestFailed | Self::TimedOut | Self::CircuitOpen
+        )
+    }
 }
 
 impl From<OutboundEndpointError> for OutboundHttpError {
@@ -314,7 +334,7 @@ impl OutboundTransport for ReqwestOutboundTransport {
         let mut response = request
             .send()
             .await
-            .map_err(|_| OutboundHttpError::RequestFailed)?;
+            .map_err(|error| request_error(&error))?;
         if let Some(content_length) = bounded_header(response.headers(), CONTENT_LENGTH, 20)? {
             let content_length = content_length
                 .parse::<u64>()
@@ -331,7 +351,7 @@ impl OutboundTransport for ReqwestOutboundTransport {
         while let Some(chunk) = response
             .chunk()
             .await
-            .map_err(|_| OutboundHttpError::RequestFailed)?
+            .map_err(|error| request_error(&error))?
         {
             if body.len().saturating_add(chunk.len()) > limits.max_response_bytes {
                 return Err(OutboundHttpError::ResponseLimit);
@@ -372,7 +392,7 @@ impl OutboundTransport for ReqwestOutboundTransport {
         let response = request
             .send()
             .await
-            .map_err(|_| OutboundHttpError::RequestFailed)?;
+            .map_err(|error| request_error(&error))?;
         if let Some(content_length) = bounded_header(response.headers(), CONTENT_LENGTH, 20)? {
             let content_length = content_length
                 .parse::<u64>()
@@ -390,7 +410,7 @@ impl OutboundTransport for ReqwestOutboundTransport {
             .map(|chunk| {
                 chunk
                     .map(|bytes| bytes.to_vec())
-                    .map_err(|_| OutboundHttpError::RequestFailed)
+                    .map_err(|error| request_error(&error))
             })
             .boxed();
         Ok(TransportStreamResponse {
@@ -399,6 +419,14 @@ impl OutboundTransport for ReqwestOutboundTransport {
             location,
             body,
         })
+    }
+}
+
+fn request_error(error: &reqwest::Error) -> OutboundHttpError {
+    if error.is_timeout() {
+        OutboundHttpError::TimedOut
+    } else {
+        OutboundHttpError::RequestFailed
     }
 }
 
@@ -515,7 +543,7 @@ impl<T: OutboundTransport> OutboundHttpClient<T> {
         for attempt in 0..self.limits.max_attempts {
             let result = self.get_attempt(location, &mut url_check).await;
             match result {
-                Ok(response) if retryable_status(response.status) => {
+                Ok(response) if is_outage_status(response.status) => {
                     self.record_transient_failure();
                     if attempt + 1 == self.limits.max_attempts {
                         return Ok(response);
@@ -528,11 +556,22 @@ impl<T: OutboundTransport> OutboundHttpClient<T> {
                 }
                 Err(error) if retryable_error(error) => {
                     self.record_transient_failure();
-                    if attempt + 1 == self.limits.max_attempts {
+                    // Whoever waited for the whole limit does not wait for it again.
+                    if attempt + 1 == self.limits.max_attempts
+                        || error == OutboundHttpError::TimedOut
+                    {
                         return Err(error);
                     }
                 }
-                Err(error) => return Err(error),
+                Err(error) => {
+                    if matches!(
+                        error,
+                        OutboundHttpError::InvalidResponse | OutboundHttpError::ResponseLimit
+                    ) {
+                        self.record_success();
+                    }
+                    return Err(error);
+                }
             }
             let multiplier = u32::from(attempt) + 1;
             tokio::time::sleep(self.limits.retry_backoff.saturating_mul(multiplier)).await;
@@ -561,7 +600,7 @@ impl<T: OutboundTransport> OutboundHttpClient<T> {
         for attempt in 0..self.limits.max_attempts {
             let result = self.get_stream_attempt(location, &mut url_check).await;
             match result {
-                Ok(response) if retryable_status(response.status) => {
+                Ok(response) if is_outage_status(response.status) => {
                     self.record_transient_failure();
                     if attempt + 1 == self.limits.max_attempts {
                         return Ok(response);
@@ -582,11 +621,22 @@ impl<T: OutboundTransport> OutboundHttpClient<T> {
                 }
                 Err(error) if retryable_error(error) => {
                     self.record_transient_failure();
-                    if attempt + 1 == self.limits.max_attempts {
+                    // Whoever waited for the whole limit does not wait for it again.
+                    if attempt + 1 == self.limits.max_attempts
+                        || error == OutboundHttpError::TimedOut
+                    {
                         return Err(error);
                     }
                 }
-                Err(error) => return Err(error),
+                Err(error) => {
+                    if matches!(
+                        error,
+                        OutboundHttpError::InvalidResponse | OutboundHttpError::ResponseLimit
+                    ) {
+                        self.record_success();
+                    }
+                    return Err(error);
+                }
             }
             let multiplier = u32::from(attempt) + 1;
             tokio::time::sleep(self.limits.retry_backoff.saturating_mul(multiplier)).await;
@@ -677,8 +727,9 @@ impl<T: OutboundTransport> OutboundHttpClient<T> {
             saturating_increment(&self.metrics.circuit_rejections);
             return Err(OutboundHttpError::CircuitOpen);
         }
-        if circuit.open_until.take().is_some() {
-            circuit.consecutive_failures = 0;
+        if circuit.open_until.is_some() {
+            // This request finds out whether the service is back; the others do not wait for it.
+            circuit.open_until = Some(Instant::now() + self.limits.circuit_cooldown);
         }
         Ok(())
     }
@@ -775,16 +826,18 @@ impl<T: OutboundTransport> OutboundHttpClient<T> {
             .into_iter()
             .next()
             .ok_or(OutboundHttpError::ResolutionFailed)?;
-        let response = self
-            .transport
-            .get_stream(
+        let response = tokio::time::timeout(
+            self.limits.response_timeout,
+            self.transport.get_stream(
                 url,
                 hostname,
                 pinned,
                 self.limits,
                 self.authorization.as_ref().map(SecretValue::expose),
-            )
-            .await?;
+            ),
+        )
+        .await
+        .map_err(|_| OutboundHttpError::TimedOut)??;
         if response
             .content_type
             .as_ref()
@@ -834,14 +887,18 @@ const fn is_redirect(status: u16) -> bool {
     matches!(status, 301 | 302 | 303 | 307 | 308)
 }
 
-const fn retryable_status(status: u16) -> bool {
+/// Statuses of a service that is overloaded or away, as opposed to one that failed a request.
+#[must_use]
+pub const fn is_outage_status(status: u16) -> bool {
     matches!(status, 429 | 502 | 503 | 504)
 }
 
 const fn retryable_error(error: OutboundHttpError) -> bool {
     matches!(
         error,
-        OutboundHttpError::ResolutionFailed | OutboundHttpError::RequestFailed
+        OutboundHttpError::ResolutionFailed
+            | OutboundHttpError::RequestFailed
+            | OutboundHttpError::TimedOut
     )
 }
 
@@ -1071,6 +1128,83 @@ mod tests {
                 ..OutboundHttpMetricsSnapshot::default()
             }
         );
+    }
+
+    /// Accepts requests and never answers them.
+    struct HangingTransport(AtomicU64);
+
+    #[async_trait]
+    impl OutboundTransport for HangingTransport {
+        async fn resolve(&self, _: &str, _: u16) -> Result<Vec<IpAddr>, OutboundHttpError> {
+            Ok(vec!["8.8.8.8".parse().unwrap()])
+        }
+
+        async fn get(
+            &self,
+            _: &Url,
+            _: &str,
+            _: SocketAddr,
+            _: OutboundHttpLimits,
+            _: Option<&str>,
+        ) -> Result<TransportResponse, OutboundHttpError> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            std::future::pending().await
+        }
+    }
+
+    #[tokio::test]
+    async fn a_service_that_hangs_is_waited_for_once_then_tried_by_one_request_at_a_time() {
+        let client = OutboundHttpClient::new(
+            OutboundEndpointPolicy::new(
+                BTreeSet::from(["maps.example.com".to_owned()]),
+                BTreeSet::from([443]),
+                false,
+            )
+            .unwrap(),
+            HangingTransport(AtomicU64::new(0)),
+            OutboundHttpLimits {
+                response_timeout: Duration::from_millis(20),
+                circuit_failure_threshold: 1,
+                circuit_cooldown: Duration::from_millis(500),
+                ..OutboundHttpLimits::default()
+            },
+        )
+        .unwrap();
+        let get = || async {
+            client
+                .get_stream("https://maps.example.com/start", |_| true)
+                .await
+                .err()
+        };
+        assert_eq!(get().await, Some(OutboundHttpError::TimedOut));
+        assert_eq!(client.transport.0.load(Ordering::Relaxed), 1, "no retry");
+        assert_eq!(get().await, Some(OutboundHttpError::CircuitOpen));
+        tokio::time::sleep(Duration::from_millis(550)).await;
+        let (first, second) = tokio::join!(get(), get());
+        assert_eq!(first, Some(OutboundHttpError::TimedOut));
+        assert_eq!(second, Some(OutboundHttpError::CircuitOpen));
+        assert_eq!(client.transport.0.load(Ordering::Relaxed), 2);
+    }
+
+    #[tokio::test]
+    async fn a_connection_without_an_answer_times_out_and_a_closed_port_fails() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let url = Url::parse(&format!("http://service.test:{}/", address.port())).unwrap();
+        let limits = OutboundHttpLimits {
+            timeout: Duration::from_millis(300),
+            ..OutboundHttpLimits::default()
+        };
+        let get = || async {
+            ReqwestOutboundTransport
+                .get_stream(&url, "service.test", address, limits, None)
+                .await
+                .err()
+        };
+        // The system accepts the connection; nobody reads the request.
+        assert_eq!(get().await, Some(OutboundHttpError::TimedOut));
+        drop(listener);
+        assert!(get().await.is_some_and(OutboundHttpError::is_outage));
     }
 
     #[tokio::test]
