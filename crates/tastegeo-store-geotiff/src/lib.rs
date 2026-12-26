@@ -19,7 +19,7 @@ use std::{
     fs,
     fs::File,
     io::{Read, Seek},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use async_trait::async_trait;
@@ -104,7 +104,8 @@ fn selection<T>(
 }
 
 impl ImageMosaicStore {
-    /// Opens a bounded directory of compatible georeferenced TIFF tiles.
+    /// Opens a bounded directory of compatible georeferenced tiles: TIFF, or PNG / JPEG with world
+    /// files. PNG and JPEG tiles are decoded in memory, `max_source_bytes` for all of them together.
     ///
     /// # Errors
     ///
@@ -127,20 +128,7 @@ impl ImageMosaicStore {
         if !directory.is_dir() {
             return Err(StoreError::InvalidSchema);
         }
-        let mut paths = fs::read_dir(&directory)
-            .map_err(|_| StoreError::Backend)?
-            .map(|entry| entry.map_err(|_| StoreError::Backend))
-            .collect::<Result<Vec<_>, _>>()?;
-        paths.sort_by_key(fs::DirEntry::file_name);
-        let paths = paths
-            .into_iter()
-            .filter_map(|entry| {
-                let path = entry.path();
-                let extension = path.extension()?.to_str()?;
-                (extension.eq_ignore_ascii_case("tif") || extension.eq_ignore_ascii_case("tiff"))
-                    .then_some(path)
-            })
-            .collect::<Vec<_>>();
+        let paths = mosaic_granules(&directory).map_err(|_| StoreError::Backend)?;
         if paths.is_empty() || paths.len() > max_tiles {
             return Err(StoreError::InvalidSchema);
         }
@@ -168,9 +156,22 @@ impl ImageMosaicStore {
             return Err(StoreError::InvalidSchema);
         }
         let paths = kept;
+        let mut image_bytes = max_source_bytes;
         let mut tiles = paths
             .into_iter()
-            .map(|path| GeoTiffStore::open(path, coverage_name.clone(), max_source_bytes))
+            .map(|path| {
+                if has_extension(&path, &["tif", "tiff"]) {
+                    return GeoTiffStore::open(path, coverage_name.clone(), max_source_bytes);
+                }
+                let tile = open_world_image(&path, coverage_name.clone(), image_bytes, None)?;
+                let decoded = u64::from(tile.schema.width) * u64::from(tile.schema.height);
+                image_bytes = usize::try_from(decoded)
+                    .ok()
+                    .and_then(|pixels| pixels.checked_mul(tile.schema.bands.len()))
+                    .and_then(|bytes| image_bytes.checked_sub(bytes))
+                    .ok_or(StoreError::RasterLimitExceeded)?;
+                Ok(tile)
+            })
             .collect::<Result<Vec<_>, _>>()?;
         // Older granules first, so where they overlap the newest is drawn last, on top.
         let mut order = (0..tiles.len()).collect::<Vec<_>>();
@@ -304,6 +305,35 @@ impl ImageMosaicStore {
             })
             .collect())
     }
+}
+
+fn has_extension(path: &Path, extensions: &[&str]) -> bool {
+    path.extension()
+        .and_then(|value| value.to_str())
+        .is_some_and(|value| extensions.iter().any(|one| value.eq_ignore_ascii_case(one)))
+}
+
+/// The granule files of a mosaic directory by name: its TIFF files or, when it has none, its PNG
+/// and JPEG files. An image beside TIFF granules is a preview, not a granule.
+///
+/// # Errors
+///
+/// Returns the error of listing the directory.
+pub fn mosaic_granules(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let mut paths = fs::read_dir(directory)?
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect::<Result<Vec<_>, _>>()?;
+    paths.sort();
+    let (tiffs, others): (Vec<_>, Vec<_>) = paths
+        .into_iter()
+        .partition(|path| has_extension(path, &["tif", "tiff"]));
+    if !tiffs.is_empty() {
+        return Ok(tiffs);
+    }
+    Ok(others
+        .into_iter()
+        .filter(|path| has_extension(path, &["png", "jpg", "jpeg"]))
+        .collect())
 }
 
 fn relative_eq(left: f64, right: f64) -> bool {

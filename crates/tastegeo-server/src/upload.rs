@@ -46,9 +46,10 @@ const SHAPEFILE_PARTS: &[&str] = &["shp", "shx", "dbf", "prj", "cpg"];
 const GRID_PARTS: &[&str] = &["asc", "arc", "grd"];
 const IMAGE_PARTS: &[&str] = &["png", "jpg", "jpeg", "tif", "tiff"];
 const WORLD_PARTS: &[&str] = &[
-    "prj", "wld", "pgw", "pngw", "jgw", "jpgw", "jpegw", "tfw", "tifw", "tiffw",
+    "prj", "wld", "pgw", "pngw", "jgw", "jpgw", "jpegw", "tfw", "tifw", "tiffw", "meta",
 ];
-const MOSAIC_PARTS: &[&str] = &["tif", "tiff", "dbf", "properties"];
+/// A mosaic keeps these beside its granules (`IMAGE_PARTS` with their `WORLD_PARTS`).
+const MOSAIC_PARTS: &[&str] = &["dbf", "properties"];
 
 fn bad(message: &str) -> Response {
     (StatusCode::BAD_REQUEST, message.to_owned()).into_response()
@@ -634,7 +635,10 @@ pub(crate) async fn upload_coverage_store_file(
         }),
         // `datastore.properties` holds the password of the index database.
         "file.imagemosaic" => (MOSAIC_PARTS, |name| {
-            MOSAIC_PARTS.contains(&extension_of(name).as_str())
+            let extension = extension_of(name);
+            [IMAGE_PARTS, WORLD_PARTS, MOSAIC_PARTS]
+                .iter()
+                .any(|parts| parts.contains(&extension.as_str()))
                 && !name.eq_ignore_ascii_case("datastore.properties")
         }),
         _ => return StatusCode::NOT_FOUND.into_response(),
@@ -691,7 +695,7 @@ pub(crate) async fn upload_coverage_store_file(
                 "the zip holds no readable image with a world file and a known CRS"
             }
             "file.imagemosaic" => {
-                "the zip holds no GeoTIFF granules of one CRS, resolution and band layout (256 at most)"
+                "the zip holds no GeoTIFF, PNG or JPEG granules of one CRS, resolution and band layout (256 at most)"
             }
             _ => "the file is not a georeferenced GeoTIFF",
         });

@@ -2555,6 +2555,21 @@ fn import_coverage_stores(
     Ok(())
 }
 
+/// TIFF files or, when there are none, PNG and JPEG files: the granules the mosaic store opens.
+fn mosaic_tile_count(directory: &Path) -> Option<usize> {
+    let (mut tiffs, mut images) = (0, 0);
+    for entry in fs::read_dir(directory).ok()?.filter_map(Result::ok) {
+        let path = entry.path();
+        let extension = path.extension().and_then(|value| value.to_str());
+        match extension.map(str::to_ascii_lowercase).as_deref() {
+            Some("tif" | "tiff") => tiffs += 1,
+            Some("png" | "jpg" | "jpeg") => images += 1,
+            _ => {}
+        }
+    }
+    Some(if tiffs > 0 { tiffs } else { images })
+}
+
 fn coverage_endpoint(root: &Path, source: &str, image_mosaic: bool) -> Option<StoreEndpoint> {
     let source = source.strip_prefix("cog://").unwrap_or(source);
     let source = source.trim();
@@ -2577,22 +2592,7 @@ fn coverage_endpoint(root: &Path, source: &str, image_mosaic: bool) -> Option<St
                     } else {
                         candidate.parent()?.canonicalize().ok()?
                     };
-                    let tile_count = fs::read_dir(&directory)
-                        .ok()?
-                        .filter_map(Result::ok)
-                        .filter(|entry| {
-                            entry
-                                .path()
-                                .extension()
-                                .and_then(|value| value.to_str())
-                                .is_some_and(|extension| {
-                                    extension.eq_ignore_ascii_case("tif")
-                                        || extension.eq_ignore_ascii_case("tiff")
-                                })
-                        })
-                        .take(257)
-                        .count();
-                    if !(1..=256).contains(&tile_count) {
+                    if !(1..=256).contains(&mosaic_tile_count(&directory)?) {
                         return None;
                     }
                     directory
@@ -5023,6 +5023,17 @@ and name like 'A%'</sql><escapeSql>false</escapeSql><keyColumn>id</keyColumn><ge
             panic!("expected mosaic directory endpoint");
         };
         assert_eq!(Path::new(&root), mosaic.canonicalize().unwrap());
+
+        // Images beside TIFF granules do not count; without TIFF files they are the granules.
+        for index in 0..257 {
+            fs::write(mosaic.join(format!("{index}.png")), b"tile").unwrap();
+        }
+        let source = "file:mosaic/index.shp";
+        assert!(coverage_endpoint(directory.path(), source, true).is_some());
+        fs::remove_file(mosaic.join("tile.tif")).unwrap();
+        assert!(coverage_endpoint(directory.path(), source, true).is_none());
+        fs::remove_file(mosaic.join("0.png")).unwrap();
+        assert!(coverage_endpoint(directory.path(), source, true).is_some());
     }
 
     fn write_layer_group_fixtures(root: &Path, workspace: &Path) {

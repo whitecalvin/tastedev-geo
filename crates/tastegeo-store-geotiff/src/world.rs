@@ -1,6 +1,6 @@
 //! Raster formats beyond `GeoTIFF` that `GeoServer` data directories commonly use: Esri `ArcGrid`
 //! ASCII (`.asc`) and world-file images (`.png`, `.jpg` or a plain `.tif` beside a `.pgw` /
-//! `.jgw` / `.tfw` / `.wld`). Each opens by decoding the file once into an in-memory `GeoTIFF` with the same
+//! `.jgw` / `.tfw` / `.wld`, or a `.meta` naming its corners). Each opens by decoding the file once into an in-memory `GeoTIFF` with the same
 //! georeferencing, so every read, band and resampling path is the `GeoTIFF` store's own.
 //!
 //! The CRS comes from a sibling `.prj` (its EPSG authority) or else from the coverage's declared
@@ -202,7 +202,8 @@ fn open_arc_grid_unbound(
 }
 
 /// A world-file image: an 8-bit PNG (palette and 16-bit samples are reduced to 8 bits), a JPEG or a
-/// plain TIFF, georeferenced by the six lines of its world file (including rotation).
+/// plain TIFF, georeferenced by the six lines of its world file (including rotation) or by the
+/// corners in its `.meta`.
 ///
 /// # Errors
 ///
@@ -215,12 +216,31 @@ fn open_world_image_unbound(
     declared_crs: Option<tastegeo_crs::CrsId>,
 ) -> Result<GeoTiffStore, StoreError> {
     let world = world_file(path).ok_or(StoreError::InvalidSchema)?;
-    let lines = fs::read_to_string(&world)
-        .map_err(|_| StoreError::Backend)?
-        .split_ascii_whitespace()
-        .map(str::parse::<f64>)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| StoreError::InvalidSchema)?;
+    let metadata = fs::metadata(path).map_err(|_| StoreError::Backend)?;
+    if usize::try_from(metadata.len()).map_or(true, |length| length > max_source_bytes) {
+        return Err(StoreError::Backend);
+    }
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    let (width, height, samples, data) = match extension.as_str() {
+        "png" => decode_png(path, max_source_bytes)?,
+        "jpg" | "jpeg" => decode_jpeg(path, max_source_bytes)?,
+        _ => decode_plain_tiff(path, max_source_bytes)?,
+    };
+    let text = fs::read_to_string(&world).map_err(|_| StoreError::Backend)?;
+    let lines = if crate::has_extension(&world, &["meta"]) {
+        meta_lines(&text, width, height)
+            .ok_or(StoreError::InvalidSchema)?
+            .to_vec()
+    } else {
+        text.split_ascii_whitespace()
+            .map(str::parse::<f64>)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| StoreError::InvalidSchema)?
+    };
     // Lines: x pixel size, y rotation, x rotation, y pixel size, x and y of the upper-left centre.
     let [size_x, rotation_y, rotation_x, size_y, centre_x, centre_y] = lines[..] else {
         return Err(StoreError::InvalidSchema);
@@ -242,20 +262,6 @@ fn open_world_image_unbound(
         rotation_x,
         rotation_y,
         crs,
-    };
-    let metadata = fs::metadata(path).map_err(|_| StoreError::Backend)?;
-    if usize::try_from(metadata.len()).map_or(true, |length| length > max_source_bytes) {
-        return Err(StoreError::Backend);
-    }
-    let extension = path
-        .extension()
-        .and_then(|value| value.to_str())
-        .map(str::to_ascii_lowercase)
-        .unwrap_or_default();
-    let (width, height, samples, data) = match extension.as_str() {
-        "png" => decode_png(path, max_source_bytes)?,
-        "jpg" | "jpeg" => decode_jpeg(path, max_source_bytes)?,
-        _ => decode_plain_tiff(path, max_source_bytes)?,
     };
     let bytes = match samples {
         1 => encode::<colortype::Gray8>(width, height, &data, &geo, None)?,
@@ -447,14 +453,40 @@ fn decode_plain_tiff(
     Ok((width, height, samples, data))
 }
 
-/// `name.pgw` / `name.pngw` / `name.jgw` / `name.jpgw` / `name.tfw` / `name.tifw` / `name.wld` beside
-/// the image, any case.
+/// The world file lines equal to the lower-left (`Origin`) and upper-right (`Corner`) longitude and
+/// latitude of a `.meta` file, which `GeoServer` reads for a world image too.
+fn meta_lines(text: &str, width: u32, height: u32) -> Option<[f64; 6]> {
+    let value = |key: &str| {
+        text.lines()
+            .filter_map(|line| line.split_once('='))
+            .find(|(name, _)| name.trim().eq_ignore_ascii_case(key))
+            .and_then(|(_, value)| value.trim().parse::<f64>().ok())
+    };
+    let (min_x, min_y) = (value("Origin Longitude")?, value("Origin Latitude")?);
+    let (max_x, max_y) = (value("Corner Longitude")?, value("Corner Latitude")?);
+    if min_x >= max_x || min_y >= max_y {
+        return None;
+    }
+    let size_x = (max_x - min_x) / f64::from(width);
+    let size_y = (max_y - min_y) / f64::from(height);
+    Some([
+        size_x,
+        0.0,
+        0.0,
+        -size_y,
+        min_x + size_x / 2.0,
+        max_y - size_y / 2.0,
+    ])
+}
+
+/// `name.pgw` / `name.pngw` / `name.jgw` / `name.jpgw` / `name.tfw` / `name.tifw` / `name.wld`, or
+/// else `name.meta`, beside the image, any case.
 fn world_file(path: &Path) -> Option<PathBuf> {
     let extension = path.extension()?.to_str()?.to_ascii_lowercase();
     let candidates: &[&str] = match extension.as_str() {
-        "png" => &["pgw", "pngw", "wld"],
-        "jpg" | "jpeg" => &["jgw", "jpgw", "jpegw", "wld"],
-        "tif" | "tiff" => &["tfw", "tifw", "tiffw", "wld"],
+        "png" => &["pgw", "pngw", "wld", "meta"],
+        "jpg" | "jpeg" => &["jgw", "jpgw", "jpegw", "wld", "meta"],
+        "tif" | "tiff" => &["tfw", "tifw", "tiffw", "wld", "meta"],
         _ => &["wld"],
     };
     candidates
@@ -656,6 +688,68 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn mosaic_of_png_granules_opens_from_their_world_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        for (name, x, color) in [("m_0", 10.5, [255, 0, 0]), ("m_1", 12.5, [0, 255, 0])] {
+            let file = fs::File::create(root.join(format!("{name}.png"))).unwrap();
+            let mut encoder = png::Encoder::new(file, 2, 1);
+            encoder.set_color(png::ColorType::Rgb);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder
+                .write_header()
+                .unwrap()
+                .write_image_data(&color.repeat(2))
+                .unwrap();
+            let world = format!("1\n0\n0\n-1\n{x}\n20.5\n");
+            fs::write(root.join(format!("{name}.pgw")), world).unwrap();
+            fs::write(
+                root.join(format!("{name}.prj")),
+                "GEOGCS[\"WGS 84\",AUTHORITY[\"EPSG\",\"4326\"]]",
+            )
+            .unwrap();
+        }
+        let mosaic = crate::ImageMosaicStore::open(root, "grid", 4096, 2).unwrap();
+        let context = QueryContext::new("t", 0).with_max_pixels(1_000);
+        let schema = mosaic.coverage_schema(&context, "grid").await.unwrap();
+        assert_eq!(
+            schema.envelope,
+            tastegeo_geometry::Envelope::new(10.0, 20.0, 14.0, 21.0)
+        );
+        assert_eq!((schema.width, schema.height, schema.bands.len()), (4, 1, 3));
+        let query = RasterQuery {
+            coverage_name: "grid".into(),
+            envelope: schema.envelope,
+            crs: schema.crs,
+            width: 4,
+            height: 1,
+            bands: vec![0],
+            resampling: ResamplingMethod::Nearest,
+        };
+        let mut red = [0_u8; 4];
+        for chunk in mosaic
+            .query_raster(&context, query)
+            .await
+            .unwrap()
+            .try_collect::<Vec<_>>()
+            .await
+            .unwrap()
+        {
+            let start = usize::try_from(chunk.x).unwrap();
+            red[start..start + chunk.data.len()].copy_from_slice(&chunk.data);
+        }
+        assert_eq!(red, [255, 255, 0, 0]);
+
+        assert_eq!(crate::mosaic_granules(root).unwrap().len(), 2);
+        fs::write(root.join("only.tif"), b"tiff").unwrap();
+        assert_eq!(
+            crate::mosaic_granules(root).unwrap(),
+            [root.join("only.tif")],
+            "images beside TIFF granules are previews"
+        );
+    }
+
+    #[tokio::test]
     async fn world_image_jpeg_opens_from_its_world_file() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("photo.JPG");
@@ -704,6 +798,29 @@ mod tests {
         assert!(
             open_raster_file(&path, "grid", 100, None).is_err(),
             "decoded size over the limit"
+        );
+        // Without a world file, the corners in a `.meta` file place the image.
+        fs::remove_file(directory.path().join("photo.jgw")).unwrap();
+        let meta = |corner: &str| {
+            let text = format!(
+                "Layer Name = Map\r\nOrigin Longitude = -130\r\nOrigin Latitude = 20\r\nCorner Longitude = {corner}\r\nCorner Latitude = 54\r\n"
+            );
+            fs::write(directory.path().join("photo.meta"), text).unwrap();
+        };
+        meta("-62");
+        let store = open_raster_file(&path, "grid", 1 << 20, None).unwrap();
+        let schema = store
+            .coverage_schema(&QueryContext::new("meta", 0), "grid")
+            .await
+            .unwrap();
+        assert_eq!(
+            schema.envelope,
+            tastegeo_geometry::Envelope::new(-130.0, 20.0, -62.0, 54.0)
+        );
+        meta("-140");
+        assert!(
+            open_raster_file(&path, "grid", 1 << 20, None).is_err(),
+            "corners the wrong way round"
         );
         fs::write(&path, b"not a jpeg").unwrap();
         assert!(open_raster_file(&path, "grid", 1 << 20, None).is_err());

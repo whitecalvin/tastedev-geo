@@ -42,6 +42,9 @@ describe('GeoServer migration wizard', () => {
     assert.deepEqual(transferParts({ kind: 'imagemosaic', path: 'cov/m' }, entries), mosaic);
     assert.deepEqual(transferParts({ kind: 'imagemosaic', path: 'cov/m/m.shp' }, entries), mosaic);
     assert.deepEqual(transferParts({ kind: 'imagemosaic', path: 'cov/m' }, [{ name: 'm.dbf', directory: false }])?.names, []);
+    const images = ['m.shp', 'm.dbf', 'a.png', 'a.pgw', 'a.prj'].map((name) => ({ name, directory: false }));
+    assert.deepEqual(transferParts({ kind: 'imagemosaic', path: 'cov/m/m.shp' }, images), { directory: 'cov/m', names: ['a.png', 'm.dbf', 'a.pgw', 'a.prj'] });
+    assert.deepEqual(transferParts({ kind: 'worldimage', path: 'usa.jpeg' }, [{ name: 'usa.jpeg', directory: false }, { name: 'usa.meta', directory: false }])?.names, ['usa.jpeg', 'usa.meta']);
   });
 
   it('suggests one secret per database and never a password', () => {

@@ -120,7 +120,7 @@ impl Default for RequestLimits {
 /// Most bytes one raster request decodes at once; larger images are read in parts.
 const MAX_RASTER_DECODE_BYTES: usize = 512 * 1024 * 1024;
 
-/// Opens a local raster: a mosaic directory of `GeoTIFF` granules, a `GeoTIFF`, an `ArcGrid` or a
+/// Opens a local raster: a mosaic directory of `GeoTIFF`, PNG or JPEG granules, a `GeoTIFF`, an `ArcGrid` or a
 /// world-file image. The declared CRS stands in when the file carries none.
 fn open_raster_source(
     root: &str,
@@ -12067,23 +12067,8 @@ fn large_raster_revision(
 
 fn raster_directory_revision(path: &std::path::Path) -> Result<[u8; 32], BootstrapError> {
     const MAX_TILES: usize = 256;
-    let mut entries = std::fs::read_dir(path)
-        .map_err(|_| BootstrapError::CatalogRevision)?
-        .map(|entry| entry.map_err(|_| BootstrapError::CatalogRevision))
-        .collect::<Result<Vec<_>, _>>()?;
-    entries.sort_by_key(std::fs::DirEntry::file_name);
-    let entries = entries
-        .into_iter()
-        .filter(|entry| {
-            entry
-                .path()
-                .extension()
-                .and_then(|value| value.to_str())
-                .is_some_and(|extension| {
-                    extension.eq_ignore_ascii_case("tif") || extension.eq_ignore_ascii_case("tiff")
-                })
-        })
-        .collect::<Vec<_>>();
+    let entries = tastegeo_store_geotiff::mosaic_granules(path)
+        .map_err(|_| BootstrapError::CatalogRevision)?;
     if entries.is_empty() || entries.len() > MAX_TILES {
         return Err(BootstrapError::CatalogRevision);
     }
@@ -12091,18 +12076,18 @@ fn raster_directory_revision(path: &std::path::Path) -> Result<[u8; 32], Bootstr
     let mut buffer = vec![0_u8; 64 * 1024].into_boxed_slice();
     for entry in entries {
         let metadata = entry
-            .path()
             .symlink_metadata()
             .map_err(|_| BootstrapError::CatalogRevision)?;
         if metadata.file_type().is_symlink() || !metadata.is_file() || metadata.len() == 0 {
             return Err(BootstrapError::CatalogRevision);
         }
-        revision.update(entry.file_name().to_string_lossy().as_bytes());
+        let name = entry.file_name().ok_or(BootstrapError::CatalogRevision)?;
+        revision.update(name.to_string_lossy().as_bytes());
         if metadata.len() > tastegeo_store_geotiff::MAX_PINNED_BYTES {
             large_raster_revision(&mut revision, &metadata)?;
             continue;
         }
-        let mut file = File::open(entry.path()).map_err(|_| BootstrapError::CatalogRevision)?;
+        let mut file = File::open(&entry).map_err(|_| BootstrapError::CatalogRevision)?;
         loop {
             let read = file
                 .read(&mut buffer)
@@ -36208,13 +36193,54 @@ mod tests {
 
     /// A `GeoServer` data directory with an `ArcGrid` coverage `demo:dem` (style `dem`) and a
     /// `WorldImage` PNG coverage `demo:photo` (style `photo`), both in EPSG:4326 around 126–128 E.
+    #[allow(clippy::too_many_lines)]
     fn write_raster_formats_data_dir(root: &std::path::Path) {
         let workspace = root.join("workspaces/demo");
-        for folder in ["grid/dem", "photo/photo", "styles"] {
+        for folder in [
+            "grid/dem",
+            "photo/photo",
+            "tiles/tiles",
+            "scan/scan",
+            "styles",
+        ] {
             std::fs::create_dir_all(workspace.join(folder)).unwrap();
         }
-        std::fs::create_dir_all(root.join("data")).unwrap();
+        std::fs::create_dir_all(root.join("data/tiles")).unwrap();
         let write = |path: std::path::PathBuf, text: &str| std::fs::write(path, text).unwrap();
+        for (name, kind, url) in [
+            ("tiles", "ImageMosaic", "file:data/tiles/tiles.shp"),
+            ("scan", "WorldImage", "file:data/scan.png"),
+        ] {
+            write(
+                workspace.join(name).join("coveragestore.xml"),
+                &format!(
+                    "<coverageStore><name>{name}</name><type>{kind}</type><url>{url}</url></coverageStore>"
+                ),
+            );
+            write(
+                workspace.join(name).join(name).join("coverage.xml"),
+                &format!(
+                    "<coverage><name>{name}</name><nativeName>{name}</nativeName><srs>EPSG:4326</srs></coverage>"
+                ),
+            );
+            write(
+                workspace.join(name).join(name).join("layer.xml"),
+                "<layer><defaultStyle><name>photo</name></defaultStyle></layer>",
+            );
+        }
+        write(root.join("data/tiles/tiles.shp"), "index");
+        write(
+            root.join("data/tiles/tile.prj"),
+            "GEOGCS[\"WGS 84\",AUTHORITY[\"EPSG\",\"4326\"]]",
+        );
+        write(
+            root.join("data/tiles/tile.pgw"),
+            "0.5\n0\n0\n-0.5\n126.25\n37.75\n",
+        );
+        write(
+            root.join("data/scan.meta"),
+            "Origin Longitude = 126\nOrigin Latitude = 37\nCorner Longitude = 127\nCorner Latitude = 38\n",
+        );
         write(
             workspace.join("workspace.xml"),
             "<workspace><name>demo</name></workspace>",
@@ -36273,6 +36299,9 @@ mod tests {
                 .unwrap()
                 .write_image_data(&[255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])
                 .unwrap();
+        }
+        for copy in ["data/scan.png", "data/tiles/tile.png"] {
+            std::fs::copy(root.join("data/photo.png"), root.join(copy)).unwrap();
         }
         write(
             root.join("data/photo.pgw"),
@@ -37104,7 +37133,7 @@ mod tests {
             .with_ows_handler(Arc::new(ReloadableOwsHandler::new(bootstrap.handler)));
         state.set_ready(true);
         let app = router(state);
-        for layer in ["demo:dem", "demo:photo"] {
+        for layer in ["demo:dem", "demo:photo", "demo:tiles", "demo:scan"] {
             let response = app
                 .clone()
                 .oneshot(

@@ -27,7 +27,7 @@ export function transferFile(store: BundleDataStore | BundleCoverageStore): Tran
 const PARTS: Partial<Record<TransferKind, { main: string[]; extra: string[] }>> = {
   shapefile: { main: ['shp'], extra: ['shx', 'dbf', 'prj', 'cpg'] },
   arcgrid: { main: ['asc', 'arc', 'grd'], extra: ['prj'] },
-  worldimage: { main: ['png', 'jpg', 'jpeg', 'tif', 'tiff'], extra: ['prj', 'wld', 'pgw', 'pngw', 'jgw', 'jpgw', 'jpegw', 'tfw', 'tifw', 'tiffw'] },
+  worldimage: { main: ['png', 'jpg', 'jpeg', 'tif', 'tiff'], extra: ['prj', 'wld', 'pgw', 'pngw', 'jgw', 'jpgw', 'jpegw', 'tfw', 'tifw', 'tiffw', 'meta'] },
   imagemosaic: { main: ['tif', 'tiff'], extra: ['dbf', 'properties'] },
 };
 
@@ -42,7 +42,7 @@ export function transferParts({ kind, path }: TransferFile, entries: DirectoryEn
   const at = path.lastIndexOf('/');
   const dot = path.lastIndexOf('.');
   const extension = dot > at ? path.slice(dot + 1).toLowerCase() : '';
-  const single = kind === 'imagemosaic' ? ['shp', 'properties', 'xml', 'tif', 'tiff'].includes(extension) : parts.main.includes(extension);
+  const single = kind === 'imagemosaic' ? ['shp', 'properties', 'xml', ...PARTS.worldimage!.main].includes(extension) : parts.main.includes(extension);
   const directory = single ? path.slice(0, Math.max(0, at)) : path;
   const stem = single && kind !== 'imagemosaic' ? path.slice(at + 1, dot).toLowerCase() : null;
   const wanted = (list: string[]) => entries.filter((one) => {
@@ -52,6 +52,11 @@ export function transferParts({ kind, path }: TransferFile, entries: DirectoryEn
   }).map((one) => one.name);
   // 이미지는 이름이 같은 다른 형식(dem.png · dem.tif)이 있을 수 있어 저장소가 가리키는 파일만 받는다.
   const main = single && kind !== 'imagemosaic' ? wanted([extension]) : wanted(parts.main);
+  // TIFF 가 없는 모자이크는 PNG · JPEG 조각과 그 위치 파일로 이루어진다.
+  if (kind === 'imagemosaic' && !main.length) {
+    const images = wanted(PARTS.worldimage!.main);
+    return { directory, names: images.length ? [...images, ...wanted([...PARTS.worldimage!.extra, ...parts.extra])] : [] };
+  }
   return { directory, names: main.length ? [...main, ...wanted(parts.extra)] : [] };
 }
 
