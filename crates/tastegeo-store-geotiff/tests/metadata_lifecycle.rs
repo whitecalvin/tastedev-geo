@@ -95,6 +95,26 @@ async fn inline_user_defined_utm_resolves_complete_parameters() {
     );
 }
 #[tokio::test]
+async fn a_file_that_names_no_crs_takes_the_declared_one_of_the_same_kind() {
+    use tastegeo_crs::CrsId;
+    let mut bytes = fixture("area.tif");
+    let key = [2048u16, 0, 1, 4326].map(u16::to_le_bytes).concat();
+    let at = bytes.windows(8).position(|part| part == key).unwrap();
+    bytes[at + 6..at + 8].copy_from_slice(&32767u16.to_le_bytes());
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("source.tif");
+    std::fs::write(&path, bytes).unwrap();
+    let open = |declared| tastegeo_store_geotiff::open_raster_file(&path, "grid", 65536, declared);
+    assert!(open(None).is_err());
+    assert!(open(Some(CrsId::Epsg(5179))).is_err(), "metres for degrees");
+    let schema = open(Some(CrsId::Epsg(4326)))
+        .unwrap()
+        .coverage_schema(&QueryContext::new("declared", 0), "grid")
+        .await
+        .unwrap();
+    assert_eq!(schema.crs, CrsId::Epsg(4326));
+}
+#[tokio::test]
 async fn native_palette_retains_indices_and_exposes_exact_rgb() {
     let store = GeoTiffStore::open_memory(fixture("palette.tif"), "grid", 65536).unwrap();
     let ctx = QueryContext::new("palette", 0);

@@ -1260,7 +1260,14 @@ fn push_color_map_entry(
         let name = local_name(attribute.key.as_ref());
         let value = String::from_utf8_lossy(attribute.value.as_ref()).into_owned();
         match name.as_str() {
-            "quantity" => quantity = Some(parse_number("quantity", &value)?),
+            // Signed: a no-data entry is often -9999 or the lowest float.
+            "quantity" => {
+                quantity = value
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|value| value.is_finite());
+            }
             "color" => color = Some(parse_color("color", &value)?),
             "opacity" => opacity = parse_unit("opacity", &value)?,
             "label" => label = Some(value),
@@ -1789,6 +1796,19 @@ fn parse_number_or_expression_fallback(element: &str, value: &str) -> Result<f64
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn color_map_quantities_may_be_negative_but_not_infinite() {
+        let sld = |quantity: &str| {
+            parse_sld(format!(r##"<StyledLayerDescriptor><Rule><RasterSymbolizer><ColorMap><ColorMapEntry color="#ffffff" quantity="{quantity}" opacity="0.0"/></ColorMap></RasterSymbolizer></Rule></StyledLayerDescriptor>"##).as_bytes(), ParseLimits::default())
+        };
+        for (text, value) in [("-9999", -9999.0), ("-3.40282e+38", -3.40282e38)] {
+            assert!(matches!(
+                &sld(text).unwrap().rules[0].symbolizers[0].parameters[0],
+                StyleParameter::ColorMapEntry(entry) if (entry.quantity - value).abs() < 1.0
+            ));
+        }
+        assert!(sld("-inf").is_err());
+    }
     #[test]
     fn retains_font_placement_halo_and_join_without_changing_label_fill() {
         let style=parse_sld(br#"<StyledLayerDescriptor><Rule><TextSymbolizer><Label>A</Label><Font><CssParameter name="font-family">DejaVu Sans</CssParameter><CssParameter name="font-weight">bold</CssParameter><CssParameter name="font-size">14</CssParameter></Font><LabelPlacement><PointPlacement><Displacement><DisplacementY>-15</DisplacementY></Displacement></PointPlacement></LabelPlacement><Fill><CssParameter name="fill">#0000ff</CssParameter></Fill><Halo><Radius>2</Radius><Fill><CssParameter name="fill">#ffffff</CssParameter><CssParameter name="fill-opacity">0.5</CssParameter></Fill></Halo></TextSymbolizer><LineSymbolizer><Stroke><CssParameter name="stroke-linejoin">bevel</CssParameter></Stroke></LineSymbolizer></Rule></StyledLayerDescriptor>"#,ParseLimits::default()).unwrap();

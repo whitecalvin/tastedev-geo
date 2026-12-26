@@ -42,7 +42,12 @@ pub fn open_raster_file(
         "png" | "jpg" | "jpeg" => {
             open_world_image(&path, coverage_name, max_source_bytes, declared_crs)
         }
-        _ => match GeoTiffStore::open(&path, coverage_name.clone(), max_source_bytes) {
+        _ => match GeoTiffStore::open_declared(
+            &path,
+            coverage_name.clone(),
+            max_source_bytes,
+            declared_crs,
+        ) {
             Err(StoreError::InvalidSchema) if world_file(&path).is_some() => {
                 open_world_image(&path, coverage_name, max_source_bytes, declared_crs)
             }

@@ -1,19 +1,43 @@
 //! Bounded inline `GeoKey` values; no citation-string guessing or external CRS fetch.
 use super::{Decoder, Read, Seek, StoreError, Tag, geotiff_crs};
-use tastegeo_crs::CrsId;
+use tastegeo_crs::{CoordinateUnit, CrsId};
+
+/// The CRS the keys name or spell out, else the coverage's `declared` one when it is of the same
+/// kind (degrees for a geographic model, metres for a projected one).
+pub(super) fn crs<R: Read + Seek>(
+    decoder: &mut Decoder<R>,
+    keys: &[u16],
+    declared: Option<CrsId>,
+) -> Result<CrsId, StoreError> {
+    let named = geotiff_crs(keys)?;
+    if named != CrsId::Epsg(32767) {
+        return Ok(named);
+    }
+    user_defined(decoder, keys).or_else(|error| {
+        let unit = match keys[4..]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .find(|key| key[0] == 1024)
+        {
+            Some([_, 0, 1, 1]) => CoordinateUnit::Metre,
+            Some([_, 0, 1, 2]) => CoordinateUnit::Degree,
+            _ => return Err(error),
+        };
+        declared
+            .filter(|crs| crs.coordinate_unit() == Some(unit))
+            .ok_or(error)
+    })
+}
 
 #[allow(
     clippy::float_cmp,
     reason = "GeoKey enumeration codes and exact declared unit factors, not approximate coordinates"
 )]
-pub(super) fn crs<R: Read + Seek>(
+fn user_defined<R: Read + Seek>(
     decoder: &mut Decoder<R>,
     keys: &[u16],
 ) -> Result<CrsId, StoreError> {
-    let declared = geotiff_crs(keys)?;
-    if declared != CrsId::Epsg(32767) {
-        return Ok(declared);
-    }
     let doubles = decoder
         .get_tag_f64_vec(Tag::GeoDoubleParamsTag)
         .unwrap_or_default();

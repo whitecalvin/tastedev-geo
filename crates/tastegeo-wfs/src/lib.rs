@@ -25,7 +25,7 @@ use tastegeo_datastore_api::{
     BoundedFeatureStream, Capability, Comparison, DataType, Feature, FeatureType, InsertIdentity,
     JoinPredicate, JoinProperty, JoinQuery, JoinSortBy, JoinSource, JoinStream, JoinedFeature,
     Literal, Query, QueryContext, SchemaTypeHint, SchemaTypeHints, SortBy, SortDirection,
-    StoreError, TemporalRelation, TransactionMode, Value, VectorStore,
+    StoreError, TemporalRelation, TransactionMode, Value, ValueExpression, VectorStore,
 };
 use tastegeo_filter::{
     ComparisonOperator, Expression, FilterLimits, LiteralValue, TemporalOperator, lower,
@@ -8299,8 +8299,12 @@ pub fn bind_get_feature_namespace_with_context(
             context,
         )?;
     }
-    // As in GeoServer, WFS 1.1 and later write CQL geometries in the axis order of the layer.
     if let Some(cql) = scalar(context, "CQL_FILTER")?
+        && let Some(crs) = scalar(context, CQL_CRS)?
+    {
+        plan.filter = Some(cql_in_layer_crs(cql, crs, &published.schema)?);
+    // As in GeoServer, WFS 1.1 and later write CQL geometries in the axis order of the layer.
+    } else if let Some(cql) = scalar(context, "CQL_FILTER")?
         && plan.filter.is_some()
         && published
             .schema
@@ -8327,6 +8331,85 @@ pub fn bind_get_feature_namespace_with_context(
             context,
         )?;
     }
+    Ok(())
+}
+
+/// Names the CRS of the `CQL_FILTER` geometries that name none (`filter-crs` of OGC API -
+/// Features); without it they are in the CRS of the layer.
+pub const CQL_CRS: &str = "CQL_CRS";
+
+fn cql_in_layer_crs(cql: &str, crs: &str, schema: &FeatureType) -> Result<Expression, WfsError> {
+    let (crs, order) =
+        tastegeo_crs::parse_ogc_crs(crs).map_err(|_| WfsError::InvalidParameter(CQL_CRS))?;
+    let layer = schema
+        .crs
+        .filter(|layer| tastegeo_crs::supports_transform(crs, *layer))
+        .ok_or(WfsError::InvalidParameter(CQL_CRS))?;
+    let mut filter = parse_cql_with_axes(cql, FilterLimits::default(), order)
+        .map_err(|_| WfsError::InvalidCql)?;
+    let mut pending = vec![&mut filter];
+    while let Some(expression) = pending.pop() {
+        match expression {
+            Expression::And(children) | Expression::Or(children) => pending.extend(children),
+            Expression::Not(child) => pending.push(child),
+            Expression::Spatial {
+                geometry,
+                crs: None,
+                ..
+            }
+            | Expression::Distance {
+                geometry,
+                crs: None,
+                ..
+            } => move_geometry(geometry, crs, layer)?,
+            Expression::Bbox {
+                envelope,
+                crs: named @ None,
+                ..
+            } => {
+                if order == tastegeo_crs::AxisOrder::NorthEast {
+                    *envelope = Envelope::new(
+                        envelope.min_y,
+                        envelope.min_x,
+                        envelope.max_y,
+                        envelope.max_x,
+                    );
+                }
+                *named = Some(crs);
+            }
+            Expression::Value(value) => move_value_geometries(value, crs, layer)?,
+            _ => {}
+        }
+    }
+    Ok(filter)
+}
+
+fn move_value_geometries(
+    value: &mut ValueExpression,
+    from: tastegeo_crs::CrsId,
+    to: tastegeo_crs::CrsId,
+) -> Result<(), WfsError> {
+    match value {
+        ValueExpression::Geometry(geometry) => move_geometry(geometry, from, to),
+        ValueExpression::Call(_, arguments) => arguments
+            .iter_mut()
+            .try_for_each(|argument| move_value_geometries(argument, from, to)),
+        _ => Ok(()),
+    }
+}
+
+fn move_geometry(
+    geometry: &mut tastegeo_geometry::Geometry,
+    from: tastegeo_crs::CrsId,
+    to: tastegeo_crs::CrsId,
+) -> Result<(), WfsError> {
+    *geometry = tastegeo_crs::transform_geometry(
+        geometry,
+        from,
+        to,
+        tastegeo_crs::TransformLimits::default(),
+    )
+    .map_err(|_| WfsError::InvalidCql)?;
     Ok(())
 }
 

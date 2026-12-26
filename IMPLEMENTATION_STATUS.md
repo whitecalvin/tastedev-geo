@@ -1,3 +1,12 @@
+<!-- BEGIN GEOSERVER 103 MIGRATION AND OGC API 20261226 -->
+> 2026-12-26: 운영 GeoServer(2.27.1, 레이어 363개)의 설정과 파일을 TASTEGEO 서비스로 복사하면서 드러난 결함을 고치고, OGC API Features 를 보강했다.
+> 래스터 스타일: 색상표의 `quantity` 가 음수(-9999, -3.40282e+38)이면 스타일 전체를 거절해 지도가 오류로 끝났다. 유한한 수면 모두 받는다. 색상표 없는 실수형 래스터는 보이는 범위의 최소 · 최대값으로 명암을 편다(전에는 0~1 로 보아 모두 흰색). 값이 하나뿐이거나 결측값만 있는 범위도 오류 없이 그린다.
+> 가져오기: GeoKey 가 좌표계를 특정하지 못하는 GeoTIFF 는 단위 종류(도 · 미터)가 같을 때만 `coverage.xml` 의 선언 좌표계를 쓴다. `<type>` 과 `dbtype` 이 없는 저장소는 url 이 자료 폴더 안의 Shapefile · 폴더이면 Shapefile 로 읽는다.
+> OGC API Features: crs · bbox-crs · filter-crs, datetime, sortby, queryables, API 정의 문서(`/ogc/features/v1/api`), `Content-Crs` 머리글. 편집은 포함하지 않는다.
+> 확인: 운영 래스터 8개의 지도 그림을 개발판과 GeoServer 로 비교해 6개는 채널 차이 최대 1, 회색조 2개는 다른 화소 0.01%. 전체 clippy, 서버 시험 380개, 나머지 크레이트 시험 1,133개 통과. 비교 스크립트는 `resources/verification/geoserver-103-20261226`.
+> 한계: 설치된 0.3.8 에는 위 래스터 수정이 없어 래스터 68개가 오류, 12개가 흰색이다. PostGIS 레이어는 DB 비밀번호를 넣기 전이라 비교하지 못했다. 예제 `nurc:mosaic` · `nurc:Img_Sample` 은 목록에 나오지 않으며 원인을 조사하지 않았다. OGC API 의 datetime 은 실제 날짜 자료로, 좌표축 순서는 QGIS 로 확인하지 않았다.
+<!-- END GEOSERVER 103 MIGRATION AND OGC API 20261226 -->
+
 <!-- BEGIN EXTERNAL SERVICE OUTAGE 20261224 -->
 > 2026-12-24: 외부 WMS · WFS 저장소가 끊기거나 응답하지 않는 동안의 응답과 복구를 DB 장애와 같은 방식으로 고쳤다.
 > 응답: 연결 실패 · 시간 초과 · 차단 중 · 상태 429/502/503/504 를 `StoreError::Unavailable` 로 구분해 WMS · WFS · WMTS · WCS · OGC API 가 HTTP 503 으로 답한다. 상태 500 이나 해석할 수 없는 응답은 기존 오류를 유지한다. WCS 도 이제 저장소 장애를 503 으로 답한다.

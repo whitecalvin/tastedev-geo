@@ -1210,6 +1210,13 @@ fn raster_symbolizer_model(
     }
     let band = *query.bands.first().ok_or(WmsError::InvalidLayerInput)?;
     let maximum = raster_band_maximum(schema, band)?;
+    // Real numbers have no range of their own: like GeoServer, spread what the map shows.
+    if matches!(
+        schema.bands[band].data_type,
+        RasterDataType::Float32 | RasterDataType::Float64
+    ) {
+        contrast = contrast.or(Some(tastegeo_render::RasterContrastEnhancement::Normalize));
+    }
     Ok((
         tastegeo_render::RasterColorModel::Gray {
             band,

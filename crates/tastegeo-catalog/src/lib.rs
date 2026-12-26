@@ -2176,6 +2176,21 @@ fn ambiguous_default_postgis_connections(
     Ok(identities.len() > 1)
 }
 
+fn untyped_store_kind(
+    root: &Path,
+    document: &Path,
+    max_bytes: usize,
+) -> Result<String, CatalogImportError> {
+    if let Some(kind) = xml_allowlisted_entry(document, max_bytes, "dbtype")? {
+        return Ok(kind);
+    }
+    // Old GeoServer directories name no type for a shapefile store, only its file or folder.
+    let source = xml_allowlisted_entry(document, max_bytes, "url")?;
+    Ok(vector_file_endpoint(root, source.as_deref())
+        .map(|_| "shapefile".to_owned())
+        .unwrap_or_default())
+}
+
 fn import_stores(
     root: &Path,
     analysis: &tastegeo_config::DataDirAnalysis,
@@ -2204,10 +2219,9 @@ fn import_stores(
             continue;
         };
         let document = root.join(&entry.relative_path);
-        let kind = if let Some(value) = values.get("type") {
-            value.clone()
-        } else {
-            xml_allowlisted_entry(&document, max_bytes, "dbtype")?.unwrap_or_default()
+        let kind = match values.get("type") {
+            Some(kind) => kind.clone(),
+            None => untyped_store_kind(root, &document, max_bytes)?,
         }
         .to_ascii_lowercase();
         let endpoint = if kind.contains("postgis") {
@@ -4374,6 +4388,12 @@ mod tests {
                 writable: false,
             })
         );
+        // Directories written by old GeoServer versions name no store type.
+        for (url, imports) in [("file:data/shape.shp", true), ("file:data/none.shp", false)] {
+            std::fs::write(workspace.join("shape/datastore.xml"), format!(r#"<dataStore><name>shape</name><connectionParameters><entry key="url">{url}</entry></connectionParameters></dataStore>"#)).unwrap();
+            let imported = import_geoserver_data_dir(root.path(), 65536).unwrap();
+            assert_eq!(imported.catalog.stores.contains_key("demo:shape"), imports);
+        }
     }
 
     #[test]

@@ -1189,13 +1189,18 @@ fn normalized_raster_model(
             maximum = maximum.max(value);
         }
     }
-    if !minimum.is_finite() || !maximum.is_finite() || minimum >= maximum {
-        return Err(RenderError::InvalidRaster);
+    if minimum > maximum {
+        // Nothing but no-data in view: there is no pixel to colour.
+        return Ok(model.clone());
     }
     Ok(RasterColorModel::Gray {
         band: *band,
         minimum,
-        maximum,
+        maximum: if minimum < maximum {
+            maximum
+        } else {
+            minimum + 1.0
+        },
     })
 }
 
@@ -5507,11 +5512,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(normalized.rgba, vec![0, 0, 0, 255, 255, 255, 255, 255]);
-        assert_eq!(
-            render_raster_chunks_with_contrast(
+        // One value, or none, in view leaves nothing to spread; the map is still drawn.
+        for (input, expected) in [
+            (vec![chunks[1].clone()], vec![0, 0, 0, 255, 0, 0, 0, 255]),
+            (Vec::new(), vec![0; 8]),
+        ] {
+            let flat = render_raster_chunks_with_contrast(
                 &schema,
                 &query,
-                &[chunks[1].clone()],
+                &input,
                 &RasterColorModel::Gray {
                     band: 1,
                     minimum: 0.0,
@@ -5520,9 +5529,10 @@ mod tests {
                 1.0,
                 Some(RasterContrastEnhancement::Normalize),
                 4,
-            ),
-            Err(RenderError::InvalidRaster)
-        );
+            )
+            .unwrap();
+            assert_eq!(flat.rgba, expected);
+        }
 
         let mapped = render_raster_chunks(
             &schema,

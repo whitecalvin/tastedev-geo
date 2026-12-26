@@ -14634,6 +14634,11 @@ pub fn router(state: AppState) -> Router {
             "/ogc/features/v1/conformance",
             get(ogc_features::conformance),
         )
+        .route("/ogc/features/v1/api", get(ogc_features::api))
+        .route(
+            "/ogc/features/v1/collections/{collection}/queryables",
+            get(ogc_features::queryables),
+        )
         .route(
             "/ogc/features/v1/collections",
             get(ogc_features::collections),
@@ -51928,7 +51933,7 @@ cellsize 1
         let (status, _, landing) = get(granted.clone(), "/ogc/features/v1").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(
-            landing["links"][2]["href"],
+            landing["links"][3]["href"],
             "http://maps.example/ogc/features/v1/collections"
         );
         let (_, _, conformance) = get(granted.clone(), "/ogc/features/v1/conformance").await;
@@ -52072,6 +52077,80 @@ cellsize 1
                 StatusCode::BAD_REQUEST,
                 &serde_json::json!("InvalidParameterValue")
             )
+        );
+
+        // Another CRS: the axis order it defines, named in the answer; the box and the filter alike.
+        let base = "/ogc/features/v1/collections/topp:states";
+        let north_first = "http://www.opengis.net/def/crs/EPSG/0/4326";
+        assert_eq!(states_collection["storageCrs"], north_first);
+        for query in [
+            format!("bbox=38,-106,39.5,-104&bbox-crs={north_first}&crs={north_first}"),
+            format!("filter=INTERSECTS(the_geom,POINT(-105%2039))&crs={north_first}"),
+            format!(
+                "filter=INTERSECTS(the_geom,POINT(39%20-105))&filter-crs={north_first}&crs={north_first}"
+            ),
+            format!("filter=BBOX(the_geom,-106,38,-104,39.5)&crs={north_first}"),
+        ] {
+            let (status, _, page) = get(granted.clone(), &format!("{base}/items?{query}")).await;
+            assert_eq!(status, StatusCode::OK, "{query}: {page}");
+            assert_eq!(page["numberMatched"], 1, "{query}");
+            let colorado = &page["features"][0];
+            assert_eq!(colorado["properties"]["STATE_NAME"], "Colorado", "{query}");
+            assert!(
+                colorado["geometry"]["coordinates"][0][0][0][1]
+                    .as_f64()
+                    .unwrap()
+                    < -100.0,
+                "latitude first"
+            );
+        }
+        let response = granted
+            .clone()
+            .oneshot(
+                Request::get(format!("{base}/items/{id}?crs={north_first}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.headers()["content-crs"],
+            format!("<{north_first}>").as_str()
+        );
+        let (_, _, sorted) = get(
+            granted.clone(),
+            &format!("{base}/items?sortby=-PERSONS&limit=2&properties=STATE_NAME"),
+        )
+        .await;
+        assert_eq!(
+            [0, 1].map(|at: usize| sorted["features"][at]["properties"]["STATE_NAME"].clone()),
+            [
+                serde_json::json!("California"),
+                serde_json::json!("New York")
+            ]
+        );
+        for (query, code) in [
+            ("sortby=NOTHING", StatusCode::BAD_REQUEST),
+            ("datetime=2026-01-01", StatusCode::BAD_REQUEST),
+            ("filter=PERSONS%20%3E", StatusCode::BAD_REQUEST),
+        ] {
+            let (status, _, page) = get(granted.clone(), &format!("{base}/items?{query}")).await;
+            assert_eq!(status, code, "{query}: {page}");
+        }
+        let (status, kind, schema) = get(granted.clone(), &format!("{base}/queryables")).await;
+        assert_eq!(
+            (status, kind.as_str()),
+            (StatusCode::OK, "application/schema+json")
+        );
+        assert_eq!(schema["properties"]["PERSONS"]["type"], "number");
+        assert_eq!(
+            schema["properties"]["the_geom"]["x-ogc-role"],
+            "primary-geometry"
+        );
+        let (status, _, api) = get(granted.clone(), "/ogc/features/v1/api").await;
+        assert_eq!(
+            (status, &api["openapi"]),
+            (StatusCode::OK, &serde_json::json!("3.0.3"))
         );
 
         // Without a WFS grant nothing is served.

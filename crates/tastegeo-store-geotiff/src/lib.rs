@@ -416,6 +416,16 @@ impl GeoTiffStore {
         coverage_name: impl Into<String>,
         max_source_bytes: usize,
     ) -> Result<Self, StoreError> {
+        Self::open_declared(path, coverage_name, max_source_bytes, None)
+    }
+
+    /// [`Self::open`] with the CRS the coverage declares, for a file whose own keys name none.
+    pub(crate) fn open_declared(
+        path: impl Into<PathBuf>,
+        coverage_name: impl Into<String>,
+        max_source_bytes: usize,
+        declared: Option<tastegeo_crs::CrsId>,
+    ) -> Result<Self, StoreError> {
         use tastegeo_datastore_api::local_source::LocalSourceSnapshot;
         let path = path.into();
         let length = fs::metadata(&path).map_err(|_| StoreError::Backend)?.len();
@@ -425,6 +435,7 @@ impl GeoTiffStore {
             coverage_name.into(),
             max_source_bytes,
             length.saturating_mul(MAX_COMPRESSION_RATIO),
+            declared,
         )?;
         store.local_source = Some(snapshot);
         Ok(store)
@@ -448,6 +459,7 @@ impl GeoTiffStore {
             coverage_name.into(),
             max_source_bytes,
             0,
+            None,
         )
     }
 
@@ -482,6 +494,7 @@ impl GeoTiffStore {
             coverage_name.into(),
             max_source_bytes,
             0,
+            None,
         )
     }
 
@@ -507,6 +520,7 @@ impl GeoTiffStore {
             coverage_name,
             max_source_bytes,
             0,
+            None,
         )
     }
 
@@ -516,6 +530,7 @@ impl GeoTiffStore {
         coverage_name: String,
         max_source_bytes: usize,
         max_local_pixels: u64,
+        declared: Option<tastegeo_crs::CrsId>,
     ) -> Result<Self, StoreError> {
         let mut decoder = Decoder::new(source.open(None)?)
             .map_err(|_| StoreError::Backend)?
@@ -541,7 +556,7 @@ impl GeoTiffStore {
         let keys = decoder
             .get_tag_u16_vec(Tag::GeoKeyDirectoryTag)
             .map_err(|_| StoreError::InvalidSchema)?;
-        let crs = geokeys::crs(&mut decoder, &keys)?;
+        let crs = geokeys::crs(&mut decoder, &keys, declared)?;
         let anchor = geotiff_pixel_anchor(&keys)?;
         let transform = if let Ok(matrix) = decoder.get_tag_f64_vec(Tag::ModelTransformationTag) {
             Some(affine::Affine::from_matrix(&matrix, anchor)?)
