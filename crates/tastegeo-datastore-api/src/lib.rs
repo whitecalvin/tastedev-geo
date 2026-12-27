@@ -2625,6 +2625,27 @@ pub struct RoutedVectorStore {
     transaction_backend: Option<Arc<dyn VectorStore>>,
 }
 
+/// What all of `stores` support. A store behind many layers is asked once: asking again for every
+/// layer took most of the time of each request of a large catalog.
+fn shared_capabilities<'a, S: ?Sized + 'a>(
+    stores: impl Iterator<Item = &'a Arc<S>>,
+    capabilities: impl Fn(&S) -> Capabilities,
+) -> std::collections::BTreeSet<Capability> {
+    let mut asked = std::collections::BTreeSet::new();
+    let mut shared: Option<std::collections::BTreeSet<Capability>> = None;
+    for store in stores {
+        if !asked.insert(Arc::as_ptr(store).cast::<()>()) {
+            continue;
+        }
+        let supported = capabilities(store);
+        match &mut shared {
+            None => shared = Some(supported.values().clone()),
+            Some(shared) => shared.retain(|capability| supported.supports(*capability)),
+        }
+    }
+    shared.unwrap_or_default()
+}
+
 impl RoutedVectorStore {
     #[must_use]
     pub fn new() -> Self {
@@ -2844,13 +2865,9 @@ impl VectorStore for RoutedVectorStore {
         })
     }
     fn capabilities(&self) -> Capabilities {
-        let Some(first) = self.routes.values().next() else {
-            return Capabilities::default();
-        };
-        let mut shared = first.store.capabilities().values().clone();
-        for route in self.routes.values().skip(1) {
-            shared.retain(|capability| route.store.capabilities().supports(*capability));
-        }
+        let mut shared = shared_capabilities(self.routes.values().map(|route| &route.store), |s| {
+            s.capabilities()
+        });
         if self.transaction_backend.is_none() {
             for capability in [
                 Capability::Transactions,
@@ -3311,13 +3328,9 @@ impl RasterStore for RoutedRasterStore {
         route.store.generated_alpha_band(&route.native_coverage)
     }
     fn capabilities(&self) -> Capabilities {
-        let Some(first) = self.routes.values().next() else {
-            return Capabilities::default();
-        };
-        let mut shared = first.store.capabilities().values().clone();
-        for route in self.routes.values().skip(1) {
-            shared.retain(|capability| route.store.capabilities().supports(*capability));
-        }
+        let shared = shared_capabilities(self.routes.values().map(|route| &route.store), |s| {
+            s.capabilities()
+        });
         Capabilities::new(shared)
     }
 
@@ -3586,6 +3599,23 @@ mod tests {
     use futures_util::{StreamExt, TryStreamExt, stream};
 
     use super::*;
+
+    #[test]
+    fn a_store_behind_many_layers_is_asked_for_its_capabilities_once() {
+        let (one, two) = (Arc::new(1_u8), Arc::new(2_u8));
+        let asked = std::cell::Cell::new(0);
+        let shared = shared_capabilities([&one, &one, &two, &one, &two].into_iter(), |store| {
+            asked.set(asked.get() + 1);
+            if *store == 1 {
+                Capabilities::new([Capability::Streaming, Capability::Transactions])
+            } else {
+                Capabilities::new([Capability::Streaming, Capability::Insert])
+            }
+        });
+        assert_eq!(asked.get(), 2);
+        assert_eq!(shared, BTreeSet::from([Capability::Streaming]));
+        assert!(shared_capabilities(std::iter::empty::<&Arc<u8>>(), |_| unreachable!()).is_empty());
+    }
 
     #[test]
     fn like_reused_rows_preserve_empty_wildcard_and_escape_boundaries() {

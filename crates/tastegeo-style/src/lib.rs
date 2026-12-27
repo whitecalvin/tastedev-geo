@@ -715,7 +715,8 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                                 String::from_utf8_lossy(attribute.value.as_ref()).into_owned()
                             })
                         });
-                        capture = parameter;
+                        // GeoServer ignores a parameter it does not know.
+                        capture = parameter.filter(|name| known_css_parameter(name));
                         capture_text.clear();
                     }
                     "PointSymbolizer" => {
@@ -783,6 +784,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "ContrastEnhancement"
                     | "ColorMapEntry"
                     | "Abstract"
+                    | "Description"
                     | "Geometry"
                     | "PropertyName"
                     | "Literal"
@@ -891,6 +893,7 @@ pub fn parse_sld(input: &[u8], limits: ParseLimits) -> Result<Style, StyleError>
                     | "ContrastEnhancement"
                     | "Title"
                     | "Abstract"
+                    | "Description"
                     | "Geometry"
                     | "PropertyName"
                     | "FeatureTypeName"
@@ -1565,6 +1568,27 @@ fn assign_parameter(
     Ok(())
 }
 
+fn known_css_parameter(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "stroke"
+            | "stroke-width"
+            | "stroke-opacity"
+            | "stroke-linecap"
+            | "stroke-linejoin"
+            | "stroke-dasharray"
+            | "stroke-dashoffset"
+            | "fill"
+            | "fill-opacity"
+            | "opacity"
+            | "size"
+            | "font-family"
+            | "font-size"
+            | "font-style"
+            | "font-weight"
+    )
+}
+
 /// Records the `Fill` and `Stroke` of a symbolizer and opens a `GraphicFill` / `GraphicStroke`
 /// pattern; those inside a graphic (mark, halo) belong to the graphic, not the symbolizer.
 fn note_container(rule: &mut Option<Rule>, name: &str, parents: &[String]) {
@@ -2226,6 +2250,24 @@ mod tests {
             parse_sld(invalid, ParseLimits::default()),
             Err(StyleError::InvalidNumber { .. })
         ));
+    }
+
+    #[test]
+    fn descriptions_and_unknown_parameters_do_not_stop_a_style() {
+        let style = parse_sld(
+            br#"<StyledLayerDescriptor xmlns:se="http://www.opengis.net/se"><NamedLayer><UserStyle><se:Description><se:Title>Style</se:Title></se:Description><se:FeatureTypeStyle><se:Rule><se:Name>a</se:Name><se:Description><se:Title>Forest</se:Title><se:Abstract>Text</se:Abstract></se:Description><se:PolygonSymbolizer><se:Description/><se:Fill><se:SvgParameter name="fill">#112233</se:SvgParameter><se:SvgParameter name="stripe">wide</se:SvgParameter></se:Fill></se:PolygonSymbolizer></se:Rule></se:FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"#,
+            ParseLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(style.rules[0].title.as_deref(), Some("Forest"));
+        assert_eq!(
+            style.rules[0].symbolizers[0]
+                .parameters
+                .iter()
+                .filter(|parameter| matches!(parameter, StyleParameter::FillColor(_)))
+                .count(),
+            1
+        );
     }
 
     #[test]

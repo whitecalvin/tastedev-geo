@@ -124,6 +124,7 @@ pub fn from_wkb_structural(
         saw_ewkb: false,
         root_dimension: None,
         mixed_dimensions: false,
+        measured: false,
     };
     let (geometry, srid, dimension) = reader.geometry(0)?;
     if reader.mixed_dimensions {
@@ -338,6 +339,7 @@ struct Reader<'a> {
     saw_ewkb: bool,
     root_dimension: Option<OutputDimension>,
     mixed_dimensions: bool,
+    measured: bool,
 }
 
 impl Reader<'_> {
@@ -354,12 +356,12 @@ impl Reader<'_> {
             _ => return Err(GeometryError::MalformedWkb),
         };
         let raw = self.u32(order)?;
-        if raw & 0x4000_0000 != 0 {
-            return Err(GeometryError::UnsupportedWkb);
-        }
         let ewkb = raw & 0xE000_0000 != 0;
         self.saw_ewkb |= ewkb;
-        let dimension = if raw & 0x8000_0000 != 0 || (!ewkb && raw / 1000 == 1) {
+        let iso = if ewkb { 0 } else { raw / 1000 };
+        // Measures are read over: a map and the services show X, Y and Z only.
+        self.measured = raw & 0x4000_0000 != 0 || matches!(iso, 2 | 3);
+        let dimension = if raw & 0x8000_0000 != 0 || matches!(iso, 1 | 3) {
             OutputDimension::Three
         } else {
             OutputDimension::Two
@@ -428,11 +430,11 @@ impl Reader<'_> {
         Ok((geometry, srid, dimension))
     }
 
-    fn point(
+    fn coordinate(
         &mut self,
         order: WkbByteOrder,
         dimension: OutputDimension,
-    ) -> Result<Option<Coordinate>, GeometryError> {
+    ) -> Result<Coordinate, GeometryError> {
         let x = self.f64(order)?;
         let y = self.f64(order)?;
         let z = if dimension == OutputDimension::Three {
@@ -440,10 +442,21 @@ impl Reader<'_> {
         } else {
             None
         };
-        if x.is_nan() && y.is_nan() && z.is_none_or(f64::is_nan) {
+        if self.measured {
+            self.f64(order)?;
+        }
+        Ok(Coordinate { x, y, z })
+    }
+
+    fn point(
+        &mut self,
+        order: WkbByteOrder,
+        dimension: OutputDimension,
+    ) -> Result<Option<Coordinate>, GeometryError> {
+        let coordinate = self.coordinate(order, dimension)?;
+        if coordinate.x.is_nan() && coordinate.y.is_nan() && coordinate.z.is_none_or(f64::is_nan) {
             return Ok(None);
         }
-        let coordinate = Coordinate { x, y, z };
         self.add_coordinate()?;
         Ok(Some(coordinate))
     }
@@ -456,15 +469,9 @@ impl Reader<'_> {
         let length = self.count(order)?;
         let mut line = Vec::with_capacity(length);
         for _ in 0..length {
-            let x = self.f64(order)?;
-            let y = self.f64(order)?;
-            let z = if dimension == OutputDimension::Three {
-                Some(self.f64(order)?)
-            } else {
-                None
-            };
+            let coordinate = self.coordinate(order, dimension)?;
             self.add_coordinate()?;
-            line.push(Coordinate { x, y, z });
+            line.push(coordinate);
         }
         Ok(line)
     }
@@ -497,6 +504,10 @@ impl Reader<'_> {
         let length = usize::try_from(self.u32(order)?).map_err(|_| GeometryError::MalformedWkb)?;
         if length > self.limits.max_coordinates {
             return Err(GeometryError::CoordinateLimitExceeded);
+        }
+        // The smallest item, an empty ring, takes four bytes: a false count must not reserve memory.
+        if length > self.input.len().saturating_sub(self.offset) / 4 {
+            return Err(GeometryError::MalformedWkb);
         }
         Ok(length)
     }
@@ -556,6 +567,66 @@ mod tests {
             Geometry::LineString(vec![Coordinate::xy(0.0, 0.0), Coordinate::xy(2.0, 3.0)]),
             Geometry::Point(None),
         ])
+    }
+
+    #[test]
+    fn measures_are_read_over() {
+        let wkb = |kind: u32, count: Option<u32>, values: &[f64]| {
+            let mut bytes = vec![1];
+            bytes.extend(kind.to_le_bytes());
+            bytes.extend(count.iter().flat_map(|count| count.to_le_bytes()));
+            bytes.extend(values.iter().flat_map(|value| value.to_le_bytes()));
+            bytes
+        };
+        let read = |bytes: &[u8]| from_wkb(bytes, GeometryLimits::default());
+        let raised = Coordinate {
+            z: Some(5.0),
+            ..Coordinate::xy(127.0, 37.0)
+        };
+        for (kind, values, expected) in [
+            (0xC000_0001, &[127.0, 37.0, 5.0, 9.0][..], raised),
+            (3001, &[127.0, 37.0, 5.0, 9.0], raised),
+            (
+                0x4000_0001,
+                &[127.0, 37.0, 9.0],
+                Coordinate::xy(127.0, 37.0),
+            ),
+            (2001, &[127.0, 37.0, 9.0], Coordinate::xy(127.0, 37.0)),
+        ] {
+            assert_eq!(
+                read(&wkb(kind, None, values)).unwrap().geometry,
+                Geometry::Point(Some(expected))
+            );
+        }
+        assert_eq!(
+            read(&wkb(2002, Some(2), &[0.0, 1.0, 9.0, 2.0, 3.0, 9.0]))
+                .unwrap()
+                .geometry,
+            Geometry::LineString(vec![Coordinate::xy(0.0, 1.0), Coordinate::xy(2.0, 3.0)])
+        );
+        // A count the input cannot hold is refused before memory is reserved for it.
+        assert_eq!(
+            read(&wkb(2, Some(4_000_000), &[0.0])),
+            Err(GeometryError::MalformedWkb)
+        );
+    }
+
+    #[test]
+    fn a_national_map_polygon_fits_the_limits() {
+        let side = 2_000_000_u32;
+        let mut ring = (0..side)
+            .map(|x| Coordinate::xy(f64::from(x), 0.0))
+            .collect::<Vec<_>>();
+        ring.extend((0..side).rev().map(|x| Coordinate::xy(f64::from(x), 1.0)));
+        ring.push(ring[0]);
+        let geometry = Geometry::MultiPolygon(vec![vec![ring]]);
+        let limits = GeometryLimits::default();
+        let bytes = encode_wkb(&geometry, WkbOptions::default(), limits).unwrap();
+        assert!(bytes.len() > 64_000_000);
+        assert_eq!(
+            from_wkb_structural(&bytes, limits).unwrap().geometry,
+            geometry
+        );
     }
 
     #[test]

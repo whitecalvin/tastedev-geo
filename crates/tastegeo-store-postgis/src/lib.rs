@@ -3,7 +3,7 @@
 
 mod generated_identity;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -356,6 +356,22 @@ pub struct PostgisCatalogStore {
     transport_policy: TransportPolicy,
     relations: BTreeMap<String, (Relation, FeatureType)>,
     type_hints: BTreeMap<String, SchemaTypeHints>,
+    unreadable: BTreeSet<String>,
+}
+
+/// `None` for a relation the database answered about but that cannot be served.
+fn readable<T>(
+    discovered: Result<T, StoreError>,
+    refusal: &mut Option<StoreError>,
+) -> Result<Option<T>, StoreError> {
+    match discovered {
+        Ok(value) => Ok(Some(value)),
+        Err(error @ (StoreError::InvalidSchema | StoreError::TypeNotFound)) => {
+            refusal.get_or_insert(error);
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// A logical type mapped to one explicitly qualified physical relation.
@@ -475,29 +491,45 @@ impl PostgisCatalogStore {
     /// Every transaction still uses exactly one connection and one commit boundary.
     ///
     /// # Errors
-    /// Rejects invalid, conflicting or oversized descriptors before connecting;
-    /// unavailable relations fail without activating a partial backend.
+    /// Rejects invalid, conflicting or oversized descriptors before connecting.
+    /// A relation that cannot be read is left out (see [`Self::unreadable`]); it fails when none
+    /// can be read, and on every error of the connection itself.
     pub async fn connect_scoped_relations_and_views(
         connection_url: &str,
         tables: &[CatalogRelation],
         views: &[CatalogView],
     ) -> Result<Self, StoreError> {
         let initialize = async {
-            validate_scoped_types(tables, views)?;
+            let (tables, refused): (Vec<_>, Vec<_>) = tables
+                .iter()
+                .cloned()
+                .partition(|table| validate_identifier(&table.table).is_ok());
+            validate_scoped_types(&tables, views)?;
+            let mut unreadable = refused
+                .into_iter()
+                .map(|table| table.type_name)
+                .collect::<BTreeSet<_>>();
+            let mut refusal = None;
             let (client, transport_policy) = connect_client(connection_url).await?;
             let mut relations = BTreeMap::new();
             let mut type_hints = BTreeMap::new();
-            for table in tables {
+            for table in &tables {
                 if relations.contains_key(&table.type_name) {
                     continue;
                 }
-                let (relation, mut discovered) =
-                    discover_named_relation(&client, &table.schema, &table.table).await?;
+                let found = async {
+                    let (relation, discovered) =
+                        discover_named_relation(&client, &table.schema, &table.table).await?;
+                    let hints = discover_schema_type_hints(&client, &relation).await?;
+                    Ok((relation, discovered, hints))
+                };
+                let Some((relation, mut discovered, hints)) = readable(found.await, &mut refusal)?
+                else {
+                    unreadable.insert(table.type_name.clone());
+                    continue;
+                };
                 discovered.name.clone_from(&table.type_name);
-                type_hints.insert(
-                    discovered.name.clone(),
-                    discover_schema_type_hints(&client, &relation).await?,
-                );
+                type_hints.insert(discovered.name.clone(), hints);
                 if relations
                     .insert(discovered.name.clone(), (relation, discovered))
                     .is_some()
@@ -506,8 +538,11 @@ impl PostgisCatalogStore {
                 }
             }
             for view in views {
-                let (relation, mut discovered) =
-                    discover_sql_view(&client, &view.schema, &view.view).await?;
+                let found = discover_sql_view(&client, &view.schema, &view.view).await;
+                let Some((relation, mut discovered)) = readable(found, &mut refusal)? else {
+                    unreadable.insert(view.type_name.clone());
+                    continue;
+                };
                 discovered.name.clone_from(&view.type_name);
                 if relations
                     .insert(discovered.name.clone(), (relation, discovered))
@@ -516,16 +551,27 @@ impl PostgisCatalogStore {
                     return Err(StoreError::InvalidSchema);
                 }
             }
+            if relations.is_empty() {
+                return Err(refusal.unwrap_or(StoreError::TypeNotFound));
+            }
             Ok(Self {
                 connection_url: Arc::new(Zeroizing::new(connection_url.to_owned())),
                 transport_policy,
                 relations,
                 type_hints,
+                unreadable,
             })
         };
         tokio::time::timeout(INITIALIZE_TIMEOUT, initialize)
             .await
             .map_err(|_| StoreError::Unavailable)?
+    }
+
+    /// Logical names of the asked relations it does not serve: a missing table, one without a
+    /// primary key, or one whose key or geometry column has an unusable name or type.
+    #[must_use]
+    pub const fn unreadable(&self) -> &BTreeSet<String> {
+        &self.unreadable
     }
 }
 
@@ -586,13 +632,15 @@ async fn discover_sql_view(
     let statement = client
         .prepare(&format!("SELECT * FROM {source} LIMIT 0"))
         .await
-        .map_err(|_| StoreError::InvalidSchema)?;
+        .map_err(|error| view_error(&error))?;
     let mut attributes = Vec::new();
     for column in statement.columns() {
         if column.name() == VIEW_ROW_ID {
             continue;
         }
-        validate_identifier(column.name())?;
+        if validate_identifier(column.name()).is_err() {
+            continue;
+        }
         let data_type = match column.type_().name() {
             "bool" => DataType::Boolean,
             "int2" | "int4" => DataType::Int32,
@@ -655,7 +703,7 @@ async fn discover_sql_view(
                 &[],
             )
             .await
-            .map_err(|_| StoreError::InvalidSchema)?
+            .map_err(|error| view_error(&error))?
             .and_then(|row| row.try_get::<_, i32>(0).ok())
             .and_then(|srid| u32::try_from(srid).ok())
             .filter(|srid| *srid > 0)
@@ -770,6 +818,9 @@ async fn connect_client(
     Ok((Arc::new(client), transport_policy))
 }
 
+/// The columns of a table. One whose name or type the services cannot carry is left out, as in a
+/// SQL view; the key and geometry columns are required.
+#[allow(clippy::too_many_lines)]
 async fn discover_schema(client: &Client, relation: &Relation) -> Result<FeatureType, StoreError> {
     let rows = client
         .query(
@@ -822,7 +873,9 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
     let mut attributes = Vec::with_capacity(rows.len());
     for row in rows {
         let name: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
-        validate_identifier(&name)?;
+        if validate_identifier(&name).is_err() {
+            continue;
+        }
         let data_type: String = row.try_get(1).map_err(|_| StoreError::Backend)?;
         let udt_name: String = row.try_get(2).map_err(|_| StoreError::Backend)?;
         let nullable: String = row.try_get(3).map_err(|_| StoreError::Backend)?;
@@ -835,7 +888,10 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
         let data_type = if spatial.is_some_and(|(_, geography)| *geography) {
             DataType::Geography
         } else {
-            postgres_type(&data_type, &udt_name, spatial.is_some())?
+            let Ok(known) = postgres_type(&data_type, &udt_name, spatial.is_some()) else {
+                continue;
+            };
+            known
         };
         attributes.push(AttributeDescriptor {
             name,
@@ -3518,6 +3574,14 @@ fn read_error(error: &tokio_postgres::Error) -> StoreError {
         StoreError::Unavailable
     } else {
         StoreError::Backend
+    }
+}
+
+/// The definition of a SQL view is at fault, unless the connection was lost.
+fn view_error(error: &tokio_postgres::Error) -> StoreError {
+    match read_error(error) {
+        StoreError::Unavailable => StoreError::Unavailable,
+        _ => StoreError::InvalidSchema,
     }
 }
 

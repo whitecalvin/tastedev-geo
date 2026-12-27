@@ -36,6 +36,7 @@ impl OwsHandler for Handler {
             vector: &stores.vector_stores,
             raster: &stores.raster_stores,
             outbound_metrics: &stores.outbound_metrics,
+            unreadable: &stores.unreadable_resources,
         })
     }
 }
@@ -163,6 +164,11 @@ async fn open_stores_serve_on_only_while_defined_as_before() {
         kept.contains(&name)
     };
     assert!(kept(&before, POSTGIS_DISCONNECTED));
+    let mut more = before.clone();
+    let mut unreadable = more.resources["sf:bugsites"].clone();
+    unreadable.name = "sf:keyless".to_owned();
+    more.resources.insert(unreadable.name.clone(), unreadable);
+    assert!(!kept(&more, POSTGIS_DISCONNECTED));
     // The database answered: the table is gone.
     assert!(!kept(&before, "postgis-relation-unavailable"));
     let mut moved = before.clone();
@@ -171,6 +177,20 @@ async fn open_stores_serve_on_only_while_defined_as_before() {
     let mut redefined = before.clone();
     redefined.stores.get_mut(&name).unwrap().native_schema = Some("other".to_owned());
     assert!(!kept(&redefined, POSTGIS_DISCONNECTED));
+    // A table the open store could not read does not count as a change, and stays left out.
+    let open = &mut previous.open.as_mut().unwrap().1;
+    open.unreadable_resources.insert("sf:keyless".to_owned());
+    let mut assembly = StoreAssembly {
+        issues: vec![StoreAssemblyIssue {
+            store: name.clone(),
+            code: POSTGIS_DISCONNECTED,
+        }],
+        ..StoreAssembly::default()
+    };
+    assert!(keep_open_stores(&more, &mut assembly, Some(&previous)).contains(&name));
+    let served = active_catalog(&more, &assembly).unwrap();
+    assert!(served.layers.contains_key("sf:bugsites"));
+    assert!(!served.resources.contains_key("sf:keyless"));
 }
 
 /// Describes its layers once, then no longer answers.

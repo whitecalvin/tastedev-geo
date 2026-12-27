@@ -140,4 +140,59 @@ async fn isolated_primary_key_include_and_composite_safety() {
         .await
         .is_ok()
     );
+    // One table that cannot be served leaves the others; a column that cannot is left out.
+    client.batch_execute("CREATE TABLE discovery.odd_columns (id bigint PRIMARY KEY, \"용량(gw)\" float8, extra jsonb, label text, geom geometry(PointZM,4326)); INSERT INTO discovery.odd_columns VALUES(1,2.5,'{}','kept',ST_SetSRID(ST_MakePoint(127,37,5,9),4326))").await.unwrap();
+    let mixed = PostgisCatalogStore::connect_named_relations(
+        &url,
+        "discovery",
+        &[
+            "odd_columns".into(),
+            "no_key".into(),
+            "absent".into(),
+            "bad(name)".into(),
+        ],
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        mixed
+            .unreadable()
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["absent", "bad(name)", "no_key"]
+    );
+    let context = QueryContext::new("isolated-discovery", 20);
+    let schema = mixed.schema(&context, "odd_columns").await.unwrap();
+    assert_eq!(
+        schema
+            .attributes
+            .iter()
+            .map(|a| a.name.as_str())
+            .collect::<Vec<_>>(),
+        ["id", "label", "geom"]
+    );
+    let rows: Vec<_> = mixed
+        .query(
+            &context,
+            Query {
+                type_name: "odd_columns".into(),
+                properties: None,
+                predicate: None,
+                bbox: None,
+                sort: vec![],
+                offset: 0,
+                limit: None,
+            },
+        )
+        .await
+        .unwrap()
+        .try_collect()
+        .await
+        .unwrap();
+    assert_eq!(rows[0].values["label"], Value::String("kept".into()));
+    assert!(matches!(
+        PostgisCatalogStore::connect_named_relations(&url, "discovery", &["no_key".into()]).await,
+        Err(StoreError::TypeNotFound)
+    ));
 }

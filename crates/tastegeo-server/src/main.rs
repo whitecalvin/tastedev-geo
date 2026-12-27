@@ -101,6 +101,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
     }
     let cluster_wake = Arc::new(tokio::sync::Notify::new());
     let durable_store = durable_store.map(|store| store.with_stale_signal(cluster_wake.clone()));
+    let unreadable = bootstrap.unreadable_resources;
     let mut reloadable =
         ReloadableOwsHandler::new_with_catalog(bootstrap.handler, bootstrap.configured)
             .with_layer_rules(layer_rules)
@@ -117,6 +118,15 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         log_buffer_lines()?,
         true,
     ));
+    if !unreadable.is_empty() {
+        log.server(
+            tastegeo_observability::LogLevel::Warn,
+            format!(
+                "layers left out, their tables have no primary key or cannot be read: {}",
+                unreadable.into_iter().collect::<Vec<_>>().join(", ")
+            ),
+        );
+    }
     let mut state = AppState::new(RequestLimits {
         max_upload_bytes: max_upload_bytes()?,
         ..RequestLimits::default()

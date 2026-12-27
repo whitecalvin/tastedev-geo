@@ -207,9 +207,143 @@ async fn same_secret_schemas_share_atomic_backend_and_bad_descriptor_preserves_i
             .any(|issue| issue.store == "qa:broken_store"
                 && issue.code == "postgis-relation-unavailable")
     );
-    assert!(!Arc::ptr_eq(
+    assert_eq!(fallback.issues.len(), 1);
+    assert!(fallback.unreadable_resources.contains("qa:broken"));
+    // The absent table costs the other stores nothing, not even their shared transactions.
+    assert!(Arc::ptr_eq(
         &fallback.vector_stores["qa:unicode_store"],
         &fallback.vector_stores["qa:control_store"]
     ));
     assert_eq!(assert_public_reads(&fallback).await, original);
+}
+
+/// One store of 200 layers, among them a table without a key and a national map in one polygon.
+#[tokio::test]
+#[allow(clippy::too_many_lines)]
+#[ignore = "requires the same owned DB; makes and drops its own schema"]
+async fn a_store_serves_large_and_measured_geometries_beside_an_unreadable_table() {
+    use tastegeo_server::{AppState, OwsBootstrapLimits, RequestLimits};
+    use tower::ServiceExt as _;
+    owned_schema().await;
+    let schema = format!("partial_{}", uuid::Uuid::new_v4().simple());
+    let url = std::env::var("TASTEGEO_COMPOSITE_TEST_URL").unwrap();
+    let (client, _) = tastegeo_postgis_transport::connect(&url).await.unwrap();
+    client
+        .batch_execute(&format!(
+            "CREATE SCHEMA {schema}; SET search_path = {schema}, public;
+             CREATE TABLE nation(id bigint PRIMARY KEY, geom geometry(MultiPolygon,5179));
+             INSERT INTO nation SELECT 1, ST_Multi(ST_MakePolygon(ST_AddPoint(l, ST_StartPoint(l)))) FROM (SELECT ST_SetSRID(ST_MakeLine(ARRAY(SELECT ST_MakePoint(1000000 + (250000 + 5 * (i % 2)) * cos(2 * pi() * i / 3997317), 1900000 + (250000 + 5 * (i % 2)) * sin(2 * pi() * i / 3997317)) FROM generate_series(0, 3997316) i ORDER BY i)), 5179) l) ring;
+             CREATE TABLE measured(id bigint PRIMARY KEY, \"용량(gw)\" float8, geom geometry(PointZM,4326));
+             INSERT INTO measured VALUES (1, 2, ST_SetSRID(ST_MakePoint(127.5, 37, 1, 2), 4326));
+             CREATE TABLE keyless(id bigint, geom geometry(Point,4326));"
+        ))
+        .await
+        .unwrap();
+    let mut catalog = catalog(&schema);
+    catalog.stores.retain(|name, _| name == "qa:unicode_store");
+    catalog.resources.clear();
+    catalog.resource_metadata.clear();
+    catalog.styles.insert(
+        "qa:plain".into(),
+        tastegeo_catalog::Style {
+            name: "qa:plain".into(),
+            title: None,
+            abstract_text: None,
+            source: r#"<StyledLayerDescriptor><Rule><PolygonSymbolizer><Fill><CssParameter name="fill">#336699</CssParameter></Fill><Stroke/></PolygonSymbolizer><PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill/></Mark><Size>9</Size></Graphic></PointSymbolizer></Rule></StyledLayerDescriptor>"#.into(),
+        },
+    );
+    let mut tables = vec![
+        ("qa:nation".to_owned(), "nation", "EPSG:5179"),
+        ("qa:keyless".to_owned(), "keyless", "EPSG:4326"),
+    ];
+    tables.extend((0..198).map(|i| (format!("qa:m{i}"), "measured", "EPSG:4326")));
+    for (name, table, crs) in tables {
+        add_store(&mut catalog, "qa:unicode_store", &schema, &name, table);
+        catalog.resources.get_mut(&name).unwrap().native_crs = Some(crs.into());
+        catalog.resource_metadata.insert(
+            name.clone(),
+            ResourceMetadata {
+                title: name.clone(),
+                abstract_text: Some("two\r\nlines".into()),
+                ..Default::default()
+            },
+        );
+        catalog.layers.insert(
+            name.clone(),
+            tastegeo_catalog::Layer {
+                name: name.clone(),
+                resource: name,
+                default_style: Some("qa:plain".into()),
+                queryable: true,
+            },
+        );
+    }
+    let bootstrap = tastegeo_server::bootstrap_ows_from_catalog_with_runtime_backends(
+        catalog,
+        "http://127.0.0.1/ows".into(),
+        &OwsBootstrapLimits::default(),
+        None,
+        None,
+        None,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        bootstrap.unreadable_resources.iter().collect::<Vec<_>>(),
+        ["qa:keyless"]
+    );
+    assert_eq!(bootstrap.catalog.layers.len(), 199);
+    assert_eq!(bootstrap.configured.layers.len(), 200);
+    let (authenticator, policy) = tastegeo_server::anonymous_read_security();
+    let app = tastegeo_server::router(
+        AppState::new(RequestLimits::default())
+            .with_security(authenticator, policy)
+            .with_ows_handler(bootstrap.handler),
+    );
+    let map = |layer: &str, crs: &str, bounds: &str| {
+        format!(
+            "/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=qa:{layer}&STYLES=&SRS={crs}&BBOX={bounds}&WIDTH=300&HEIGHT=300&FORMAT=image/png"
+        )
+    };
+    for (uri, expected) in [
+        (
+            map("nation", "EPSG:5179", "700000,1600000,1300000,2200000"),
+            "PNG",
+        ),
+        (
+            map("nation", "EPSG:5179", "1240000,1890000,1260000,1910000"),
+            "PNG",
+        ),
+        (map("m0", "EPSG:4326", "127,36.5,128,37.5"), "PNG"),
+        (map("keyless", "EPSG:4326", "0,0,1,1"), "LayerNotDefined"),
+        (
+            "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0".to_owned(),
+            "qa:m197",
+        ),
+        (
+            "/wfs?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa:m0&COUNT=1&OUTPUTFORMAT=application/json".to_owned(),
+            "[127.5,37",
+        ),
+    ] {
+        let started = std::time::Instant::now();
+        let response = app
+            .clone()
+            .oneshot(
+                axum::http::Request::get(&uri)
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let text = String::from_utf8_lossy(&body);
+        println!("{:?} {} bytes {uri}", started.elapsed(), body.len());
+        assert!(text.contains(expected), "{uri}: {text:.400}");
+    }
+    client
+        .batch_execute(&format!("DROP SCHEMA {schema} CASCADE"))
+        .await
+        .unwrap();
 }

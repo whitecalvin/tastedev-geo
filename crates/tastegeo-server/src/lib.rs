@@ -4432,6 +4432,9 @@ const fn postgis_issue(error: &tastegeo_datastore_api::StoreError) -> &'static s
     }
 }
 
+/// The database answered, but some of the store's tables cannot be served; its others are.
+const POSTGIS_TABLE_UNREADABLE: &str = "postgis-table-unreadable";
+
 /// An external service did not answer, unlike one whose answer cannot be used.
 const EXTERNAL_DISCONNECTED: &str = "external-service-unavailable";
 
@@ -4448,6 +4451,7 @@ pub struct OpenStores<'a> {
     vector: &'a VectorStores,
     raster: &'a RasterStores,
     outbound_metrics: &'a OutboundMetrics,
+    unreadable: &'a std::collections::BTreeSet<String>,
 }
 
 const fn is_external(endpoint: &tastegeo_catalog::StoreEndpoint) -> bool {
@@ -4459,12 +4463,14 @@ const fn is_external(endpoint: &tastegeo_catalog::StoreEndpoint) -> bool {
 }
 
 /// Whether `source` defines the store `name` and what it publishes as `before` does. An external
-/// store also keeps the URL checks it was opened with.
+/// store also keeps the URL checks it was opened with. Tables that could not be read are not
+/// among those served before.
 fn defined_as_before(
     source: &tastegeo_catalog::Catalog,
-    before: &tastegeo_catalog::Catalog,
+    open: &OpenStores<'_>,
     name: &str,
 ) -> bool {
+    let before = open.catalog;
     let relation = |catalog: &tastegeo_catalog::Catalog, name: &str| {
         let resource = catalog.resources.get(name)?;
         let view = catalog
@@ -4481,7 +4487,10 @@ fn defined_as_before(
             .resources
             .iter()
             .filter(|(_, resource)| resource.store == *name)
-            .all(|(resource, _)| relation(source, resource) == relation(before, resource))
+            .all(|(resource, _)| {
+                open.unreadable.contains(resource)
+                    || relation(source, resource) == relation(before, resource)
+            })
 }
 
 /// External stores a change of the configuration waits for only briefly: those it leaves as they
@@ -4501,7 +4510,7 @@ fn settled_external_stores(
             is_external(&store.endpoint)
                 && !answering.contains(*name)
                 && (away.contains(*name)
-                    || open.is_some_and(|open| defined_as_before(source, open.catalog, name)))
+                    || open.is_some_and(|open| defined_as_before(source, &open, name)))
         })
         .map(|(name, _)| name.clone())
         .collect()
@@ -4521,7 +4530,7 @@ fn keep_open_stores(
     };
     for issue in &assembly.issues {
         let name = &issue.store;
-        if !is_disconnected(issue.code) || !defined_as_before(source, open.catalog, name) {
+        if !is_disconnected(issue.code) || !defined_as_before(source, &open, name) {
             continue;
         }
         if let Some(store) = open.vector.get(name) {
@@ -4536,6 +4545,17 @@ fn keep_open_stores(
                 .outbound_metrics
                 .insert(name.clone(), metrics.clone());
         }
+        assembly.unreadable_resources.extend(
+            open.unreadable
+                .iter()
+                .filter(|resource| {
+                    source
+                        .resources
+                        .get(*resource)
+                        .is_some_and(|resource| resource.store == *name)
+                })
+                .cloned(),
+        );
         kept.insert(name.clone());
     }
     kept
@@ -4572,6 +4592,8 @@ pub struct StoreAssembly {
     pub issues: Vec<StoreAssemblyIssue>,
     /// By store.
     pub outbound_metrics: OutboundMetrics,
+    /// Resources of the open stores whose table cannot be served.
+    pub unreadable_resources: std::collections::BTreeSet<String>,
 }
 
 impl StoreAssembly {
@@ -4740,14 +4762,22 @@ async fn assemble_all_stores(
                     continue;
                 }
             };
+        let unreadable = backend.unreadable().clone();
         let backend: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(backend);
         let mut routed = tastegeo_datastore_api::RoutedVectorStore::new();
         let mut failed = false;
+        let mut served_stores = std::collections::BTreeSet::new();
+        let mut left_out = Vec::new();
         for resource in resources {
             let Some(native_type) = scoped.type_names.get(&resource.name) else {
                 failed = true;
                 break;
             };
+            if unreadable.contains(native_type) {
+                left_out.push(resource);
+                continue;
+            }
+            served_stores.insert(resource.store.as_str());
             if routed
                 .add_route(
                     resource.name.clone(),
@@ -4783,10 +4813,26 @@ async fn assemble_all_stores(
         let routed: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(routed);
         grouped_postgis_stores.extend(store_names.iter().cloned());
         for store_name in store_names {
-            assembly
-                .vector_stores
-                .insert(store_name, Arc::clone(&routed));
+            let served = served_stores.contains(store_name.as_str());
+            if !served || left_out.iter().any(|resource| resource.store == store_name) {
+                assembly.issues.push(StoreAssemblyIssue {
+                    store: store_name.clone(),
+                    code: if served {
+                        POSTGIS_TABLE_UNREADABLE
+                    } else {
+                        "postgis-relation-unavailable"
+                    },
+                });
+            }
+            if served {
+                assembly
+                    .vector_stores
+                    .insert(store_name, Arc::clone(&routed));
+            }
         }
+        assembly
+            .unreadable_resources
+            .extend(left_out.into_iter().map(|resource| resource.name.clone()));
     }
     for (store_name, store) in &catalog.stores {
         if store.kind != tastegeo_catalog::StoreKind::Vector {
@@ -4856,9 +4902,20 @@ async fn assemble_all_stores(
                             continue;
                         }
                     };
+                let unreadable = backend.unreadable().clone();
+                if !unreadable.is_empty() {
+                    assembly.issues.push(StoreAssemblyIssue {
+                        store: store_name.clone(),
+                        code: POSTGIS_TABLE_UNREADABLE,
+                    });
+                }
                 let backend: Arc<dyn tastegeo_datastore_api::VectorStore> = Arc::new(backend);
                 let mut failed = false;
                 for (resource, native_name) in resources.iter().zip(&native_names) {
+                    if unreadable.contains(native_name) {
+                        assembly.unreadable_resources.insert(resource.name.clone());
+                        continue;
+                    }
                     if routed
                         .add_route(
                             resource.name.clone(),
@@ -7578,6 +7635,7 @@ pub struct CatalogOwsHandler {
     outbound_metrics: OutboundMetrics,
     unavailable_stores: std::collections::BTreeSet<String>,
     disconnected_stores: std::collections::BTreeSet<String>,
+    unreadable_resources: std::collections::BTreeSet<String>,
 }
 
 pub struct WmtsOwsHandler {
@@ -11195,6 +11253,7 @@ impl OwsHandler for CatalogOwsHandler {
             vector: &self.wms.vector_stores,
             raster: &self.wms.raster_stores,
             outbound_metrics: &self.outbound_metrics,
+            unreadable: &self.unreadable_resources,
         })
     }
 
@@ -11255,7 +11314,7 @@ impl Default for OwsBootstrapLimits {
                 render: tastegeo_render::RenderLimits::default(),
                 raster: tastegeo_render::RasterLimits::default(),
                 simplify: tastegeo_render::SimplifyLimits {
-                    max_coordinates: 2_000_000,
+                    max_coordinates: 5_000_000,
                     max_operations: 20_000_000,
                 },
                 max_output_bytes: 64 * 1024 * 1024,
@@ -11267,7 +11326,7 @@ impl Default for OwsBootstrapLimits {
                 max_features_per_layer: 10_000,
                 max_buffer: 64,
                 max_output_bytes: 8 * 1024 * 1024,
-                max_coordinates: 2_000_000,
+                max_coordinates: 5_000_000,
                 max_render_pixel_operations: 20_000_000,
                 render: tastegeo_render::RenderLimits::default(),
                 raster: tastegeo_render::RasterLimits::default(),
@@ -11299,6 +11358,8 @@ pub struct OwsBootstrap {
     pub active_counts: CatalogCounts,
     pub catalog_issues: Vec<tastegeo_catalog::CatalogImportIssue>,
     pub store_issues: Vec<StoreAssemblyIssue>,
+    /// Layers' resources left out because their table cannot be served.
+    pub unreadable_resources: std::collections::BTreeSet<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
@@ -11779,6 +11840,7 @@ async fn activate_catalog(
     let store_issues = assembly.issues.clone();
     let kept = keep_open_stores(&source, &mut assembly, previous);
     let mut active_catalog = active_catalog(&source, &assembly)?;
+    let unreadable_resources = assembly.unreadable_resources.clone();
     annotate_raster_dimensions(&mut active_catalog, &assembly, limits).await;
     annotate_vector_dimensions(&mut active_catalog, &assembly, limits, &kept, previous).await;
     let away = unavailable_stores(&store_issues);
@@ -11806,6 +11868,7 @@ async fn activate_catalog(
         source_counts,
         catalog_issues,
         store_issues,
+        unreadable_resources,
     })
 }
 
@@ -12105,7 +12168,11 @@ fn active_catalog(
     source: &tastegeo_catalog::Catalog,
     assembly: &StoreAssembly,
 ) -> Result<tastegeo_catalog::Catalog, tastegeo_catalog::CatalogError> {
-    catalog_with_stores(source, |name| assembly.serves(name))
+    let mut readable = source.clone();
+    readable
+        .resources
+        .retain(|name, _| !assembly.unreadable_resources.contains(name));
+    catalog_with_stores(&readable, |name| assembly.serves(name))
 }
 
 fn catalog_with_stores(
@@ -12755,6 +12822,7 @@ async fn build_catalog_ows_handler(
         outbound_metrics: assembly.outbound_metrics,
         unavailable_stores,
         disconnected_stores,
+        unreadable_resources: assembly.unreadable_resources,
     })
 }
 
@@ -12780,10 +12848,11 @@ fn project_declared_feature_schema(
         .collect::<std::collections::BTreeMap<_, _>>();
     let mut projected = Vec::with_capacity(metadata.declared_attributes.len());
     for declared in &metadata.declared_attributes {
-        let mut attribute = (*native
-            .get(declared.name.as_str())
-            .ok_or(tastegeo_datastore_api::StoreError::InvalidSchema)?)
-        .clone();
+        // The table lost the column, or the store left it out: one layer must not stop them all.
+        let Some(attribute) = native.get(declared.name.as_str()) else {
+            continue;
+        };
+        let mut attribute = (*attribute).clone();
         attribute.nullable = declared.min_occurs == 0;
         projected.push(attribute);
     }
@@ -39306,6 +39375,7 @@ mod tests {
                 declared("boundedBy", 0),
                 declared("pointProperty", 0),
                 declared("string1", 1),
+                declared("no longer a column", 0),
             ],
             ..tastegeo_catalog::ResourceMetadata::default()
         };

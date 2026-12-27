@@ -4795,7 +4795,7 @@ impl WfsCatalog {
             || self.title.len() > 1024
             || self.abstract_text.len() > 16 * 1024
             || self.title.chars().any(char::is_control)
-            || self.abstract_text.chars().any(char::is_control)
+            || self.abstract_text.chars().any(unsafe_in_text)
         {
             return Err(WfsError::InvalidCatalog);
         }
@@ -4852,7 +4852,7 @@ impl WfsCatalog {
                 || feature_type.title.is_empty()
                 || feature_type.title.len() > 1024
                 || feature_type.abstract_text.as_ref().is_some_and(|value| {
-                    value.is_empty() || value.len() > 4096 || value.chars().any(char::is_control)
+                    value.is_empty() || value.len() > 4096 || value.chars().any(unsafe_in_text)
                 })
                 || feature_type.keywords.len() > 64
                 || feature_type.keywords.iter().any(|value| {
@@ -4885,6 +4885,11 @@ impl WfsCatalog {
         }
         Ok(())
     }
+}
+
+/// Control characters XML text cannot carry; an abstract may have several lines.
+fn unsafe_in_text(character: char) -> bool {
+    character.is_control() && !matches!(character, '\t' | '\n' | '\r')
 }
 
 fn valid_xml_ncname(value: &str) -> bool {
@@ -15097,6 +15102,16 @@ mod tests {
         assert!(
             request_context_from_xml("describe-empty".to_owned(), repeated_empty, 4096).is_err()
         );
+    }
+
+    #[test]
+    fn abstracts_may_have_several_lines() {
+        let mut lines = catalog();
+        lines.abstract_text = "one\r\n\ttwo".to_owned();
+        lines.feature_types[0].abstract_text = Some("one\r\n\ttwo".to_owned());
+        assert_eq!(lines.validate(), Ok(()));
+        lines.feature_types[0].abstract_text = Some("one\u{1}two".to_owned());
+        assert_eq!(lines.validate(), Err(WfsError::InvalidCatalog));
     }
 
     #[test]

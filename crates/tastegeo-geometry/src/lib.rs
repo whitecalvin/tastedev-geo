@@ -59,8 +59,9 @@ pub enum PrecisionModel {
 impl Default for GeometryLimits {
     fn default() -> Self {
         Self {
-            max_input_bytes: 8 * 1024 * 1024,
-            max_coordinates: 1_000_000,
+            // One stored multipolygon of a national map can hold 4 million vertices.
+            max_input_bytes: 128 * 1024 * 1024,
+            max_coordinates: 5_000_000,
             max_collection_depth: 32,
         }
     }
