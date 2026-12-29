@@ -1,7 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.96s
-     Running unittests src\lib.rs (target/release-gate\debug\deps\tastegeo_store_postgis-31941bc3d0b00aeb.exe)
-
-running 1 test
-test tests::integration_postgis_unicode_string_functions_match_in_memory_core_profile ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.40s

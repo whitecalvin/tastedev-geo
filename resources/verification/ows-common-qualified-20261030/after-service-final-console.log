@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\ows-common-20261030\capture-native.py", line 57, in <module>
-    check('wcs-invalid-service-still-authenticates-first','/wcs?SERVICE=wcs&REQUEST=GetCapabilities&VERSION=2.0.1',401,auth=False)
-    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\ows-common-20261030\capture-native.py", line 46, in check
-    status,_,_=call(path,**kwargs);assert status==expected,(name,status,expected);extra.append({'case':name,'status':status})
-                                          ^^^^^^^^^^^^^^^^
-AssertionError: ('wcs-invalid-service-still-authenticates-first', 400, 401)

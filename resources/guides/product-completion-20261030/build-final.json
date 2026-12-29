@@ -1,4 +1,0 @@
-{
-  "invalidation": "Server-list GET now maps credential failure to the stable 503 API contract.",
-  "productionBuild": 0
-}

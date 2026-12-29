@@ -1,3 +1,0 @@
-{
-  "reason": "GeoServer datastore PUT replaces connectionParameters rather than merging them. Initial host-only updates lost required port and cannot prove TLS denial. Negative cases are excluded and repeated with complete configuration and TLS-specific server cause checks."
-}

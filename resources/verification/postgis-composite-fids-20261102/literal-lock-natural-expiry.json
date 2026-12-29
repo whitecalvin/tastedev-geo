@@ -1,7 +1,0 @@
-{
-  "liveLeaseObservedBefore": 1,
-  "liveLeaseAfter": 0,
-  "secondsObserved": 59.05,
-  "clockOrExpiryRewritten": false,
-  "next": "Retry exact browser intent with same key; ensure only one physical update"
-}

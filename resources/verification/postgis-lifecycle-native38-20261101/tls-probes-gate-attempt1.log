@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\postgis-lifecycle-native38-20261101\tls-probes.py", line 20, in <module>
-    probe('trusted-localhost','localhost',bundle,True,mode)
-    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\postgis-lifecycle-native38-20261101\tls-probes.py", line 12, in probe
-    out=subprocess.check_output([str(java),'-cp',cp,'LifeProbe','cancel',url],env=env,text=True,stderr=subprocess.DEVNULL);j=json.loads(out);assert j['connected']==expected,(name,j)
-                                                                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: ('trusted-localhost', {'connected': False, 'sqlState': '08001', 'tlsFailure': False, 'elapsedMs': 2265})

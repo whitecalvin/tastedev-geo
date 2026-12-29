@@ -1,1 +1,0 @@
-DEV_VERIFIED_SERVER_CONNECTION_SUMMARY. Approved UI/API behavior, secret-safe DTO and legacy preservation implemented. Admin271, lint/build/types and12 production-browser cases PASS. No deployment, installer, commit/push.

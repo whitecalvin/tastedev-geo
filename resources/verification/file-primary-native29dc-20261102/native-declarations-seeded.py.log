@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\file-primary-native29dc-20261102\native-declarations-seeded.py", line 13, in <module>
-    assert p.poll() is None
-           ^^^^^^^^^^^^^^^^
-AssertionError

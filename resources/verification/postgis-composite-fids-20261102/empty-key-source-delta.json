@@ -1,8 +1,0 @@
-{
-  "priorNative": "205c31cfbb0bcc62c4b267e055f71d2515c7b573fefce5f7387bf35b73b87739",
-  "priorPostgisSourceSha256": "ee3c5466618a2119bc0144973ea29824826e07f1b84f966799e99904e9880b4c",
-  "newPostgisSourceSha256": "a871665b78e09ef6e5355ac6e914463d9b5affffff2b076cb636bf0f0787418d",
-  "exactPreimage": "postgis-before-empty-key.rs",
-  "productionDelta": "UseExisting key component count remains exact; remove blanket empty-string rejection; identity_value and DB casts retain numeric/UUID/date validation",
-  "unaffected": "Discovery, generated identities, normal query/filter/update/delete, receipts, recovery, locks and Admin source unchanged"
-}

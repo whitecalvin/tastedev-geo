@@ -1,1 +1,0 @@
-{"cases":["unauthenticated-list-401","authenticated-list-503-file-preserved","authenticated-write-503-no-upstream","error-no-secret-or-path","explicit-owned-fixture-repair-list-recovers-200"],"upstreamHits":0,"pass":true}

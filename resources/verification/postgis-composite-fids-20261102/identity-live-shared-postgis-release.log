@@ -1,8 +1,0 @@
-    Finished `release` profile [optimized] target(s) in 0.86s
-     Running tests\isolated_scoped_catalog.rs (target/release-gate\release\deps\isolated_scoped_catalog-9b3f7c3007b64bef.exe)
-
-running 1 test
-test scoped_catalog_keeps_schema_key_order_aliases_and_cross_schema_rollback ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
-

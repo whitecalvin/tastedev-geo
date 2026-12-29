@@ -1,9 +1,0 @@
-{
-  "pass": true,
-  "freshLocal": 119,
-  "reusedApiServer": 323,
-  "scopedPassed": 442,
-  "ignored": 9,
-  "productionUnchangedAcrossTestAdjustment": true,
-  "scope": "All affected packages covered; no source body or error expectation weakened."
-}

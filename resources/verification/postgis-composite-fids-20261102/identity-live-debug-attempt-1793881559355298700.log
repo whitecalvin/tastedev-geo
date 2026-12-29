@@ -1,9 +1,0 @@
-   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.48s
-     Running tests\isolated_composite.rs (target/release-gate\debug\deps\isolated_composite-05897834004a8060.exe)
-
-running 1 test
-test isolated_generated_and_provided_composite_identities ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.62s
-

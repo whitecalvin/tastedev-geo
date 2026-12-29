@@ -1,9 +1,0 @@
-{
-  "status": "RUNNING",
-  "gates": [
-    {
-      "gate": "composite-phase-debug",
-      "exit": 0
-    }
-  ]
-}

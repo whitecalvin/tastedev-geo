@@ -1,9 +1,0 @@
-{
-  "pass": true,
-  "actualSqlActiveBeforeStop": true,
-  "requestExit": 0,
-  "rowsAfterRestart": 0,
-  "receiptsAfterRestart": 0,
-  "advisoryLocksAfterRestart": 0,
-  "at": "2026-10-15T18:42:20.296Z"
-}

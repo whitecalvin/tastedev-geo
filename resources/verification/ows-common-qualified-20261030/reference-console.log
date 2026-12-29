@@ -1,4 +1,0 @@
-{"cases": 60, "version": "2.27.1"}
-Traceback (most recent call last):
-  File "<stdin>", line 49, in <module>
-AttributeError: 'PosixPath' object has no attribute 'terminate'

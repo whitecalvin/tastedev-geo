@@ -1,1 +1,0 @@
-{"featureTypes":{"featureType":[{"name":"assets","href":"/rest/workspaces/qa/datastores/composite_pg/featuretypes/assets.json"},{"name":"numeric_assets","href":"/rest/workspaces/qa/datastores/composite_pg/featuretypes/numeric_assets.json"},{"name":"uuid_assets","href":"/rest/workspaces/qa/datastores/composite_pg/featuretypes/uuid_assets.json"}]}}

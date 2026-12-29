@@ -1,8 +1,0 @@
-    Checking tastegeo-geometry v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-geometry)
-    Checking libsqlite3-sys v0.30.1
-    Checking tastegeo-crs v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-crs)
-    Checking rusqlite v0.32.1
-    Checking tastegeo-datastore-api v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-datastore-api)
-    Checking tokio-stream v0.1.19
-    Checking tastegeo-store-geopackage v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-geopackage)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.42s

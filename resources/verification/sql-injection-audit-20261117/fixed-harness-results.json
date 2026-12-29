@@ -1,1 +1,0 @@
-{"defaultValidatorRejectedBooleanSql":true,"defaultValidatorRejectedUnionSql":true,"escapeSqlUnquotedExpressionRejected":true,"strictNumericValidatorRejected":true,"multiStatementRejected":true,"ordinaryFilterBound":true,"knownVulnerableFunctionsRejected":3}

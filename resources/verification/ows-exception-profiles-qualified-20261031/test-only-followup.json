@@ -1,8 +1,0 @@
-{
-  "path": "crates/tastegeo-server/src/lib.rs",
-  "buildSourceSha256": "f35f5c1a762301e512c50e84b17fb79a5e8c49bb4d1fb683f343ad0cf615c86c",
-  "currentSha256": "b51c2fc4f3a4571f17b0bda2ee827dbf205ea55f2d888c00377d6812db119a60",
-  "change": "One assertion in the existing bootstrap test now requires the measured OWS ExceptionReport instead of simultaneously requiring and forbidding it. No production code change.",
-  "productionPrefixEqual": true,
-  "releaseArtifactReused": true
-}

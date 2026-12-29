@@ -1,8 +1,0 @@
-{
-  "receipt": "resources\\verification\\reference3-runtime-qualified-20261030\\a-ows-version-negotiation-receipt.json",
-  "sha256": "e1f61634800eaac41e4e2f185db5ce3300cc77ecd37ffeaf8c781cfcee8b6c93",
-  "inputs": 1103,
-  "outputs": 2996,
-  "reference": "3.1.0-SNAPSHOT/43aad8a; WARfbf8bbc9 scoped core equivalence",
-  "preservedHistorical": 395
-}

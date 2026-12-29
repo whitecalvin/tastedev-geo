@@ -1,6 +1,0 @@
-{
-  "path": "apps/admin/lib/i18n/keys.json",
-  "before": "3c5dbac05f09e0551fe8c59760ad664dbe99282a121f34575d1f828a7ba5a243",
-  "after": "1bd994bb6dce99d2fbaa84593ebb0bd28ae897466afe6bddd75190cb03ecfe65",
-  "reason": "Preserve original tooling key order, add only new key. keys.json is used by i18n tooling, not imported by runtime; application source/catalogs unchanged after build."
-}

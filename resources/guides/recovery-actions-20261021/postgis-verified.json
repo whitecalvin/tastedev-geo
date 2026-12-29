@@ -1,8 +1,0 @@
-{
-  "port": 5584,
-  "cluster": "D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/resources/verification/recovery-actions-20261021/postgis",
-  "role": "recovery_app|f|f|f",
-  "rights": "t|f",
-  "originalChecksum": "b259512d82854c9411b3f7b16fa74d89",
-  "productionTouched": false
-}

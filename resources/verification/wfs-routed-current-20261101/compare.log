@@ -1,1 +1,0 @@
-{"equal": 117, "different": 81, "classification": {"permissionEnvelope": 72, "independentAtomicitySafetyLimit": 3, "errorProfile": 6}, "scope": "Selected protocol fields and actual per-store data changes only. No whole response/payload parity; Native independent-backend request rejection is deliberate."}

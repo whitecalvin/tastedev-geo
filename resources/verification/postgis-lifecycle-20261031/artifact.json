@@ -1,9 +1,0 @@
-{
-  "path": "artifacts/build/postgis-lifecycle-20261031/tastegeo-server.exe",
-  "sha256": "5f130f7cb926f6ad2d840f3a0e4907d1f8262383b95c31404c573275e9083589",
-  "sourceBinding": "compiled-inputs.json",
-  "sourceBindingSha256": "8178fdc2b7c9b0dec77485fd774fd77f1138aa0022493e89b36eee4c8fcb1502",
-  "sourceStableThroughoutCandidateChecks": true,
-  "version": "0.2.32",
-  "package": false
-}

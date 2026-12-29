@@ -1,1 +1,0 @@
-{"count": 22, "functionalFailures": ["1.0.0-after2s-lock-still-blocks-other-writer", "1.1.0-after2s-lock-still-blocks-other-writer"]}

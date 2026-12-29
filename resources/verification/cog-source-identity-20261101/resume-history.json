@@ -1,9 +1,0 @@
-{
-  "compileFailure": "debug-attempt1.log: existing test internal signature missing identity/context; fixed before execution.",
-  "fixtureFailure": "debug-attempt2.log and debug-pending-0.log: fixture accepted nonblocking sockets and panicked again during cleanup; empty/incomplete connections now safe and accepted sockets explicitly blocking.",
-  "failedControls": "cancel-store-attempt3.log, cancel-store-attempt4.log and debug-attempt5.log retained; local TIFF control is valid.",
-  "clientLifetime": "Each async client now lives inside its worker runtime; immutable DNS pin retained across range requests.",
-  "lint": "Long validators/test emitter split; allocations/self/match/docs fixed without disabling lints.",
-  "format": "Only LF/CRLF normalized; completed Debug28/Release28/Clippy retained by canonical/source/log hashes.",
-  "policy": "Original failures retained; each failed/invalidated gate resumed. No package/install/deployment."
-}

@@ -1,9 +1,0 @@
-{
-  "status": "SCOPED_GEOTIFF_ANCHOR_DEV_VERIFIED",
-  "assessment": "ASSESS-STORE-003",
-  "finding": "A-GEOTIFF-PIXEL-ANCHOR",
-  "next": "A-REFERENCE3-REVALIDATION",
-  "allOwnedProcessesStopped": true,
-  "overallComplete": false,
-  "summary": "summary.json"
-}

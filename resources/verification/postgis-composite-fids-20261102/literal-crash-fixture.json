@@ -1,8 +1,0 @@
-{
-  "ownedOnly": true,
-  "table": "composite.literal_default_assets",
-  "id": "literal_default_assets.중단 ,/&.2",
-  "part": 2,
-  "initialLabel": "crash-original",
-  "trigger": "AFTER UPDATE pg_sleep20 only for crash-pending; no production hooks"
-}

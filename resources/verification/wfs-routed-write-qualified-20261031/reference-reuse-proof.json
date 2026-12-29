@@ -1,8 +1,0 @@
-{
-  "activeSourceCommit": "43aad8a81dec0d5376ad58f7929b3cac60a7dbbb",
-  "warSha256": "41089c579ca92049e196dd3595192137d9801784a9e2dd86d25879d41c72dcf8",
-  "librariesVerified": 297,
-  "launcherInputsVerified": 15,
-  "classSha256": "c23ec130a9abf874ca5820d0f41a990303fc1b37b02bd89190806ff50256698b",
-  "scope": "Same frozen3.1.0-SNAPSHOT core equivalence; WAR embedded fbf8bbc9 retained. Not extension/community qualification."
-}

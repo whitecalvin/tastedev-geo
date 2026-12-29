@@ -1,8 +1,0 @@
-{
-  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.1\nLLVM version: 23.1.1",
-  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
-  "testNodeVersion": "v24.22.2",
-  "testNodeSha256": "1c331340fa6cac5e4294725959070a143fa0507195a78ad77eed7943f719aac9",
-  "nativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
-  "sdkBoundary": "No exact SDK/MSVC claim copied from prior results; these suites use the current configured environment."
-}

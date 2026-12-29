@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\ows-exception-profiles-20261031\measure.py", line 99, in <module>
-    assert status==expected if expected is not None else status>=400
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

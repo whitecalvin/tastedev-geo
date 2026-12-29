@@ -1,1 +1,0 @@
-{"type":"FeatureCollection","features":[{"type":"Feature","id":"literal_assets.a,b.7","geometry":{"type":"Point","coordinates":[127,37]},"geometry_name":"geom","properties":{"label":"original"}}],"totalFeatures":1,"numberMatched":1,"numberReturned":1,"timeStamp":"2026-11-05T17:48:28.895Z","crs":{"type":"name","properties":{"name":"urn:ogc:def:crs:EPSG::4326"}}}

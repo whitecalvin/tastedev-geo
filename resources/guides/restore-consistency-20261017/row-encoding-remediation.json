@@ -1,7 +1,0 @@
-{
-  "reason": "PostGIS row_to_json omits geometry M; M1/M2 have equal JSON but different PostgreSQL record/EWKB text.",
-  "implementation": "manifest version2; rowEncoding postgres-record-text-v2; hash t::text with fixed session output settings",
-  "oldEvidence": "resources/verification/restore-consistency-20261017 retained; prior current-build results historical after encoder change",
-  "newEvidence": "resources/verification/restore-consistency-20261017-exact",
-  "adminReuse": "AAuZewU8N5ouOaYkn_AvI; no Admin code/config/fixture contract changes; actual workflow rerun for new Native and hash profile"
-}

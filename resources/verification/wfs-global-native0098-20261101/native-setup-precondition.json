@@ -1,6 +1,0 @@
-{
-  "reason": "Current durable lock connect verifies operator-provisioned tables; it never auto-creates them. Initial missing-table bootstrap failed closed.",
-  "fixed": "Applied explicit lock DDL only in new owned DB, then transferred schema/table ownership and granted ordinary role DML without schema CREATE.",
-  "failedStatePreserved": "native-write-final/server.log",
-  "productPolicyWeakened": false
-}

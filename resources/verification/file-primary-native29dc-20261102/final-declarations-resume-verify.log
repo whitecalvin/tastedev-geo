@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\file-primary-native29dc-20261102\verify-declarations-resume.py", line 29, in <module>
-    expected={'type':'long','minOccurs':'0' if optional else '1','maxOccurs':'1','nillable':'true' if optional else 'false'};assert pk==[expected],(product,name,version,pk)
-                                                                                                                                    ^^^^^^^^^^^^^^
-AssertionError: ('native', 'pk_optional', '1.0.0', [])

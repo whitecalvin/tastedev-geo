@@ -1,6 +1,0 @@
-{
-  "buildId": "9gnQYd2Y4RVk2a1GJbNZX",
-  "standalone": "apps\\admin\\.runtime\\workspace-services-20261031\\standalone",
-  "package": false,
-  "invalidation": "Last server Clippy needless-borrow fix changes whole-file REST reference sourceSha256; route semantics unchanged. Refresh compiled metadata only, reuse tests/lint."
-}

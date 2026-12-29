@@ -1,9 +1,0 @@
-{
-  "status": "ROW_XMIN_LABEL_AND_SINGLE_RECEIPT_UNCHANGED",
-  "actual": {
-    "label": "한글-첫저장",
-    "xmin": "3432",
-    "originalKeyReceipts": 1
-  },
-  "operatingDataTouched": false
-}

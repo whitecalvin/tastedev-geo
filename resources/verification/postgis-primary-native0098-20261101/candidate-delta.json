@@ -1,8 +1,0 @@
-{
-  "priorResult": "resources/verification/postgis-primary-native38-20261101/results.json",
-  "priorResultSha256": "28e1d1c4cfacf688e883f48ba062e4c5c97f54056bc46152afce52618e67d644",
-  "priorNativeSha256": "38a1ac1ce4edd880953edd97cd23d2d106e7f5aab2efa0166b2792c91dd543ff",
-  "currentNativeSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
-  "selectedFeatureMetadataStatusChanges": [],
-  "scope": "Full/FID6 and anonymous3 only; not whole WFS/PostGIS qualification."
-}

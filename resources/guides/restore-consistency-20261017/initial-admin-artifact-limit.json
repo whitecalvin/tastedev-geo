@@ -1,6 +1,0 @@
-{
-  "initialBuildId": "e6VZqLERbXQd0DB5xhJjY",
-  "completePreservation": false,
-  "reason": "Next rebuild attempted same live output, failed EBUSY during cleanup before compilation. Remaining files preserved; first permissions case must be repeated on final distinct output.",
-  "initialPermissionsHistoricalOnly": true
-}

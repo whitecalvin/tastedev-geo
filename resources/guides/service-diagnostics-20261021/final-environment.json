@@ -1,7 +1,0 @@
-{
-  "node": "v24.11.1",
-  "tools": "dbus 1.14.10-4ubuntu4.1\niproute2 6.1.0-1ubuntu6.4\nsystemd 255.4-1ubuntu8.18\nutil-linux 2.39.3-9ubuntu6.6",
-  "services": "MainPID=3210\nId=tastegeo-server.service\nActiveState=active\n\nMainPID=2963\nId=tastegeo-admin.service\nActiveState=active",
-  "containerId": "505d6b07198349aca0fc36ae7e9b576812f0dbd58f2fc09cb412452292d721b8",
-  "productionTouched": false
-}

@@ -1,8 +1,0 @@
-144660
-D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/resources/verification/postgis-composite-fids-20261102/private/pgdata
-1793631509
-57335
-
-127.0.0.1
-
-ready   

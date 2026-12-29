@@ -1,8 +1,0 @@
-{
-  "priorCandidateSha256": "38a1ac1ce4edd880953edd97cd23d2d106e7f5aab2efa0166b2792c91dd543ff",
-  "currentCandidateSha256": "0098e374fdf2f2c8a1f42cd441c6ba94cfc021d236e960d2e9f72b990c3f65e0",
-  "priorResultSha256": "25631b70493b006d080d462fe4db187c0f0c3ca4f023a8ab6fafa9f910a09045",
-  "decisionChanges": [],
-  "knownDifferencesRetained": 30,
-  "scope": "Identical selected requests and normalized decisions; no complete XML/schema/rendering equivalence claim."
-}

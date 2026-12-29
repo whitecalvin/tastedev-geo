@@ -1,7 +1,0 @@
-{
-  "ownedDataDirectory": "D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\publication-persistence-20261029\\postgis",
-  "rows": "1|preserved|POINT(127 37)",
-  "selectInsertUpdateDelete": "t|f|f|f",
-  "originalRowUnchanged": true,
-  "postgisVersion": "3.6 USE_GEOS=1 USE_PROJ=1 USE_STATS=1"
-}

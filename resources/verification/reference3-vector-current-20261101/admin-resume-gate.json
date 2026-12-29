@@ -1,8 +1,0 @@
-{
-  "name": "admin",
-  "exit": 0,
-  "seconds": 45.57,
-  "logSha256": "591936a211c13e36c9ff036684e9986f6c8c376ba783fccfd6972861d4263299",
-  "priorFailure": "Windows EPERM replacing owned test connection file. Failed process group stopped and private original fixture retained. No application source or retry policy change without reproducible evidence.",
-  "scope": "Only incomplete Admin gate repeated; passed Native matrix/visibility/workspace/configuration/common groups are retained."
-}

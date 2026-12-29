@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\file-primary-native29dc-20261102\verify-primary-keys-after.py", line 59, in <module>
-    assert pk_declaration==([{'minOccurs':'0','maxOccurs':'1','nillable':'true','type':'long'}] if exposed else []),(product,phase,version,pk_declaration)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: ('native', 'exposed', '1.0.0', [{'minOccurs': '1', 'maxOccurs': '1', 'nillable': 'false', 'type': 'long'}])

@@ -1,8 +1,0 @@
-{
-  "scope": "Harness preparation failures; original private fixture directories retained; no product test failure hidden.",
-  "attempts": [
-    {"fixture":"private/before","failure":"Required isolated reader token missing; old Native security bootstrap correctly failed closed.","processExited":true},
-    {"fixture":"private/before-resume","failure":"Sample GeoPackage attribute UPDATE requires spatial trigger functions unavailable in Python sqlite3. Runtime comparison was narrowed to a real schema change, without mocking spatial functions or disabling triggers.","processExited":true},
-    {"fixture":"private/before-final","result":"Source schema/PRJ mutation accepted by old Native with cached metadata; defect reproduced; process stopped."}
-  ]
-}

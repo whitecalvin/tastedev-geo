@@ -1,7 +1,0 @@
-{
-  "workspaceFormatCheck": "empty-key-format-check.log",
-  "workspaceIssue": "Existing datastore-api lib newline style; bytes match preceding Native205c31cf and were preserved",
-  "affectedPackageFormat": "cargo fmt -p tastegeo-store-postgis -- --check",
-  "affectedPackageExit": 0,
-  "unrelatedNewlinesRewritten": false
-}

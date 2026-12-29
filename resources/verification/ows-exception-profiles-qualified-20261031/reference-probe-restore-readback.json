@@ -1,7 +1,0 @@
-{
-  "setting": "wfs.disabledVersions",
-  "readback": null,
-  "restoredEmptyListVerified": true,
-  "cause": "GeoServer ignores null when restoring a full settings payload; an explicit empty list is required",
-  "scope": "Owned isolated reference only; prior matrix completed before probe"
-}

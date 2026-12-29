@@ -1,5 +1,0 @@
-{
-  "reason": "Initial openssl self-signed server certificate was a CA certificate, rejected by rustls as an end entity. Replaced the owned fixture with two CA issuers and CA:false serverAuth localhost leaf certificates. Product verification was not weakened.",
-  "originalFixtureRetained": true,
-  "osTrustChanged": false
-}

@@ -1,9 +1,0 @@
-✔ a stalled upstream error body is a gateway timeout, distinct from an inbound request timeout (262.5114ms)
-ℹ tests 1
-ℹ suites 0
-ℹ pass 1
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 818.5878

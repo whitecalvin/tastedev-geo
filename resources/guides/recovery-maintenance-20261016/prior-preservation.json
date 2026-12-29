@@ -1,8 +1,0 @@
-{
-  "pass": true,
-  "verified": {
-    "artifact-manifest.json": 7416,
-    "evidence-manifest.json": 170
-  },
-  "scope": "existing retained artifacts and raw evidence only; earlier source versions and validation boundaries are unchanged"
-}

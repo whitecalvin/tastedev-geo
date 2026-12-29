@@ -1,9 +1,0 @@
-{
-  "compilerOptionsIdentical": true,
-  "excludeIdentical": true,
-  "generatedIncludesOnly": [
-    ".runtime/recovery-maintenance-20261016/types/**/*.ts",
-    ".runtime/recovery-maintenance-20261016/dev/types/**/*.ts"
-  ],
-  "restoredOriginalBytes": true
-}

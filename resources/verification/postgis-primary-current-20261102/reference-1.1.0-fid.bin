@@ -1,1 +1,0 @@
-{"type":"FeatureCollection","features":[{"type":"Feature","id":"included.7","geometry":{"type":"Point","coordinates":[127,37]},"geometry_name":"geom","properties":{"id":7,"label":"same"}}],"totalFeatures":1,"numberMatched":1,"numberReturned":1,"timeStamp":"2026-11-02T10:50:50.539Z","crs":{"type":"name","properties":{"name":"urn:ogc:def:crs:EPSG::4326"}}}

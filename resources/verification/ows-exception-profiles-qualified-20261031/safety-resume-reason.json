@@ -1,6 +1,0 @@
-{
-  "paired624AlreadyComplete": true,
-  "failedGate": "Reader foreign write precondition expected400, actual authorization403",
-  "correction": "Keep auth-before-resource checks; compare known and unknown foreign body bytes at403. Resume only 9 safety cases using unchanged production artifact.",
-  "productionInputChange": false
-}

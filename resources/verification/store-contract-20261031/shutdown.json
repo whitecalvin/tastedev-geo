@@ -1,8 +1,0 @@
-{
-  "ownedPostgisStopped": true,
-  "dataDirectoryAndMarkerVerifiedBeforeStop": true,
-  "ownedReferenceExited": true,
-  "ownedNativeExited": true,
-  "fixturesAndOldEvidenceRetained": true,
-  "operatingDataOrServicesTouched": false
-}

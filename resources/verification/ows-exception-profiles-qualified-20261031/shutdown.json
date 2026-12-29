@@ -1,9 +1,0 @@
-{
-  "ownedNativeExited": true,
-  "ownedReferenceExited": true,
-  "ownedPostgisStopped": true,
-  "dataDirectoryVerifiedBeforeStop": true,
-  "sourceDataKeysReceiptsRetained": true,
-  "operationalServicesTouched": false,
-  "adminOwnProcesses": "Separate admin-root-shutdown.json records its own cleanup"
-}

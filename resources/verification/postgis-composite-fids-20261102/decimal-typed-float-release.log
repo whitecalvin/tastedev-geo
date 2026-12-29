@@ -1,9 +1,0 @@
-   Compiling tastegeo-store-postgis v0.1.0 (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\crates\tastegeo-store-postgis)
-    Finished `release` profile [optimized] target(s) in 57.81s
-     Running unittests src\lib.rs (target/release-gate\release\deps\tastegeo_store_postgis-3247b6ab7dad0246.exe)
-
-running 1 test
-test tests::decimal_literals_bind_as_the_declared_float_type_in_comparisons_and_ranges ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.00s
-

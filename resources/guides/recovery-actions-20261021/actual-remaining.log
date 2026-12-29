@@ -1,2 +1,0 @@
-Owned cluster verified: port5584; recovery_app has feature DML and no schema CREATE/superuser/database or role creation.
-[{"name":"publication-explicit-current-baseline-then-completes","pass":true},{"name":"same-browser-account-switch-hides-cached-status-and-original-pointer","pass":true},{"name":"final-publication-deletion-state-remains-conflict","pass":true}]

@@ -1,9 +1,0 @@
-warning: hard linking files in the incremental compilation cache failed. copying files instead. consider moving the cache directory to a file system which supports hard linking in session dir `\\?\D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\target\release-gate\debug\incremental\tastegeo_crs-37obxrpfvcoi1\s-hnh5hy9w1w-0zjtkn3-working`
-
-warning: `tastegeo-crs` (lib) generated 1 warning
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.75s
-   Doc-tests tastegeo_store_geotiff
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

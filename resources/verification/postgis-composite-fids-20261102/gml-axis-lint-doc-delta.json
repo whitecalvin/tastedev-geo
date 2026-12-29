@@ -1,6 +1,0 @@
-{
-  "beforeSha256": "d2dc128b3825d30448fbeaa5a3ad28c295bdc7e3fb34c591fad6c9501a76727c",
-  "afterSha256": "37a1811d5dee5f2345525ad140c77c2635a68b3c73394ce1b804cd18c1ac7fed",
-  "scope": "One rustdoc word surrounded with backticks; no code changes. Release tests remain valid by semantic input scope.",
-  "file": "crates\\tastegeo-crs\\src\\lib.rs"
-}

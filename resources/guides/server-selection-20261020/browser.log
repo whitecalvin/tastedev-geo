@@ -1,9 +1,0 @@
-D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\node_modules\playwright-core\lib\coreBundle.js:62443
-          throw new Error("Please use browser.newContext()");
-                ^
-
-Error: Please use browser.newContext()
-    at _BrowserContext.newPage (D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\node_modules\playwright-core\lib\coreBundle.js:62443:17)
-    at file:///D:/works/projects/GXSOFT/TASTEDEV/sources/v1.0/tastedev-geo/resources/verification/server-selection-20261020/browser.mjs:50:35
-
-Node.js v24.11.1

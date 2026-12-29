@@ -1,1 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?><qa:assets xmlns:qa="urn:qa" xmlns:gml="http://www.opengis.net/gml/3.2" gml:id="assets.north.7"><qa:part>7</qa:part><qa:tenant>north</qa:tenant><qa:label>original</qa:label><qa:geom><gml:Point srsName="urn:ogc:def:crs:EPSG::4326" srsDimension="2" gml:id="assets.north.7.geom"><gml:pos>37 127</gml:pos></gml:Point></qa:geom></qa:assets>

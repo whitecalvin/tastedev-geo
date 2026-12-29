@@ -1,5 +1,0 @@
-{
-  "librariesMatched": 297,
-  "originalProofSha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
-  "scope": "Core only; preserve active43aad8a vs artifactfbf8bbc9 revisions. Previous117/168 oracles reused only with matched runtime bytes."
-}

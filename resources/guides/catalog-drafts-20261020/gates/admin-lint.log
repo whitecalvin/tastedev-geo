@@ -1,5 +1,0 @@
-
-D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\components\resource-manager.tsx
-  10:61  warning  'FormValues' is defined but never used  @typescript-eslint/no-unused-vars
-
-✖ 1 problem (0 errors, 1 warning)

@@ -1,9 +1,0 @@
-{
-  "sourceCommit": "e30ba9f6f31f24b917511697d0c6960aaa5a3dc5",
-  "priorCandidate": "5053c9943ddc2c5def86f03332da5ec243d5b42be9cab82b78ed4b726be6462f",
-  "currentNativeSha256": "c43fd8904757a22d61e6c26b21e1cc56d9d3206d95fef67bb51c4685ca78a30f",
-  "matchingNativeBuildReused": true,
-  "postgisReceipt": "resources/verification/postgis-primary-current-20261102/a-postgis-primary-key-discovery-receipt.json",
-  "postgisReceiptSha256": "7f9386df4a3e78a1a7ec05c32ea26ff12884542c745a14b4eeac2c9d0ec64753",
-  "scope": "Current0.2.34 app inputs and immutable executable verified. Previous PostGIS28/live1 per mode and WFS6/anonymous3 preserved, not repeated."
-}

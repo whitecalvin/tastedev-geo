@@ -1,9 +1,0 @@
-{
-  "sourceSha256": "1fa4f91cc1a2896916ea1c91b64d5a2af58988730e22386fa9f816656f5c9a34",
-  "classPath": "target/lifecycle-java/LifeProbe.class",
-  "classSha256": "a4d41c47bf5ca4389de6c1862cbfefbd53c0f159ae3269b10690646b4002f36b",
-  "jdbcPath": "resources/verification/reference3-runtime-20261030/runtime/WEB-INF/lib/postgresql-42.7.13.jar",
-  "jdbcSha256": "6e0e4cc2d8cae902084f8a2b18728b073a6fd9d1f87c9d8bff8f298c18185b93",
-  "javacSha256": "4688f09553d771189866608d203745ecbb001e2e33c44be1ec29ca603be4977b",
-  "reason": "The historical helper had no source-to-class hash binding; only this verification helper is compiled to establish an auditable current binding. No product executable rebuild."
-}

@@ -1,5 +1,0 @@
-
-D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\apps\admin\tests\tab-state-fallback.test.ts
-  21:62  error  Do not pass children as props. Instead, pass them as additional arguments to React.createElement  react/no-children-prop
-
-✖ 1 problem (1 error, 0 warnings)

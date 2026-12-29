@@ -1,7 +1,0 @@
-{
-  "pass": true,
-  "backupSha256": "97c045c86fcd7119be1f55404c0c8bcdfc7383c8796fcab43e4fcaa394613b3f",
-  "sourceSnapshotRows": 2,
-  "preservedFirstRow": "1\tpreserved\t0101000020E61000000000000000C05F400000000000804240",
-  "scope": "Backup snapshot evidence; deliberately changed restore fixtures are separate. No post-shutdown live-source query claimed."
-}

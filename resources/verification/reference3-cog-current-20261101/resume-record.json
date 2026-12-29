@@ -1,8 +1,0 @@
-{
-  "lastSuccessful": "debug",
-  "failed": "release compilation",
-  "cause": "rustc LLVM out of memory",
-  "sourceChanged": false,
-  "resume": "release then clippy and format",
-  "cargoJobs": 1
-}

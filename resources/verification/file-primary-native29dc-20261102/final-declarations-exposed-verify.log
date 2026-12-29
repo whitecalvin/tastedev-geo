@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\file-primary-native29dc-20261102\verify-declarations-exposed.py", line 18, in <module>
-    status,h,b=call('native',store);assert status==200 and json.loads(b)['dataStore']['connectionParameters']['exposePrimaryKeys'] is True,(status,b[:300])
-                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: (404, b'')

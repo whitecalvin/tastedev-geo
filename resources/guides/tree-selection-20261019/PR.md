@@ -1,1 +1,0 @@
-Clear explicit server-row selection when opening an already-active page, including tree search. Align aria-selected with visible page/multi selection. Reproduced on previous production artifact; final click/Enter/Space/search and light/dark browser checks pass. Lint/production build pass; unchanged270 unit results reused. No deployment.

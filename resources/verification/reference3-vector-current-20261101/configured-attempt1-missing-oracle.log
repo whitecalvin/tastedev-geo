@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\reference3-vector-current-20261101\regression-native-configured-r4.py", line 50, in <module>
-    with zipfile.ZipFile(r/'reused-reference-configured-valid.zip') as z:
-         ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\whitecalvin\anaconda3\Lib\zipfile\__init__.py", line 1367, in __init__
-    self.fp = io.open(file, filemode)
-              ~~~~~~~^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'D:\\works\\projects\\GXSOFT\\TASTEDEV\\sources\\v1.0\\tastedev-geo\\resources\\verification\\reference3-vector-current-20261101\\reused-reference-configured-valid.zip'

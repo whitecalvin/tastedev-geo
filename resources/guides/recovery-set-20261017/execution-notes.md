@@ -1,7 +1,0 @@
-A read attempt invoked the previous gate harness with --help (unsupported). It wrote only new empty --help.log and command receipt in the previous ignored raw folder. No existing evidence or manifest was replaced; neither file is used as validation. All task gates use the new task root.
-
-First business run passed8 cases. Process-stop case used a4-second lock hold, but ownership-checked PowerShell termination completed after COMMIT, returning200. Harness changed to verify process ownership before acquiring blocker and terminate immediately from Node on observed DB lock; all8 green cases retained. Product source/build unchanged.
-
-UI controls screenshot harness initially wrote ui-controls.json, which the gate then replaced with the command receipt at that same path. Exit0, execution snapshot and screenshot bytes remain valid. Only its future result filename was changed to ui-controls-result.json; this filename adjustment is not claimed as a new browser run.
-
-Shutdown similarly produced shutdown.json before the gate replaced it with the successful command receipt. All PID/executable/port/data-dir guarded shutdown steps exited0. Independent shutdown-state-readback.json confirms all4 ports closed. Future stop result renamed shutdown-state.json and unused environment resume prerequisite now points to shutdown-state-readback.json. Executed startup/restart branch bytes are preserved in gate snapshots; filename-only future adjustments are not claimed as rerun.

@@ -1,5 +1,0 @@
-from pathlib import Path
-import os,json,subprocess
-R=Path.cwd();E=R/'resources/verification/ows-exception-profiles-20261031';assert not (E/'admin-root').exists();a=json.loads((E/'final-artifact.json').read_text());env=dict(os.environ,VISIBILITY_NATIVE_EXE=str(R/a['path']),VISIBILITY_NATIVE_SHA256=a['sha256'],TSX_TSCONFIG_PATH=str(R/'apps/admin/tsconfig.json'));args=[str(R/'resources/verification/node-security-20261029/node.exe'),'--import',(R/'apps/admin/node_modules/tsx/dist/loader.mjs').as_uri(),str(E/'prior-contract-revalidation.mjs'),'after','admin-root']
-with (E/'admin-root-r2.log').open('wb') as f:p=subprocess.run(args,env=env,stdout=f,stderr=subprocess.STDOUT)
-print('Admin resumed exit',p.returncode);assert p.returncode==0,'Inspect admin-root-r2.log';g=json.loads((E/'live-gates-progress.json').read_text());assert g[-1]['name']=='admin-root' and g[-1]['exit']==1;g[-1]={'name':'admin-root-r2','exit':0,'resumeReason':'Use file URL for Windows Node --import; initial loader rejected d: before any product test executed'};(E/'live-gates-final.json').write_text(json.dumps(g,indent=2)+'\n')

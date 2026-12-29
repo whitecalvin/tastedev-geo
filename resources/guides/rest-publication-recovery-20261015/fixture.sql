@@ -1,1 +1,0 @@
-CREATE EXTENSION postgis; CREATE SCHEMA qa_publish; CREATE TABLE qa_publish.points (id bigint PRIMARY KEY,name text NOT NULL,geom geometry(Point,4326) NOT NULL); INSERT INTO qa_publish.points VALUES (1,'preserved',ST_SetSRID(ST_MakePoint(127,37),4326)); SELECT current_database(),current_setting('data_directory'),postgis_version();

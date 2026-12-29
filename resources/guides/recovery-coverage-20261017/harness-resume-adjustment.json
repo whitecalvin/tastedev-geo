@@ -1,5 +1,0 @@
-{
-  "executedEnvironmentSha256": "eefeb97009668a3b498bda358bb033e64fa1d72a05f5df3357c91cd3d567476b",
-  "currentEnvironmentSha256": "bf0c41023f90fa14278c89c3c6b865a824a8b24635e64058115442e856ceb4ca",
-  "difference": "Only unused resume branch now checks this task shutdown.json instead of prior template shutdown-before-visual.json. Executed apps/server-refresh branches unchanged. Resume branch not runtime-qualified."
-}

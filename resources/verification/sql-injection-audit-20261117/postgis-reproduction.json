@@ -1,8 +1,0 @@
-{
-  "isolatedPostgis": true,
-  "baselineRows": 1,
-  "booleanRows": 2,
-  "unionReadHiddenRow": true,
-  "databaseModifiedByExploit": false,
-  "result": "VULNERABLE"
-}

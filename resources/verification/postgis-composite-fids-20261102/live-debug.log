@@ -1,9 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.96s
-     Running tests\isolated_composite.rs (target/release-gate\debug\deps\isolated_composite-fb5e94de24fe5788.exe)
-
-running 1 test
-test isolated_composite_identity_mutation_and_rollback ... ordinary role, ordered complete keys, four distinct FIDs, WFS 1.0/1.1/2.0 prefix collision, exact writes, rollback and aborted commit verified
-ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
-

@@ -1,9 +1,0 @@
-{
-  "routesIdentical": 173,
-  "oldSourceSha256": "c4b20a7296ce0dd83d230c544957f941a8ebc964222f6bbe9ca3bc2dfce8a9a2",
-  "currentSourceSha256": "61c4f5255655dbd5a116bb10ab153575785d0ad039845cd3405734c9a2aa4d5f",
-  "onlyUnusedProvenanceChanged": true,
-  "rebuildRequired": false,
-  "compiledReferenceProvenanceIsHistorical": true,
-  "consumer": "rest-api.ts re-export -> rest-api-help.tsx reads routes only"
-}

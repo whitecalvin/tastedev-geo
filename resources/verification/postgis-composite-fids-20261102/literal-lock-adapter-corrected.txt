@@ -1,1 +1,0 @@
-Confirmed real PostGIS lock adapter still uses token charset for feature IDs; pause before server candidate gates.

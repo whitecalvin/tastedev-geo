@@ -1,5 +1,0 @@
-http-tls-trusted PASS
-http-tls-rotated-untrusted PASS
-http-tls-rotated-overlap PASS
-http-tls-invalid-bundle PASS
-http-tls-restored-bundle PASS

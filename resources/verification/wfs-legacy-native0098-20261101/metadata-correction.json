@@ -1,6 +1,0 @@
-{
-  "reason": "Separate historical fixture-harness correction text from actual current run",
-  "originalSummaryInArchive": true,
-  "currentHarnessResume": "harness-resume.json",
-  "successfulDmlRepeated": false
-}

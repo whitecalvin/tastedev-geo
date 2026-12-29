@@ -1,7 +1,0 @@
-{
-  "receipt": "resources/verification/cog-source-identity-20261101/a-cog-source-identity-receipt.json",
-  "sha256": "c4af099c06f3e3c28e9082cede1bf74e64d6e4b4d2dd47b35b4c168fd2fffe59",
-  "debug": 28,
-  "release": 28,
-  "scope": "Unchanged GeoTIFF/COG component inputs and actual outputs including point/area tests. New current-candidate HTTP maps/values/bounds still required."
-}

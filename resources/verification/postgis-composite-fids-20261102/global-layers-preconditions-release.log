@@ -1,9 +1,0 @@
-
-running 4 tests
-test tests::catalog_draft_concurrency::authorization_is_checked_before_version_and_stale_delete_is_atomic ... ok
-test tests::catalog_draft_concurrency::deletion_and_recreation_never_revalidate_a_recovered_draft ... ok
-test tests::catalog_draft_concurrency::runtime_incarnation_blocks_a_token_from_before_restart ... ok
-test tests::catalog_draft_concurrency::two_concurrent_draft_updates_have_one_atomic_winner ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 301 filtered out; finished in 0.07s
-

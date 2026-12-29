@@ -1,9 +1,0 @@
-{
-  "initialVerifiedInputs": 1112,
-  "source": "Exact1112 initial source hashes checked before edits; new xml_dispatch module added. Source snapshot is current candidate, not blended artifacts.",
-  "reference": "Frozen3.1.0-SNAPSHOT43aad8a; active source differs from embedded WAR fbf8bbc9;297 JAR/15 host/class proof verified. Stock core only.",
-  "admin": "Unchanged runtime source/dependencies; all standalone output hashes verified, build m-OAMxlN6W1uFRWyhZRiY reused. Previous378 tests/lint/typecheck plus bounded9 remain historical valid component results; current66 recorded cases:63 HTTP plus3 response-injected browser cases rerun. No new full UI acceptance.",
-  "native": "OGC common16 Debug reused only with unchanged common source. Current Server285 (8 ignored), bins17, WFS118, WMS70. Related Release only; original in-flight XML5 run invalidated by source edit and resumed separately.",
-  "recovery": "Exact edit_operations, lock backend, WFS XML parser/transaction identity helper hashes checked in recovery-component-reuse-proof.json. Prior recoverable18 remains historical scoped evidence; REST edit_operations implementation, keys, schemas and generation inputs were not changed. Current direct WFS198 per product, FID18 and ownership33 revalidate dispatch. No distributed recovery or restore-set qualification.",
-  "limits": "Selected HTTP/MIME/XML metadata only. Error prose, schema and valid data payloads are not full-equivalence claims; Native WMTS alias and strict namespace validation retained. Java WCS AcceptFormats binding failures are diagnostic; valid Native formats retained. No wholeA/221/extension/community/officialQA or install acceptance."
-}

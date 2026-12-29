@@ -1,9 +1,0 @@
-{
-  "originalCoreProof": "resources\\verification\\reference3-runtime-qualified-20261030\\core-equivalence.json",
-  "sha256": "0673170ec9d2f7a95298816515cbf54393ec1a116555fc0609115e5aca5ecb4f",
-  "runtimeLibrariesVerified": 297,
-  "launcherClassVerified": "c23ec130a9abf874ca5820d0f41a990303fc1b37b02bd89190806ff50256698b",
-  "newReferenceCases": 32,
-  "oldCasesReused": 136,
-  "secretsIncluded": false
-}

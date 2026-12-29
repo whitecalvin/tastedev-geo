@@ -1,7 +1,0 @@
-{
-  "cause": "psutil7/Windows returned TCP status NONE for the verified owned listening address. No behavioral source lifecycle test executed before this preflight stop.",
-  "proof": "listener-diagnostic.json",
-  "ownerImagePidAddressPortStillEnforced": true,
-  "priorFixturesAndBodiesPreserved": true,
-  "applicationRebuilt": false
-}

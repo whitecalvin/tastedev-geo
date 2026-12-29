@@ -1,9 +1,0 @@
-{
-  "pass": true,
-  "sources": 12,
-  "artifacts": 3730,
-  "decodedLogs": 7,
-  "rustSourcesUnchanged": true,
-  "whitespace": "PASS",
-  "livePort3312Closed": true
-}

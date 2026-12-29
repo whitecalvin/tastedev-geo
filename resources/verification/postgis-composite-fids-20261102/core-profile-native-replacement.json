@@ -1,9 +1,0 @@
-{
-  "status": "OLD_OWNED_NATIVE_EXITED",
-  "oldPid": 65216,
-  "oldSha256": "06757efc8ba9ad9b83942262079b3e2bd992a02d5fbd2afb2ef13cb9d255f980",
-  "newSha256": "c7fe1b3820a6e42fbba4a1dbdf846e33b69a3f30e1bb5c1370fa3984204d7a24",
-  "executableIdentityVerified": true,
-  "stateAuthGenerationKeysRetained": true,
-  "stoppedViaOwnedRunnerOnly": true
-}

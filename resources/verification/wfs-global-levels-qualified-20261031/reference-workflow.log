@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "D:\works\projects\GXSOFT\TASTEDEV\sources\v1.0\tastedev-geo\resources\verification\wfs-global-levels-20261031\workflow.py", line 59, in <module>
-    level('COMPLETE');d,_=rec(value+'-'+operation+'-release',call('/wfs','POST',tx(token=token),auth));assert not d.get('error'),d
-                                                                                                              ^^^^^^^^^^^^^^^^^^
-AssertionError: {'status': 400, 'error': 'InvalidParameterValue', 'locator': 'Transaction'}

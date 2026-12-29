@@ -1,7 +1,0 @@
-{
-  "scope": "owned 127.0.0.1:5589 geo_coverage_owner only",
-  "action": "GRANT USAGE,SELECT ON SEQUENCE qa_publish.extra_id_seq TO geo_coverage_app",
-  "reason": "New LIKE INCLUDING ALL fixture owns a new identity sequence. Protocol requires SELECT on owned sequences; application failed closed without it. No product privilege relaxation.",
-  "successfulCasesRetained": 3,
-  "operationalDataUsed": false
-}

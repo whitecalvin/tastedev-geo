@@ -1,1 +1,0 @@
-{"crs":{"properties":{"name":"urn:ogc:def:crs:EPSG::4326"},"type":"name"},"numberMatched":1,"timeStamp":"2026-11-05T12:56:34.852824900+00:00","totalFeatures":1,"type":"FeatureCollection","features":[{"geometry":null,"geometry_name":"geom","id":"single_baseline.9","properties":{"label":"single-created"},"type":"Feature"}],"numberReturned":1}

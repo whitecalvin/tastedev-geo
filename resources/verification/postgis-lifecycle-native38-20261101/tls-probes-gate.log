@@ -1,8 +1,0 @@
-trusted-localhost debug PASS
-hostname-mismatch debug PASS
-untrusted-ca debug PASS
-trusted-localhost release PASS
-hostname-mismatch release PASS
-untrusted-ca release PASS
-rotated-old-root-rejected debug PASS
-rotated-overlap-roots debug PASS

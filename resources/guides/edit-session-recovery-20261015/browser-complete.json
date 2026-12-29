@@ -1,7 +1,0 @@
-{
-  "pass": true,
-  "independentBrowsers": 2,
-  "scenarios": 10,
-  "serverClockChanged": false,
-  "operationalWrites": false
-}

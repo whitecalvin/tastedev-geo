@@ -1,7 +1,0 @@
-{
-  "lastSuccessfulGate": "All12 rollback requests completed with byte-identical per-request database state;12 response files retained.",
-  "failure": "Final cross-product rows differed: seed id1 due retained account-bound release safety, and sub-ULP differences after reprojection.",
-  "resume": "Only summarize existing successful requests and validate non-seed rows with documented1e-7 geometry tolerance; no transaction replay.",
-  "perRequestAssertionsWeakened": false,
-  "sourceBehaviorChanged": false
-}

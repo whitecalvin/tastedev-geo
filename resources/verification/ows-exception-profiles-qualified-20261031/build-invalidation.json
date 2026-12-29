@@ -1,7 +1,0 @@
-{
-  "invalidated": "release-build-final",
-  "cause": "Configured XML GetCapabilities regression: metadata default forced VERSION and bypassed AcceptVersions / disabled-version reader semantics",
-  "changedProductionInput": "crates/tastegeo-server/src/xml_dispatch.rs",
-  "next": "Resume release compile with source start/end proof after current command stops. Do not qualify in-flight artifact.",
-  "testOnlyChanges": "5 legacy expectation updates retain rejection XML checks"
-}

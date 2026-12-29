@@ -1,9 +1,0 @@
-{
-  "finding": "B-OWS-DATA-MEDIA-PROFILES",
-  "legacySelectedDifferences": {
-    "permissionEnvelopes": 48
-  },
-  "accountBoundLockSafety": "Native deliberately rejects a different authenticated writer releasing another owner token; reference permits it. Existing Native safety is retained.",
-  "coordinateRounding": "Reprojected geometry differs at sub-ULP scale between runtimes; 1e-7 tolerance is used explicitly for geometry, not claimed as byte equality.",
-  "fullPayloadErrorAndFormats": "Still outside scoped validation; no whole-response or full legacy parity claim."
-}
