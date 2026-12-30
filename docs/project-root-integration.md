@@ -19,7 +19,7 @@ evidence references are not lost or mistaken for current release promotion.
   `MASTER_IMPLEMENTATION_PROMPT.md`, and `CODEX_PROMPTS.md`
 - Value-free environment template: `.env.example`
 - License support: `LICENSES/` and `THIRD_PARTY_NOTICES.md`; the existing root
-  `LICENSE.md` remains the complete GPL-2.0-or-later license text
+  `LICENSE.md` is the complete product license text (see ADR 0597)
 - Legacy project documentation merged into `docs/` without overwriting existing
   files
 - Reference contracts and fixtures merged into `tests/` without overwriting the

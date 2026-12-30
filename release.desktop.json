@@ -70,7 +70,7 @@
     "packageFormats": ["deb", "appimage", "rpm"],
     "prepareScript": "scripts/build-admin-linux.sh",
     "packageScript": "scripts/package-linux-release.sh",
-    "rpmLicense": "GPL-2.0-or-later"
+    "rpmLicense": "GPL-3.0-or-later"
   },
   "macos": {
     "host": "192.168.0.107",

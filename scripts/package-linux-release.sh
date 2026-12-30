@@ -177,6 +177,7 @@ install -m 0755 "${source_dir}/packaging/linux/apply-package-services.sh" "${pac
 install -m 0644 "${source_dir}/packaging/linux/tastegeo-server.service.in" "${package_root}/tastegeo-server.service.in"
 install -m 0644 "${source_dir}/packaging/linux/tastegeo-admin.service.in" "${package_root}/tastegeo-admin.service.in"
 install -m 0644 "${source_dir}/packaging/linux/README-LINUX.txt" "${package_root}/README-LINUX.txt"
+install -m 0644 "${source_dir}/LICENSE.md" "${source_dir}/NOTICE.md" "${package_root}/"
 install -m 0644 "${source_dir}/docs/operations/cluster.md" "${package_root}/cluster.md"
 install -m 0644 "${source_dir}/apps/admin/scripts/hash-admin-password.mjs" "${package_root}/hash-admin-password.mjs"
 install -m 0644 "${source_dir}/docs/native-config.example.json" "${package_root}/native-config.example.json"
@@ -201,6 +202,7 @@ install -d -m 0755 "$packager_payload"
 install -m 0755 "${package_root}/bin/tastegeo-server" "${packager_payload}/tastegeo-server"
 cp -a -- "${package_root}/admin" "${packager_payload}/admin"
 cp -a -- "${package_root}/node" "${packager_payload}/node"
+install -m 0644 "${source_dir}/LICENSE.md" "${source_dir}/NOTICE.md" "${packager_payload}/"
 find "${packager_payload}/admin" -type d -exec chmod 0755 {} +
 find "${packager_payload}/admin" -type f -exec chmod 0644 {} +
 "$packager_script" \
@@ -273,6 +275,7 @@ install -m 0644 "$node_license" "${deb_root}/usr/share/doc/tastegeo/node-LICENSE
 printf '%s\n' "$node_version" >"${deb_root}/usr/lib/tastegeo/node/VERSION"
 chmod 0644 "${deb_root}/usr/lib/tastegeo/node/VERSION"
 install -m 0644 "${source_dir}/docs/native-config.example.json" "${deb_root}/usr/share/doc/tastegeo/examples/native.json"
+install -m 0644 "${source_dir}/LICENSE.md" "${source_dir}/NOTICE.md" "${deb_root}/usr/share/doc/tastegeo/"
 install -m 0644 "${source_dir}/docs/operations/cluster.md" "${deb_root}/usr/share/doc/tastegeo/cluster.md"
 install -d -m 0755 "${deb_root}/usr/share/tastegeo"
 cp -R -- "${package_root}/sample-data" "${deb_root}/usr/share/tastegeo/sample-data"

@@ -123,12 +123,12 @@ try {
     $licenseText = Get-Content -Raw -LiteralPath $license.FullName
     $noticeText = Get-Content -Raw -LiteralPath $notice.FullName
     $readmeText = Get-Content -Raw -LiteralPath $readme.FullName
-    if ($manifestText -notmatch '(?m)^license\s*=\s*"GPL-2\.0-or-later"\s*$' -or
+    if ($manifestText -notmatch '(?m)^license\s*=\s*"GPL-3\.0-or-later"\s*$' -or
         $licenseText -notmatch 'GNU GENERAL PUBLIC LICENSE' -or
-        $licenseText -notmatch 'Version 2, June 1991' -or
+        $licenseText -notmatch 'Version 3, 29 June 2007' -or
         $noticeText -notmatch [regex]::Escape('Copyright (c) 2026 GXSOFT Co., Ltd.') -or
-        $noticeText -notmatch 'GPL-2\.0-or-later' -or
-        $readmeText -notmatch 'GPL-2\.0-or-later') {
+        $noticeText -notmatch 'GPL-3\.0-or-later' -or
+        $readmeText -notmatch 'GPL-3\.0-or-later') {
         throw 'the TasteGeo project license contract is incomplete'
     }
 
@@ -201,7 +201,7 @@ try {
             check_id = 'project-license'
             decision = 'pass'
             product = 'TasteGeo'
-            spdx_expression = 'GPL-2.0-or-later'
+            spdx_expression = 'GPL-3.0-or-later'
             copyright = 'Copyright (c) 2026 GXSOFT Co., Ltd.'
             workspace_manifest_sha256 = Get-Sha256 $cargoToml.FullName
             hosted_build_evidence_sha256 = Get-Sha256 $BuildEvidencePath

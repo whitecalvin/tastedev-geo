@@ -76,6 +76,8 @@ Copy-Item -LiteralPath (Join-Path $adminRoot 'scripts/check-node-runtime.mjs') -
 Get-ChildItem -LiteralPath $adminStage -Filter '.env*' -File -Force | Remove-Item -Force
 
 foreach ($mapping in @(
+    @{ Source = 'LICENSE.md'; Destination = 'LICENSE.md' },
+    @{ Source = 'NOTICE.md'; Destination = 'NOTICE.md' },
     @{ Source = 'packaging\windows\register-packaged-services.ps1'; Destination = 'register-packaged-services.ps1' },
     @{ Source = 'packaging\windows\README-WINDOWS.txt'; Destination = 'README-WINDOWS.txt' },
     @{ Source = 'docs\operations\cluster.md'; Destination = 'cluster.md' },

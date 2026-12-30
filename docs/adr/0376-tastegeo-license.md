@@ -1,5 +1,7 @@
 # ADR 0376: License TasteGeo under GPL-2.0-or-later
 
+> Superseded by [ADR 0597](0597-gpl-3-license.md) for the license version.
+
 ## Context
 
 The release gate required an explicit product license and copyright holder. TasteGeo implements a Rust OGC compatibility profile developed with reference to GeoServer behavior and source contracts. GeoServer is distributed under GPL version 2 or later.
