@@ -39,7 +39,7 @@ pub use view::{
     DEFAULT_VALIDATOR, SqlView, SqlViewGeometry, SqlViewParameter, parse_view_parameters,
 };
 
-/// The row number a SQL view without a key column uses as its feature id.
+/// The column that identifies rows without a key: a SQL view's row number, a table's row place.
 const VIEW_ROW_ID: &str = "__tastegeo_row";
 
 const STATEMENT_TIMEOUT_MS: u32 = 30_000;
@@ -257,14 +257,14 @@ impl PostgisStore {
     }
 
     /// Connects to an explicitly named relation after discovering its primary-key column.
+    /// One without a primary key is read-only.
     ///
     /// Schema and relation names are validated as identifiers and are supplied as bound query
     /// parameters. Every primary-key column is retained in index order.
     ///
     /// # Errors
     ///
-    /// Returns a stable error when the relation is absent, has no primary key, or
-    /// its schema cannot be discovered. Connection details and backend diagnostics are not exposed.
+    /// Returns a stable error when the relation is absent or its schema cannot be discovered. Connection details and backend diagnostics are not exposed.
     pub async fn connect_named_relation(
         connection_url: &str,
         schema: &str,
@@ -567,8 +567,8 @@ impl PostgisCatalogStore {
             .map_err(|_| StoreError::Unavailable)?
     }
 
-    /// Logical names of the asked relations it does not serve: a missing table, one without a
-    /// primary key, or one whose key or geometry column has an unusable name or type.
+    /// Logical names of the asked relations it does not serve: a missing table, one the role may
+    /// not read, or one whose key or geometry column has an unusable name or type.
     #[must_use]
     pub const fn unreadable(&self) -> &BTreeSet<String> {
         &self.unreadable
@@ -590,7 +590,8 @@ async fn discover_named_relation(
         .await
         .map_err(|error| read_error(&error))?;
     if rows.is_empty() {
-        return Err(StoreError::TypeNotFound);
+        let view = keyless_relation(client, schema, table).await?;
+        return discover_sql_view(client, schema, &view).await;
     }
     let keys = rows
         .iter()
@@ -617,6 +618,65 @@ async fn discover_named_relation(
     }
     let discovered = discover_schema(client, &relation).await?;
     Ok((relation, discovered))
+}
+
+/// A table without a primary key, or a database view, read as `GeoServer` does: without edits.
+///
+/// Rows of a table are identified by their place in it, which costs a map no spatial index and is
+/// the same on every server. It changes when the row is updated or the table is rewritten.
+/// shortcut: views and foreign tables have no such place, so their rows are numbered, which reads
+/// all of them for every request; a SQL view with a key column avoids that.
+async fn keyless_relation(
+    client: &Client,
+    schema: &str,
+    table: &str,
+) -> Result<SqlView, StoreError> {
+    let relation = client
+        .query_opt(
+            "SELECT c.relkind IN ('r','p','m'), c.relkind = 'p' OR c.relhassubclass FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r','p','m','v','f') AND has_table_privilege(c.oid, 'SELECT')",
+            &[&schema, &table],
+        )
+        .await
+        .map_err(|error| read_error(&error))?
+        .ok_or(StoreError::TypeNotFound)?;
+    let stored: bool = relation.try_get(0).map_err(|_| StoreError::Backend)?;
+    let divided: bool = relation.try_get(1).map_err(|_| StoreError::Backend)?;
+    let geometry = client
+        .query_opt(
+            "SELECT name, type, srid FROM (SELECT f_geometry_column::text AS name, type::text, srid FROM public.geometry_columns WHERE f_table_schema = $1 AND f_table_name = $2 UNION ALL SELECT f_geography_column::text, type::text, srid FROM public.geography_columns WHERE f_table_schema = $1 AND f_table_name = $2) spatial ORDER BY lower(name) = 'boundedby', name COLLATE \"C\" LIMIT 1",
+            &[&schema, &table],
+        )
+        .await
+        .map_err(|error| read_error(&error))?
+        .map(|row| {
+            Ok(SqlViewGeometry {
+                name: row.try_get(0)?,
+                geometry_type: row.try_get(1)?,
+                srid: u32::try_from(row.try_get::<_, i32>(2)?)
+                    .ok()
+                    .filter(|srid| *srid > 0),
+            })
+        })
+        .transpose()
+        .map_err(|_: tokio_postgres::Error| StoreError::Backend)?;
+    let place = "(ctid::text::point)[0]::int8 * 65536 + (ctid::text::point)[1]::int8";
+    let id = match (stored, divided) {
+        (false, _) => String::new(),
+        (true, false) => format!(", {place} AS {}", quote(VIEW_ROW_ID)),
+        // Each partition counts its own places.
+        (true, true) => format!(
+            ", tableoid::int8 || '_' || ({place}) AS {}",
+            quote(VIEW_ROW_ID)
+        ),
+    };
+    Ok(SqlView {
+        name: table.to_owned(),
+        sql: format!("SELECT *{id} FROM {}.{}", quote(schema), quote(table)),
+        escape_sql: false,
+        key_column: stored.then(|| VIEW_ROW_ID.to_owned()),
+        geometry,
+        parameters: Vec::new(),
+    })
 }
 
 /// The columns of a SQL view, from its result description with the default parameters. Columns of
@@ -662,11 +722,9 @@ async fn discover_sql_view(
             write_mode: AttributeWriteMode::GeneratedAlways,
         });
     }
-    if view
-        .key_column
-        .as_ref()
-        .is_some_and(|key| !attributes.iter().any(|attribute| attribute.name == *key))
-    {
+    if view.key_column.as_ref().is_some_and(|key| {
+        key != VIEW_ROW_ID && !attributes.iter().any(|attribute| attribute.name == *key)
+    }) {
         return Err(StoreError::InvalidSchema);
     }
     let spatial = |attribute: &&AttributeDescriptor| {

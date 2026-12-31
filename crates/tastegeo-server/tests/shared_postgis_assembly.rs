@@ -217,7 +217,8 @@ async fn same_secret_schemas_share_atomic_backend_and_bad_descriptor_preserves_i
     assert_eq!(assert_public_reads(&fallback).await, original);
 }
 
-/// One store of 200 layers, among them a table without a key and a national map in one polygon.
+/// One store of 201 layers, among them a table without a key, a national map in one polygon and a
+/// table that is made only later.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
 #[ignore = "requires the same owned DB; makes and drops its own schema"]
@@ -235,7 +236,8 @@ async fn a_store_serves_large_and_measured_geometries_beside_an_unreadable_table
              INSERT INTO nation SELECT 1, ST_Multi(ST_MakePolygon(ST_AddPoint(l, ST_StartPoint(l)))) FROM (SELECT ST_SetSRID(ST_MakeLine(ARRAY(SELECT ST_MakePoint(1000000 + (250000 + 5 * (i % 2)) * cos(2 * pi() * i / 3997317), 1900000 + (250000 + 5 * (i % 2)) * sin(2 * pi() * i / 3997317)) FROM generate_series(0, 3997316) i ORDER BY i)), 5179) l) ring;
              CREATE TABLE measured(id bigint PRIMARY KEY, \"용량(gw)\" float8, geom geometry(PointZM,4326));
              INSERT INTO measured VALUES (1, 2, ST_SetSRID(ST_MakePoint(127.5, 37, 1, 2), 4326));
-             CREATE TABLE keyless(id bigint, geom geometry(Point,4326));"
+             CREATE TABLE keyless(id bigint, geom geometry(Point,4326));
+             INSERT INTO keyless VALUES (5, ST_Point(127.5, 37, 4326));"
         ))
         .await
         .unwrap();
@@ -255,6 +257,7 @@ async fn a_store_serves_large_and_measured_geometries_beside_an_unreadable_table
     let mut tables = vec![
         ("qa:nation".to_owned(), "nation", "EPSG:5179"),
         ("qa:keyless".to_owned(), "keyless", "EPSG:4326"),
+        ("qa:late".to_owned(), "late", "EPSG:4326"),
     ];
     tables.extend((0..198).map(|i| (format!("qa:m{i}"), "measured", "EPSG:4326")));
     for (name, table, crs) in tables {
@@ -290,16 +293,24 @@ async fn a_store_serves_large_and_measured_geometries_beside_an_unreadable_table
     .unwrap();
     assert_eq!(
         bootstrap.unreadable_resources.iter().collect::<Vec<_>>(),
-        ["qa:keyless"]
+        ["qa:late"]
     );
-    assert_eq!(bootstrap.catalog.layers.len(), 199);
-    assert_eq!(bootstrap.configured.layers.len(), 200);
+    assert_eq!(bootstrap.catalog.layers.len(), 200);
+    assert_eq!(bootstrap.configured.layers.len(), 201);
     let (authenticator, policy) = tastegeo_server::anonymous_read_security();
-    let app = tastegeo_server::router(
-        AppState::new(RequestLimits::default())
-            .with_security(authenticator, policy)
-            .with_ows_handler(bootstrap.handler),
-    );
+    let runtime = Arc::new(tastegeo_server::ReloadableOwsHandler::new_with_catalog(
+        bootstrap.handler,
+        bootstrap.configured,
+    ));
+    let state = AppState::new(RequestLimits::default())
+        .with_security(authenticator, policy)
+        .with_ows_handler(runtime.clone())
+        .with_rest_catalog(runtime)
+        .with_catalog_rebuilder(Arc::new(tastegeo_server::CatalogRebuilder::new(
+            "http://127.0.0.1/ows".into(),
+            OwsBootstrapLimits::default(),
+        )));
+    let app = tastegeo_server::router(state.clone());
     let map = |layer: &str, crs: &str, bounds: &str| {
         format!(
             "/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=qa:{layer}&STYLES=&SRS={crs}&BBOX={bounds}&WIDTH=300&HEIGHT=300&FORMAT=image/png"
@@ -315,7 +326,12 @@ async fn a_store_serves_large_and_measured_geometries_beside_an_unreadable_table
             "PNG",
         ),
         (map("m0", "EPSG:4326", "127,36.5,128,37.5"), "PNG"),
-        (map("keyless", "EPSG:4326", "0,0,1,1"), "LayerNotDefined"),
+        (map("keyless", "EPSG:4326", "127,36.5,128,37.5"), "PNG"),
+        (map("late", "EPSG:4326", "127,36.5,128,37.5"), "LayerNotDefined"),
+        (
+            "/wfs?SERVICE=WFS&REQUEST=GetFeature&VERSION=2.0.0&TYPENAMES=qa:keyless&FEATUREID=keyless.1&OUTPUTFORMAT=application/json".to_owned(),
+            "\"properties\":{\"id\":5}",
+        ),
         (
             "/wfs?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0".to_owned(),
             "qa:m197",
@@ -342,6 +358,33 @@ async fn a_store_serves_large_and_measured_geometries_beside_an_unreadable_table
         println!("{:?} {} bytes {uri}", started.elapsed(), body.len());
         assert!(text.contains(expected), "{uri}: {text:.400}");
     }
+    // The table appears: its layer returns without a restart or a change of the configuration.
+    client
+        .batch_execute("CREATE TABLE late AS SELECT * FROM keyless")
+        .await
+        .unwrap();
+    let (stop, stopped) = tokio::sync::watch::channel(false);
+    let recovery = tokio::spawn(tastegeo_server::recover_unavailable_stores(state, stopped));
+    let mut returned = false;
+    for _ in 0..60 {
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        let response = app
+            .clone()
+            .oneshot(
+                axum::http::Request::get(map("late", "EPSG:4326", "127,36.5,128,37.5"))
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        returned = response.headers()["content-type"] == "image/png";
+        if returned {
+            break;
+        }
+    }
+    stop.send(true).unwrap();
+    recovery.await.unwrap();
+    assert!(returned, "the layer of the late table is served");
     client
         .batch_execute(&format!("DROP SCHEMA {schema} CASCADE"))
         .await

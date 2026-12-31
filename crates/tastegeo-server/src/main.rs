@@ -144,7 +144,7 @@ async fn run_server(native: NativeRuntimeConfig) -> std::io::Result<()> {
         log.server(
             tastegeo_observability::LogLevel::Warn,
             format!(
-                "layers left out, their tables have no primary key or cannot be read: {}",
+                "layers left out, their tables are missing or cannot be read (checked again every minute): {}",
                 unreadable.into_iter().collect::<Vec<_>>().join(", ")
             ),
         );

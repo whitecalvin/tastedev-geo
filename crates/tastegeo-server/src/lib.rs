@@ -1129,8 +1129,13 @@ pub trait OwsHandler: Send + Sync {
         std::collections::BTreeSet::new()
     }
 
-    /// Those of them whose database or external service is away and whose layers this handler
-    /// cannot serve or list.
+    /// Resources of the open stores whose table could not be read; their layers are missing.
+    fn unreadable_resources(&self) -> std::collections::BTreeSet<String> {
+        std::collections::BTreeSet::new()
+    }
+
+    /// Those of [`Self::unavailable_stores`] whose database or external service is away and whose
+    /// layers this handler cannot serve or list.
     fn disconnected_stores(&self) -> std::collections::BTreeSet<String> {
         std::collections::BTreeSet::new()
     }
@@ -4398,6 +4403,10 @@ impl OwsHandler for ReloadableOwsHandler {
 
     fn unavailable_stores(&self) -> std::collections::BTreeSet<String> {
         self.snapshot().unavailable_stores()
+    }
+
+    fn unreadable_resources(&self) -> std::collections::BTreeSet<String> {
+        self.snapshot().unreadable_resources()
     }
 
     fn disconnected_stores(&self) -> std::collections::BTreeSet<String> {
@@ -11243,6 +11252,10 @@ impl OwsHandler for CatalogOwsHandler {
         self.unavailable_stores.clone()
     }
 
+    fn unreadable_resources(&self) -> std::collections::BTreeSet<String> {
+        self.unreadable_resources.clone()
+    }
+
     fn disconnected_stores(&self) -> std::collections::BTreeSet<String> {
         self.disconnected_stores.clone()
     }
@@ -17585,7 +17598,8 @@ pub enum ClusterSyncError {
 }
 
 /// Layers of a store that did not answer when the configuration was applied (a database that was
-/// restarting) return by themselves: opens such stores again until `shutdown` turns true.
+/// restarting) return by themselves, and so do those whose table could not be read then: opens
+/// such stores again until `shutdown` turns true.
 pub async fn recover_unavailable_stores(
     state: AppState,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
@@ -17606,12 +17620,13 @@ pub async fn recover_unavailable_stores(
     }
 }
 
-/// `None` when no store is missing, else whether one answered and its layers are published again.
+/// `None` when no layer is missing, else whether some could be read and are published again.
 async fn reopen_unavailable_stores(state: &AppState) -> Option<bool> {
     let runtime = state.rest_catalog.as_ref()?;
     let rebuilder = state.catalog_rebuilder.as_ref()?;
     let missing = runtime.unavailable_stores();
-    if missing.is_empty() {
+    let unreadable = runtime.unreadable_resources();
+    if missing.is_empty() && unreadable.is_empty() {
         return None;
     }
     let fewer = |now: &std::collections::BTreeSet<String>| {
@@ -17619,11 +17634,41 @@ async fn reopen_unavailable_stores(state: &AppState) -> Option<bool> {
     };
     // Looked at first, so that administration does not wait for a store that is still away.
     let (_, catalog) = runtime.catalog_snapshot()?;
-    let Ok(assembly) = assemble_vector_stores(&catalog).await else {
+    let asked = if missing.is_empty() {
+        // A table may stay unreadable for good, so asking again leaves the others alone.
+        let mut asked = tastegeo_catalog::Catalog {
+            workspaces: catalog.workspaces.clone(),
+            namespaces: catalog.namespaces.clone(),
+            ..Default::default()
+        };
+        for name in &unreadable {
+            let Some(resource) = catalog.resources.get(name) else {
+                continue;
+            };
+            asked.resources.insert(name.clone(), resource.clone());
+            if let Some(store) = catalog.stores.get(&resource.store) {
+                asked.stores.insert(resource.store.clone(), store.clone());
+            }
+            if let Some(metadata) = catalog.resource_metadata.get(name) {
+                asked
+                    .resource_metadata
+                    .insert(name.clone(), metadata.clone());
+            }
+        }
+        asked
+    } else {
+        catalog.as_ref().clone()
+    };
+    let Ok(assembly) = assemble_vector_stores(&asked).await else {
         return Some(false);
     };
     let still = unavailable_stores(&assembly.issues);
-    if !fewer(&still) {
+    let readable = asked.resources.iter().any(|(name, resource)| {
+        unreadable.contains(name)
+            && !assembly.unreadable_resources.contains(name)
+            && assembly.vector_stores.contains_key(&resource.store)
+    });
+    if !fewer(&still) && !readable {
         return Some(false);
     }
     drop(assembly);
@@ -17638,7 +17683,12 @@ async fn reopen_unavailable_stores(state: &AppState) -> Option<bool> {
         return Some(false);
     };
     let now = handler.unavailable_stores();
-    if !fewer(&now)
+    let now_unreadable = handler.unreadable_resources();
+    let read_again = unreadable
+        .difference(&now_unreadable)
+        .cloned()
+        .collect::<Vec<_>>();
+    if !(fewer(&now) || now.is_subset(&missing) && !read_again.is_empty())
         || runtime
             .commit_synced_catalog(staged, handler, None)
             .is_err()
@@ -17647,10 +17697,14 @@ async fn reopen_unavailable_stores(state: &AppState) -> Option<bool> {
     }
     if let Some(log) = &state.log_buffer {
         let returned = missing.difference(&now).cloned().collect::<Vec<_>>();
-        log.server(
-            LogLevel::Info,
-            format!("stores answer again: {}", returned.join(", ")),
-        );
+        for (what, names) in [
+            ("stores answer again", returned),
+            ("layers can be read again", read_again),
+        ] {
+            if !names.is_empty() {
+                log.server(LogLevel::Info, format!("{what}: {}", names.join(", ")));
+            }
+        }
     }
     Some(true)
 }

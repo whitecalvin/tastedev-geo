@@ -127,10 +127,14 @@ async fn isolated_primary_key_include_and_composite_safety() {
         "INCLUDE_FIDS={:?}; catalog parity, one-row mutation, stable ID and rollback verified",
         rows.iter().map(|r| &r.id).collect::<Vec<_>>()
     );
-    assert!(matches!(
-        PostgisStore::connect_named_relation(&url, "discovery", "no_key").await,
-        Err(StoreError::TypeNotFound)
-    ));
+    assert!(
+        PostgisStore::connect_named_relation(&url, "discovery", "no_key")
+            .await
+            .unwrap()
+            .discovered_schema()
+            .geometry_attribute
+            .is_some()
+    );
     assert!(
         PostgisCatalogStore::connect_named_relations(
             &url,
@@ -160,7 +164,7 @@ async fn isolated_primary_key_include_and_composite_safety() {
             .iter()
             .map(String::as_str)
             .collect::<Vec<_>>(),
-        ["absent", "bad(name)", "no_key"]
+        ["absent", "bad(name)"]
     );
     let context = QueryContext::new("isolated-discovery", 20);
     let schema = mixed.schema(&context, "odd_columns").await.unwrap();
@@ -192,7 +196,128 @@ async fn isolated_primary_key_include_and_composite_safety() {
         .unwrap();
     assert_eq!(rows[0].values["label"], Value::String("kept".into()));
     assert!(matches!(
-        PostgisCatalogStore::connect_named_relations(&url, "discovery", &["no_key".into()]).await,
+        PostgisCatalogStore::connect_named_relations(&url, "discovery", &["absent".into()]).await,
         Err(StoreError::TypeNotFound)
     ));
+}
+
+/// Relations without a primary key are read, by the same feature ids each time, but not edited.
+#[tokio::test]
+#[allow(clippy::too_many_lines)]
+#[ignore = "requires the owned disposable PostgreSQL/PostGIS discovery database"]
+async fn isolated_relations_without_a_key_are_read_only() {
+    let url = std::env::var("TASTEGEO_DISCOVERY_TEST_URL").expect("owned database required");
+    let (client, _) = tastegeo_postgis_transport::connect(&url).await.unwrap();
+    client
+        .batch_execute(
+            "CREATE SCHEMA keyless; SET search_path = keyless, public;
+             CREATE TABLE plain (이름 text, geom geometry(Point,4326));
+             INSERT INTO plain SELECT 'p' || i, ST_Point(120 + i / 1000.0, 37, 4326) FROM generate_series(1, 20000) i;
+             CREATE INDEX plain_geom ON plain USING gist (geom); ANALYZE plain;
+             CREATE TABLE parts (region int, geom geometry(Point,4326)) PARTITION BY LIST (region);
+             CREATE TABLE parts_1 PARTITION OF parts FOR VALUES IN (1); CREATE TABLE parts_2 PARTITION OF parts FOR VALUES IN (2);
+             INSERT INTO parts VALUES (1, ST_Point(127,37,4326)), (2, ST_Point(128,38,4326));
+             CREATE VIEW looked AS SELECT * FROM plain WHERE 이름 IN ('p1','p2','p3');
+             CREATE MATERIALIZED VIEW kept AS SELECT * FROM looked;
+             CREATE TABLE refused (geom geometry(Point,4326)); REVOKE ALL ON refused FROM CURRENT_USER;",
+        )
+        .await
+        .unwrap();
+    let names = ["plain", "parts", "looked", "kept", "refused"].map(String::from);
+    let store = PostgisCatalogStore::connect_named_relations(&url, "keyless", &names)
+        .await
+        .unwrap();
+    assert_eq!(store.unreadable().iter().collect::<Vec<_>>(), ["refused"]);
+    let context = QueryContext::new("isolated-keyless", 30_000);
+    let query = |name: &str, id: Option<&str>| Query {
+        type_name: name.into(),
+        properties: None,
+        predicate: id.map(|id| Predicate::ResourceId(id.into())),
+        bbox: None,
+        sort: vec![],
+        offset: 0,
+        limit: None,
+    };
+    for (name, count) in [("plain", 20_000), ("parts", 2), ("looked", 3), ("kept", 3)] {
+        let schema = store.schema(&context, name).await.unwrap();
+        assert_eq!(schema.geometry_attribute.as_deref(), Some("geom"));
+        assert_eq!(schema.crs, Some(tastegeo_crs::CrsId::Epsg(4326)));
+        assert_eq!(schema.attributes.len(), 2, "{name}: the id is no attribute");
+        assert_eq!(
+            store.schema_type_hints(&context, name).await.unwrap().len(),
+            1
+        );
+        let rows: Vec<_> = store
+            .query(&context, query(name, None))
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), count);
+        let ids: std::collections::BTreeSet<_> = rows.iter().map(|row| &row.id).collect();
+        assert_eq!(ids.len(), count, "{name}: every row has its own id");
+        let last = rows.last().unwrap();
+        let found: Vec<_> = store
+            .query(&context, query(name, Some(&last.id)))
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(found, std::slice::from_ref(last), "{name}");
+        let mut transaction = store
+            .begin(&context, TransactionMode::ReadWrite)
+            .await
+            .unwrap();
+        assert_eq!(
+            transaction
+                .delete(&context, query(name, Some(&last.id)))
+                .await,
+            Err(StoreError::InvalidQuery)
+        );
+        transaction.rollback().await.unwrap();
+    }
+    // A map of a small area finds its rows by the spatial index.
+    let single = PostgisStore::connect_named_relation(&url, "keyless", "plain")
+        .await
+        .unwrap();
+    let mut area = query("plain", None);
+    area.bbox = Some((
+        tastegeo_geometry::Envelope::new(120.0, 36.0, 120.01, 38.0),
+        tastegeo_crs::CrsId::Epsg(4326),
+    ));
+    let plan =
+        tastegeo_store_postgis::plan_query(single.relation(), single.discovered_schema(), &area)
+            .unwrap();
+    client
+        .batch_execute("SET plan_cache_mode = force_generic_plan; SET enable_seqscan = off")
+        .await
+        .unwrap();
+    client
+        .batch_execute(&format!("PREPARE area AS {}", plan.sql()))
+        .await
+        .unwrap();
+    let places: i64 = client
+        .query_one(
+            "SELECT cardinality(parameter_types)::int8 FROM pg_prepared_statements WHERE name = 'area'",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    let nulls = vec!["NULL"; usize::try_from(places).unwrap()].join(", ");
+    let explained = client
+        .query(&format!("EXPLAIN EXECUTE area({nulls})"), &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|row| row.get::<_, String>(0))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(explained.contains("plain_geom"), "{explained}");
+    client
+        .batch_execute("DROP SCHEMA keyless CASCADE")
+        .await
+        .unwrap();
 }
