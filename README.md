@@ -75,6 +75,17 @@ Read the first admin password:
 sudo cat /var/lib/tastegeo/setup/initial-admin-password
 ```
 
+### macOS
+
+Apple Silicon, macOS 14 or later, from the first release that lists a `.dmg` (0.3.11 and earlier have
+none). Open `tastedev-geo-<version>-macos-arm64.dmg`, drag **TASTEGEO** to Applications and open it.
+A Terminal window runs the server and the admin console, prints the command that shows the first
+password, and opens the console in the browser. Control-C or closing the window stops both.
+
+Settings, secrets and data are created on the first start in `~/Library/Application Support/TASTEGEO`
+(`native.json`, `server.env`, `web.env`, `data/`) and kept by upgrades. No background service is
+registered.
+
 ### After installing
 
 1. Open <http://127.0.0.1:6740> and sign in as `admin` with the first password.

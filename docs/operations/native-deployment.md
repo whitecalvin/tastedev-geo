@@ -120,13 +120,20 @@ pwsh -NoProfile -File tools/verify-unsigned-native-release-assembly.ps1 `
 This assembly intentionally remains unsigned and release-ineligible. It does not replace final
 signature, production rollout, distributed-runtime or independent FFI evidence.
 
-## macOS preview
+## macOS
 
-The macOS packages use launchd with absolute paths and separate read-only configuration/data plus
-read-write cache/state/log roots. Intel and Apple Silicon are separate targets. Promotion requires
-actual macOS build, runtime, graceful shutdown, restart, PostGIS, OGC smoke, linkage, and packaging
-evidence for the target architecture. Code signing and notarization are packaging gates when a
-public macOS installer is distributed.
+The DMG is one signed and notarized Apple Silicon app with the server, the admin console and Node.js.
+Opened without `GEOSERVER_RS_CONFIG_FILE` or `GEOSERVER_DATA_DIR`, `tastegeo-server` hands over to the
+bundled `admin/scripts/start-macos.mjs`, which:
+
+- creates missing settings, secrets, folders and sample data in `~/Library/Application Support/TASTEGEO`
+  and never replaces existing ones;
+- runs the server (`native.json`, `server.env`) and the admin console (`web.env`) together and stops
+  both when either one ends or the Terminal window closes.
+
+Change the ports in `native.json` and `web.env`. The app does not register a daemon. For an unattended
+server, `packaging/macos/com.gxsoft.tastedev.geo.plist` is a launchd template with its own paths and
+account; it has not been qualified on a real Mac server. Intel Macs have no package.
 
 ## Native rollout and recovery
 

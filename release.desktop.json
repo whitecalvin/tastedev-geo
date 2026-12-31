@@ -94,7 +94,10 @@
       "root": "apps/admin",
       "inputs": [
           ".npmrc",
-        "apps/admin"
+        "apps/admin",
+        "packaging/sample-data",
+        "LICENSE.md",
+        "NOTICE.md"
       ],
       "kind": "next-standalone",
       "installRoot": "apps/admin",

@@ -46,7 +46,29 @@ async fn main() -> std::io::Result<()> {
         )?))
         .await;
     }
+    if cfg!(target_os = "macos")
+        && !native_source.is_configured()
+        && let Some((node, script)) = macos_app_start(&std::env::current_exe()?.canonicalize()?)
+    {
+        let status = std::process::Command::new(node)
+            .arg(script)
+            .arg(std::env::current_exe()?)
+            .status()?;
+        return if status.success() {
+            Ok(())
+        } else {
+            Err(std::io::Error::other("TASTEGEO did not start"))
+        };
+    }
     run_server(native_source.resolve()?).await
+}
+
+/// 설정 없이 연 macOS 앱(`TASTEGEO.app`)의 동봉 Node.js 와 시작 스크립트. 그 스크립트가 첫 설정을 만들고 이 서버를 다시 부른다.
+fn macos_app_start(executable: &Path) -> Option<(PathBuf, PathBuf)> {
+    let resources = executable.parent()?.parent()?.join("Resources");
+    let node = resources.join("node/bin/node");
+    let script = resources.join("admin/scripts/start-macos.mjs");
+    (node.is_file() && script.is_file()).then_some((node, script))
 }
 
 #[allow(clippy::too_many_lines)]
@@ -956,6 +978,21 @@ mod tests {
         );
         assert!(parse_startup_mode(Some(OsStr::new("--help")), false).is_err());
         assert!(parse_startup_mode(Some(OsStr::new("--health-check")), true).is_err());
+    }
+
+    #[test]
+    fn macos_app_start_needs_the_bundled_node_and_script() {
+        let app = tempfile::tempdir().unwrap();
+        let contents = app.path().join("Contents");
+        let executable = contents.join("MacOS/tastegeo-server");
+        assert_eq!(super::macos_app_start(&executable), None);
+        let node = contents.join("Resources/node/bin/node");
+        let script = contents.join("Resources/admin/scripts/start-macos.mjs");
+        for file in [&node, &script] {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"").unwrap();
+        }
+        assert_eq!(super::macos_app_start(&executable), Some((node, script)));
     }
 
     #[test]

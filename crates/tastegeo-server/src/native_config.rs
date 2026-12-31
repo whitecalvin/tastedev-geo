@@ -64,6 +64,10 @@ impl NativeConfigSource {
         })
     }
 
+    pub(crate) fn is_configured(&self) -> bool {
+        self.document.is_some() || self.overrides.data_dir.is_some()
+    }
+
     pub(crate) fn listener_address(&self) -> Option<&str> {
         self.overrides.listen_address.as_deref().or_else(|| {
             self.document

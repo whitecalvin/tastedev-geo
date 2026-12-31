@@ -11,7 +11,9 @@ describe('first password hint', () => {
     assert.deepEqual(firstPasswordHint({ TASTEGEO_ADMIN_CREDENTIALS_FILE: String.raw`C:\ProgramData\tastegeo\state\admin-credentials`, TASTEGEO_ADMIN_USERNAME: 'geo' }, 'win32', notChanged), {
       username: 'geo', platform: 'windows', shell: 'powershell', command: String.raw`Get-Content "C:\ProgramData\tastegeo\setup\initial-admin-password"`,
     });
-    assert.equal(firstPasswordHint({ TASTEGEO_ADMIN_CREDENTIALS_FILE: '/Library/Application Support/TASTEGEO/state/admin-credentials' }, 'darwin', notChanged)?.platform, 'macos');
+    assert.deepEqual(firstPasswordHint({ TASTEGEO_ADMIN_CREDENTIALS_FILE: '/Users/geo/Library/Application Support/TASTEGEO/admin/credentials' }, 'darwin', notChanged), {
+      username: 'admin', platform: 'macos', shell: 'sh', command: 'cat "/Users/geo/Library/Application Support/TASTEGEO/setup/initial-admin-password"',
+    });
   });
 
   it('hides once the password changed or outside an installed package', () => {
