@@ -35,6 +35,8 @@ pub struct LayerSummary {
     pub dimensions: Vec<SampleDimension>,
     /// A published vector layer, also served as Mapbox vector tiles ([`mvt::MVT_FORMAT`]).
     pub vector: bool,
+    /// Width and height of the WMS legend of each of `styles`; 20 by 20 where there is none.
+    pub legend_sizes: Vec<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1248,7 +1250,9 @@ impl GetFeatureInfoPlan {
     }
 }
 
-fn wms_style_identifier(style: &str) -> &str {
+/// The name the WMS knows a style of a tiled layer by: none for `default`.
+#[must_use]
+pub fn wms_style_identifier(style: &str) -> &str {
     if style.eq_ignore_ascii_case("default") {
         ""
     } else {
@@ -1562,6 +1566,12 @@ fn write_layers(
                 style,
                 style == layer.default_style.as_str(),
                 legend_endpoint,
+                layer
+                    .styles
+                    .iter()
+                    .position(|known| known == style)
+                    .and_then(|index| layer.legend_sizes.get(index).copied())
+                    .unwrap_or((20, 20)),
             );
         }
         let resource_urls = resource_urls(layer, tile_profile, get_feature_info, rest_endpoint);
@@ -1642,6 +1652,7 @@ fn write_style(
     style: &str,
     is_default: bool,
     legend_endpoint: &str,
+    (width, height): (u32, u32),
 ) {
     let mut query = form_urlencoded::Serializer::new(String::new());
     query
@@ -1663,7 +1674,7 @@ fn write_style(
     } else {
         output.push_str("<Style>");
     }
-    write!(output, "<ows:Identifier>{}</ows:Identifier><LegendURL format=\"image/png\" xlink:href=\"{}\" width=\"20\" height=\"20\"/></Style>", xml(style), xml(&href))
+    write!(output, "<ows:Identifier>{}</ows:Identifier><LegendURL format=\"image/png\" xlink:href=\"{}\" width=\"{width}\" height=\"{height}\"/></Style>", xml(style), xml(&href))
         .expect("writing to a String cannot fail");
 }
 
@@ -2054,6 +2065,7 @@ mod tests {
             web_mercator_bounds: None,
             dimensions: Vec::new(),
             vector: false,
+            legend_sizes: Vec::new(),
         }
     }
 
@@ -2099,6 +2111,7 @@ mod tests {
                 web_mercator_bounds: None,
                 dimensions: Vec::new(),
                 vector: false,
+                legend_sizes: Vec::new(),
             }],
             get_tile: false,
             get_feature_info: false,
@@ -2196,6 +2209,7 @@ mod tests {
             web_mercator_bounds: None,
             dimensions: Vec::new(),
             vector: false,
+            legend_sizes: Vec::new(),
         };
         assert_eq!(
             geoserver_style_order(&layer),
@@ -2223,6 +2237,7 @@ mod tests {
             web_mercator_bounds: None,
             dimensions: Vec::new(),
             vector: false,
+            legend_sizes: Vec::new(),
         };
         assert!(
             Capabilities {

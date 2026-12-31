@@ -7755,9 +7755,25 @@ impl OwsHandler for WmtsOwsHandler {
                     message: "WMTS capabilities serialization failed".to_owned(),
                 })?
         };
+        // The formats are the same document; the answer carries the name the client asked for.
+        let wanted = context
+            .parameters
+            .first("ACCEPTFORMATS")
+            .and_then(|formats| {
+                formats
+                    .split(',')
+                    .map(str::trim)
+                    .find(|format| matches!(*format, "application/xml" | "text/xml"))
+                    // The standard answers in this format when none of the names is supported.
+                    .or(Some("application/xml"))
+            });
         Ok(OwsServiceResponse {
             status: StatusCode::OK,
-            content_type: plan.response_format,
+            content_type: if wanted == Some("application/xml") {
+                "application/xml"
+            } else {
+                plan.response_format
+            },
             body: body.into_bytes(),
             stream: None,
             cancellation: None,
@@ -8455,10 +8471,8 @@ impl WcsOwsHandler {
             .collect::<Vec<_>>();
         let body = if legacy {
             self.capabilities.describe_coverage_100(&identifiers)
-        } else if identifiers.len() == 1 {
-            self.capabilities.describe_coverage(&identifiers[0])
         } else {
-            Err(tastegeo_wcs::DescribeCoverageError::InvalidIdentifier)
+            self.capabilities.describe_coverage(&identifiers)
         }
         .map_err(|error| OgcException {
             code: match error {
@@ -8532,6 +8546,15 @@ impl WcsOwsHandler {
                 message: format!("Required parameter {identifier_parameter} missing"),
             });
         };
+        if !legacy
+            && context
+                .parameters
+                .values("MEDIATYPE")
+                .iter()
+                .any(|value| value != "multipart/related")
+        {
+            return Err(wcs_parameter_exception("mediaType"));
+        }
         let output_format = match context.parameters.values("FORMAT") {
             [] => WcsOutputFormat::GeoTiff,
             [format] => {
@@ -9038,8 +9061,19 @@ fn wcs_raster_query(
     for value in context.parameters.values("SUBSET") {
         let subset = parse_wcs_spatial_subset(value)?;
         let requested_axis = subset.axis();
-        let axis = normalize_wcs_axis(requested_axis, subsetting_crs)
-            .ok_or_else(|| wcs_parameter_exception("SUBSET"))?;
+        let axis =
+            normalize_wcs_axis(requested_axis, subsetting_crs).ok_or_else(|| OgcException {
+                code: "InvalidAxisLabel",
+                locator: Some(requested_axis.to_owned()),
+                message: "Invalid axis label provided".to_owned(),
+            })?;
+        if (axis == "x" && seen_x) || (axis == "y" && seen_y) {
+            return Err(OgcException {
+                code: "InvalidAxisLabel",
+                locator: Some(requested_axis.to_owned()),
+                message: "Axis label already used during subsetting".to_owned(),
+            });
+        }
         let (full_lower, full_upper, native_size) = match axis {
             "x" => (
                 full_subsetting_envelope.min_x,
@@ -9054,24 +9088,14 @@ fn wcs_raster_query(
             _ => unreachable!("normalized WCS axes are bounded to x and y"),
         };
         let (lower, upper) = subset.bounds(full_lower, full_upper, native_size)?;
-        match axis {
-            "x" if !seen_x => {
-                requested_envelope.min_x = lower;
-                requested_envelope.max_x = upper;
-                seen_x = true;
-            }
-            "y" if !seen_y => {
-                requested_envelope.min_y = lower;
-                requested_envelope.max_y = upper;
-                seen_y = true;
-            }
-            _ => {
-                return Err(OgcException {
-                    code: "InvalidAxisLabel",
-                    locator: Some(requested_axis.to_owned()),
-                    message: "Axis label already used during subsetting".to_owned(),
-                });
-            }
+        if axis == "x" {
+            requested_envelope.min_x = lower;
+            requested_envelope.max_x = upper;
+            seen_x = true;
+        } else {
+            requested_envelope.min_y = lower;
+            requested_envelope.max_y = upper;
+            seen_y = true;
         }
     }
     if requested_envelope.min_x < full_subsetting_envelope.min_x
@@ -9079,7 +9103,7 @@ fn wcs_raster_query(
         || requested_envelope.max_x > full_subsetting_envelope.max_x
         || requested_envelope.max_y > full_subsetting_envelope.max_y
     {
-        return Err(wcs_parameter_exception("SUBSET"));
+        return Err(wcs_subsetting_exception());
     }
     let mut envelope = transform_wcs_envelope(
         requested_envelope,
@@ -9411,16 +9435,12 @@ impl<'a> WcsSpatialSubset<'a> {
                 if lower < upper {
                     Ok((lower, upper))
                 } else {
-                    Err(wcs_parameter_exception("SUBSET"))
+                    Err(wcs_subsetting_exception())
                 }
             }
             Self::Slice { point, .. } => {
                 if point < full_lower || point > full_upper || native_size == 0 {
-                    return Err(OgcException {
-                        code: "InvalidSubsetting",
-                        locator: Some("SUBSET".to_owned()),
-                        message: "WCS slice point is outside the coverage envelope".to_owned(),
-                    });
+                    return Err(wcs_subsetting_exception());
                 }
                 let cell = (full_upper - full_lower) / f64::from(native_size);
                 if !cell.is_finite() || cell <= 0.0 {
@@ -9435,6 +9455,15 @@ impl<'a> WcsSpatialSubset<'a> {
                 }
             }
         }
+    }
+}
+
+fn wcs_subsetting_exception() -> OgcException {
+    OgcException {
+        code: "InvalidSubsetting",
+        locator: Some("SUBSET".to_owned()),
+        message: "WCS subset is outside the coverage envelope or its bounds are reversed"
+            .to_owned(),
     }
 }
 
@@ -9462,8 +9491,7 @@ fn parse_wcs_spatial_subset(value: &str) -> Result<WcsSpatialSubset<'_>, OgcExce
         return Err(wcs_parameter_exception("SUBSET"));
     }
     let axis = normalize_wcs_axis_uri(axis.trim());
-    if axis.is_empty() || axis.len() > 16 || !axis.bytes().all(|value| value.is_ascii_alphabetic())
-    {
+    if axis.is_empty() || axis.len() > 128 || axis.chars().any(char::is_control) {
         return Err(wcs_parameter_exception("SUBSET"));
     }
     let body = body[..body.len() - 1].trim();
@@ -11344,18 +11372,7 @@ impl Default for OwsBootstrapLimits {
                 render: tastegeo_render::RenderLimits::default(),
                 raster: tastegeo_render::RasterLimits::default(),
             },
-            legend: tastegeo_wms::LegendLimits {
-                max_width: 1024,
-                max_height: 1024,
-                max_pixels: 1_048_576,
-                max_commands: 10_000,
-                max_output_bytes: 8 * 1024 * 1024,
-                raster: tastegeo_render::RasterLimits {
-                    antialias: true,
-                    ..tastegeo_render::RasterLimits::default()
-                },
-                jpeg_quality: 90,
-            },
+            legend: tastegeo_wms::LegendLimits::default(),
         }
     }
 }
@@ -13017,6 +13034,7 @@ fn wmts_group_summary(
         web_mercator_bounds,
         dimensions: Vec::new(),
         vector: false,
+        legend_sizes: vec![tastegeo_wms::legend_size(catalog, public_name, "")],
     })
 }
 
@@ -13188,13 +13206,22 @@ async fn build_raster_service_handlers(
                 .get(&layer.resource)
                 .copied()
                 .or_else(|| wmts_dimensioned_feature_bounds(geographic_bounds, &dimensions));
+            let styles = wmts_style_order(catalog, public_name, layer);
+            let legend_sizes = styles
+                .iter()
+                .map(|style| {
+                    let style = tastegeo_wmts::wms_style_identifier(style);
+                    tastegeo_wms::legend_size(catalog, public_name, style)
+                })
+                .collect();
             tastegeo_wmts::LayerSummary {
                 identifier: public_name.clone(),
                 title: metadata
                     .map_or_else(|| layer.name.clone(), |metadata| metadata.title.clone()),
                 abstract_text: metadata.and_then(|metadata| metadata.abstract_text.clone()),
                 default_style: "default".to_owned(),
-                styles: wmts_style_order(catalog, public_name, layer),
+                styles,
+                legend_sizes,
                 queryable: wmts_layer_queryable(
                     catalog,
                     assembly,
@@ -14697,6 +14724,7 @@ pub fn router(state: AppState) -> Router {
         .route("/wps", get(wps_endpoint).post(wps_endpoint))
         .route("/csw", get(csw::endpoint).post(csw::endpoint))
         .route("/ogc/features/v1", get(ogc_features::landing))
+        .route("/ogc/features/v1/", get(ogc_features::landing))
         .route(
             "/ogc/features/v1/conformance",
             get(ogc_features::conformance),
@@ -14723,6 +14751,7 @@ pub fn router(state: AppState) -> Router {
             get(ogc_features::item),
         )
         .route("/ogc/tiles/v1", get(ogc_tiles::tiles_landing))
+        .route("/ogc/tiles/v1/", get(ogc_tiles::tiles_landing))
         .route(
             "/ogc/tiles/v1/conformance",
             get(ogc_tiles::tiles_conformance),
@@ -14752,6 +14781,7 @@ pub fn router(state: AppState) -> Router {
             get(ogc_tiles::tile),
         )
         .route("/ogc/styles/v1", get(ogc_tiles::styles_landing))
+        .route("/ogc/styles/v1/", get(ogc_tiles::styles_landing))
         .route(
             "/ogc/styles/v1/conformance",
             get(ogc_tiles::styles_conformance),
@@ -30116,7 +30146,11 @@ fn service_exception_http_status(
         (tastegeo_ogc_common::Service::Wms, _) => StatusCode::OK,
         (
             tastegeo_ogc_common::Service::Wcs,
-            "emptyCoverageIdList" | "NoSuchCoverage" | "InvalidScaleFactor" | "InvalidAxisLabel",
+            "emptyCoverageIdList"
+            | "NoSuchCoverage"
+            | "InvalidScaleFactor"
+            | "InvalidAxisLabel"
+            | "InvalidSubsetting",
         )
         | (tastegeo_ogc_common::Service::Wfs, "NotFound") => StatusCode::NOT_FOUND,
         (tastegeo_ogc_common::Service::Wfs, "OperationProcessingFailed")
@@ -31076,6 +31110,7 @@ mod tests {
             web_mercator_bounds: None,
             dimensions: Vec::new(),
             vector: false,
+            legend_sizes: Vec::new(),
         };
         let path = [
             "demo:roads",
@@ -36281,6 +36316,24 @@ mod tests {
             tastegeo_geometry::Envelope::new(0.0, 0.0, 10.0, 50.0)
         );
 
+        for (subset, code) in [
+            ("dimension_bogus(0,10)", "InvalidAxisLabel"),
+            ("x(-1,10)", "InvalidSubsetting"),
+            ("x(10,0)", "InvalidSubsetting"),
+            ("x(-1)", "InvalidSubsetting"),
+            ("x(0,10)&SUBSET=x(-1)", "InvalidAxisLabel"),
+            ("x(NaN)", "InvalidParameterValue"),
+        ] {
+            let context = RequestContext::from_query_with_service_hint(
+                "subset-code".into(),
+                format!("SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__grid&SUBSET={subset}")
+                    .as_bytes(),
+                Some(tastegeo_ogc_common::Service::Wcs),
+            )
+            .unwrap();
+            let error = wcs_raster_query(&context, &schema, vec![0], 10_000).unwrap_err();
+            assert_eq!(error.code, code, "{subset}");
+        }
         for invalid in [
             b"SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__grid&SUBSET=x(-1,10)".as_slice(),
             b"SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__grid&SUBSET=x(0,10)&SUBSET=x(10,20)".as_slice(),
@@ -37688,11 +37741,9 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         let xml = String::from_utf8(body.to_vec()).unwrap();
-        assert!(xml.contains("<wcs:Capabilities"));
-        assert!(xml.contains("version=\"2.0.1\""));
-        assert!(xml.contains("<wcs:CoverageId>demo__elevation</wcs:CoverageId>"));
-        assert!(xml.contains("<ows:Operation name=\"GetCapabilities\""));
-        assert!(xml.contains("<wcs:Contents>"));
+        assert!(xml.contains("<wcs:WCS_Capabilities"));
+        assert!(xml.contains("version=\"1.0.0\""));
+        assert!(xml.contains("<wcs:name>demo__elevation</wcs:name>"));
 
         for requested_version in ["1.0.2", "0.8.0"] {
             let response = app
@@ -37709,34 +37760,26 @@ mod tests {
             assert_eq!(response.status(), StatusCode::OK);
             let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
             let xml = String::from_utf8(body.to_vec()).unwrap();
-            assert!(xml.contains("<wcs:Capabilities"));
-            assert!(xml.contains("version=\"2.0.1\""));
+            assert!(xml.contains("<wcs:WCS_Capabilities"));
+            assert!(xml.contains("version=\"1.0.0\""));
         }
 
-        for (update_sequence, expected_status) in [
-            ("0", StatusCode::OK),
-            ("1", StatusCode::BAD_REQUEST),
-            ("bad", StatusCode::BAD_REQUEST),
+        for (update_sequence, expected) in [
+            ("0", "code=\"CurrentUpdateSequence\""),
+            ("1", "code=\"InvalidUpdateSequence\""),
+            ("bad", "code=\"InvalidParameterValue\""),
         ] {
             let response = app.clone().oneshot(Request::get(format!(
                 "/wcs?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0&UPDATESEQUENCE={update_sequence}"
             )).body(Body::empty()).unwrap()).await.unwrap();
-            assert_eq!(response.status(), expected_status);
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
             assert_eq!(
                 response.headers()[http::header::CONTENT_TYPE],
-                "application/xml"
+                "application/vnd.ogc.se_xml"
             );
             let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
             let xml = String::from_utf8(body.to_vec()).unwrap();
-            if expected_status == StatusCode::OK {
-                assert!(xml.contains("<wcs:Capabilities"));
-                assert!(xml.contains("version=\"2.0.1\""));
-                assert!(!xml.contains("<wcs:Contents>"));
-            } else {
-                assert!(xml.contains("http://www.opengis.net/ows/2.0"));
-                assert!(xml.contains("exceptionCode=\"InvalidUpdateSequence\""));
-                assert!(xml.contains("locator=\"updateSequence\""));
-            }
+            assert!(xml.contains(expected), "{xml}");
         }
 
         let response = app
@@ -37750,12 +37793,11 @@ mod tests {
             .unwrap();
         assert_eq!(
             response.headers()[http::header::CONTENT_TYPE],
-            "application/xml"
+            "application/vnd.ogc.se_xml"
         );
         let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         let xml = String::from_utf8(body.to_vec()).unwrap();
-        assert!(xml.contains("ExceptionReport"));
-        assert!(xml.contains("ows:ExceptionReport"));
+        assert!(xml.contains("<ServiceExceptionReport"), "{xml}");
 
         let response = app
             .clone()
@@ -37896,6 +37938,22 @@ mod tests {
         assert!(text.contains("Grid range: [0..1, 0..0]"));
         assert!(text.contains("Band 0"));
         assert!(text.ends_with("0 255\n"));
+
+        for (media_type, status) in [
+            ("multipart/related", StatusCode::OK),
+            ("bogus", StatusCode::BAD_REQUEST),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!("/wcs?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__elevation&mediaType={media_type}"))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), status, "{media_type}");
+        }
 
         let response = app
             .clone()
@@ -42984,6 +43042,7 @@ mod tests {
                     web_mercator_bounds: None,
                     dimensions: Vec::new(),
                     vector: false,
+                    legend_sizes: Vec::new(),
                 }],
                 get_tile: true,
                 get_feature_info: true,
@@ -43043,6 +43102,7 @@ mod tests {
             web_mercator_bounds: None,
             dimensions: Vec::new(),
             vector: true,
+            legend_sizes: Vec::new(),
         };
         let vector_tile = |column: u32| {
             let context = RequestContext::from_query_with_service_hint(
@@ -51937,6 +51997,9 @@ cellsize 1
         };
         let json = |body: &[u8]| serde_json::from_slice::<serde_json::Value>(body).unwrap();
 
+        for root in ["features", "tiles", "styles"] {
+            assert_eq!(get(format!("/ogc/{root}/v1/")).await.0, StatusCode::OK);
+        }
         let (status, _, body) = get("/ogc/tiles/v1".into()).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(

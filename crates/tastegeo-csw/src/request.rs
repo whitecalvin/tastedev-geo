@@ -141,6 +141,7 @@ fn filter(text: &str) -> Result<Expression, CswException> {
         .map_err(|error| CswException::invalid("constraint", error.to_string()))
 }
 
+#[allow(clippy::too_many_lines)]
 fn build(
     parameters: &Parameters,
     constraint: Option<Expression>,
@@ -170,8 +171,13 @@ fn build(
         }
         return Ok(CswRequest::GetCapabilities(
             parameters
+                .single
                 .get("sections")
-                .map(|sections| list(sections).collect())
+                // An empty list asks for no section, unlike none at all.
+                .map(|sections| match list(sections).collect::<Vec<_>>() {
+                    none if none.is_empty() => vec![String::new()],
+                    some => some,
+                })
                 .unwrap_or_default(),
         ));
     }
@@ -208,6 +214,19 @@ fn build(
         .map_or(Ok(ElementSet::default()), ElementSet::parse)?;
     match request.to_ascii_lowercase().as_str() {
         "describerecord" => {
+            if parameters.get("schemalanguage").is_some_and(|language| {
+                !matches!(
+                    language,
+                    "http://www.w3.org/XML/Schema"
+                        | "http://www.w3.org/2001/XMLSchema"
+                        | "XMLSCHEMA"
+                )
+            }) {
+                return Err(CswException::invalid(
+                    "schemaLanguage",
+                    "schemaLanguage is http://www.w3.org/XML/Schema",
+                ));
+            }
             let types = parameters.get("typename");
             check_types("typeName", types)?;
             let asked = |name: &str| types.is_none_or(|types| types.contains(name));
@@ -245,14 +264,25 @@ fn records_request(
         CswException::new("MissingParameterValue", "typeNames", "typeNames is missing")
     })?;
     check_types("typeNames", Some(types))?;
+    if types.split([',', ' ']).any(|name| {
+        matches!(
+            name.rsplit(':').next(),
+            Some("BriefRecord" | "SummaryRecord")
+        )
+    }) {
+        return Err(CswException::invalid(
+            "typeNames",
+            "brief and summary records are views; query csw:Record with ElementSetName",
+        ));
+    }
     let mut query = GetRecords {
         results: match parameters.get("resulttype") {
-            None | Some("hits") => false,
+            None | Some("hits" | "validate") => false,
             Some("results") => true,
             Some(_) => {
                 return Err(CswException::invalid(
                     "resultType",
-                    "resultType is hits or results",
+                    "resultType is hits, results or validate",
                 ));
             }
         },
@@ -262,6 +292,13 @@ fn records_request(
         element_set,
         schema,
         constraint,
+        echo: (parameters.get("resulttype") == Some("validate")).then(|| {
+            format!(
+                "<csw:GetRecords xmlns:csw=\"{NAMESPACE}\" xmlns:gmd=\"{}\" service=\"CSW\" version=\"{VERSION}\" resultType=\"validate\"><csw:Query typeNames=\"{}\"/></csw:GetRecords>",
+                iso::NAMESPACE,
+                crate::escape(&types.replace(',', " ")),
+            )
+        }),
         ..GetRecords::default()
     };
     if schema == OutputSchema::Iso && !parameters.elements.is_empty() {
@@ -388,6 +425,7 @@ fn set_attributes(
 ///
 /// # Errors
 /// Returns the exception to answer with; documents with a DTD are refused.
+#[allow(clippy::too_many_lines)]
 pub fn parse_xml(body: &[u8], max_bytes: usize) -> Result<CswRequest, CswException> {
     let document = std::str::from_utf8(body)
         .ok()
@@ -401,6 +439,7 @@ pub fn parse_xml(body: &[u8], max_bytes: usize) -> Result<CswRequest, CswExcepti
     // Where the filter starts, and how deep it is.
     let mut filter_start = None;
     let mut constraint = None;
+    let mut root = 0;
     loop {
         let before = usize::try_from(reader.buffer_position()).map_err(|_| unreadable())?;
         let event = reader.read_event().map_err(|_| unreadable())?;
@@ -414,6 +453,7 @@ pub fn parse_xml(body: &[u8], max_bytes: usize) -> Result<CswRequest, CswExcepti
                 let name = String::from_utf8_lossy(element.local_name().as_ref()).into_owned();
                 if filter_start.is_none() {
                     if open.is_empty() {
+                        root = before;
                         parameters.single.insert("request".to_owned(), name.clone());
                     }
                     if open.is_empty() || name == "Query" {
@@ -465,6 +505,16 @@ pub fn parse_xml(body: &[u8], max_bytes: usize) -> Result<CswRequest, CswExcepti
                 Some(_) => {}
                 None => {
                     let parent = open.last().map_or("", |(parent, _)| parent.as_str());
+                    // The default namespace must be the catalogue's for a name without a prefix.
+                    if name == "TypeName"
+                        && !text.contains(':')
+                        && !scope.iter().flatten().any(|(name, _)| name == "xmlns")
+                    {
+                        return Err(CswException::invalid(
+                            "typeName",
+                            "the namespace of the type name is not given",
+                        ));
+                    }
                     set_text(&mut parameters, parent, &name, text.trim().to_owned());
                 }
             }
@@ -477,5 +527,11 @@ pub fn parse_xml(body: &[u8], max_bytes: usize) -> Result<CswRequest, CswExcepti
     if let Some(text) = parameters.get("cqltext") {
         constraint = Some(cql(text)?);
     }
-    build(&parameters, constraint)
+    let mut request = build(&parameters, constraint)?;
+    if let CswRequest::GetRecords(query) = &mut request
+        && let Some(echo) = &mut query.echo
+    {
+        document[root..].trim_end().clone_into(echo);
+    }
+    Ok(request)
 }

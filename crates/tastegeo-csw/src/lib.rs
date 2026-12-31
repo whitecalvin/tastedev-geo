@@ -70,7 +70,9 @@ impl Record {
                 .iter()
                 .map(|(_, url)| url.as_str())
                 .collect(),
-            Queryable::Modified => self.modified.iter().map(String::as_str).collect(),
+            Queryable::Modified | Queryable::Date => {
+                self.modified.iter().map(String::as_str).collect()
+            }
             Queryable::Created => self.created.iter().map(String::as_str).collect(),
             Queryable::Publisher | Queryable::Creator => self
                 .contact
@@ -95,6 +97,8 @@ enum Queryable {
     Type,
     Subject,
     Modified,
+    /// `dc:date`: the day of `Modified`, for a request that names this element.
+    Date,
     Created,
     Abstract,
     Publisher,
@@ -117,7 +121,8 @@ impl Queryable {
             "abstract" | "description" => Self::Abstract,
             "references" | "uri" => Self::References,
             "anytext" => Self::AnyText,
-            "modified" | "date" => Self::Modified,
+            "modified" => Self::Modified,
+            "date" => Self::Date,
             "created" | "creationdate" => Self::Created,
             "publisher" | "organisationname" => Self::Publisher,
             "creator" => Self::Creator,
@@ -157,7 +162,7 @@ impl CswException {
             .map(|locator| format!(" locator=\"{}\"", escape(locator)))
             .unwrap_or_default();
         format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows\" version=\"1.2.0\"><ows:Exception exceptionCode=\"{}\"{locator}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/ows http://schemas.opengis.net/ows/1.0.0/owsExceptionReport.xsd\" version=\"1.2.0\"><ows:Exception exceptionCode=\"{}\"{locator}><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
             self.code,
             escape(&self.message),
         )
@@ -235,6 +240,8 @@ pub struct GetRecords {
     pub constraint: Option<Expression>,
     /// Queryable and whether it is descending.
     sort: Vec<(Queryable, bool)>,
+    /// The request as XML, when it is only to be checked (`resultType=validate`).
+    echo: Option<String>,
 }
 
 impl GetRecords {
@@ -536,6 +543,13 @@ fn get_records(query: &GetRecords, records: &[Record]) -> Result<String, CswExce
     } else {
         found.extend(records);
     }
+    let now = chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
+        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    if let Some(echo) = &query.echo {
+        return Ok(format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:Acknowledgement {NAMESPACES} {DISCOVERY_SCHEMA} timeStamp=\"{now}\"><csw:EchoedRequest>{echo}</csw:EchoedRequest></csw:Acknowledgement>"
+        ));
+    }
     for (queryable, descending) in query.sort.iter().rev() {
         found.sort_by(|left, right| {
             let order = left.values(*queryable).cmp(&right.values(*queryable));
@@ -557,9 +571,7 @@ fn get_records(query: &GetRecords, records: &[Record]) -> Result<String, CswExce
     let next = if next > found.len() { 0 } else { next };
     let custom = !query.elements.is_empty() || query.bounds_element;
     let mut xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:GetRecordsResponse {NAMESPACES} {DISCOVERY_SCHEMA} version=\"{VERSION}\"><csw:SearchStatus timestamp=\"{}\"/><csw:SearchResults numberOfRecordsMatched=\"{}\" numberOfRecordsReturned=\"{}\" nextRecord=\"{next}\" recordSchema=\"{}\"{}>",
-        chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
-            .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><csw:GetRecordsResponse {NAMESPACES} {DISCOVERY_SCHEMA} version=\"{VERSION}\"><csw:SearchStatus timestamp=\"{now}\"/><csw:SearchResults numberOfRecordsMatched=\"{}\" numberOfRecordsReturned=\"{}\" nextRecord=\"{next}\" recordSchema=\"{}\"{}>",
         found.len(),
         page.len(),
         query.schema.namespace(),
@@ -629,13 +641,17 @@ fn write_element(xml: &mut String, record: &Record, element: Queryable) {
         Queryable::Type => "dc:type",
         Queryable::Subject => "dc:subject",
         Queryable::Modified => "dct:modified",
+        Queryable::Date => "dc:date",
         Queryable::Created => "dct:created",
         Queryable::Creator => "dc:creator",
         Queryable::Abstract => "dct:abstract",
         Queryable::Publisher => "dc:publisher",
         Queryable::References | Queryable::AnyText | Queryable::Unused => return,
     };
-    for value in record.values(element) {
+    for mut value in record.values(element) {
+        if element == Queryable::Date {
+            value = value.split('T').next().unwrap_or(value);
+        }
         let _ = write!(xml, "<{name}>{}</{name}>", escape(value));
     }
 }
@@ -670,14 +686,18 @@ fn describe_record(record: bool, metadata: bool) -> String {
         (
             record,
             NAMESPACE,
-            "http://schemas.opengis.net/csw/2.0.2/record.xsd",
+            include_str!("record.xsd").trim_end().to_owned(),
         ),
-        (metadata, iso::NAMESPACE, iso::SCHEMA),
+        (
+            metadata,
+            iso::NAMESPACE,
+            format!("<xs:include schemaLocation=\"{}\"/>", iso::SCHEMA),
+        ),
     ] {
         if wanted {
             let _ = write!(
                 xml,
-                "<csw:SchemaComponent targetNamespace=\"{namespace}\" schemaLanguage=\"http://www.w3.org/XML/Schema\"><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" targetNamespace=\"{namespace}\" elementFormDefault=\"qualified\"><xs:include schemaLocation=\"{schema}\"/></xs:schema></csw:SchemaComponent>"
+                "<csw:SchemaComponent targetNamespace=\"{namespace}\" schemaLanguage=\"http://www.w3.org/XML/Schema\"><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" targetNamespace=\"{namespace}\" elementFormDefault=\"qualified\">{schema}</xs:schema></csw:SchemaComponent>"
             );
         }
     }
@@ -750,9 +770,10 @@ fn group(xml: &mut String, name: &str, values: &[(&str, &str)]) {
 }
 
 fn write_provider(xml: &mut String, contact: Option<&ServiceProvider>) {
-    let Some((contact, name)) = contact.and_then(|contact| Some((contact, party(contact)?))) else {
-        return;
-    };
+    // The provider is a required part, so a server without contact details answers for itself.
+    let unnamed = ServiceProvider::default();
+    let contact = contact.unwrap_or(&unnamed);
+    let name = party(contact).unwrap_or("TASTEGEO");
     let _ = write!(
         xml,
         "<ows:ServiceProvider><ows:ProviderName>{}</ows:ProviderName><ows:ServiceContact>",
@@ -839,7 +860,7 @@ fn write_operations(xml: &mut String, online_resource: &str) {
                 ("typeNames", &TYPES),
                 ("outputSchema", &SCHEMAS),
                 ("outputFormat", &["application/xml"]),
-                ("resultType", &["hits", "results"]),
+                ("resultType", &["hits", "results", "validate"]),
                 ("ElementSetName", &["brief", "summary", "full"]),
                 ("CONSTRAINTLANGUAGE", &["FILTER", "CQL_TEXT"]),
             ],
@@ -1188,9 +1209,57 @@ mod tests {
         let described =
             ask("service=CSW&version=2.0.2&request=DescribeRecord&typeName=gmd:MD_Metadata")
                 .unwrap();
-        assert!(described.contains("iso/19139") && !described.contains("record.xsd"));
+        assert!(described.contains("iso/19139") && !described.contains("name=\"Record\""));
         let both = ask("service=CSW&version=2.0.2&request=DescribeRecord").unwrap();
-        assert!(both.contains("iso/19139") && both.contains("record.xsd"));
+        assert!(both.contains("iso/19139") && both.contains("<xs:element name=\"Record\""));
+        let mut reader = quick_xml::Reader::from_str(&both);
+        while !matches!(reader.read_event().unwrap(), quick_xml::events::Event::Eof) {}
+        let other = "service=CSW&version=2.0.2&request=DescribeRecord&schemaLanguage=";
+        assert!(ask(&format!("{other}http://www.w3.org/2001/XMLSchema")).is_ok());
+        let refused = ask(&format!("{other}http://purl.oclc.org/dsdl/schematron")).unwrap_err();
+        assert_eq!(refused.locator.as_deref(), Some("schemaLanguage"));
+    }
+
+    #[test]
+    fn a_type_name_without_a_namespace_is_refused() {
+        let describe = |namespace: &str, name: &str| {
+            posted(&format!(
+                r#"<csw:DescribeRecord {namespace} xmlns:csw="http://www.opengis.net/cat/csw/2.0.2" service="CSW" version="2.0.2"><csw:TypeName>{name}</csw:TypeName></csw:DescribeRecord>"#
+            ))
+        };
+        let default = r#"xmlns="http://www.opengis.net/cat/csw/2.0.2""#;
+        assert!(describe("", "csw:Record").is_ok());
+        assert!(describe(default, "Record").is_ok());
+        let refused = describe("", "Record").unwrap_err();
+        assert_eq!(refused.locator.as_deref(), Some("typeName"));
+    }
+
+    #[test]
+    fn answers_the_parts_the_catalogue_standard_requires() {
+        let capabilities = |query: &str| {
+            let request =
+                parse_kvp(format!("service=CSW&request=GetCapabilities{query}").as_bytes());
+            respond(&request.unwrap(), &[], None, "http://h/csw").unwrap()
+        };
+        assert!(capabilities("").contains("<ows:ProviderName>TASTEGEO</ows:ProviderName>"));
+        let none = capabilities("&sections=");
+        assert!(none.contains("Filter_Capabilities") && !none.contains("<ows:Service"));
+        // The element is written by the name it was asked for.
+        let base = "service=CSW&version=2.0.2&request=GetRecords&typeNames=csw:Record";
+        let dated = ask(&format!("{base}&resultType=results&ElementName=dc:date")).unwrap();
+        assert!(dated.contains("<dc:date>2026-04-08</dc:date>"));
+        assert!(!dated.contains("dct:modified>"));
+        // Brief and summary are views of a record, not types to query.
+        let view = ask(&base.replace("csw:Record", "csw:SummaryRecord")).unwrap_err();
+        assert_eq!(view.locator.as_deref(), Some("typeNames"));
+        let checked = ask(&format!("{base}&resultType=validate")).unwrap();
+        assert!(checked.contains("<csw:EchoedRequest><csw:GetRecords "));
+        let posted = posted(
+            r#"<?xml version="1.0"?><GetRecords xmlns="http://www.opengis.net/cat/csw/2.0.2" service="CSW" version="2.0.2" resultType="validate"><Query typeNames="Record"/></GetRecords>"#,
+        )
+        .unwrap();
+        assert!(posted.contains("<csw:EchoedRequest><GetRecords xmlns="));
+        assert!(posted.ends_with("</GetRecords></csw:EchoedRequest></csw:Acknowledgement>"));
     }
 
     #[test]

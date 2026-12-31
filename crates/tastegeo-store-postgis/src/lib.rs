@@ -63,9 +63,9 @@ impl Relation {
     ///
     /// Returns an invalid-schema error when any identifier is unsafe or empty.
     pub fn new(schema: &str, table: &str, id_column: &str) -> Result<Self, StoreError> {
-        for identifier in [schema, table, id_column] {
-            validate_identifier(identifier)?;
-        }
+        validate_identifier(schema)?;
+        validate_identifier(table)?;
+        validate_column(id_column)?;
         Ok(Self {
             schema: schema.to_owned(),
             table: table.to_owned(),
@@ -90,7 +90,7 @@ impl Relation {
         }
         let mut relation = Self::new(schema, table, &columns[0])?;
         for (index, column) in columns.iter().enumerate() {
-            validate_identifier(column)?;
+            validate_column(column)?;
             if columns[..index].contains(column) {
                 return Err(StoreError::InvalidSchema);
             }
@@ -211,6 +211,18 @@ fn validate_identifier(identifier: &str) -> Result<(), StoreError> {
     } else {
         Ok(())
     }
+}
+
+/// A column may also hold the other characters of an XML name, `.` and `-`; it is always quoted.
+fn validate_column(name: &str) -> Result<(), StoreError> {
+    if name.len() > 63 {
+        return Err(StoreError::InvalidSchema);
+    }
+    validate_identifier(&name.replace(['.', '-'], "_"))?;
+    if name.starts_with(['.', '-']) {
+        return Err(StoreError::InvalidSchema);
+    }
+    Ok(())
 }
 
 fn quote(identifier: &str) -> String {
@@ -698,7 +710,7 @@ async fn discover_sql_view(
         if column.name() == VIEW_ROW_ID {
             continue;
         }
-        if validate_identifier(column.name()).is_err() {
+        if validate_column(column.name()).is_err() {
             continue;
         }
         let data_type = match column.type_().name() {
@@ -902,7 +914,7 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
         let name = row
             .try_get::<_, String>(0)
             .map_err(|_| StoreError::Backend)?;
-        validate_identifier(&name)?;
+        validate_column(&name)?;
         let srid = row.try_get::<_, i32>(1).map_err(|_| StoreError::Backend)?;
         let crs = u32::try_from(srid)
             .ok()
@@ -931,7 +943,7 @@ async fn discover_schema(client: &Client, relation: &Relation) -> Result<Feature
     let mut attributes = Vec::with_capacity(rows.len());
     for row in rows {
         let name: String = row.try_get(0).map_err(|_| StoreError::Backend)?;
-        if validate_identifier(&name).is_err() {
+        if validate_column(&name).is_err() {
             continue;
         }
         let data_type: String = row.try_get(1).map_err(|_| StoreError::Backend)?;
@@ -999,7 +1011,7 @@ async fn discover_schema_type_hints(
         let name = row
             .try_get::<_, String>(0)
             .map_err(|_| StoreError::Backend)?;
-        validate_identifier(&name)?;
+        validate_column(&name)?;
         let geometry_type = row
             .try_get::<_, String>(1)
             .map_err(|_| StoreError::Backend)?;
@@ -4071,6 +4083,17 @@ mod tests {
 
     include!("unicode_identifier_tests.rs");
     include!("scoped_catalog_tests.rs");
+
+    #[test]
+    fn columns_may_hold_the_characters_of_an_xml_name() {
+        for name in ["attribut.Géométrie", "a-b", "_x", "이름.1"] {
+            assert!(validate_column(name).is_ok(), "{name}");
+        }
+        for name in ["", ".a", "-a", "1a", "a b", "a\"b", "a;b", &"a".repeat(64)] {
+            assert!(validate_column(name).is_err(), "{name}");
+        }
+        assert!(validate_identifier("a.b").is_err());
+    }
 
     #[test]
     fn rejects_unsafe_relation_identifiers() {

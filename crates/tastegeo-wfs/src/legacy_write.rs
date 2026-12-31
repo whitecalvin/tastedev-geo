@@ -163,7 +163,8 @@ pub(super) fn lock_response(
         ("FeaturesLocked", &result.resource_ids),
         ("FeaturesNotLocked", &result.not_locked_resource_ids),
     ] {
-        if ids.is_empty() && name == "FeaturesNotLocked" {
+        // Either part must hold a feature when it is written.
+        if ids.is_empty() {
             continue;
         }
         write!(xml, "<wfs:{name}>").expect("String write");
@@ -182,12 +183,11 @@ pub(super) fn lock_response(
 }
 
 pub(super) fn locked_features(
+    version: Version,
     groups: &[GetFeatureWithLockSnapshotGroup],
     token: &str,
     limit: usize,
 ) -> Result<FeatureResponse, WfsError> {
-    let first = groups.first().ok_or(WfsError::InvalidQuery)?;
-    let version = first.feature.version;
     let mut namespaces = std::collections::BTreeMap::new();
     for g in groups {
         if g.feature.version != version {
@@ -223,6 +223,10 @@ pub(super) fn locked_features(
         write!(xml, " numberOfFeatures=\"{count}\"").expect("String write");
     }
     xml.push('>');
+    if version == V100 {
+        // GML 2 requires the bounds of a collection.
+        xml.push_str("<gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy>");
+    }
 
     if version == V110 {
         xml.push_str("<gml:featureMembers>");

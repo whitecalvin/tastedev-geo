@@ -73,6 +73,8 @@ pub(super) fn kvp(error: &ParseError, raw: &[u8], hint: Option<Service>) -> Fail
         (Some(Service::Wfs), Some("1.0.0")) => Some(Envelope::Wfs10),
         (Some(Service::Wfs), Some("1.1.0")) => Some(Envelope::Ows10),
         (Some(Service::Wfs), _) => Some(Envelope::Wfs20),
+        // The caller writes the exception of WCS 1.0.0.
+        (Some(Service::Wcs), Some("1.0.0")) => None,
         (Some(Service::Wcs), Some("2.0.1")) => Some(Envelope::Wcs20),
         (Some(Service::Wmts), _) => Some(Envelope::Wmts11),
         _ => Some(Envelope::Ows10),
@@ -262,16 +264,17 @@ mod tests {
 
     #[test]
     fn legacy_dispatch_errors_use_the_measured_ows_10_profile() {
-        for raw in [
-            b"SERVICE=WCS&VERSION=1.0.0".as_slice(),
-            b"SERVICE=WFS&VERSION=1.1.0",
+        for (raw, envelope) in [
+            // WCS 1.0.0 has its own exception report, which the caller writes.
+            (b"SERVICE=WCS&VERSION=1.0.0".as_slice(), None),
+            (
+                b"SERVICE=WFS&VERSION=1.1.0",
+                Some(crate::capabilities_negotiation::Envelope::Ows10),
+            ),
         ] {
             let failure =
                 crate::capabilities_negotiation::parse("id".into(), raw, None, false).unwrap_err();
-            assert_eq!(
-                failure.envelope,
-                Some(crate::capabilities_negotiation::Envelope::Ows10)
-            );
+            assert_eq!(failure.envelope, envelope);
         }
         for name in ["ACCEPTVERSIONS", "UPDATESEQUENCE"] {
             let raw =

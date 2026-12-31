@@ -2119,12 +2119,7 @@ fn parse_transaction_update(
                 )?,
             );
         } else if child.name == "Filter" && filter.is_none() {
-            filter = Some(transaction_filter(
-                child,
-                &published.schema,
-                &published.name,
-                limits,
-            )?);
+            filter = Some(transaction_filter(child, published, context, limits)?);
         } else {
             return Err(WfsError::InvalidQuery);
         }
@@ -2149,12 +2144,7 @@ fn parse_transaction_delete(
     if node.children.len() != 1 || node.children[0].name != "Filter" || !node.text.is_empty() {
         return Err(WfsError::InvalidQuery);
     }
-    let filter = transaction_filter(
-        &node.children[0],
-        &published.schema,
-        &published.name,
-        limits,
-    )?;
+    let filter = transaction_filter(&node.children[0], published, context, limits)?;
     Ok(TransactionOperation::Delete {
         query: transaction_query(&published.name, Some(filter)),
     })
@@ -2241,7 +2231,7 @@ fn parse_transaction_replace(
     feature
         .validate_insert(&published.schema, GeometryLimits::default())
         .map_err(|_| WfsError::InvalidQuery)?;
-    let filter = transaction_filter(filter_node, &published.schema, &published.name, limits)?;
+    let filter = transaction_filter(filter_node, published, context, limits)?;
     Ok(TransactionOperation::Replace {
         query: transaction_query(&published.name, Some(filter)),
         type_name: published.name.clone(),
@@ -2468,12 +2458,28 @@ fn transaction_query(
 
 fn transaction_filter(
     node: &TransactionXmlNode,
-    schema: &FeatureType,
-    public_type_name: &str,
+    published: &PublishedFeatureType,
+    context: Option<&RequestContext>,
     limits: TransactionXmlLimits,
 ) -> Result<tastegeo_datastore_api::Predicate, WfsError> {
     let mut xml = String::new();
     write_transaction_node(&mut xml, node);
+    if let Some(context) = context {
+        // The rewritten filter lost the declarations its property prefixes refer to.
+        let mut declarations = String::new();
+        for binding in context.parameters.values("XMLNS") {
+            if let Some((prefix, namespace)) = binding.split_once('=')
+                && !prefix.is_empty()
+            {
+                declarations.push_str(" xmlns:");
+                declarations.push_str(prefix);
+                declarations.push_str("=\"");
+                escape_xml(&mut declarations, namespace);
+                declarations.push('"');
+            }
+        }
+        xml.insert_str(1 + node.name.len(), &declarations);
+    }
     let expression = parse_filter_xml(
         xml.as_bytes(),
         FilterLimits {
@@ -2485,8 +2491,35 @@ fn transaction_filter(
         },
     )
     .map_err(|_| WfsError::InvalidQuery)?;
-    let normalized = normalize_resource_ids(&expression, public_type_name);
-    lower(&normalized, schema).map_err(|_| WfsError::InvalidQuery)
+    let mut normalized = normalize_resource_ids(&expression, &published.name);
+    if let Some(context) = context {
+        let prefix = published
+            .name
+            .split_once(':')
+            .map_or("", |(prefix, _)| prefix);
+        canonicalize_feature_expression(
+            &mut normalized,
+            prefix,
+            &published.namespace_uri,
+            &published.schema,
+            context,
+        )
+        .map_err(|_| WfsError::InvalidQuery)?;
+        // Reads treat an absent `gml:name` as null everywhere; a write must not match every row.
+        if matches_all(&normalized) && !matches_all(&expression) {
+            return Err(WfsError::InvalidQuery);
+        }
+    }
+    lower(&normalized, &published.schema).map_err(|_| WfsError::InvalidQuery)
+}
+
+fn matches_all(expression: &Expression) -> bool {
+    match expression {
+        Expression::Include => true,
+        Expression::And(children) | Expression::Or(children) => children.iter().any(matches_all),
+        Expression::Not(child) => matches_all(child),
+        _ => false,
+    }
 }
 
 fn legacy_literal_uses_xy_url(node: &TransactionXmlNode) -> bool {
@@ -3820,21 +3853,21 @@ pub fn lock_feature_response_for_version(
     );
     escape_xml(&mut xml, &result.lock_id);
     xml.push_str("\">");
-    xml.push_str("<wfs:FeaturesLocked>");
-    for id in &result.resource_ids {
-        xml.push_str("<fes:ResourceId rid=\"");
-        escape_xml(&mut xml, id);
-        xml.push_str("\"/>");
-    }
-    xml.push_str("</wfs:FeaturesLocked>");
-    if !result.not_locked_resource_ids.is_empty() {
-        xml.push_str("<wfs:FeaturesNotLocked>");
-        for id in &result.not_locked_resource_ids {
+    for (name, ids) in [
+        ("FeaturesLocked", &result.resource_ids),
+        ("FeaturesNotLocked", &result.not_locked_resource_ids),
+    ] {
+        // Either part must hold a feature when it is written.
+        if ids.is_empty() {
+            continue;
+        }
+        write!(xml, "<wfs:{name}>").expect("writing to String cannot fail");
+        for id in ids {
             xml.push_str("<fes:ResourceId rid=\"");
             escape_xml(&mut xml, id);
             xml.push_str("\"/>");
         }
-        xml.push_str("</wfs:FeaturesNotLocked>");
+        write!(xml, "</wfs:{name}>").expect("writing to String cannot fail");
     }
     xml.push_str("</wfs:LockFeatureResponse>");
     Ok(FeatureResponse {
@@ -3939,7 +3972,13 @@ pub async fn execute_get_feature_with_lock<
         let _ = release_token_bounded(manager, &acquisition.token, owner).await;
         return Err(WfsError::InvalidQuery);
     }
-    match serialize_gml_with_lock(&verified.groups, &acquisition.token, max_output_bytes) {
+    let version = plan.queries[0].feature.version;
+    match serialize_gml_with_lock(
+        version,
+        &verified.groups,
+        &acquisition.token,
+        max_output_bytes,
+    ) {
         Ok(response) => Ok(response),
         Err(error) => {
             let _ = release_token_bounded(manager, &acquisition.token, owner).await;
@@ -7541,7 +7580,12 @@ pub fn describe_stored_queries_with_managed(
     );
     if include_fixed {
         xml.push_str("<wfs:StoredQueryDescription id=\"");
-        xml.push_str(GET_FEATURE_BY_ID);
+        // A client looks for the identifier it asked for, which may be the one of WFS 2.0.0.
+        xml.push_str(if selected_id == Some(GET_FEATURE_BY_ID_DEPRECATED) {
+            GET_FEATURE_BY_ID_DEPRECATED
+        } else {
+            GET_FEATURE_BY_ID
+        });
         xml.push_str("\"><wfs:Title>Get feature by identifier</wfs:Title><wfs:Parameter name=\"ID\" type=\"xsd:string\"/><wfs:QueryExpressionText returnFeatureTypes=\"\" language=\"urn:ogc:def:queryLanguage:OGC-WFS::WFSQueryExpression\" isPrivate=\"true\"/></wfs:StoredQueryDescription>");
     }
     for definition in selected_managed {
@@ -11108,7 +11152,8 @@ fn parse_bbox(value: &str, version: Version) -> Result<(Envelope, tastegeo_crs::
     };
     let minimum = order.decode(coordinates[0], coordinates[1]);
     let maximum = order.decode(coordinates[2], coordinates[3]);
-    if minimum.x >= maximum.x || minimum.y >= maximum.y {
+    // A box may be a line or a point: the bounds of a single point are.
+    if minimum.x > maximum.x || minimum.y > maximum.y {
         return Err(WfsError::InvalidParameter("BBOX"));
     }
     Ok((
@@ -11544,6 +11589,7 @@ fn validate_get_feature_by_id_result(
 }
 
 fn serialize_gml_with_lock(
+    version: Version,
     groups: &[GetFeatureWithLockSnapshotGroup],
     lock_id: &str,
     limit: usize,
@@ -11551,11 +11597,8 @@ fn serialize_gml_with_lock(
     if lock_id.is_empty() || !safe_lock_component(lock_id) {
         return Err(WfsError::InvalidQuery);
     }
-    if groups
-        .first()
-        .is_some_and(|g| matches!(g.feature.version, V100 | V110))
-    {
-        return legacy_write::locked_features(groups, lock_id, limit);
+    if matches!(version, V100 | V110) {
+        return legacy_write::locked_features(version, groups, lock_id, limit);
     }
     let mut namespaces = std::collections::BTreeMap::<String, String>::new();
     let mut feature_count = 0_usize;
@@ -16229,6 +16272,7 @@ mod tests {
         let described = String::from_utf8(described).unwrap();
         assert!(described.contains("<wfs:Parameter name=\"ID\" type=\"xsd:string\"/>"));
         assert!(described.contains("isPrivate=\"true\""));
+        assert!(described.contains(GET_FEATURE_BY_ID_DEPRECATED));
 
         assert!(describe_stored_queries(
             &context(b"SERVICE=WFS&REQUEST=DescribeStoredQueries&VERSION=2.0.0&STOREDQUERY_ID=custom"),
@@ -17261,6 +17305,42 @@ mod tests {
             features[0].values.get("name"),
             Some(&Value::String("New <road>".into()))
         );
+    }
+
+    #[test]
+    fn transaction_filters_resolve_qualified_property_names() {
+        let mut with_gml_name = catalog();
+        let attributes = &mut with_gml_name.feature_types[0].schema.attributes;
+        attributes.sort_by_key(|attribute| attribute.name != "name");
+        let mut description = attributes[0].clone();
+        description.name = "description".to_owned();
+        attributes.insert(0, description);
+        let parse = |catalog: &WfsCatalog, filter: &str| {
+            let xml = format!(
+                r#"<wfs:Transaction xmlns:wfs="http://www.opengis.net/wfs" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:f="urn:demo&amp;roads" xmlns:o="urn:other" service="WFS" version="1.0.0"><wfs:Delete typeName="f:roads"><ogc:Filter>{filter}</ogc:Filter></wfs:Delete></wfs:Transaction>"#
+            );
+            let context = request_context_from_xml("qualified".into(), xml.as_bytes(), 16_384)?;
+            parse_transaction_xml_with_context(
+                xml.as_bytes(),
+                catalog,
+                Some(&context),
+                TransactionXmlLimits::default(),
+            )
+        };
+        let equal = |name: &str| {
+            format!(
+                "<ogc:PropertyIsEqualTo><ogc:PropertyName>{name}</ogc:PropertyName><ogc:Literal>A</ogc:Literal></ogc:PropertyIsEqualTo>"
+            )
+        };
+        let plain = parse(&with_gml_name, &equal("name")).unwrap();
+        assert_eq!(parse(&with_gml_name, &equal("f:name")).unwrap(), plain);
+        assert_eq!(parse(&with_gml_name, &equal("gml:name")).unwrap(), plain);
+        assert!(parse(&with_gml_name, &equal("o:name")).is_err());
+        assert!(parse(&with_gml_name, &equal("f:missing")).is_err());
+        // Without a GML name the condition would hold for every row, so a delete refuses it.
+        let null = "<ogc:PropertyIsNull><ogc:PropertyName>gml:name</ogc:PropertyName></ogc:PropertyIsNull>";
+        assert!(parse(&with_gml_name, null).is_ok());
+        assert!(parse(&catalog(), null).is_err());
     }
 
     /// QGIS and `OpenLayers` declare the namespace of a feature on its own element.
@@ -18651,7 +18731,7 @@ mod tests {
         .unwrap();
         assert_eq!(candidate.keys.len(), 1);
         assert_eq!(candidate.keys[0].feature_id, "3");
-        assert!(serialize_gml_with_lock(&candidate.groups, "lock-test", 16 * 1024).is_ok());
+        assert!(serialize_gml_with_lock(V200, &candidate.groups, "lock-test", 16 * 1024).is_ok());
         let probe = manager
             .acquire_feature_keys(
                 "probe-owner",
@@ -18694,6 +18774,75 @@ mod tests {
         assert!(!xml.contains("roads.1"));
         assert!(!xml.contains("roads.2"));
         assert!(manager.validates(token, "owner-a", "demo:roads", &["3".into()]));
+    }
+
+    #[test]
+    fn lock_responses_leave_out_an_empty_part() {
+        let result = LockFeatureResult {
+            lock_id: "lock-1".into(),
+            resource_ids: Vec::new(),
+            not_locked_resource_ids: vec!["roads.1".into()],
+        };
+        for version in [V100, V110, V200] {
+            let response = lock_feature_response_for_version(&result, version, 4096).unwrap();
+            let xml = String::from_utf8(response.body).unwrap();
+            assert!(!xml.contains("<wfs:FeaturesLocked>"), "{xml}");
+            assert!(xml.contains("<wfs:FeaturesNotLocked>"), "{xml}");
+        }
+    }
+
+    #[test]
+    fn a_box_may_be_a_point_but_not_turned_around() {
+        let point = parse_bbox("2,1,2,1,urn:ogc:def:crs:OGC:1.3:CRS84", V200).unwrap();
+        assert_eq!(point.0, Envelope::new(2.0, 1.0, 2.0, 1.0));
+        assert!(parse_bbox("3,1,2,1,urn:ogc:def:crs:OGC:1.3:CRS84", V200).is_err());
+    }
+
+    #[tokio::test]
+    async fn legacy_locked_collections_keep_their_version_with_or_without_features() {
+        let mut schema = catalog().feature_types[0].schema.clone();
+        schema.name = "demo:roads".into();
+        let road = Feature {
+            id: "1".into(),
+            values: BTreeMap::from([
+                (
+                    "geom".into(),
+                    Value::Geometry(Geometry::Point(Some(Coordinate::xy(127.0, 37.0)))),
+                ),
+                ("name".into(), Value::String("Main Road".into())),
+            ]),
+        };
+        for (version, bounds) in [("1.0.0", 1), ("1.1.0", 0)] {
+            for features in [vec![road.clone()], Vec::new()] {
+                let found = features.len();
+                let store = MockStore {
+                    schema: schema.clone(),
+                    features,
+                };
+                let request = format!(
+                    r#"<wfs:GetFeatureWithLock xmlns:wfs="http://www.opengis.net/wfs" service="WFS" version="{version}" expiry="1"><wfs:Query typeName="demo:roads"/></wfs:GetFeatureWithLock>"#
+                );
+                let limits = TransactionXmlLimits::default();
+                let plan =
+                    parse_get_feature_with_lock_xml(request.as_bytes(), &catalog(), limits, 10)
+                        .unwrap();
+                let manager = FeatureLockManager::new(4, 8, Duration::from_secs(120));
+                let context = QueryContext::new("legacy-lock", 10);
+                let response =
+                    execute_get_feature_with_lock(&store, &manager, &context, "a", &plan, 16384)
+                        .await
+                        .unwrap();
+                let xml = String::from_utf8(response.body).unwrap();
+                assert!(
+                    xml.contains("xmlns:wfs=\"http://www.opengis.net/wfs\""),
+                    "{xml}"
+                );
+                assert_eq!(xml.matches("<demo:roads ").count(), found, "{xml}");
+                // GML 2 requires the bounds of a collection.
+                let unknown = "><gml:boundedBy><gml:null>unknown</gml:null></gml:boundedBy><";
+                assert_eq!(xml.matches(unknown).count(), bounds, "{xml}");
+            }
+        }
     }
 
     #[tokio::test]

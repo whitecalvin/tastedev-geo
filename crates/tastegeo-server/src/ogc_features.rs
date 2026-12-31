@@ -423,6 +423,8 @@ struct ItemsQuery {
     crs: CrsId,
     filter: Option<String>,
     datetime: Option<Interval>,
+    /// A box across the antimeridian, as the arguments of a CQL `BBOX` on each side of it.
+    crossing: Option<[String; 2]>,
     pairs: Vec<(&'static str, String)>,
 }
 
@@ -450,6 +452,7 @@ fn items_query(raw: Option<&str>, offered: &[CrsId]) -> Result<ItemsQuery, Respo
         crs: CrsId::Crs84,
         filter: None,
         datetime: None,
+        crossing: None,
         pairs: Vec::new(),
     };
     let (mut bbox, mut bbox_crs, mut filter_crs) = (None, CrsId::Crs84, CrsId::Crs84);
@@ -473,16 +476,20 @@ fn items_query(raw: Option<&str>, offered: &[CrsId]) -> Result<ItemsQuery, Respo
                     .split(',')
                     .map(|part| part.trim().parse::<f64>())
                     .collect::<Result<Vec<_>, _>>()
-                    .map_err(|_| bad("bbox is four numbers"))?;
-                let [min_x, min_y, max_x, max_y] = numbers[..] else {
-                    return Err(bad(
-                        "bbox is four numbers: both minimums, then both maximums, in the order of bbox-crs",
-                    ));
-                };
-                if !(min_x <= max_x && min_y <= max_y) {
-                    return Err(bad("bbox minimums must not exceed its maximums"));
-                }
-                bbox = Some(format!("{min_x},{min_y},{max_x},{max_y}"));
+                    .ok()
+                    .filter(|numbers| numbers.iter().all(|number| number.is_finite()))
+                    .ok_or_else(|| bad("bbox is four or six numbers"))?;
+                // Features are found on the plane, so heights are read and left out.
+                bbox = Some(match numbers[..] {
+                    [min_x, min_y, max_x, max_y] | [min_x, min_y, _, max_x, max_y, _] => {
+                        [min_x, min_y, max_x, max_y]
+                    }
+                    _ => {
+                        return Err(bad(
+                            "bbox is four or six numbers: the minimums, then the maximums, in the order of bbox-crs",
+                        ));
+                    }
+                });
             }
             "bbox-crs" => bbox_crs = requested_crs("bbox-crs", &value, offered)?,
             "filter" => query.filter = Some(value.into_owned()),
@@ -496,13 +503,31 @@ fn items_query(raw: Option<&str>, offered: &[CrsId]) -> Result<ItemsQuery, Respo
                 bad("datetime is a date, an instant or an interval (start/end, with .. for an open end)")
             })?),
             "sortby" => query.pairs.push(("SORTBY", sort_by(&value)?)),
-            _ => {}
+            "f" | "filter-lang" => {}
+            _ => return Err(bad(&format!("{key} is not a parameter of this resource"))),
         }
     }
-    if let Some(bbox) = bbox {
-        query
-            .pairs
-            .push(("BBOX", format!("{bbox},{}", crs_uri(bbox_crs))));
+    if let Some([min_x, min_y, max_x, max_y]) = bbox {
+        let crs = crs_uri(bbox_crs);
+        // Longitude alone may run backwards, over the antimeridian.
+        let sides = match bbox_crs {
+            _ if min_x <= max_x && min_y <= max_y => None,
+            CrsId::Crs84 if min_y <= max_y => Some([
+                format!("{min_x},{min_y},180,{max_y}"),
+                format!("-180,{min_y},{max_x},{max_y}"),
+            ]),
+            CrsId::Epsg(4326) if min_x <= max_x => Some([
+                format!("{min_x},{min_y},{max_x},180"),
+                format!("{min_x},-180,{max_x},{max_y}"),
+            ]),
+            _ => return Err(bad("bbox minimums must not exceed its maximums")),
+        };
+        match sides {
+            Some(sides) => query.crossing = Some(sides.map(|side| format!("{side},'{crs}'"))),
+            None => query
+                .pairs
+                .push(("BBOX", format!("{min_x},{min_y},{max_x},{max_y},{crs}"))),
+        }
     }
     if query.filter.is_some() {
         query
@@ -785,7 +810,7 @@ pub(crate) async fn queryables(
 pub(crate) async fn api(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let text = |name: &str, description: &str| {
         json!({ "name": name, "in": "query", "required": false, "description": description,
-            "schema": { "type": "string" } })
+            "style": "form", "explode": false, "schema": { "type": "string" } })
     };
     let uri = |name: &str, description: &str| {
         json!({ "name": name, "in": "query", "required": false, "description": description,
@@ -813,15 +838,15 @@ pub(crate) async fn api(State(state): State<AppState>, headers: HeaderMap) -> Re
     let features = "application/geo+json";
     let items = vec![
         path("collectionId"),
-        json!({ "name": "limit", "in": "query", "required": false,
+        json!({ "name": "limit", "in": "query", "required": false, "style": "form", "explode": false,
             "description": "How many features a page holds at most.",
             "schema": { "type": "integer", "minimum": 1, "maximum": MAX_LIMIT, "default": DEFAULT_LIMIT } }),
         json!({ "name": "offset", "in": "query", "required": false,
             "description": "How many features to skip.",
             "schema": { "type": "integer", "minimum": 0, "default": 0 } }),
         json!({ "name": "bbox", "in": "query", "required": false, "style": "form", "explode": false,
-            "description": "Only features that meet this box, in bbox-crs.",
-            "schema": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 } }),
+            "description": "Only features that meet this box, in bbox-crs. Heights are left out.",
+            "schema": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 6 } }),
         uri("bbox-crs", "The CRS of bbox, one the collection lists."),
         text(
             "datetime",
@@ -846,6 +871,7 @@ pub(crate) async fn api(State(state): State<AppState>, headers: HeaderMap) -> Re
             "properties",
             "The property names to return, between commas.",
         ),
+        text("f", "The format of the answer; it is always GeoJSON."),
     ];
     let crs = uri(
         "crs",
@@ -1038,20 +1064,33 @@ pub(crate) async fn items(
         Err(response) => return response,
     };
     let mut conditions = query.filter.clone().into_iter().collect::<Vec<_>>();
-    if let Some(interval) = query.datetime {
+    if query.datetime.is_some() || query.crossing.is_some() {
         let properties = match properties_of(&state, client_ip, &headers, &id).await {
             Ok(properties) => properties,
             Err(response) => return response,
         };
-        let Some(time) = time_property(&state, &id, &properties) else {
-            return bad("the collection has no date or time property for datetime");
-        };
-        conditions.push(time_condition(&time, interval));
+        if let Some(interval) = query.datetime {
+            let Some(time) = time_property(&state, &id, &properties) else {
+                return bad("the collection has no date or time property for datetime");
+            };
+            conditions.push(time_condition(&time, interval));
+        }
+        if let Some([west, east]) = &query.crossing {
+            let geometry = properties
+                .iter()
+                .find(|(_, kind)| kind.ends_with("PropertyType"));
+            let Some((geometry, _)) = geometry else {
+                return bad("the collection has no geometry for bbox");
+            };
+            conditions.push(format!(
+                "BBOX(\"{geometry}\",{west}) OR BBOX(\"{geometry}\",{east})"
+            ));
+        }
     }
     let condition = match conditions.as_slice() {
-        [filter, time] => Some(format!("({filter}) AND {time}")),
+        [] => None,
         [one] => Some(one.clone()),
-        _ => None,
+        several => Some(format!("({})", several.join(") AND ("))),
     };
     let srs_name = crs_uri(query.crs);
     let (limit, offset) = (query.limit.to_string(), query.offset.to_string());
@@ -1195,14 +1234,30 @@ mod tests {
         .unwrap();
         assert_eq!(query.crs, CrsId::Epsg(5186));
         assert_eq!(query.pairs, [("BBOX", format!("5,1,6,2,{korean}"))]);
+        let query = items_query(Some("bbox=5,1,-9,6,2,9&f=json"), &OFFERED).unwrap();
+        assert_eq!(query.pairs, [("BBOX", format!("5,1,6,2,{CRS84}"))]);
+        let query = items_query(Some("bbox=177,65,-177,70"), &OFFERED).unwrap();
+        assert_eq!(query.pairs, []);
+        assert_eq!(
+            query.crossing,
+            Some([
+                format!("177,65,180,70,'{CRS84}'"),
+                format!("-180,65,-177,70,'{CRS84}'"),
+            ])
+        );
+        let backwards = format!("bbox-crs={korean}&bbox=5,2,6,1");
+        assert!(items_query(Some(&backwards), &OFFERED).is_err());
         assert_eq!(
             items_query(Some("limit=999999"), &OFFERED).unwrap().limit,
             MAX_LIMIT
         );
         for bad in [
             "limit=0",
+            "unknown=1",
             "bbox=1,2,3",
-            "bbox=5,0,1,1",
+            "bbox=1,2,3,4,5",
+            "bbox=1,2,3,NaN",
+            "bbox=0,5,1,1",
             "filter-lang=cql2-json",
             "crs=EPSG:4326",
             "bbox-crs=http://www.opengis.net/def/crs/EPSG/0/3857",

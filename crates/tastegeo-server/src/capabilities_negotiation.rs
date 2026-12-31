@@ -89,7 +89,7 @@ fn pre_ows(value: &str, supported: &[Version]) -> Result<Version, Failure> {
     if pieces.len() != 3
         || pieces
             .iter()
-            .any(|p| p.is_empty() || p.len() > 2 || !p.bytes().all(|b| b.is_ascii_digit()))
+            .any(|p| p.is_empty() || p.len() > 3 || !p.bytes().all(|b| b.is_ascii_digit()))
     {
         return Err(failure(
             Envelope::Ows10,
@@ -112,7 +112,7 @@ fn versions(service: Service, wfs_202: bool) -> Vec<Version> {
         Service::Wms => &["1.1.1", "1.3.0"],
         Service::Wfs if wfs_202 => &["1.0.0", "1.1.0", "2.0.0", "2.0.2"],
         Service::Wfs => &["1.0.0", "1.1.0", "2.0.0"],
-        Service::Wcs => &["2.0.1"],
+        Service::Wcs => &["1.0.0", "2.0.1"],
         Service::Wmts => &["1.0.0"],
     };
     text.iter()
@@ -547,8 +547,8 @@ mod tests {
                 Service::Wcs,
                 "REQUEST=GetCapabilities",
                 "2.0.1",
-                "2.0.1",
-                true,
+                "1.0.0",
+                false,
             ),
             (
                 Service::Wms,
@@ -608,7 +608,7 @@ mod tests {
     #[test]
     fn rejects_bad_pre_ows_versions_with_the_dispatch_envelope() {
         for service in ["WMS", "WFS", "WCS"] {
-            for version in ["", "1.3", "bad", "100.0.0", "%2B1.0.0"] {
+            for version in ["", "1.3", "bad", "1000.0.0", "%2B1.0.0"] {
                 let e = parse_query(&format!(
                     "SERVICE={service}&REQUEST=GetCapabilities&VERSION={version}"
                 ))
@@ -623,7 +623,13 @@ mod tests {
     fn selects_supported_predecessor_and_accept_preference() {
         for (query, version) in [
             ("SERVICE=WFS&REQUEST=GetCapabilities&VERSION=1.2.0", "1.1.0"),
-            ("SERVICE=WCS&REQUEST=GetCapabilities&VERSION=0.1.0", "2.0.1"),
+            ("SERVICE=WCS&REQUEST=GetCapabilities&VERSION=0.1.0", "1.0.0"),
+            ("SERVICE=WCS&REQUEST=GetCapabilities&VERSION=1.0.0", "1.0.0"),
+            ("SERVICE=WCS&REQUEST=GetCapabilities", "2.0.1"),
+            (
+                "SERVICE=WMS&REQUEST=GetCapabilities&VERSION=100.0.0",
+                "1.3.0",
+            ),
             (
                 "SERVICE=WMS&REQUEST=GetCapabilities&ACCEPTVERSIONS=1.1.1,1.3.0",
                 "1.1.1",

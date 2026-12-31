@@ -153,7 +153,7 @@ pub fn request_context_from_xml(
     let mut elements = 0_usize;
     let mut operation: Option<String> = None;
     let mut version: Option<String> = None;
-    let mut coverage_id: Option<String> = None;
+    let mut coverage_ids: Vec<String> = Vec::new();
     let mut format: Option<String> = None;
     let mut accept_versions = Vec::<String>::new();
     let mut subsets = Vec::<String>::new();
@@ -413,7 +413,15 @@ pub fn request_context_from_xml(
                     }
                     match name.as_str() {
                         "Version" => accept_versions.push(value.to_owned()),
-                        "CoverageId" if coverage_id.replace(value.to_owned()).is_none() => {}
+                        // Only DescribeCoverage takes a list.
+                        "CoverageId"
+                            if coverage_ids.is_empty()
+                                || (operation.as_deref() == Some("DescribeCoverage")
+                                    && coverage_ids.len() < MAX_COVERAGES
+                                    && !value.contains(',')) =>
+                        {
+                            coverage_ids.push(value.to_owned());
+                        }
                         "format" if format.replace(value.to_owned()).is_none() => {}
                         "Dimension" => {
                             let current = subset.as_mut().ok_or(XmlRequestError::InvalidQuery)?;
@@ -685,7 +693,7 @@ pub fn request_context_from_xml(
         return Err(XmlRequestError::InvalidQuery);
     }
     let operation = operation.ok_or(XmlRequestError::InvalidQuery)?;
-    if matches!(operation.as_str(), "DescribeCoverage" | "GetCoverage") && coverage_id.is_none() {
+    if matches!(operation.as_str(), "DescribeCoverage" | "GetCoverage") && coverage_ids.is_empty() {
         return Err(XmlRequestError::InvalidParameter("COVERAGEID"));
     }
     if extension_seen
@@ -750,8 +758,8 @@ pub fn request_context_from_xml(
     if !accept_versions.is_empty() {
         serializer.append_pair("ACCEPTVERSIONS", &accept_versions.join(","));
     }
-    if let Some(identifier) = coverage_id {
-        serializer.append_pair("COVERAGEID", &identifier);
+    if !coverage_ids.is_empty() {
+        serializer.append_pair("COVERAGEID", &coverage_ids.join(","));
     }
     if let Some(format) = format {
         serializer.append_pair("FORMAT", &format);
@@ -1137,7 +1145,24 @@ impl Capabilities {
     ///
     /// # Errors
     /// Returns a stable error for invalid or unknown identifiers.
-    pub fn describe_coverage(&self, identifier: &str) -> Result<String, DescribeCoverageError> {
+    pub fn describe_coverage<T: AsRef<str>>(
+        &self,
+        identifiers: &[T],
+    ) -> Result<String, DescribeCoverageError> {
+        if identifiers.is_empty() || identifiers.len() > MAX_COVERAGES {
+            return Err(DescribeCoverageError::InvalidIdentifier);
+        }
+        let mut output = String::from(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:CoverageDescriptions xmlns:wcs=\"http://www.opengis.net/wcs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:gmlcov=\"http://www.opengis.net/gmlcov/1.0\" xmlns:swe=\"http://www.opengis.net/swe/2.0\">",
+        );
+        for identifier in identifiers {
+            output.push_str(&self.coverage_description(identifier.as_ref())?);
+        }
+        output.push_str("</wcs:CoverageDescriptions>");
+        Ok(output)
+    }
+
+    fn coverage_description(&self, identifier: &str) -> Result<String, DescribeCoverageError> {
         validate_text(identifier).map_err(|_| DescribeCoverageError::InvalidIdentifier)?;
         let coverage = self
             .coverages
@@ -1212,7 +1237,7 @@ impl Capabilities {
         }
         range_type.push_str("</swe:DataRecord></gmlcov:rangeType>");
         Ok(format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wcs:CoverageDescriptions xmlns:wcs=\"http://www.opengis.net/wcs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:gmlcov=\"http://www.opengis.net/gmlcov/1.0\" xmlns:swe=\"http://www.opengis.net/swe/2.0\"><wcs:CoverageDescription gml:id=\"{}\"><gml:boundedBy><gml:Envelope srsName=\"{}\" axisLabels=\"{}\" uomLabels=\"{} {}\" srsDimension=\"2\"><gml:lowerCorner>{} {}</gml:lowerCorner><gml:upperCorner>{} {}</gml:upperCorner></gml:Envelope></gml:boundedBy><wcs:CoverageId>{}</wcs:CoverageId><gml:domainSet><gml:RectifiedGrid dimension=\"2\"><gml:limits><gml:GridEnvelope><gml:low>0 0</gml:low><gml:high>{} {}</gml:high></gml:GridEnvelope></gml:limits><gml:axisLabels>i j</gml:axisLabels><gml:origin><gml:Point srsName=\"{}\"><gml:pos>{} {}</gml:pos></gml:Point></gml:origin><gml:offsetVector srsName=\"{}\">{} {}</gml:offsetVector><gml:offsetVector srsName=\"{}\">{} {}</gml:offsetVector></gml:RectifiedGrid></gml:domainSet>{}<wcs:ServiceParameters><wcs:CoverageSubtype>RectifiedGridCoverage</wcs:CoverageSubtype><wcs:nativeFormat>image/tiff</wcs:nativeFormat></wcs:ServiceParameters></wcs:CoverageDescription></wcs:CoverageDescriptions>",
+            "<wcs:CoverageDescription gml:id=\"{}\"><gml:boundedBy><gml:Envelope srsName=\"{}\" axisLabels=\"{}\" uomLabels=\"{} {}\" srsDimension=\"2\"><gml:lowerCorner>{} {}</gml:lowerCorner><gml:upperCorner>{} {}</gml:upperCorner></gml:Envelope></gml:boundedBy><wcs:CoverageId>{}</wcs:CoverageId><gml:domainSet><gml:RectifiedGrid gml:id=\"grid00__{}\" dimension=\"2\"><gml:limits><gml:GridEnvelope><gml:low>0 0</gml:low><gml:high>{} {}</gml:high></gml:GridEnvelope></gml:limits><gml:axisLabels>i j</gml:axisLabels><gml:origin><gml:Point gml:id=\"p00_{}\" srsName=\"{}\"><gml:pos>{} {}</gml:pos></gml:Point></gml:origin><gml:offsetVector srsName=\"{}\">{} {}</gml:offsetVector><gml:offsetVector srsName=\"{}\">{} {}</gml:offsetVector></gml:RectifiedGrid></gml:domainSet>{}<wcs:ServiceParameters><wcs:CoverageSubtype>RectifiedGridCoverage</wcs:CoverageSubtype><wcs:nativeFormat>image/tiff</wcs:nativeFormat></wcs:ServiceParameters></wcs:CoverageDescription>",
             xml(&coverage.identifier),
             xml(&coverage.crs_uri),
             axis_labels,
@@ -1223,8 +1248,10 @@ impl Capabilities {
             upper_first,
             upper_second,
             xml(&coverage.identifier),
+            xml(&coverage.identifier),
             coverage.width - 1,
             coverage.height - 1,
+            xml(&coverage.identifier),
             xml(&coverage.crs_uri),
             origin_first,
             origin_second,
@@ -2009,7 +2036,17 @@ mod tests {
             }],
             get_coverage: false,
         };
-        let document = capabilities.describe_coverage("demo__elevation").unwrap();
+        let both = capabilities
+            .describe_coverage(&["demo__elevation", "demo__elevation"])
+            .unwrap();
+        assert_eq!(both.matches("<wcs:CoverageDescription ").count(), 2);
+        assert_eq!(both.matches("<wcs:CoverageDescriptions ").count(), 1);
+        // GML 3.2 requires an id on every geometry.
+        assert!(both.contains("<gml:RectifiedGrid gml:id=\"grid00__demo__elevation\""));
+        assert!(both.contains("<gml:Point gml:id=\"p00_demo__elevation\""));
+        let document = capabilities
+            .describe_coverage(&["demo__elevation"])
+            .unwrap();
         assert!(document.contains("<wcs:CoverageId>demo__elevation</wcs:CoverageId>"));
         assert!(document.contains("<gml:lowerCorner>-1 -2</gml:lowerCorner>"));
         assert!(document.contains("<gml:high>1 2</gml:high>"));
@@ -2039,11 +2076,11 @@ mod tests {
             .read_event()
             .expect("legacy description must parse");
         assert_eq!(
-            capabilities.describe_coverage("missing"),
+            capabilities.describe_coverage(&["missing"]),
             Err(DescribeCoverageError::NotDefined)
         );
         assert_eq!(
-            capabilities.describe_coverage("bad\u{1}"),
+            capabilities.describe_coverage(&["bad\u{1}"]),
             Err(DescribeCoverageError::InvalidIdentifier)
         );
         assert_eq!(
@@ -2084,7 +2121,7 @@ mod tests {
             coverages: vec![coverage("http://www.opengis.net/def/crs/EPSG/0/4326")],
             get_coverage: true,
         }
-        .describe_coverage("geographic")
+        .describe_coverage(&["geographic"])
         .unwrap();
         assert!(epsg.contains("axisLabels=\"Lat Long\""));
         assert!(epsg.contains("uomLabels=\"Deg Deg\""));
@@ -2100,7 +2137,7 @@ mod tests {
             coverages: vec![coverage("http://www.opengis.net/def/crs/OGC/1.3/CRS84")],
             get_coverage: true,
         }
-        .describe_coverage("geographic")
+        .describe_coverage(&["geographic"])
         .unwrap();
         assert!(crs84.contains("axisLabels=\"Long Lat\""));
         assert!(crs84.contains("<gml:lowerCorner>-10 -20</gml:lowerCorner>"));
@@ -2213,7 +2250,7 @@ mod tests {
             get_coverage: false,
         };
         assert_eq!(
-            invalid_metadata.describe_coverage("elevation"),
+            invalid_metadata.describe_coverage(&["elevation"]),
             Err(DescribeCoverageError::InvalidMetadata)
         );
         assert!(

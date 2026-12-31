@@ -4179,6 +4179,23 @@ pub struct LegendLimits {
     pub jpeg_quality: u8,
 }
 
+impl Default for LegendLimits {
+    fn default() -> Self {
+        Self {
+            max_width: 1024,
+            max_height: 1024,
+            max_pixels: 1_048_576,
+            max_commands: 10_000,
+            max_output_bytes: 8 * 1024 * 1024,
+            raster: tastegeo_render::RasterLimits {
+                antialias: true,
+                ..tastegeo_render::RasterLimits::default()
+            },
+            jpeg_quality: 90,
+        }
+    }
+}
+
 /// Validates a bounded `GetLegendGraphic` request against one catalog snapshot.
 ///
 /// # Errors
@@ -4312,6 +4329,84 @@ pub fn execute_legend(
     style: &tastegeo_style::Style,
     limits: LegendLimits,
 ) -> Result<MapResponse, WmsError> {
+    let mut image = legend_image(plan, style, limits)?;
+    legend_layout::background(&mut image, plan.transparent);
+    let (content_type, body) = plan
+        .format
+        .encode(
+            &image,
+            None,
+            limits.jpeg_quality,
+            [255, 255, 255],
+            limits.max_output_bytes,
+        )
+        .map_err(|_| WmsError::RenderFailure)?;
+    Ok(MapResponse { content_type, body })
+}
+
+/// The size in pixels of the legend the capabilities of a layer or group link to: a row for each
+/// rule, with its label. 20 by 20 when it cannot be drawn.
+#[must_use]
+pub fn legend_size(catalog: &Catalog, layer: &str, style: &str) -> (u32, u32) {
+    /// Sizes by the hash of the styles drawn, so that a capabilities document costs one drawing.
+    static KNOWN: std::sync::Mutex<std::collections::BTreeMap<u64, (u32, u32)>> =
+        std::sync::Mutex::new(std::collections::BTreeMap::new());
+    const SWATCH: (u32, u32) = (20, 20);
+    let Ok((name, source_styles)) = resolve_legend_styles(catalog, layer, style) else {
+        return SWATCH;
+    };
+    let sources = source_styles
+        .iter()
+        .filter_map(|name| catalog.styles.get(name))
+        .map(|style| style.source.as_str())
+        .collect::<Vec<_>>();
+    let mut hasher = std::hash::DefaultHasher::new();
+    std::hash::Hash::hash(&sources, &mut hasher);
+    let key = std::hash::Hasher::finish(&hasher);
+    let known = || {
+        KNOWN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    if let Some(size) = known().get(&key) {
+        return *size;
+    }
+    let mut style = tastegeo_style::Style {
+        name: None,
+        rules: Vec::new(),
+    };
+    for source in &sources {
+        match tastegeo_style::parse_sld(source.as_bytes(), tastegeo_style::ParseLimits::default()) {
+            Ok(parsed) => style.rules.extend(parsed.rules),
+            Err(_) => return SWATCH,
+        }
+    }
+    let plan = LegendPlan {
+        layer: layer.to_owned(),
+        style: name,
+        source_styles: Vec::new(),
+        format: format::MapFormat::Png,
+        width: SWATCH.0,
+        height: SWATCH.1,
+        scale: -1.0,
+        transparent: false,
+        rule: None,
+    };
+    let size = legend_image(&plan, &style, LegendLimits::default())
+        .map_or(SWATCH, |image| (image.width, image.height));
+    let mut known = known();
+    if known.len() >= 4096 {
+        known.clear();
+    }
+    known.insert(key, size);
+    size
+}
+
+fn legend_image(
+    plan: &LegendPlan,
+    style: &tastegeo_style::Style,
+    limits: LegendLimits,
+) -> Result<tastegeo_render::RasterImage, WmsError> {
     let active: Vec<_> = if let Some(name) = &plan.rule {
         style
             .rules
@@ -4359,37 +4454,10 @@ pub fn execute_legend(
     // A mixed generic SLD is a dispatch style, not a request to composite a
     // raster legend behind vector swatches. Raster-only styles use their
     // color-map rows or the default checker icon.
-    let mut raster_background = (!raster_symbolizers.is_empty() && !has_vector_symbolizers)
-        .then(|| raster_legend_image(plan, &raster_symbolizers, limits))
-        .transpose()?;
     if !raster_symbolizers.is_empty() && !has_vector_symbolizers {
-        let mut image = raster_background.take().ok_or(WmsError::RenderFailure)?;
-        legend_layout::background(&mut image, plan.transparent);
-        let (content_type, body) = plan
-            .format
-            .encode(
-                &image,
-                None,
-                limits.jpeg_quality,
-                [255, 255, 255],
-                limits.max_output_bytes,
-            )
-            .map_err(|_| WmsError::RenderFailure)?;
-        return Ok(MapResponse { content_type, body });
+        return raster_legend_image(plan, &raster_symbolizers, limits);
     }
-    let mut image = legend_layout::vector_image(plan, &active, limits)?;
-    legend_layout::background(&mut image, plan.transparent);
-    let (content_type, body) = plan
-        .format
-        .encode(
-            &image,
-            None,
-            limits.jpeg_quality,
-            [255, 255, 255],
-            limits.max_output_bytes,
-        )
-        .map_err(|_| WmsError::RenderFailure)?;
-    Ok(MapResponse { content_type, body })
+    legend_layout::vector_image(plan, &active, limits)
 }
 
 fn raster_legend_image(
@@ -5468,7 +5536,14 @@ fn append_capability_group(
         append_native_bounds(xml, crs_element, &bounds, Some(&crs));
     }
     append_group_metadata_urls(xml, catalog, group, version);
-    append_group_styles(xml, group, &metadata.online_resource, version);
+    append_group_styles(
+        xml,
+        catalog,
+        published_name,
+        group,
+        &metadata.online_resource,
+        version,
+    );
     if group.mode == tastegeo_catalog::LayerGroupMode::Named && version != V111 {
         for member in &group.layers {
             if let Some(layer) = catalog.layers.get(member) {
@@ -5506,8 +5581,22 @@ fn append_group_metadata_urls(
     }
 }
 
+fn append_legend_start(xml: &mut String, (width, height): (u32, u32)) {
+    for part in [
+        "<LegendURL width=\"",
+        &width.to_string(),
+        "\" height=\"",
+        &height.to_string(),
+        "\"><Format>image/png</Format>",
+    ] {
+        xml.push_str(part);
+    }
+}
+
 fn append_group_styles(
     xml: &mut String,
+    catalog: &Catalog,
+    published_name: &str,
     group: &tastegeo_catalog::LayerGroup,
     online_resource: &str,
     version: Version,
@@ -5522,7 +5611,8 @@ fn append_group_styles(
         "Default style for {} layer",
         group.name
     )));
-    xml.push_str("</Abstract><LegendURL width=\"20\" height=\"20\"><Format>image/png</Format>");
+    xml.push_str("</Abstract>");
+    append_legend_start(xml, legend_size(catalog, published_name, &style_name));
     append_online_resource_start(xml, version);
     xml.push_str(&escape_xml(&legend_resource(
         online_resource,
@@ -5686,7 +5776,7 @@ fn append_layer_style(
     } else {
         xml.push_str("</Title>");
     }
-    xml.push_str("<LegendURL width=\"20\" height=\"20\"><Format>image/png</Format>");
+    append_legend_start(xml, legend_size(catalog, published_name, style_name));
     append_online_resource_start(xml, version);
     xml.push_str(&escape_xml(&legend_resource(
         online_resource,
@@ -7072,6 +7162,37 @@ mod tests {
             inimage_exception_image(&oversized, &exception, map_limits(), 64 * 1024),
             Err(WmsError::ImageLimit)
         );
+    }
+
+    #[test]
+    fn capabilities_state_the_size_of_the_legend_they_link_to() {
+        let rule = |name: &str| {
+            format!(
+                "<Rule><Name>{name}</Name><LineSymbolizer><Stroke><CssParameter name=\"stroke\">#112233</CssParameter></Stroke></LineSymbolizer></Rule>"
+            )
+        };
+        let mut catalog = catalog();
+        catalog.styles.get_mut("default").unwrap().source = format!(
+            "<StyledLayerDescriptor version=\"1.0.0\" xmlns=\"http://www.opengis.net/sld\"><NamedLayer><Name>a</Name><UserStyle><FeatureTypeStyle>{}{}{}</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>",
+            rule("motorway"),
+            rule("road"),
+            rule("path"),
+        );
+        let (width, height) = legend_size(&catalog, "roads", "default");
+        assert!(width > 20 && height == 60, "{width}x{height}");
+        let request = context(b"SERVICE=WMS&REQUEST=GetLegendGraphic&VERSION=1.1.1&LAYER=roads&STYLE=default&FORMAT=image/png&WIDTH=20&HEIGHT=20");
+        let plan = plan_legend(&request, &catalog, LegendLimits::default()).unwrap();
+        let source = &catalog.styles["default"].source;
+        let style =
+            tastegeo_style::parse_sld(source.as_bytes(), tastegeo_style::ParseLimits::default());
+        let png = execute_legend(&plan, &style.unwrap(), LegendLimits::default())
+            .unwrap()
+            .body;
+        // The size in the header of the PNG.
+        assert_eq!(png[16..20], width.to_be_bytes());
+        assert_eq!(png[20..24], height.to_be_bytes());
+        assert_eq!(legend_size(&catalog, "transport", ""), (width, height));
+        assert_eq!(legend_size(&catalog, "missing", ""), (20, 20));
     }
 
     #[test]

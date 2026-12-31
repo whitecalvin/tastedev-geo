@@ -256,6 +256,7 @@ mod tests {
             web_mercator_bounds: None,
             dimensions: Vec::new(),
             vector: true,
+            legend_sizes: Vec::new(),
         };
         let request = tastegeo_ogc_common::RequestContext::from_query_with_service_hint(
             "mvt".into(),
