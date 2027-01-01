@@ -8,7 +8,7 @@
 
 export type ServiceId = 'wms' | 'wfs' | 'wmts' | 'wcs';
 export const SERVICES: ServiceId[] = ['wms', 'wfs', 'wmts', 'wcs'];
-export type BundleService = { service: ServiceId; enabled: boolean | null; title: string | null; abstract: string | null; serviceLevel: string | null; maxFeatures: number | null };
+export type BundleService = { service: ServiceId; enabled: boolean | null; title: string | null; abstract: string | null; serviceLevel: string | null; maxFeatures: number | null; featureBounding?: boolean };
 export type BundleGridSet = { name: string; epsg: number; originX: number; originY: number; tilesWide: number; tilesHigh: number; resolution: number; maxLevel: number };
 export type BundleTileLayer = { layer: string; expireSeconds: number | null; quotaBytes: number | null };
 export type BundleDataRule = { rule: string; roles: string[] };
@@ -31,6 +31,7 @@ export function serviceFromRest(service: ServiceId, document: unknown): BundleSe
     abstract: text(body.abstract) ?? text(body.abstrct),
     serviceLevel: service === 'wfs' ? text(body.serviceLevel) : null,
     maxFeatures: service === 'wfs' ? numberOf(body.maxFeatures) : null,
+    ...(service === 'wfs' && typeof body.featureBounding === 'boolean' ? { featureBounding: body.featureBounding } : {}),
   };
 }
 
@@ -42,6 +43,7 @@ export function serviceDocument(one: BundleService, target: 'geoserver' | 'taste
   if (one.abstract !== null) body[target === 'geoserver' ? 'abstrct' : 'abstract'] = one.abstract;
   if (one.service === 'wfs' && one.serviceLevel !== null) body.serviceLevel = one.serviceLevel;
   if (one.service === 'wfs' && one.maxFeatures !== null) body.maxFeatures = one.maxFeatures;
+  if (one.service === 'wfs' && one.featureBounding !== undefined) body.featureBounding = one.featureBounding;
   return { [one.service]: body };
 }
 

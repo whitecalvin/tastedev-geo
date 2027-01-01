@@ -1018,6 +1018,8 @@ pub struct CatalogImportIssue {
 pub struct ImportedServiceMetadata {
     #[serde(default)]
     pub service_level: Option<String>,
+    #[serde(default)]
+    pub feature_bounding: bool,
     pub enabled: Option<bool>,
     pub disabled_versions: Vec<String>,
     pub title: String,
@@ -1409,6 +1411,8 @@ fn import_service_metadata(
         services.insert(
             service.to_owned(),
             ImportedServiceMetadata {
+                feature_bounding: service == "WFS"
+                    && values.get("featureBounding").map(String::as_str) == Some("true"),
                 service_level: if service == "WFS" {
                     match values.get("serviceLevel").map(String::as_str) {
                         None => None,

@@ -69,6 +69,7 @@ fn unconfigured_wfs_level_is_omitted_while_zero_limit_is_preserved() {
         abstract_text: String::new(),
         service_level: None,
         max_features: 0,
+        feature_bounding: false,
     };
     let xml = String::from_utf8(wfs_settings_xml(&view, 4096).unwrap()).unwrap();
     assert!(!xml.contains("serviceLevel"));

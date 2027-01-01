@@ -1165,6 +1165,7 @@ mod tests {
             abstract_text: "Recovered state".to_owned(),
             service_level: None,
             max_features: None,
+            feature_bounding: false,
         });
         store.save(&state).unwrap();
         let imported = empty_bootstrap().await;

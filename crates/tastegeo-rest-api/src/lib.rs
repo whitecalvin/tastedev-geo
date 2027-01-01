@@ -739,6 +739,8 @@ pub struct WfsSettingsView {
     pub service_level: Option<String>,
     #[serde(rename = "maxFeatures")]
     pub max_features: u64,
+    #[serde(rename = "featureBounding")]
+    pub feature_bounding: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -764,6 +766,8 @@ pub struct WfsSettingsInput {
     pub service_level: Option<String>,
     #[serde(default, rename = "maxFeatures")]
     pub max_features: Option<u64>,
+    #[serde(default, rename = "featureBounding")]
+    pub feature_bounding: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -2844,6 +2848,7 @@ pub fn parse_wfs_settings_xml(
             "abstrct",
             "serviceLevel",
             "maxFeatures",
+            "featureBounding",
             "disabledVersions",
         ],
     )?;
@@ -2858,6 +2863,7 @@ pub fn parse_wfs_settings_xml(
         max_features: optional_leaf(&root, "maxFeatures")?
             .map(|value| value.parse().map_err(|_| ContractError::InvalidDocument))
             .transpose()?,
+        feature_bounding: optional_bool_leaf(&root, "featureBounding")?,
     })
 }
 
@@ -2993,7 +2999,7 @@ pub fn wfs_settings_xml(
     max_bytes: usize,
 ) -> Result<Vec<u8>, ContractError> {
     let extra = format!(
-        "{}<maxFeatures>{}</maxFeatures>{}",
+        "{}<maxFeatures>{}</maxFeatures><featureBounding>{}</featureBounding>{}",
         settings
             .service_level
             .as_ref()
@@ -3002,6 +3008,7 @@ pub fn wfs_settings_xml(
                 xml_escape(s)
             )),
         settings.max_features,
+        settings.feature_bounding,
         settings.disabled_versions.xml()
     );
     basic_settings_xml(
@@ -4646,9 +4653,16 @@ mod tests {
             abstract_text: "Feature service".to_owned(),
             service_level: Some("BASIC".to_owned()),
             max_features: 250,
+            feature_bounding: true,
         };
         let output = String::from_utf8(wfs_settings_xml(&view, 512).unwrap()).unwrap();
         assert!(output.contains("<maxFeatures>250</maxFeatures>"));
+        assert_eq!(
+            crate::parse_wfs_settings_xml(output.as_bytes(), 1024)
+                .unwrap()
+                .feature_bounding,
+            Some(true)
+        );
     }
 
     #[test]

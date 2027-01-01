@@ -1033,7 +1033,10 @@ fn validate_runtime_service_settings(
         tastegeo_ogc_common::Service::Wms
         | tastegeo_ogc_common::Service::Wmts
         | tastegeo_ogc_common::Service::Wcs => {
-            if settings.service_level.is_some() || settings.max_features.is_some() {
+            if settings.service_level.is_some()
+                || settings.max_features.is_some()
+                || settings.feature_bounding
+            {
                 return Err(ServiceSettingsError::Invalid);
             }
         }
@@ -5793,6 +5796,7 @@ struct WfsRuntimeState {
     enabled: bool,
     max_features: u64,
     service_level: Option<String>,
+    feature_bounding: bool,
 }
 
 impl WfsOwsHandler {
@@ -5829,6 +5833,7 @@ impl WfsOwsHandler {
                 enabled: true,
                 max_features,
                 service_level: Some("COMPLETE".to_owned()),
+                feature_bounding: false,
             }),
             online_resource,
             store,
@@ -6155,7 +6160,7 @@ impl OwsHandler for WfsOwsHandler {
         principal: Option<&Principal>,
         overlay: Option<&RuntimeServiceSettings>,
     ) -> Result<OwsServiceResponse, OgcException> {
-        let (enabled, catalog, max_features, service_level) = {
+        let (enabled, catalog, max_features, service_level, feature_bounding) = {
             let settings = self
                 .settings
                 .read()
@@ -6165,6 +6170,7 @@ impl OwsHandler for WfsOwsHandler {
                 settings.catalog.clone(),
                 settings.max_features,
                 settings.service_level.clone(),
+                overlay.map_or(settings.feature_bounding, |own| own.feature_bounding),
             )
         };
         let (enabled, mut catalog, max_features) = overlay
@@ -6200,6 +6206,7 @@ impl OwsHandler for WfsOwsHandler {
             abstract_text: String::new(),
             service_level: Some(level.to_owned()),
             max_features: None,
+            feature_bounding: false,
         };
         let denial = if overlay.is_some() {
             workspace_services::level_denial(context, Some(&policy))
@@ -6378,8 +6385,10 @@ impl OwsHandler for WfsOwsHandler {
         } else if context.operation.eq_ignore_ascii_case("GetFeature") {
             validate_get_feature_selection(context)?;
             if tastegeo_wfs::is_get_feature_join(context) {
-                let plan = tastegeo_wfs::plan_get_feature_join(context, &catalog, max_features)
-                    .map_err(|error| wfs_exception(&error))?;
+                let mut plan =
+                    tastegeo_wfs::plan_get_feature_join(context, &catalog, max_features)
+                        .map_err(|error| wfs_exception(&error))?;
+                plan.feature_bounding = feature_bounding;
                 let store = self
                     .store
                     .as_ref()
@@ -6445,6 +6454,9 @@ impl OwsHandler for WfsOwsHandler {
                 .map_err(|error| wfs_exception(&error))?;
                 tastegeo_wfs::bind_get_feature_query_set_links(&mut plan, &online_resource)
                     .map_err(|error| wfs_exception(&error))?;
+                for query in &mut plan.queries {
+                    query.feature_bounding = feature_bounding;
+                }
                 let store = self
                     .store
                     .as_ref()
@@ -6501,6 +6513,7 @@ impl OwsHandler for WfsOwsHandler {
                 .map_err(|error| wfs_exception(&error))?;
             tastegeo_wfs::bind_get_feature_links_with_context(&mut plan, &online_resource, context)
                 .map_err(|error| wfs_exception(&error))?;
+            plan.feature_bounding = feature_bounding;
             if let (Some(versions), Some(version_request)) = (
                 self.versions.as_ref(),
                 tastegeo_wfs::feature_version_request(context)
@@ -6583,7 +6596,7 @@ impl OwsHandler for WfsOwsHandler {
                 .map(|principal| principal.subject.as_str())
                 .filter(|owner| !owner.is_empty())
                 .ok_or_else(|| wfs_exception(&tastegeo_wfs::WfsError::InvalidQuery))?;
-            let plan = if body.is_empty() {
+            let mut plan = if body.is_empty() {
                 tastegeo_wfs::plan_get_feature_with_lock(context, &catalog, max_features)
             } else {
                 tastegeo_wfs::parse_get_feature_with_lock_xml_with_context(
@@ -6595,6 +6608,9 @@ impl OwsHandler for WfsOwsHandler {
                 )
             }
             .map_err(|error| wfs_exception(&error))?;
+            for query in &mut plan.queries {
+                query.feature.feature_bounding = feature_bounding;
+            }
             let store = self
                 .store
                 .as_ref()
@@ -6876,6 +6892,7 @@ impl OwsHandler for WfsOwsHandler {
             abstract_text: settings.catalog.abstract_text.clone(),
             service_level: settings.service_level.clone(),
             max_features: Some(settings.max_features),
+            feature_bounding: settings.feature_bounding,
         })
     }
 
@@ -6912,6 +6929,7 @@ impl OwsHandler for WfsOwsHandler {
         current.enabled = settings.enabled;
         current.disabled_versions = settings.disabled_versions;
         current.service_level = settings.service_level;
+        current.feature_bounding = settings.feature_bounding;
         if let Some(max_features) = settings.max_features {
             current.max_features = max_features;
         }
@@ -7602,6 +7620,7 @@ impl OwsHandler for WmsOwsHandler {
             abstract_text: settings.metadata.abstract_text.clone(),
             service_level: None,
             max_features: None,
+            feature_bounding: false,
         })
     }
 
@@ -7798,6 +7817,7 @@ impl OwsHandler for WmtsOwsHandler {
             abstract_text: settings.service.abstract_text.clone(),
             service_level: None,
             max_features: None,
+            feature_bounding: false,
         })
     }
 
@@ -8414,6 +8434,7 @@ impl OwsHandler for WcsOwsHandler {
             abstract_text: settings.service.abstract_text.clone(),
             service_level: None,
             max_features: None,
+            feature_bounding: false,
         })
     }
 
@@ -8640,12 +8661,56 @@ impl WcsOwsHandler {
                 &source_samples,
             )?
         };
+        let multipart = !legacy && !context.parameters.values("MEDIATYPE").is_empty();
+        if multipart {
+            // The GML part only points at its data, so a request for GML carries GeoTIFF data.
+            let (media_type, coverage) = if output_format == WcsOutputFormat::Text {
+                let text = encode_wcs_text(
+                    &output_schema,
+                    &selected_bands,
+                    data_type,
+                    &samples,
+                    self.max_output_bytes,
+                )?;
+                ("text/plain", WcsPart::Text(text))
+            } else {
+                let mut file = tempfile::tempfile().map_err(|_| wcs_execution_exception())?;
+                encode_wcs_typed_samples_to_writer(
+                    &output_schema,
+                    selected_bands.len(),
+                    data_type,
+                    &samples,
+                    &mut file,
+                    self.max_output_bytes,
+                )?;
+                (WCS_GEOTIFF, WcsPart::File(file))
+            };
+            let description = encode_wcs_gml(
+                &output_schema,
+                &selected_bands,
+                data_type,
+                &samples,
+                Some(media_type),
+                self.max_output_bytes,
+            )?;
+            let spool = wcs_multipart(&description, media_type, coverage)
+                .map_err(|_| wcs_execution_exception())?;
+            let (stream, cancellation) = wcs_spooled_stream(spool);
+            return Ok(OwsServiceResponse {
+                status: StatusCode::OK,
+                content_type: WCS_MULTIPART,
+                body: Vec::new(),
+                stream: Some(stream),
+                cancellation: Some(cancellation),
+            });
+        }
         if output_format == WcsOutputFormat::Gml {
             let body = encode_wcs_gml(
                 &output_schema,
                 &selected_bands,
                 data_type,
                 &samples,
+                None,
                 self.max_output_bytes,
             )?;
             return Ok(OwsServiceResponse {
@@ -8688,7 +8753,7 @@ impl WcsOwsHandler {
         let (stream, cancellation) = wcs_spooled_stream(spool);
         Ok(OwsServiceResponse {
             status: StatusCode::OK,
-            content_type: "image/tiff; application=geotiff",
+            content_type: WCS_GEOTIFF,
             body: Vec::new(),
             stream: Some(stream),
             cancellation: Some(cancellation),
@@ -8780,6 +8845,40 @@ fn wcs_geotiff_format(value: &str) -> bool {
         (Some(parameter), None) => parameter.eq_ignore_ascii_case("application=geotiff"),
         _ => false,
     }
+}
+
+const WCS_GEOTIFF: &str = "image/tiff; application=geotiff";
+/// A boundary no coverage holds by accident: 32 random characters, fixed for a static header.
+const WCS_BOUNDARY: &str = "wcs-b7e1f0c94d2a4b3f8e6651d07ca92f38";
+const WCS_MULTIPART: &str = "multipart/related; boundary=\"wcs-b7e1f0c94d2a4b3f8e6651d07ca92f38\"; type=\"application/gml+xml\"; start=\"<coverage.gml>\"";
+
+enum WcsPart {
+    File(File),
+    Text(Vec<u8>),
+}
+
+/// The GML description of a coverage followed by its data, as `GMLCOV`'s multipart class asks.
+fn wcs_multipart(description: &[u8], media_type: &str, coverage: WcsPart) -> std::io::Result<File> {
+    let mut spool = tempfile::tempfile()?;
+    write!(
+        spool,
+        "--{WCS_BOUNDARY}\r\nContent-Type: application/gml+xml\r\nContent-ID: <coverage.gml>\r\n\r\n"
+    )?;
+    spool.write_all(description)?;
+    write!(
+        spool,
+        "\r\n--{WCS_BOUNDARY}\r\nContent-Type: {media_type}\r\nContent-Transfer-Encoding: binary\r\nContent-ID: <coverage.data>\r\n\r\n"
+    )?;
+    match coverage {
+        WcsPart::File(mut file) => {
+            file.seek(SeekFrom::Start(0))?;
+            std::io::copy(&mut file, &mut spool)?;
+        }
+        WcsPart::Text(text) => spool.write_all(&text)?,
+    }
+    write!(spool, "\r\n--{WCS_BOUNDARY}--\r\n")?;
+    spool.seek(SeekFrom::Start(0))?;
+    Ok(spool)
 }
 
 const WCS_STREAM_CHUNK_BYTES: usize = 64 * 1024;
@@ -10223,11 +10322,16 @@ fn wcs_data_type_interval(data_type: tastegeo_datastore_api::RasterDataType) -> 
     }
 }
 
+const WCS_GML_END: &str = "</gml:rangeSet><gmlcov:metadata><gmlcov:Extension/></gmlcov:metadata></gml:RectifiedGridCoverage>";
+
+/// Describes a coverage in GML, with its samples inside or, given a media type, in the other part
+/// of a multipart response.
 fn encode_wcs_gml(
     schema: &tastegeo_datastore_api::CoverageSchema,
     bands: &[usize],
     data_type: tastegeo_datastore_api::RasterDataType,
     samples: &[u8],
+    attached: Option<&str>,
     max_output_bytes: usize,
 ) -> Result<Vec<u8>, OgcException> {
     use std::fmt::Write as _;
@@ -10277,7 +10381,14 @@ fn encode_wcs_gml(
         }
         output.push_str("</swe:Quantity></swe:field>");
     }
-    output.push_str("</swe:DataRecord></gmlcov:rangeType><gml:coverageFunction><gml:GridFunction><gml:sequenceRule axisOrder=\"+1 +2\">Linear</gml:sequenceRule><gml:startPoint>0 0</gml:startPoint></gml:GridFunction></gml:coverageFunction><gml:rangeSet><gml:DataBlock><gml:rangeParameters/><tupleList>");
+    output.push_str("</swe:DataRecord></gmlcov:rangeType><gml:coverageFunction><gml:GridFunction><gml:sequenceRule axisOrder=\"+1 +2\">Linear</gml:sequenceRule><gml:startPoint>0 0</gml:startPoint></gml:GridFunction></gml:coverageFunction><gml:rangeSet>");
+    if let Some(media_type) = attached {
+        write!(output, "<gml:File><gml:rangeParameters/><gml:fileReference>cid:coverage.data</gml:fileReference><gml:fileStructure/><gml:mimeType>{media_type}</gml:mimeType></gml:File>{WCS_GML_END}")
+            .map_err(|_| wcs_execution_exception())?;
+        check_wcs_text_limit(&output, max_output_bytes)?;
+        return Ok(output.into_bytes());
+    }
+    output.push_str("<gml:DataBlock><gml:rangeParameters/><tupleList>");
     check_wcs_text_limit(&output, max_output_bytes)?;
     let width = usize::try_from(schema.width).map_err(|_| wcs_execution_exception())?;
     for pixel in 0..pixels {
@@ -10298,7 +10409,8 @@ fn encode_wcs_gml(
         });
         check_wcs_text_limit(&output, max_output_bytes)?;
     }
-    output.push_str("</tupleList></gml:DataBlock></gml:rangeSet><gmlcov:metadata><gmlcov:Extension/></gmlcov:metadata></gml:RectifiedGridCoverage>");
+    output.push_str("</tupleList></gml:DataBlock>");
+    output.push_str(WCS_GML_END);
     check_wcs_text_limit(&output, max_output_bytes)?;
     Ok(output.into_bytes())
 }
@@ -12812,12 +12924,12 @@ async fn build_catalog_ows_handler(
         .with_raster_stores(assembly.raster_stores),
     );
     if let Some(metadata) = feature_service {
-        feature_handler
+        let mut settings = feature_handler
             .settings
             .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .service_level
-            .clone_from(&metadata.service_level);
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        settings.service_level.clone_from(&metadata.service_level);
+        settings.feature_bounding = metadata.feature_bounding;
     }
     feature_handler
         .settings
@@ -16170,6 +16282,7 @@ async fn rest_update_wms_settings(
         abstract_text: document.abstract_text.unwrap_or(current.abstract_text),
         service_level: None,
         max_features: None,
+        feature_bounding: false,
     };
     match workspace_services::update_for_uri(
         runtime,
@@ -16231,6 +16344,7 @@ async fn rest_wfs_settings(
         abstract_text: settings.abstract_text,
         service_level: settings.service_level,
         max_features: settings.max_features.unwrap_or(1),
+        feature_bounding: settings.feature_bounding,
     };
     match representation {
         AboutRepresentation::Json => bounded_json(
@@ -16249,6 +16363,7 @@ async fn rest_wfs_settings(
             &[
                 ("serviceLevel", view.service_level.as_deref().unwrap_or("—")),
                 ("maxFeatures", &view.max_features.to_string()),
+                ("featureBounding", &view.feature_bounding.to_string()),
             ],
             state.limits.max_output_bytes,
         ),
@@ -16314,6 +16429,9 @@ async fn rest_update_wfs_settings(
         abstract_text: document.abstract_text.unwrap_or(current.abstract_text),
         service_level: document.service_level.or(current.service_level),
         max_features: document.max_features.or(current.max_features),
+        feature_bounding: document
+            .feature_bounding
+            .unwrap_or(current.feature_bounding),
     };
     match workspace_services::update_for_uri(
         runtime,
@@ -16604,6 +16722,7 @@ fn update_basic_service_settings(
         abstract_text: document.abstract_text.unwrap_or(current.abstract_text),
         service_level: None,
         max_features: None,
+        feature_bounding: false,
     };
     match workspace_services::update_for_uri(runtime, service, path, next) {
         Ok(generation) => {
@@ -31526,6 +31645,7 @@ mod tests {
             abstract_text: String::new(),
             service_level: None,
             max_features: None,
+            feature_bounding: false,
         });
         store.save(&second).unwrap();
         assert_eq!(
@@ -31552,6 +31672,7 @@ mod tests {
             abstract_text: String::new(),
             service_level: None,
             max_features: None,
+            feature_bounding: false,
         });
         store.save(&second).unwrap();
         std::fs::write(state.path().join("rest-state.json"), b"{").unwrap();
@@ -31915,6 +32036,7 @@ mod tests {
             abstract_text: String::new(),
             service_level: None,
             max_features: None,
+            feature_bounding: false,
         };
         assert_eq!(
             runtime
@@ -37953,6 +38075,61 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(response.status(), status, "{media_type}");
+        }
+        for (format, data) in [
+            ("", b"II".as_slice()),
+            ("&FORMAT=application%2Fgml%2Bxml", b"II"),
+            ("&FORMAT=text%2Fplain", b"Grid bounds"),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!("/wcs?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=demo__elevation&mediaType=multipart%2Frelated{format}"))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let content_type = response.headers()[http::header::CONTENT_TYPE]
+                .to_str()
+                .unwrap()
+                .to_owned();
+            let boundary = content_type
+                .split_once("boundary=\"")
+                .and_then(|(_, rest)| rest.split_once('"'))
+                .unwrap()
+                .0;
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            let delimiter = format!("--{boundary}");
+            let starts = body
+                .windows(delimiter.len())
+                .enumerate()
+                .filter(|(_, window)| *window == delimiter.as_bytes())
+                .map(|(at, _)| at)
+                .collect::<Vec<_>>();
+            assert_eq!(starts.len(), 3);
+            assert!(body.ends_with(format!("\r\n{delimiter}--\r\n").as_bytes()));
+            let gml = std::str::from_utf8(&body[starts[0]..starts[1]]).unwrap();
+            assert!(gml.contains("<gml:fileReference>cid:coverage.data</gml:fileReference>"));
+            assert!(!gml.contains("tupleList"));
+            let second = &body[starts[1]..starts[2] - 2];
+            let split = second
+                .windows(4)
+                .position(|window| window == b"\r\n\r\n")
+                .unwrap();
+            assert!(
+                std::str::from_utf8(&second[..split])
+                    .unwrap()
+                    .contains("Content-ID: <coverage.data>")
+            );
+            let coverage = &second[split + 4..];
+            assert!(coverage.starts_with(data), "{format}");
+            if data == b"II" {
+                let mut decoder =
+                    tiff::decoder::Decoder::new(Cursor::new(coverage.to_vec())).unwrap();
+                assert_eq!(decoder.dimensions().unwrap(), (2, 1));
+            }
         }
 
         let response = app

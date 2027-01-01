@@ -15,6 +15,9 @@ pub struct ServiceSettings {
     pub abstract_text: String,
     pub service_level: Option<String>,
     pub max_features: Option<u64>,
+    /// WFS only: every feature carries its own bounds (`GeoServer`'s `featureBounding`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub feature_bounding: bool,
 }
 
 pub(super) fn validate(catalog: &Catalog) -> Result<(), CatalogError> {
@@ -34,7 +37,10 @@ pub(super) fn validate(catalog: &Catalog) -> Result<(), CatalogError> {
                         || s.service_level
                             .as_deref()
                             .is_some_and(|v| !matches!(v, "BASIC" | "TRANSACTIONAL" | "COMPLETE"))))
-                || (name != "WFS" && (s.max_features.is_some() || s.service_level.is_some()))
+                || (name != "WFS"
+                    && (s.max_features.is_some()
+                        || s.service_level.is_some()
+                        || s.feature_bounding))
             {
                 return Err(CatalogError::EmptyValue("workspace service settings"));
             }
@@ -93,6 +99,8 @@ pub(super) fn import(
             } else {
                 None
             },
+            feature_bounding: name == "WFS"
+                && values.get("featureBounding").map(String::as_str) == Some("true"),
         };
         catalog
             .workspace_services

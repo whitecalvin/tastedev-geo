@@ -5063,6 +5063,7 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "requires POSTGIS_URL; creates only a connection-local temporary table and rolls back"]
+    #[allow(clippy::too_many_lines)]
     async fn integration_postgis_streams_through_wfs_formats_without_persisting() {
         let url = std::env::var("POSTGIS_URL").expect("POSTGIS_URL must be present");
         let (client, transport_policy) = connect_cleartext_test_client(&url).await.unwrap();
@@ -5138,6 +5139,7 @@ mod tests {
                 application_schema_url: None,
                 hits_next_url: None,
                 previous_url: None,
+                feature_bounding: false,
             };
             let body = if output_format == tastegeo_wfs::FeatureOutputFormat::Gml {
                 let response =

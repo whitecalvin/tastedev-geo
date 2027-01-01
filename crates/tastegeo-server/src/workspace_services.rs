@@ -125,6 +125,7 @@ pub(super) fn settings_for_uri(
         abstract_text: String::new(),
         service_level: None,
         max_features: (service == Service::Wfs).then_some(0),
+        feature_bounding: false,
     })
 }
 
@@ -495,6 +496,7 @@ mod tests {
             abstract_text: String::new(),
             service_level: Some("COMPLETE".into()),
             max_features: Some(10),
+            feature_bounding: false,
         };
         assert!(level_denial(&c, Some(&s)).is_none());
         let mut basic = s.clone();
@@ -523,6 +525,7 @@ mod tests {
                     abstract_text: "GLOBAL".into(),
                     service_level: Some("BASIC".into()),
                     max_features: Some(5),
+                    feature_bounding: false,
                 })
             }
         }
@@ -590,6 +593,7 @@ mod tests {
                     abstract_text: String::new(),
                     service_level: None,
                     max_features: None,
+                    feature_bounding: false,
                 })
             }
         }

@@ -10,9 +10,9 @@ const CITY: BundleGridSet = { name: 'city-5186', epsg: 5186, originX: -30000, or
 
 describe('settings beyond the catalog', () => {
   it('maps service settings, including GeoServer\'s abstrct spelling', () => {
-    const geoserver = serviceFromRest('wfs', { wfs: { enabled: true, name: 'WFS', title: 'Roads', abstrct: 'All roads', serviceLevel: 'COMPLETE', maxFeatures: 1000, foo: 1 } });
-    assert.deepEqual(geoserver, { service: 'wfs', enabled: true, title: 'Roads', abstract: 'All roads', serviceLevel: 'COMPLETE', maxFeatures: 1000 });
-    assert.deepEqual(serviceDocument(geoserver!, 'tastegeo'), { wfs: { enabled: true, title: 'Roads', abstract: 'All roads', serviceLevel: 'COMPLETE', maxFeatures: 1000 } });
+    const geoserver = serviceFromRest('wfs', { wfs: { enabled: true, name: 'WFS', title: 'Roads', abstrct: 'All roads', serviceLevel: 'COMPLETE', maxFeatures: 1000, featureBounding: true, foo: 1 } });
+    assert.deepEqual(geoserver, { service: 'wfs', enabled: true, title: 'Roads', abstract: 'All roads', serviceLevel: 'COMPLETE', maxFeatures: 1000, featureBounding: true });
+    assert.deepEqual(serviceDocument(geoserver!, 'tastegeo'), { wfs: { enabled: true, title: 'Roads', abstract: 'All roads', serviceLevel: 'COMPLETE', maxFeatures: 1000, featureBounding: true } });
     const wms = serviceFromRest('wms', { wms: { enabled: false, title: '', abstract: 'Maps' } });
     assert.deepEqual(serviceDocument(wms!, 'geoserver'), { wms: { enabled: false, abstrct: 'Maps' } });
     assert.equal(serviceFromRest('wcs', null), null);

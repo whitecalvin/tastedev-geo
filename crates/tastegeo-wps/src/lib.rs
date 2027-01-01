@@ -92,7 +92,7 @@ impl WpsException {
     #[must_use]
     pub fn response(&self) -> WpsResponse {
         let mut body = format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"{OWS_NS}\" version=\"1.1.0\" xml:lang=\"en\"><ows:Exception exceptionCode=\"{}\"",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"{OWS_NS}\" version=\"1.1.0\" xml:lang=\"en-US\"><ows:Exception exceptionCode=\"{}\"",
             self.code
         );
         if let Some(locator) = &self.locator {
@@ -703,7 +703,14 @@ pub fn parse_kvp(query: &[u8]) -> Result<WpsRequest, WpsException> {
         ));
     }
     match request.to_ascii_lowercase().as_str() {
-        "getcapabilities" => Ok(WpsRequest::GetCapabilities),
+        "getcapabilities" => {
+            negotiate_version(
+                get("acceptversions")
+                    .into_iter()
+                    .flat_map(|list| list.split(',')),
+            )?;
+            Ok(WpsRequest::GetCapabilities)
+        }
         "describeprocess" => {
             let identifier =
                 get("identifier").ok_or_else(|| WpsException::missing("identifier"))?;
@@ -766,6 +773,22 @@ pub fn parse_kvp(query: &[u8]) -> Result<WpsRequest, WpsException> {
     }
 }
 
+/// Refuses a `GetCapabilities` whose `AcceptVersions` leave 1.0.0 out. No version accepts any.
+fn negotiate_version<'a>(accepted: impl Iterator<Item = &'a str>) -> Result<(), WpsException> {
+    let mut accepted = accepted
+        .map(str::trim)
+        .filter(|one| !one.is_empty())
+        .peekable();
+    if accepted.peek().is_some() && !accepted.any(|one| one == "1.0.0") {
+        return Err(WpsException {
+            code: "VersionNegotiationFailed",
+            locator: Some("AcceptVersions".into()),
+            message: "only WPS 1.0.0 is offered".into(),
+        });
+    }
+    Ok(())
+}
+
 fn local(name: &[u8]) -> String {
     let name = String::from_utf8_lossy(name);
     name.rsplit(':').next().unwrap_or(&name).to_owned()
@@ -806,6 +829,7 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
     let mut root = None::<String>;
     let mut identifier = None::<String>;
     let mut identifiers = Vec::new();
+    let mut versions = Vec::new();
     let mut inputs = Vec::new();
     let mut current_input = None::<String>;
     let mut complex_mime = None::<String>;
@@ -961,6 +985,7 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
                         identifier = Some(text.trim().to_owned());
                         identifiers.push(text.trim().to_owned());
                     }
+                    ("Version", Some("AcceptVersions")) => versions.push(text.trim().to_owned()),
                     ("Identifier", Some("Input")) => current_input = Some(text.trim().to_owned()),
                     ("LiteralData", Some("Data")) => {
                         let name = current_input
@@ -989,7 +1014,10 @@ pub fn parse_xml(body: &[u8], limits: &WpsLimits) -> Result<WpsRequest, WpsExcep
         }
     }
     match root.as_deref() {
-        Some("GetCapabilities") => Ok(WpsRequest::GetCapabilities),
+        Some("GetCapabilities") => {
+            negotiate_version(versions.iter().map(String::as_str))?;
+            Ok(WpsRequest::GetCapabilities)
+        }
         Some("DescribeProcess") => Ok(WpsRequest::DescribeProcess(identifiers)),
         Some("Execute") => Ok(WpsRequest::Execute(Execute {
             identifier: identifier.ok_or_else(|| WpsException::missing("Identifier"))?,
@@ -1741,7 +1769,7 @@ fn execute_response(
         }
     };
     Ok(xml(format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en\" serviceInstance=\"{}\"><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{}</ows:Identifier><ows:Title>{}</ows:Title></wps:Process><wps:Status creationTime=\"{}\"><wps:ProcessSucceeded>Process succeeded.</wps:ProcessSucceeded></wps:Status><wps:ProcessOutputs><wps:Output><ows:Identifier>result</ows:Identifier><ows:Title>result</ows:Title><wps:Data>{data}</wps:Data></wps:Output></wps:ProcessOutputs></wps:ExecuteResponse>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en-US\" serviceInstance=\"{}\"><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{}</ows:Identifier><ows:Title>{}</ows:Title></wps:Process><wps:Status creationTime=\"{}\"><wps:ProcessSucceeded>Process succeeded.</wps:ProcessSucceeded></wps:Status><wps:ProcessOutputs><wps:Output><ows:Identifier>result</ows:Identifier><ows:Title>result</ows:Title><wps:Data>{data}</wps:Data></wps:Output></wps:ProcessOutputs></wps:ExecuteResponse>",
         escape(&format!(
             "{online_resource}?service=WPS&request=GetCapabilities"
         )),
@@ -1821,7 +1849,7 @@ pub fn download_document(
         ),
     };
     xml(format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en\" serviceInstance=\"{}\"{}><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{DOWNLOAD_PROCESS}</ows:Identifier><ows:Title>Download</ows:Title></wps:Process><wps:Status creationTime=\"{}\"><wps:ProcessSucceeded>Process succeeded.</wps:ProcessSucceeded></wps:Status><wps:ProcessOutputs><wps:Output><ows:Identifier>result</ows:Identifier><ows:Title>result</ows:Title>{data}</wps:Output></wps:ProcessOutputs></wps:ExecuteResponse>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en-US\" serviceInstance=\"{}\"{}><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{DOWNLOAD_PROCESS}</ows:Identifier><ows:Title>Download</ows:Title></wps:Process><wps:Status creationTime=\"{}\"><wps:ProcessSucceeded>Process succeeded.</wps:ProcessSucceeded></wps:Status><wps:ProcessOutputs><wps:Output><ows:Identifier>result</ows:Identifier><ows:Title>result</ows:Title>{data}</wps:Output></wps:ProcessOutputs></wps:ExecuteResponse>",
         escape(&format!(
             "{online_resource}?service=WPS&request=GetCapabilities"
         )),
@@ -1880,7 +1908,7 @@ fn status_document(
 ) -> String {
     let title = process(identifier).map_or(identifier, |process| process.title);
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en\" serviceInstance=\"{}\" statusLocation=\"{}\"><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{}</ows:Identifier><ows:Title>{}</ows:Title></wps:Process><wps:Status creationTime=\"{}\">{status}</wps:Status></wps:ExecuteResponse>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ExecuteResponse xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en-US\" serviceInstance=\"{}\" statusLocation=\"{}\"><wps:Process wps:processVersion=\"1.0.0\"><ows:Identifier>{}</ows:Identifier><ows:Title>{}</ows:Title></wps:Process><wps:Status creationTime=\"{}\">{status}</wps:Status></wps:ExecuteResponse>",
         escape(&format!(
             "{online_resource}?service=WPS&request=GetCapabilities"
         )),
@@ -1904,7 +1932,7 @@ fn escape(text: &str) -> String {
 fn capabilities(online_resource: &str) -> String {
     let href = escape(online_resource);
     let mut out = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:Capabilities xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en\"><ows:ServiceIdentification><ows:Title>TASTEGEO Web Processing Service</ows:Title><ows:Abstract>Geometry processes compatible with GeoServer's JTS processes.</ows:Abstract><ows:ServiceType>WPS</ows:ServiceType><ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion></ows:ServiceIdentification><ows:OperationsMetadata>"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:Capabilities xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en-US\"><ows:ServiceIdentification><ows:Title>TASTEGEO Web Processing Service</ows:Title><ows:Abstract>Geometry processes compatible with GeoServer's JTS processes.</ows:Abstract><ows:ServiceType>WPS</ows:ServiceType><ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion></ows:ServiceIdentification><ows:OperationsMetadata>"
     );
     for operation in ["GetCapabilities", "DescribeProcess", "Execute"] {
         let _ = write!(
@@ -1955,7 +1983,7 @@ fn describe(identifiers: &[String]) -> Result<String, WpsException> {
         return Err(WpsException::missing("identifier"));
     }
     let mut out = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ProcessDescriptions xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en\">"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wps:ProcessDescriptions xmlns:wps=\"{WPS_NS}\" xmlns:ows=\"{OWS_NS}\" service=\"WPS\" version=\"1.0.0\" xml:lang=\"en-US\">"
     );
     for process in wanted {
         let _ = write!(

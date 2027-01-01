@@ -762,6 +762,7 @@ async fn isolated_composite_identity_mutation_and_rollback() {
         hits_only: false,
         output_format: tastegeo_wfs::FeatureOutputFormat::GeoJson,
         csv_separator: ',',
+        feature_bounding: false,
     };
     let joined =
         tastegeo_wfs::execute_get_feature_join_stream(&catalog, &context, &join_plan, 65536)

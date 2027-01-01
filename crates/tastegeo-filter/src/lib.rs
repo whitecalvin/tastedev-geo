@@ -1280,11 +1280,57 @@ fn xml_comparison(node: &XmlNode) -> Result<Expression, FilterError> {
         "PropertyIsGreaterThanOrEqualTo" => ComparisonOperator::GreaterOrEqual,
         _ => return Err(FilterError::Unsupported),
     };
-    Ok(cql::comparison(
-        xml_value(&node.children[0])?,
-        operator,
-        xml_value(&node.children[1])?,
-    ))
+    let (left, right) = (xml_value(&node.children[0])?, xml_value(&node.children[1])?);
+    let folded = node
+        .attributes
+        .get("matchCase")
+        .is_some_and(|value| matches!(value.trim(), "false" | "0"));
+    match (operator, left, right) {
+        (
+            ComparisonOperator::Equal | ComparisonOperator::NotEqual,
+            ValueExpression::Property(property),
+            ValueExpression::Literal(tastegeo_datastore_api::Literal::String(text)),
+        )
+        | (
+            ComparisonOperator::Equal | ComparisonOperator::NotEqual,
+            ValueExpression::Literal(tastegeo_datastore_api::Literal::String(text)),
+            ValueExpression::Property(property),
+        ) if folded && has_case(&text) => {
+            let equal = Expression::Like {
+                property,
+                pattern: like_literal(&text),
+                case_sensitive: false,
+            };
+            Ok(if operator == ComparisonOperator::Equal {
+                equal
+            } else {
+                Expression::Not(Box::new(equal))
+            })
+        }
+        (operator, left, right) => Ok(cql::comparison(left, operator, right)),
+    }
+}
+
+/// Whether letter case can matter. A number, a truth value or a date may belong to a column of
+/// that type, which only an ordinary comparison reads.
+fn has_case(text: &str) -> bool {
+    text.to_lowercase() != text.to_uppercase()
+        && text.parse::<f64>().is_err()
+        && !matches!(text.to_ascii_lowercase().as_str(), "true" | "false")
+        && !text
+            .get(..10)
+            .is_some_and(tastegeo_datastore_api::is_valid_date_literal)
+}
+
+fn like_literal(text: &str) -> String {
+    let mut pattern = String::with_capacity(text.len());
+    for character in text.chars() {
+        if matches!(character, '%' | '_' | '\\') {
+            pattern.push('\\');
+        }
+        pattern.push(character);
+    }
+    pattern
 }
 
 /// A property, a literal, arithmetic or a function call.
@@ -2494,6 +2540,40 @@ mod tests {
             parse_filter_xml(deep, limits),
             Err(FilterError::LimitExceeded)
         );
+    }
+
+    #[test]
+    fn xml_equality_ignores_case_only_when_asked_and_only_for_text() {
+        let parse = |name: &str, case: &str, literal: &str| {
+            super::parse_filter_xml(
+                format!("<Filter xmlns=\"http://www.opengis.net/fes/2.0\"><{name}{case}><ValueReference>name</ValueReference><Literal>{literal}</Literal></{name}></Filter>").as_bytes(),
+                super::FilterLimits::default(),
+            )
+            .unwrap()
+        };
+        let like = super::Expression::Like {
+            property: "name".into(),
+            pattern: "50\\% Off".into(),
+            case_sensitive: false,
+        };
+        let off = " matchCase=\"false\"";
+        assert_eq!(parse("PropertyIsEqualTo", off, "50% Off"), like);
+        assert_eq!(
+            parse("PropertyIsNotEqualTo", off, "50% Off"),
+            super::Expression::Not(Box::new(like))
+        );
+        for (case, literal) in [
+            ("", "Main"),
+            (" matchCase=\"true\"", "Main"),
+            (off, "1e5"),
+            (off, "true"),
+            (off, "2006-06-28T05:28:00Z"),
+        ] {
+            assert!(matches!(
+                parse("PropertyIsEqualTo", case, literal),
+                super::Expression::Compare { .. }
+            ));
+        }
     }
 
     #[test]

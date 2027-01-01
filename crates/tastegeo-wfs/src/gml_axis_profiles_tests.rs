@@ -151,3 +151,46 @@ fn gml_crs84_uri_metadata_follows_protocol_and_requested_form() {
         }
     }
 }
+
+#[test]
+fn feature_bounding_writes_each_features_own_bounds() {
+    let line = Geometry::LineString(vec![Coordinate::xy(126.0, 36.0), Coordinate::xy(128.0, 37.5)]);
+    for (version, bounds) in [
+        ("1.0.0", "<gml:boundedBy><gml:Box srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\"><gml:coordinates decimal=\".\" cs=\",\" ts=\" \">126,36 128,37.5</gml:coordinates></gml:Box></gml:boundedBy>"),
+        ("1.1.0", "<gml:boundedBy><gml:Envelope srsName=\"urn:x-ogc:def:crs:EPSG:4326\" srsDimension=\"2\"><gml:lowerCorner>36 126</gml:lowerCorner><gml:upperCorner>37.5 128</gml:upperCorner></gml:Envelope></gml:boundedBy>"),
+        ("2.0.0", "<gml:boundedBy><gml:Envelope srsName=\"urn:ogc:def:crs:EPSG::4326\" srsDimension=\"2\"><gml:lowerCorner>36 126</gml:lowerCorner><gml:upperCorner>37.5 128</gml:upperCorner></gml:Envelope></gml:boundedBy>"),
+    ] {
+        let (mut plan, mut schema, feature) = fixture(version, None, line.clone());
+        assert!(!encode_gml_feature(&plan, &schema, &feature).unwrap().contains("boundedBy"));
+        plan.feature_bounding = true;
+        let xml = encode_gml_feature(&plan, &schema, &feature).unwrap();
+        assert_eq!(xml.matches(bounds).count(), 1, "{xml}");
+        assert!(xml.find("boundedBy").unwrap() < xml.find("<demo:").map_or(usize::MAX, |start| {
+            start + 1 + xml[start + 1..].find("<demo:").unwrap()
+        }), "{xml}");
+        let mut empty = feature.clone();
+        empty.values.insert("geom".into(), Value::Null);
+        schema.attributes.iter_mut().for_each(|one| one.nullable = true);
+        assert!(!encode_gml_feature(&plan, &schema, &empty).unwrap().contains("boundedBy"));
+        // A `boundedBy` column without a value is filled in, one with a value is kept.
+        let mut column = schema.attributes[0].clone();
+        column.name = "boundedBy".into();
+        schema.attributes.insert(0, column);
+        let xml = encode_gml_feature(&plan, &schema, &feature).unwrap();
+        assert_eq!(xml.matches("<gml:boundedBy>").count(), 1, "{xml}");
+        assert!(xml.contains(bounds), "{xml}");
+        let mut own = feature.clone();
+        own.values.insert("boundedBy".into(), Value::Geometry(Geometry::Point(Some(Coordinate::xy(1.0, 2.0)))));
+        let xml = encode_gml_feature(&plan, &schema, &own).unwrap();
+        assert_eq!(xml.matches("<gml:boundedBy>").count(), 1, "{xml}");
+        assert!(!xml.contains(bounds), "{xml}");
+    }
+    let (_, schema, feature) = fixture("2.0.0", None, line);
+    for bounding in [false, true] {
+        let json: serde_json::Value = serde_json::from_slice(
+            &encode_geojson_feature(&schema, &feature, SchemaEncodingProfile::ExplicitApplicationSchema, bounding).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(json.get("bbox"), bounding.then(|| serde_json::json!([126.0, 36.0, 128.0, 37.5])).as_ref());
+    }
+}

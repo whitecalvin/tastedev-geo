@@ -465,3 +465,32 @@ fn stored_executions_are_read_from_xml_and_kvp_and_get_status_documents() {
         .contains("statusSupported=\"true\" storeSupported=\"true\"")
     );
 }
+
+#[test]
+fn capabilities_negotiate_the_version() {
+    for (list, accepted) in [
+        ("1.0.0", true),
+        ("", true),
+        ("2.0.0,1.0.0", true),
+        ("3.0.0", false),
+    ] {
+        let kvp = parse_kvp(
+            format!("service=WPS&request=GetCapabilities&AcceptVersions={list}").as_bytes(),
+        );
+        let versions = list
+            .split(',')
+            .filter(|one| !one.is_empty())
+            .flat_map(|one| ["<ows:Version>", one, "</ows:Version>"])
+            .collect::<String>();
+        let xml = parse_xml(
+            format!("<wps:GetCapabilities xmlns:wps=\"http://www.opengis.net/wps/1.0.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" service=\"WPS\"><wps:AcceptVersions>{versions}</wps:AcceptVersions></wps:GetCapabilities>").as_bytes(),
+            &WpsLimits::default(),
+        );
+        for parsed in [kvp, xml] {
+            match parsed {
+                Ok(request) => assert!(accepted && request == WpsRequest::GetCapabilities),
+                Err(error) => assert!(!accepted && error.code == "VersionNegotiationFailed"),
+            }
+        }
+    }
+}

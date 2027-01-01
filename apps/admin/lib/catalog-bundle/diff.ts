@@ -46,7 +46,7 @@ function itemsOf(bundle: CatalogBundle): Record<PlanCategory, Item[]> {
       key: nameKey(one.workspace, one.name),
       fields: { title: one.title, members: one.members.map((member) => `${member.layer}|${member.style ? localName(member.style) : ''}`) },
     })),
-    service: bundle.services.map((one) => ({ key: one.service.toUpperCase(), fields: { enabled: one.enabled, title: one.title, abstract: one.abstract, serviceLevel: one.serviceLevel, maxFeatures: one.maxFeatures } })),
+    service: bundle.services.map((one) => ({ key: one.service.toUpperCase(), fields: { enabled: one.enabled, title: one.title, abstract: one.abstract, serviceLevel: one.serviceLevel, maxFeatures: one.maxFeatures, featureBounding: one.featureBounding ?? null } })),
     gridset: bundle.gridSets.map((one) => ({ key: one.name, fields: { epsg: one.epsg, originX: one.originX, originY: one.originY, tilesWide: one.tilesWide, tilesHigh: one.tilesHigh, resolution: one.resolution, maxLevel: one.maxLevel } })),
     tilelayer: bundle.tileLayers.map((one) => ({ key: one.layer, fields: { expireSeconds: one.expireSeconds, quotaBytes: one.quotaBytes } })),
     datarule: bundle.dataRules.map((one) => ({ key: one.rule, fields: { roles: one.roles } })),

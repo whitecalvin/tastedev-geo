@@ -247,6 +247,7 @@ pub struct GmlOutputCrs {
     pub axis_order: tastegeo_crs::AxisOrder,
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Debug, PartialEq)]
 pub struct GetFeaturePlan {
     pub schema_encoding: SchemaEncodingProfile,
@@ -280,6 +281,8 @@ pub struct GetFeaturePlan {
     pub hits_next_url: Option<String>,
     /// WFS 2.0 previous-page link for a non-zero result offset.
     pub previous_url: Option<String>,
+    /// Writes each feature's own bounds (`GeoServer`'s `featureBounding` service setting).
+    pub feature_bounding: bool,
 }
 
 /// A bounded WFS 2.0 property-value query lowered to the shared feature read path.
@@ -317,6 +320,8 @@ pub struct GetFeatureJoinPlan {
     pub hits_only: bool,
     pub output_format: FeatureOutputFormat,
     pub csv_separator: char,
+    /// See [`GetFeaturePlan::feature_bounding`].
+    pub feature_bounding: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1613,6 +1618,7 @@ fn get_feature_with_lock_queries(
                     application_schema_url: None,
                     hits_next_url: None,
                     previous_url: None,
+                    feature_bounding: false,
                 },
                 query,
             })
@@ -6736,6 +6742,7 @@ pub fn plan_get_feature_join(
         hits_only: result_type.eq_ignore_ascii_case("hits"),
         output_format,
         csv_separator,
+        feature_bounding: false,
     })
 }
 
@@ -8069,6 +8076,7 @@ fn plan_feature_request(
         application_schema_url: None,
         hits_next_url: None,
         previous_url: None,
+        feature_bounding: false,
     })
 }
 
@@ -9941,7 +9949,12 @@ fn encode_joined_geojson_feature(
         {
             output_schema.crs = Some(output_crs);
         }
-        let encoded = encode_geojson_feature(&output_schema, &member.feature, *encoding)?;
+        let encoded = encode_geojson_feature(
+            &output_schema,
+            &member.feature,
+            *encoding,
+            plan.feature_bounding,
+        )?;
         let document = serde_json::from_slice(&encoded).map_err(|_| WfsError::InvalidQuery)?;
         members.insert(source.alias.clone(), document);
     }
@@ -9993,6 +10006,7 @@ fn encode_joined_feature(
             application_schema_url: None,
             hits_next_url: None,
             previous_url: None,
+            feature_bounding: plan.feature_bounding,
         };
         let mut output_schema = projected_join_schema(source, schema)?;
         if output_schema.geometry_attribute.is_some()
@@ -10215,6 +10229,7 @@ pub async fn execute_get_feature_stream<S: VectorStore + ?Sized>(
                                 &state.validation_schema,
                                 &feature,
                                 state.plan.schema_encoding,
+                                state.plan.feature_bounding,
                             )?,
                             FeatureOutputFormat::Csv => encode_csv_feature(
                                 &state.validation_schema,
@@ -10660,6 +10675,7 @@ pub async fn execute_get_feature_query_set_stream<S: VectorStore + ?Sized>(
                                 &group.validation_schema,
                                 &feature,
                                 group.plan.schema_encoding,
+                                group.plan.feature_bounding,
                             )?,
                             FeatureOutputFormat::Gml => {
                                 encode_gml_feature(&group.plan, &group.validation_schema, &feature)?
@@ -11322,7 +11338,8 @@ fn serialize_geojson(
         return Err(WfsError::OutputLimit);
     }
     for (index, feature) in features.iter().enumerate() {
-        let encoded = encode_geojson_feature(schema, feature, plan.schema_encoding)?;
+        let encoded =
+            encode_geojson_feature(schema, feature, plan.schema_encoding, plan.feature_bounding)?;
         if index > 0 {
             append_bounded(&mut body, b",", limit)?;
         }
@@ -11374,6 +11391,7 @@ fn encode_geojson_feature(
     schema: &FeatureType,
     feature: &Feature,
     profile: SchemaEncodingProfile,
+    bounding: bool,
 ) -> Result<Vec<u8>, WfsError> {
     let geometry = schema
         .geometry_attribute
@@ -11413,6 +11431,10 @@ fn encode_geojson_feature(
     });
     if let Some(name) = &schema.geometry_attribute {
         document["geometry_name"] = name.clone().into();
+    }
+    if bounding && let Some(bounds) = feature_bounds(schema, feature) {
+        document["bbox"] =
+            serde_json::json!([bounds.min_x, bounds.min_y, bounds.max_x, bounds.max_y]);
     }
     serde_json::to_vec(&document).map_err(|_| WfsError::InvalidQuery)
 }
@@ -11657,6 +11679,7 @@ fn serialize_gml_with_lock(
     })
 }
 
+#[allow(clippy::too_many_lines)]
 fn encode_gml_feature(
     plan: &GetFeaturePlan,
     schema: &FeatureType,
@@ -11719,7 +11742,22 @@ fn encode_gml_feature(
     // GeoServer's generated GML 3 feature binding emits the inherited name before
     // application properties. Keep the source schema/order intact for JSON and
     // writes; explicit application schemas retain their declared sequence.
+    // The GML base type puts `boundedBy` after the inherited properties and before the
+    // application's own. A null `boundedBy` column is filled in, a set one is kept.
+    let declared_bounds = schema.attributes.iter().any(|one| one.name == "boundedBy")
+        && !matches!(feature.values.get("boundedBy"), None | Some(Value::Null));
+    let mut bounds = (plan.feature_bounding && !declared_bounds)
+        .then(|| feature_bounds(schema, feature))
+        .flatten();
     for attribute in ordered_gml_attributes(plan, schema) {
+        let inherited = generated_gml_name(plan, attribute)
+            || (uses_gml_intrinsics && gml_intrinsic_property(&attribute.name));
+        if let Some(own) = bounds.take_if(|_| !inherited || attribute.name == "boundedBy") {
+            write_gml_bounded_by(&mut xml, plan, schema, own);
+            if attribute.name == "boundedBy" {
+                continue;
+            }
+        }
         if attribute.nullable
             && matches!(
                 feature.values.get(&attribute.name),
@@ -11733,8 +11771,7 @@ fn encode_gml_feature(
             }
             continue;
         }
-        let attribute_prefix = if generated_gml_name(plan, attribute)
-            || (uses_gml_intrinsics && gml_intrinsic_property(&attribute.name))
+        let attribute_prefix = if inherited
             || (plan.version == V100 && gml_100_global_property_reference(attribute).is_some())
         {
             "gml"
@@ -11767,6 +11804,62 @@ fn encode_gml_feature(
         xml.push_str("></wfs:member>");
     }
     Ok(xml)
+}
+
+/// The bounds of every geometry a feature publishes, in the output CRS's XY order.
+fn feature_bounds(schema: &FeatureType, feature: &Feature) -> Option<Envelope> {
+    schema
+        .attributes
+        .iter()
+        .filter_map(|attribute| match feature.values.get(&attribute.name) {
+            Some(Value::Geometry(geometry)) => geometry.envelope(),
+            _ => None,
+        })
+        .reduce(|all, one| {
+            all.expand(one.min_x, one.min_y)
+                .expand(one.max_x, one.max_y)
+        })
+}
+
+fn write_gml_bounded_by(
+    xml: &mut String,
+    plan: &GetFeaturePlan,
+    schema: &FeatureType,
+    bounds: Envelope,
+) {
+    let profile = effective_gml_crs(plan, schema.crs);
+    let axis = profile
+        .as_ref()
+        .map_or(tastegeo_crs::AxisOrder::EastNorth, |profile| {
+            profile.axis_order
+        });
+    xml.push_str("<gml:boundedBy>");
+    if plan.version == V100 {
+        gml2_box(xml, bounds, plan.output_crs.or(schema.crs), axis);
+    } else {
+        xml.push_str("<gml:Envelope");
+        if let Some(profile) = &profile {
+            xml.push_str(" srsName=\"");
+            escape_xml(xml, &profile.srs_name);
+            xml.push('"');
+        }
+        xml.push_str(" srsDimension=\"2\">");
+        for (name, x, y) in [
+            ("lowerCorner", bounds.min_x, bounds.min_y),
+            ("upperCorner", bounds.max_x, bounds.max_y),
+        ] {
+            let (first, second) = axis.encode(tastegeo_geometry::Coordinate::xy(x, y));
+            write!(
+                xml,
+                "<gml:{name}>{} {}</gml:{name}>",
+                gml_ordinate(first),
+                gml_ordinate(second)
+            )
+            .expect("writing to String cannot fail");
+        }
+        xml.push_str("</gml:Envelope>");
+    }
+    xml.push_str("</gml:boundedBy>");
 }
 
 fn explicit_gml_nulls(plan: &GetFeaturePlan) -> bool {
@@ -12041,6 +12134,15 @@ fn gml2_bounded_by(
         output.push_str("<gml:null>unknown</gml:null>");
         return;
     };
+    gml2_box(output, envelope, crs, axis);
+}
+
+fn gml2_box(
+    output: &mut String,
+    envelope: Envelope,
+    crs: Option<tastegeo_crs::CrsId>,
+    axis: tastegeo_crs::AxisOrder,
+) {
     output.push_str("<gml:Box");
     if let Some(srs_name) = gml_srs_name(crs, V100) {
         output.push_str(" srsName=\"");
@@ -14653,6 +14755,7 @@ mod tests {
                 &described.feature_types[0].schema,
                 &feature,
                 SchemaEncodingProfile::ExplicitApplicationSchema,
+                false,
             )
             .unwrap();
             let decoded: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
@@ -21681,6 +21784,7 @@ mod tests {
             application_schema_url: None,
             hits_next_url: None,
             previous_url: None,
+            feature_bounding: false,
         };
         let mut postgis_feature = features[0].clone();
         postgis_feature.values.insert(
