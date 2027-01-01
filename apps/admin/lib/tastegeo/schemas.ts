@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ResourceId } from './resources';
-import { isStyleResource } from './resources';
+import { isExternalStore, isStyleResource } from './resources';
+import { REDACTED } from './resource-forms';
 import { k, kf } from '@/lib/i18n/format';
 import { isMbStyle } from './style-format';
 
@@ -28,8 +29,13 @@ export function validateResourcePayload(resource: ResourceId, value: unknown): u
   const wrapper: Record<ResourceId, string> = {
     workspaces: 'workspace', namespaces: 'namespace', datastores: 'dataStore', 'feature-types': 'featureType',
     layers: 'layer', styles: 'style', 'global-styles': 'style', 'layer-groups': 'layerGroup', 'global-layer-groups': 'layerGroup', 'coverage-stores': 'coverageStore', coverages: 'coverage',
+    'wms-stores': 'wmsStore', 'wms-layers': 'wmsLayer', 'wfs-stores': 'wfsStore', 'url-checks': 'regexUrlCheck',
   };
-  return jsonObject.refine((object) => object[wrapper[resource]] && typeof object[wrapper[resource]] === 'object', kf('{0} wrapper가 필요합니다.', wrapper[resource])).parse(value);
+  const document = jsonObject.refine((object) => object[wrapper[resource]] && typeof object[wrapper[resource]] === 'object', kf('{0} wrapper가 필요합니다.', wrapper[resource])).parse(value);
+  if (!isExternalStore(resource)) return document;
+  // 서버가 가린 주소를 그대로 돌려보내지 않는다 — 빠지면 서버가 지금 주소를 유지한다.
+  const { capabilitiesURL, ...store } = document[wrapper[resource]] as Record<string, unknown>;
+  return { ...document, [wrapper[resource]]: capabilitiesURL === REDACTED ? store : { ...store, capabilitiesURL } };
 }
 
 export const dangerConfirmationSchema = z.object({ confirmation: z.enum(['RELOAD', 'RESET']) });

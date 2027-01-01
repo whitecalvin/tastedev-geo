@@ -13,6 +13,12 @@ describe('mutation validation', () => {
     assert.throws(() => validateResourcePayload('workspaces', { name: 'demo' }));
   });
 
+  it('never sends the redacted address of an external store back', () => {
+    assert.deepEqual(validateResourcePayload('wms-stores', { wmsStore: { name: 'remote', capabilitiesURL: '[redacted]' } }), { wmsStore: { name: 'remote' } });
+    const changed = { wfsStore: { name: 'remote', capabilitiesURL: 'https://example.com/wfs' } };
+    assert.deepEqual(validateResourcePayload('wfs-stores', changed), changed);
+  });
+
   it('rejects non-SLD style text', () => {
     assert.throws(() => validateResourcePayload('styles', '<xml>not a style document with enough text</xml>'));
   });

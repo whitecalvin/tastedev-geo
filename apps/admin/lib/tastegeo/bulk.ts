@@ -60,6 +60,8 @@ export function recurseHint(resource: ResourceId): string | null {
     case 'workspaces': return k('워크스페이스 안의 저장소 · 레이어 · 스타일까지 지웁니다.');
     case 'datastores': case 'coverage-stores': return k('저장소에 딸린 피처 타입 · 커버리지와 레이어까지 지웁니다.');
     case 'feature-types': case 'coverages': return k('이것으로 게시한 레이어까지 지웁니다.');
+    case 'wms-stores': case 'wfs-stores': return k('외부 저장소로 게시한 레이어까지 지웁니다.');
+    case 'wms-layers': return k('외부 WMS 레이어는 게시한 레이어와 함께 지워야 합니다.');
     case 'layers': return k('레이어의 원본(피처 타입 · 커버리지)까지 지웁니다.');
     default: return null;
   }

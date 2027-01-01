@@ -4139,6 +4139,8 @@ pub enum StoreMutationError {
     UnsupportedType,
     #[error("invalid secret reference")]
     InvalidSecretReference,
+    #[error("location is not allowed by any enabled URL check")]
+    LocationNotAllowed,
     #[error("invalid datastore")]
     Invalid,
     #[error("datastore is referenced")]
@@ -25696,6 +25698,34 @@ fn without_external_wms_store(
     Ok(next)
 }
 
+/// Says why an external WMS/WFS store was refused, without repeating the submitted location.
+fn external_store_failure(error: &StoreMutationError) -> Response {
+    match error {
+        StoreMutationError::WorkspaceNotFound | StoreMutationError::NotFound => {
+            StatusCode::NOT_FOUND.into_response()
+        }
+        StoreMutationError::Conflict => StatusCode::CONFLICT.into_response(),
+        StoreMutationError::LocationNotAllowed => (
+            StatusCode::BAD_REQUEST,
+            "capabilities URL is not allowed by any enabled URL check",
+        )
+            .into_response(),
+        StoreMutationError::InvalidSecretReference => {
+            (StatusCode::BAD_REQUEST, "invalid credential reference").into_response()
+        }
+        StoreMutationError::Invalid => (
+            StatusCode::BAD_REQUEST,
+            "external service capabilities cannot be published",
+        )
+            .into_response(),
+        _ => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "external service or its credential is unavailable",
+        )
+            .into_response(),
+    }
+}
+
 async fn apply_external_wms_discovery(
     state: &AppState,
     runtime: &Arc<ReloadableOwsHandler>,
@@ -25706,6 +25736,9 @@ async fn apply_external_wms_discovery(
     replace: bool,
 ) -> Result<u64, StoreMutationError> {
     let _guard = state.catalog_mutation_gate.lock().await;
+    if !catalog_preconditions::matches(state) {
+        return Err(StoreMutationError::Unavailable);
+    }
     let Some(rebuilder) = &state.catalog_rebuilder else {
         return Err(StoreMutationError::Unavailable);
     };
@@ -25747,7 +25780,7 @@ async fn apply_external_wms_discovery(
         )
     };
     if !current.url_checks.confirms(&location) {
-        return Err(StoreMutationError::Invalid);
+        return Err(StoreMutationError::LocationNotAllowed);
     }
     let credential = credential_reference
         .map(tastegeo_catalog::SecretReference::environment)
@@ -25872,14 +25905,7 @@ async fn rest_create_wms_store(
             );
             rest_mutation_response(StatusCode::CREATED, generation)
         }
-        Err(StoreMutationError::WorkspaceNotFound | StoreMutationError::NotFound) => {
-            StatusCode::NOT_FOUND.into_response()
-        }
-        Err(StoreMutationError::Conflict) => StatusCode::CONFLICT.into_response(),
-        Err(StoreMutationError::Invalid | StoreMutationError::InvalidSecretReference) => {
-            StatusCode::BAD_REQUEST.into_response()
-        }
-        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(error) => external_store_failure(&error),
     }
 }
 
@@ -25953,11 +25979,7 @@ async fn rest_update_wms_store(
             );
             rest_mutation_response(StatusCode::OK, generation)
         }
-        Err(StoreMutationError::NotFound) => StatusCode::NOT_FOUND.into_response(),
-        Err(StoreMutationError::Invalid | StoreMutationError::InvalidSecretReference) => {
-            StatusCode::BAD_REQUEST.into_response()
-        }
-        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(error) => external_store_failure(&error),
     }
 }
 
@@ -26704,6 +26726,9 @@ async fn apply_external_wfs_discovery(
     replace: bool,
 ) -> Result<u64, StoreMutationError> {
     let _guard = state.catalog_mutation_gate.lock().await;
+    if !catalog_preconditions::matches(state) {
+        return Err(StoreMutationError::Unavailable);
+    }
     let Some(rebuilder) = &state.catalog_rebuilder else {
         return Err(StoreMutationError::Unavailable);
     };
@@ -26744,7 +26769,7 @@ async fn apply_external_wfs_discovery(
         )
     };
     if !current.url_checks.confirms(&location) {
-        return Err(StoreMutationError::Invalid);
+        return Err(StoreMutationError::LocationNotAllowed);
     }
     let credential = credential_reference
         .map(tastegeo_catalog::SecretReference::environment)
@@ -26987,14 +27012,7 @@ async fn rest_create_wfs_store(
             );
             rest_mutation_response(StatusCode::CREATED, generation)
         }
-        Err(StoreMutationError::WorkspaceNotFound | StoreMutationError::NotFound) => {
-            StatusCode::NOT_FOUND.into_response()
-        }
-        Err(StoreMutationError::Conflict) => StatusCode::CONFLICT.into_response(),
-        Err(StoreMutationError::Invalid | StoreMutationError::InvalidSecretReference) => {
-            StatusCode::BAD_REQUEST.into_response()
-        }
-        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(error) => external_store_failure(&error),
     }
 }
 
@@ -27068,11 +27086,7 @@ async fn rest_update_wfs_store(
             );
             rest_mutation_response(StatusCode::OK, generation)
         }
-        Err(StoreMutationError::NotFound) => StatusCode::NOT_FOUND.into_response(),
-        Err(StoreMutationError::Invalid | StoreMutationError::InvalidSecretReference) => {
-            StatusCode::BAD_REQUEST.into_response()
-        }
-        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(error) => external_store_failure(&error),
     }
 }
 
@@ -48291,11 +48305,23 @@ mod tests {
             )
             .await
             .unwrap();
+        assert!(fetched.headers().contains_key("x-tastegeo-catalog-version"));
         let fetched = to_bytes(fetched.into_body(), 4096).await.unwrap();
         let fetched: serde_json::Value = serde_json::from_slice(&fetched).unwrap();
         assert_eq!(fetched["regexUrlCheck"]["name"], "remote-web");
         assert_eq!(fetched["regexUrlCheck"]["enabled"], true);
 
+        let stale = app
+            .clone()
+            .oneshot(
+                Request::delete("/rest/urlchecks/remote-web.json")
+                    .header("x-tastegeo-catalog-version", "stale:0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(stale.status(), StatusCode::PRECONDITION_FAILED);
         let generation = runtime.generation();
         let invalid = app
             .clone()
@@ -54499,18 +54525,31 @@ cellsize 1
                     OwsBootstrapLimits::default(),
                 ))),
         );
-        let rejected = create_app
-            .oneshot(
-                Request::post("/rest/workspaces/demo/wmsstores.json")
-                    .header("content-type", "application/json")
-                    .body(Body::from(
-                        r#"{"wmsStore":{"name":"blocked","type":"Web Map Server","capabilitiesURL":"http://127.0.0.1/private"}}"#,
-                    ))
-                    .unwrap(),
-            )
+        let blocked = |version: Option<&str>| {
+            let mut request = Request::post("/rest/workspaces/demo/wmsstores.json")
+                .header("content-type", "application/json");
+            if let Some(version) = version {
+                request = request.header("x-tastegeo-catalog-version", version);
+            }
+            request
+                .body(Body::from(
+                    r#"{"wmsStore":{"name":"blocked","type":"Web Map Server","capabilitiesURL":"http://127.0.0.1/private"}}"#,
+                ))
+                .unwrap()
+        };
+        let stale = create_app
+            .clone()
+            .oneshot(blocked(Some("stale:0")))
             .await
             .unwrap();
+        assert_eq!(stale.status(), StatusCode::PRECONDITION_FAILED);
+        let rejected = create_app.oneshot(blocked(None)).await.unwrap();
         assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+        let reason = to_bytes(rejected.into_body(), 4096).await.unwrap();
+        assert_eq!(
+            &reason[..],
+            b"capabilities URL is not allowed by any enabled URL check"
+        );
         assert_eq!(runtime.generation(), 1);
         assert!(
             !runtime
@@ -54800,18 +54839,31 @@ cellsize 1
                     OwsBootstrapLimits::default(),
                 ))),
         );
-        let rejected = create_app
-            .oneshot(
-                Request::post("/rest/workspaces/demo/wfsstores.json")
-                    .header("content-type", "application/json")
-                    .body(Body::from(
-                        r#"{"wfsStore":{"name":"blocked","type":"Web Feature Server","capabilitiesURL":"http://127.0.0.1/private"}}"#,
-                    ))
-                    .unwrap(),
-            )
+        let blocked = |version: Option<&str>| {
+            let mut request = Request::post("/rest/workspaces/demo/wfsstores.json")
+                .header("content-type", "application/json");
+            if let Some(version) = version {
+                request = request.header("x-tastegeo-catalog-version", version);
+            }
+            request
+                .body(Body::from(
+                    r#"{"wfsStore":{"name":"blocked","type":"Web Feature Server","capabilitiesURL":"http://127.0.0.1/private"}}"#,
+                ))
+                .unwrap()
+        };
+        let stale = create_app
+            .clone()
+            .oneshot(blocked(Some("stale:0")))
             .await
             .unwrap();
+        assert_eq!(stale.status(), StatusCode::PRECONDITION_FAILED);
+        let rejected = create_app.oneshot(blocked(None)).await.unwrap();
         assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+        let reason = to_bytes(rejected.into_body(), 4096).await.unwrap();
+        assert_eq!(
+            &reason[..],
+            b"capabilities URL is not allowed by any enabled URL check"
+        );
         assert_eq!(runtime.generation(), 1);
         assert!(
             !runtime

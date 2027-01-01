@@ -1,4 +1,4 @@
-import { catalogGuard, catalogueHeaders } from '@/lib/tastegeo/catalog-guard';
+import { catalogGuard, catalogueHeaders, writeConnection } from '@/lib/tastegeo/catalog-guard';
 import { audited, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { createResourcePath, isResourceId, isStyleResource, resourcePath, resourceDefinitions } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
@@ -20,7 +20,9 @@ export async function GET(request: Request, context: { params: Promise<{ resourc
   try {
     const { resource } = await context.params;
     if (!isResourceId(resource)) return Response.json({ status: 404, code: 'NOT_FOUND', message: t('지원하지 않는 리소스입니다.'), details: [] }, { status: 404 });
-    const response = await tasteGeoRequest(resourcePath(resource, scopeFrom(request)));
+    // 외부 WMS 저장소에서 아직 게시하지 않은 레이어(components/resource-form.tsx 의 제안 목록).
+    const available = resource === 'wms-layers' && new URL(request.url).searchParams.get('list') === 'available';
+    const response = await tasteGeoRequest(resourcePath(resource, scopeFrom(request)), {}, available ? new URLSearchParams({ list: 'available' }) : undefined);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json', ...catalogueHeaders(response) } });
   } catch (error) { return apiErrorResponse(error); }
 }
@@ -43,7 +45,7 @@ async function postHandler(request: Request, context: { params: Promise<{ resour
     const wrapper = resourceDefinitions[resource].itemPath[0];
     const created = isStyle ? name : (payload as Record<string, { name?: unknown } | undefined>)?.[wrapper]?.name;
     const captured = typeof created === 'string' && created ? await captureEdit('create', resource, scope, created) : null;
-    const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { ...Object.fromEntries(guarded.headers), 'content-type': isStyle ? STYLE_CONTENT_TYPE[styleFormatOf(String(payload))] : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query, guarded.connection);
+    const response = await tasteGeoRequest(target.path, { method: 'POST', headers: { ...Object.fromEntries(guarded.headers), 'content-type': isStyle ? STYLE_CONTENT_TYPE[styleFormatOf(String(payload))] : 'application/json' }, body: isStyle ? String(payload) : JSON.stringify(payload) }, target.query, await writeConnection(resource, guarded.connection));
     if (typeof created === 'string' && created) await recordEdit('create', resource, scope, created, captured);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' } });
   } catch (error) { return apiErrorResponse(error); }

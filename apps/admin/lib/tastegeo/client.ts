@@ -14,6 +14,13 @@ import { BodyReadError, readBodyText } from '@/lib/http/bounded-body';
 // 인증 머리글은 이 앱 서버에서만 붙이고 브라우저로는 보내지 않는다.
 
 const MAX_ERROR_BODY = 4_096;
+/** 외부 저장소를 거절한 까닭 — 서버의 영문 안내를 화면 글로 바꾼다. */
+const SERVER_REASONS: Record<string, string> = {
+  'capabilities URL is not allowed by any enabled URL check': k('외부 주소 허용 규칙에 맞지 않는 주소입니다. 시스템의 「외부 주소 허용 규칙」에 먼저 등록하세요.'),
+  'external service capabilities cannot be published': k('외부 서비스를 게시하지 못했습니다. HTTPS 기능 문서 주소인지, 워크스페이스에 같은 이름의 레이어가 있는지 확인하세요.'),
+  'invalid credential reference': k('인증 환경 변수 이름이 올바르지 않습니다.'),
+  'external service or its credential is unavailable': k('외부 서비스가 응답하지 않거나, 지정한 인증 환경 변수가 서버에 없습니다.'),
+};
 /** 데이터 파일을 주고받는 요청의 제한 시간 — 서버의 올리기 제한 시간(1시간)과 같다. */
 const TRANSFER_TIMEOUT_MS = 60 * 60 * 1_000;
 /** 데이터 파일 전송 — version 은 두 연결을 쓰는 요청이 이 연결에 대해 확인한 버전(요청 머리글에는 연결 하나만 담을 수 있다). */
@@ -108,7 +115,7 @@ async function dispatchTasteGeoRequest(
       throw error;
     }
     const safeMessage = raw && !/authorization|password|token|secret/i.test(raw)
-      ? raw
+      ? SERVER_REASONS[raw] ?? raw
       : kf('TasteGeo 서버가 HTTP {0} 응답을 반환했습니다.', response.status);
     throw new TasteGeoClientError({
       status: response.status,

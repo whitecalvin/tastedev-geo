@@ -3,7 +3,8 @@ import { k, kf } from '@/lib/i18n/format';
 
 export type ResourceId =
   | 'workspaces' | 'namespaces' | 'datastores' | 'feature-types' | 'layers'
-  | 'styles' | 'global-styles' | 'layer-groups' | 'global-layer-groups' | 'coverage-stores' | 'coverages';
+  | 'styles' | 'global-styles' | 'layer-groups' | 'global-layer-groups' | 'coverage-stores' | 'coverages'
+  | 'wms-stores' | 'wms-layers' | 'wfs-stores' | 'url-checks';
 
 export type ResourceScope = 'none' | 'workspace' | 'workspace-store';
 
@@ -32,6 +33,12 @@ export const resourceDefinitions: Record<ResourceId, ResourceDefinition> = {
   'global-layer-groups': { id: 'global-layer-groups', label: k('전역 레이어 그룹'), singular: k('레이어 그룹'), scope: 'none', canCreate: true, wrapperPath: ['layerGroups', 'layerGroup'], itemPath: ['layerGroup'], sample: () => ({ layerGroup: { name: 'overview', publishables: { published: [{ name: 'workspace:layer' }] }, styles: { style: [null] } } }) },
   'coverage-stores': { id: 'coverage-stores', label: k('커버리지스토어'), singular: k('커버리지스토어'), scope: 'workspace', canCreate: true, wrapperPath: ['coverageStores', 'coverageStore'], itemPath: ['coverageStore'], sample: ({ workspace }) => ({ coverageStore: { name: 'elevation', workspace: { name: workspace ?? 'sample' }, type: 'GeoTIFF', url: 'file:data/elevation.tif' } }) },
   coverages: { id: 'coverages', label: k('커버리지'), singular: k('커버리지'), scope: 'workspace-store', canCreate: true, wrapperPath: ['coverages', 'coverage'], itemPath: ['coverage'], sample: ({ store }) => ({ coverage: { name: 'elevation', nativeName: 'elevation', srs: 'EPSG:4326', store: { name: store ?? 'elevation' } } }) },
+  // 외부 서비스 — 저장소를 등록하면 서버가 기능 문서를 읽어 그 서비스의 레이어를 모두 게시한다.
+  'wms-stores': { id: 'wms-stores', label: k('외부 WMS 저장소'), singular: k('외부 WMS 저장소'), scope: 'workspace', canCreate: true, wrapperPath: ['wmsStores', 'wmsStore'], itemPath: ['wmsStore'], sample: () => ({ wmsStore: { name: 'remote_wms', capabilitiesURL: 'https://example.com/wms?service=WMS&request=GetCapabilities' } }) },
+  'wms-layers': { id: 'wms-layers', label: k('외부 WMS 레이어'), singular: k('외부 WMS 레이어'), scope: 'workspace-store', canCreate: true, wrapperPath: ['wmsLayers', 'wmsLayer'], itemPath: ['wmsLayer'], sample: () => ({ wmsLayer: { name: 'remote_layer', nativeName: '', srs: 'EPSG:4326' } }) },
+  'wfs-stores': { id: 'wfs-stores', label: k('외부 WFS 저장소'), singular: k('외부 WFS 저장소'), scope: 'workspace', canCreate: true, wrapperPath: ['wfsStores', 'wfsStore'], itemPath: ['wfsStore'], sample: () => ({ wfsStore: { name: 'remote_wfs', capabilitiesURL: 'https://example.com/wfs?service=WFS&request=GetCapabilities' } }) },
+  // 외부 주소 허용 규칙(GeoServer 의 URL checks) — 켜 둔 규칙에 맞지 않는 외부 주소는 서버가 거절한다.
+  'url-checks': { id: 'url-checks', label: k('외부 주소 허용 규칙'), singular: k('외부 주소 허용 규칙'), scope: 'none', canCreate: true, wrapperPath: ['urlChecks', 'urlCheck'], itemPath: ['regexUrlCheck'], sample: () => ({ regexUrlCheck: { name: 'example', enabled: true, regex: 'https://example\\.com/.*' } }) },
 };
 
 export function isResourceId(value: string): value is ResourceId { return value in resourceDefinitions; }
@@ -55,6 +62,7 @@ export function resourcePath(
   else if (id === 'namespaces') base = '/rest/namespaces';
   else if (id === 'global-styles') base = '/rest/styles';
   else if (id === 'global-layer-groups') base = '/rest/layergroups';
+  else if (id === 'url-checks') base = '/rest/urlchecks';
   else {
     const workspace = segment(scope.workspace ?? '', k('워크스페이스'));
     if (id === 'datastores') base = `/rest/workspaces/${workspace}/datastores`;
@@ -63,6 +71,9 @@ export function resourcePath(
     else if (id === 'styles') base = `/rest/workspaces/${workspace}/styles`;
     else if (id === 'layer-groups') base = `/rest/workspaces/${workspace}/layergroups`;
     else if (id === 'coverage-stores') base = `/rest/workspaces/${workspace}/coveragestores`;
+    else if (id === 'wms-stores') base = `/rest/workspaces/${workspace}/wmsstores`;
+    else if (id === 'wfs-stores') base = `/rest/workspaces/${workspace}/wfsstores`;
+    else if (id === 'wms-layers') base = `/rest/workspaces/${workspace}/wmsstores/${segment(scope.store ?? '', k('외부 WMS 저장소'))}/wmslayers`;
     else base = `/rest/workspaces/${workspace}/coveragestores/${segment(scope.store ?? '', k('커버리지스토어'))}/coverages`;
   }
   if (name) {
@@ -71,6 +82,9 @@ export function resourcePath(
   }
   return `${base}.json`;
 }
+
+/** 외부 서비스 저장소인지 — 저장할 때 서버가 원격 기능 문서를 읽으므로 오래 걸릴 수 있다. */
+export function isExternalStore(id: ResourceId): boolean { return id === 'wms-stores' || id === 'wfs-stores'; }
 
 export function createResourcePath(id: ResourceId, scope: { workspace?: string; store?: string }, name?: string): { path: string; query?: URLSearchParams } {
   const path = resourcePath(id, scope).replace(/\.json$/, isStyleResource(id) ? '' : '.json');

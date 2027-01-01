@@ -20,7 +20,7 @@ const KOREAN = createTranslator('ko', null);
  */
 
 const KIND_NAMES: Record<string, string> = {
-  folder: k('폴더'), workspace: k('워크스페이스'), namespace: k('네임스페이스'), datastore: k('데이터스토어'), coveragestore: k('커버리지스토어'),
+  folder: k('폴더'), workspace: k('워크스페이스'), namespace: k('네임스페이스'), datastore: k('데이터스토어'), coveragestore: k('커버리지스토어'), wmsstore: k('외부 WMS 저장소'), wfsstore: k('외부 WFS 저장소'),
   featuretype: k('피처 타입'), coverage: k('커버리지'), layer: k('레이어'), style: k('스타일'), layergroup: k('레이어 그룹'), service: k('서비스'),
   dashboard: k('화면'), map: k('화면'), tilecache: k('화면'), status: k('화면'), settings: k('화면'), logging: k('화면'), logs: k('화면'), monitor: k('화면'), backup: k('화면'), security: k('화면'), operations: k('화면'),
 };

@@ -19,17 +19,19 @@ export { catalogHref };
 //   │     │  └─ <ds>           workspaces/<ws>/datastores/<ds>   → 피처 타입(잎)
 //   │     ├─ 커버리지스토어     workspaces/<ws>/coveragestores
 //   │     │  └─ <cs>           workspaces/<ws>/coveragestores/<cs> → 커버리지(잎)
+//   │     ├─ 외부 WMS 저장소    workspaces/<ws>/wmsstores/<store> → 외부 WMS 레이어(잎)
+//   │     ├─ 외부 WFS 저장소(잎, TASTEGEO 만)
 //   │     ├─ 레이어 · 스타일 · 레이어 그룹(잎)
 //   ├─ 네임스페이스            namespaces → <ns>(잎)
 //   ├─ 전역 스타일             styles → <style>(잎, /rest/styles)
 //   ├─ 서비스                  services → WMS · WFS · WMTS · WCS(잎)
-//   └─ 시스템                  system → 시스템 상태 · 전역 설정 · 로깅 · 보안 · 운영 작업(잎)
+//   └─ 시스템                  system → 시스템 상태 · 전역 설정 · 로깅 · 보안 · 외부 주소 허용 규칙 · 운영 작업(잎)
 // 레일의 묶음(운영 · 카탈로그 · 서비스 · 시스템)은 모두 이 나무의 마디다 — 연결에 딸린 화면이므로(사용자 지적 2026-10-03).
 //
 // 마디 경로의 이름 칸은 encodeURIComponent 로 적는다(이름에 `/` 가 있어도 칸이 섞이지 않게).
 
 export type TreeNodeKind =
-  | 'folder' | 'workspace' | 'datastore' | 'coveragestore' | 'featuretype' | 'coverage'
+  | 'folder' | 'workspace' | 'datastore' | 'coveragestore' | 'featuretype' | 'coverage' | 'wmsstore' | 'wfsstore'
   | 'layer' | 'style' | 'layergroup' | 'service' | 'namespace'
   | 'dashboard' | 'map' | 'status' | 'settings' | 'logging' | 'logs' | 'monitor' | 'backup' | 'security' | 'operations' | 'control-flow' | 'tilecache';
 
@@ -61,6 +63,8 @@ const SYSTEM_PAGES = [
 const WORKSPACE_FOLDERS: Array<{ segment: string; label: string; resource: ResourceId; leaf: TreeNodeKind; expandable: boolean }> = [
   { segment: 'datastores', label: k('데이터스토어'), resource: 'datastores', leaf: 'datastore', expandable: true },
   { segment: 'coveragestores', label: k('커버리지스토어'), resource: 'coverage-stores', leaf: 'coveragestore', expandable: true },
+  { segment: 'wmsstores', label: k('외부 WMS 저장소'), resource: 'wms-stores', leaf: 'wmsstore', expandable: true },
+  { segment: 'wfsstores', label: k('외부 WFS 저장소'), resource: 'wfs-stores', leaf: 'wfsstore', expandable: false },
   { segment: 'layers', label: k('레이어'), resource: 'layers', leaf: 'layer', expandable: false },
   { segment: 'styles', label: k('스타일'), resource: 'styles', leaf: 'style', expandable: false },
   // 레이어 그룹은 펼치면 구성원(레이어) — 트리에서 끌어 놓아 넣고 차례를 바꾼다(components/servers/server-explorer.tsx).
@@ -118,7 +122,10 @@ export async function treeChildren(connection: ServerConnection, path: string): 
     ];
   }
   if (parts.length === 1 && parts[0] === 'system') {
-    return SYSTEM_PAGES.map((one) => ({ path: `system/${one.id}`, label: one.label, kind: one.id, expandable: false, href: `/admin/system/${one.id}` }));
+    return SYSTEM_PAGES.flatMap((one) => {
+      const page: TreeNode = { path: `system/${one.id}`, label: one.label, kind: one.id, expandable: false, href: `/admin/system/${one.id}` };
+      return one.id === 'security' ? [page, { path: 'system/url-checks', label: k('외부 주소 허용 규칙'), kind: 'security', expandable: false, href: PAGE_OF['url-checks'] }] : [page];
+    });
   }
   if (parts.length === 1 && parts[0] === 'namespaces') {
     return (await list(connection, 'namespaces', {})).map((name) => ({
@@ -169,7 +176,8 @@ export async function treeChildren(connection: ServerConnection, path: string): 
   const workspace = parts[1];
   const base = `workspaces/${encode(workspace)}`;
   if (parts.length === 2) {
-    return WORKSPACE_FOLDERS.map((folder) => ({
+    // GeoServer 는 외부 WFS 를 데이터스토어로 다루어 별도 목록이 없다.
+    return WORKSPACE_FOLDERS.filter((folder) => folder.segment !== 'wfsstores' || connection.kind !== 'geoserver').map((folder) => ({
       path: `${base}/${folder.segment}`, label: folder.label, kind: 'folder', expandable: true, href: catalogHref(folder.resource, { workspace }),
     }));
   }
@@ -209,10 +217,10 @@ export async function treeChildren(connection: ServerConnection, path: string): 
   }
   if (parts.length === 4 && folder.expandable) {
     const store = parts[3];
-    const child: ResourceId = folder.segment === 'datastores' ? 'feature-types' : 'coverages';
+    const child: ResourceId = folder.segment === 'datastores' ? 'feature-types' : folder.segment === 'wmsstores' ? 'wms-layers' : 'coverages';
     return (await list(connection, child, { workspace, store })).map((name) => ({
       path: `${base}/${folder.segment}/${encode(store)}/${encode(name)}`, label: name,
-      kind: child === 'feature-types' ? 'featuretype' : 'coverage', expandable: false,
+      kind: child === 'feature-types' ? 'featuretype' : child === 'wms-layers' ? 'layer' : 'coverage', expandable: false,
       href: catalogHref(child, { workspace, store, name }),
     }));
   }

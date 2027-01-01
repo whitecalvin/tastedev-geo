@@ -1,4 +1,4 @@
-import { catalogGuard, catalogueHeaders } from '@/lib/tastegeo/catalog-guard';
+import { catalogGuard, catalogueHeaders, writeConnection } from '@/lib/tastegeo/catalog-guard';
 import { audited, auditBefore, requireApiUser, apiErrorResponse } from '@/lib/tastegeo/auth';
 import { isResourceId, resourcePath, isStyleResource } from '@/lib/tastegeo/resources';
 import { scopeSchema, validateResourceName, validateResourcePayload } from '@/lib/tastegeo/schemas';
@@ -48,7 +48,7 @@ async function forward(request: Request, context: { params: Promise<{ resource: 
     // 스냅샷(가져오기 기록에서 되돌림) — 고치기는 그 항목, 지우기는 그 아래 전부의 이전 상태.
     const kind = method === 'PUT' ? 'update' as const : 'delete' as const;
     const captured = method === 'GET' ? null : await captureEdit(kind, resource, scope, name);
-    const response = await tasteGeoRequest(resourcePath(resource, scope, name, rawStyle), init, query, guarded.connection);
+    const response = await tasteGeoRequest(resourcePath(resource, scope, name, rawStyle), init, query, method === 'PUT' ? await writeConnection(resource, guarded.connection) : guarded.connection);
     if (method !== 'GET') await recordEdit(kind, resource, scope, name, captured);
     return new Response(response.body, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? (rawStyle ? 'application/xml' : 'application/json'), ...catalogueHeaders(response) } });
   } catch (error) { return apiErrorResponse(error); }

@@ -3,6 +3,16 @@ import { describe, it } from 'node:test';
 import { applyForm, formProblems, formValues, hasForm, sqlViewOf } from '@/lib/tastegeo/resource-forms';
 
 describe('catalog forms', () => {
+  it('keeps the hidden address of an external store unless a new one is entered', () => {
+    const source = { wmsStore: { name: 'remote', type: 'Web Map Server', enabled: true, capabilitiesURL: '[redacted]' } };
+    const values = formValues('wms-stores', source);
+    assert.equal(values.url, '');
+    assert.deepEqual(formProblems('wms-stores', values, 'edit'), []);
+    assert.equal(formProblems('wms-stores', { ...values, name: 'remote' }, 'create')[0]?.field, 'url');
+    assert.deepEqual(applyForm('wms-stores', source, values), { wmsStore: { name: 'remote', type: 'Web Map Server', enabled: true } });
+    const moved = applyForm('wms-stores', source, { ...values, url: 'https://example.com/wms' }) as typeof source;
+    assert.equal(moved.wmsStore.capabilitiesURL, 'https://example.com/wms');
+  });
   it('keeps advertised Shapefile decoding fields with native write consent', () => {
     const source = { dataStore: { type: 'File', connectionParameters: { redacted: true, writable: false, charset: { string: '' }, timezone: { string: '' } } } };
     const values = formValues('datastores', source);

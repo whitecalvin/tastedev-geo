@@ -270,7 +270,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
       const response = await fetch(apiUrl(resource, scope, name), { cache: 'no-store', headers: { 'x-tastegeo-draft-owner': owner } });
       if (response.status === 401) { expired(); return; }
       if (!response.ok) throw new Error(t('현재 데이터를 확인하지 못했습니다.'));
-      setDanger({ name, confirmation: '', recurse: false, version: response.headers.get(CATALOG_VERSION) });
+      setDanger({ name, confirmation: '', recurse: resource === 'wms-layers', version: response.headers.get(CATALOG_VERSION) });
     } catch (caught) { setNotice({ kind: 'error', text: caught instanceof Error ? caught.message : t('현재 데이터를 확인하지 못했습니다.') }); }
   };
   const remove = async () => {
@@ -306,7 +306,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openDetail · openEditor 는 매번 새로 만들어지지만 범위(scope)만 본다
   }, [pending, loading, scopeReady, items]);
 
-  const storeLabel = resource === 'coverages' ? t('커버리지스토어') : t('데이터스토어');
+  const storeLabel = resource === 'coverages' ? t('커버리지스토어') : resource === 'wms-layers' ? t('외부 WMS 저장소') : t('데이터스토어');
 
   return <div className="flex flex-col gap-8">
     <PageHeader eyebrow={t('카탈로그')} title={t(definition.label)} description={t('TASTEGEO 카탈로그의 {0} 목록과 설정을 관리합니다.', t(definition.label))}>
@@ -342,6 +342,7 @@ export function ResourceManager({ resource }: { resource: ResourceId }) {
 
       <div className="pt-2">
         {!scopeReady ? <EmptyState>{t('조회 범위를 고르세요 — 워크스페이스')}{definition.scope === 'workspace-store' ? t('와 {0}', storeLabel) : ''}{t('가 필요합니다.')}</EmptyState>
+          : resource === 'wfs-stores' && servers.servers.find((one) => one.id === servers.activeId)?.kind === 'geoserver' ? <EmptyState>{t('GeoServer는 외부 WFS 저장소를 데이터스토어에서 관리합니다.')}</EmptyState>
           : error ? <Notice tone="danger" title={t('목록을 불러오지 못했습니다')}><p>{t(error.message)}</p><button type="button" onClick={() => void load()} className={`${buttonClass} mt-2`}>{t('다시 시도')}</button></Notice>
           : loading ? <Loading />
           : pageItems.length === 0 ? <EmptyState>{t('조건에 맞는')} {t(definition.label)}{t('이(가) 없습니다.')}</EmptyState>

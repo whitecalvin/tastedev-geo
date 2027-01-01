@@ -6,7 +6,10 @@ import { CATALOG_NAME, IDENTIFIER } from '@/lib/tastegeo/names';
 import { k } from '@/lib/i18n/format';
 import type { ResourceId } from './resources';
 
-export type FieldKind = 'text' | 'textarea' | 'boolean' | 'select' | 'list' | 'url' | 'srs' | 'style' | 'sql' | 'viewparams';
+export type FieldKind = 'text' | 'textarea' | 'boolean' | 'select' | 'list' | 'url' | 'srs' | 'style' | 'sql' | 'viewparams' | 'remote-layer';
+
+/** 서버가 조회 응답에서 가린 값. */
+export const REDACTED = '[redacted]';
 
 export function supportsPrimaryKeyVisibility(kind: unknown): boolean {
   return typeof kind === 'string' && ['postgis', 'geopackage', 'file'].includes(kind.toLowerCase());
@@ -29,6 +32,10 @@ export type FieldSpec = {
   required?: boolean;
   /** 만들 때만 바꿀 수 있다(이름 · 원본 이름 등). */
   createOnly?: boolean;
+  /** 고칠 때만 보인다(만들 때는 서버가 정한다). */
+  editOnly?: boolean;
+  /** 서버가 값을 돌려주지 않는다 — 고칠 때 비우면 지금 값을 유지한다. */
+  keptWhenBlank?: boolean;
   options?: string[];
   help?: string;
 };
@@ -68,6 +75,12 @@ const describe = (root: string, abstractKey = 'abstract'): FieldSpec[] => [
   { id: 'abstract', path: [root, abstractKey], label: k('요약'), kind: 'textarea' },
 ];
 const keywords = (root: string): FieldSpec => ({ id: 'keywords', path: [root, 'keywords', 'string'], label: k('키워드'), kind: 'list', help: k('쉼표로 나눕니다.') });
+
+const externalStore = (root: string, service: 'WMS' | 'WFS'): FieldSpec[] => [
+  name(root),
+  { id: 'url', path: [root, 'capabilitiesURL'], label: k('기능 문서 주소(GetCapabilities)'), kind: 'url', required: true, keptWhenBlank: true, help: service === 'WMS' ? k('HTTPS 주소. 외부 주소 허용 규칙에 먼저 등록해야 합니다. 저장하면 서버가 외부 서비스의 레이어를 모두 다시 게시하므로, 삭제하거나 이름을 바꾼 레이어도 원래대로 돌아옵니다. 수정할 때 비우면 현재 주소를 유지합니다.') : k('HTTPS 주소. 외부 주소 허용 규칙에 먼저 등록해야 합니다. 저장하면 서버가 외부 서비스의 피처 타입을 모두 다시 게시합니다. 수정할 때 비우면 현재 주소를 유지합니다.') },
+  { id: 'credentialReference', path: [root, 'credentialReference'], label: k('인증 환경 변수 이름'), kind: 'text', help: k('인증이 필요한 서비스에만 씁니다. TASTEGEO 서버에 설정한 환경 변수의 이름이며, 그 값은 Basic 또는 Bearer로 시작하는 인증 헤더입니다. 수정할 때 비우면 현재 설정을 유지합니다.') },
+];
 
 export const RESOURCE_FORMS: Partial<Record<ResourceId, FieldSpec[]>> = {
   workspaces: [name('workspace'), { id: 'isolated', path: ['workspace', 'isolated'], label: k('격리'), kind: 'boolean', help: k('다른 워크스페이스의 서비스에서 이 워크스페이스 레이어를 숨깁니다(GeoServer).') }],
@@ -137,6 +150,20 @@ export const RESOURCE_FORMS: Partial<Record<ResourceId, FieldSpec[]>> = {
     { id: 'title', path: ['layerGroup', 'title'], label: k('제목'), kind: 'text' },
     { id: 'abstract', path: ['layerGroup', 'abstractTxt'], label: k('요약'), kind: 'textarea' },
     { id: 'mode', path: ['layerGroup', 'mode'], label: k('모드'), kind: 'select', options: ['SINGLE', 'NAMED', 'CONTAINER', 'EO'], help: k('TASTEGEO 는 SINGLE · NAMED 만 그립니다. 구성원은 JSON 편집에서 ws:레이어 이름으로 바꿉니다.') },
+  ],
+  'wms-stores': externalStore('wmsStore', 'WMS'),
+  'wfs-stores': externalStore('wfsStore', 'WFS'),
+  'wms-layers': [
+    name('wmsLayer'),
+    { id: 'nativeName', path: ['wmsLayer', 'nativeName'], label: k('외부 레이어 이름'), kind: 'remote-layer', required: true, help: k('외부 서비스에서 쓰는 레이어 이름. 목록에는 아직 게시하지 않은 레이어가 나옵니다.') },
+    { id: 'srs', path: ['wmsLayer', 'srs'], label: k('좌표계'), kind: 'srs', required: true, help: k('외부 서비스가 지원하는 좌표계여야 합니다. 예: EPSG:4326, EPSG:3857') },
+    { ...enabled('wmsLayer'), editOnly: true },
+  ],
+  'url-checks': [
+    name('regexUrlCheck'),
+    { id: 'description', path: ['regexUrlCheck', 'description'], label: k('설명'), kind: 'text' },
+    { id: 'regex', path: ['regexUrlCheck', 'regex'], label: k('허용할 주소(정규식)'), kind: 'text', required: true, help: k('주소 전체와 일치해야 합니다. 마침표는 \\.으로 씁니다. 예: https://maps\\.example\\.com/.*') },
+    enabled('regexUrlCheck'),
   ],
 };
 
@@ -212,7 +239,7 @@ export function formValues(resource: ResourceId, document: unknown): FormValues 
     if (field.kind === 'boolean') values[field.id] = raw === true || raw === 'true';
     else if (field.kind === 'list') values[field.id] = (Array.isArray(raw) ? raw : raw === undefined || raw === null ? [] : [raw]).map(String).join(', ');
     else if (field.kind === 'viewparams') values[field.id] = formatViewParameters(raw);
-    else values[field.id] = raw === undefined || raw === null ? '' : String(raw);
+    else values[field.id] = raw === undefined || raw === null || (field.keptWhenBlank && raw === REDACTED) ? '' : String(raw);
   }
   return values;
 }
@@ -310,7 +337,7 @@ export function formProblems(resource: ResourceId, values: FormValues, mode: 'cr
     if (resource === 'datastores' && field.id === 'timezone' && supportsFileDecoding(values.type) && typeof raw === 'string' && (text.length > 128 || /[\u0000-\u001f\u007f-\u009f]/.test(raw))) problems.push({ field: field.id, message: k('시간대는 제어 문자 없이 128자 이내로 넣으세요.') });
     if (resource === 'datastores' && field.id === 'writable' && field.id in values && typeof raw !== 'boolean') problems.push({ field: field.id, message: k('요청이 올바르지 않습니다.') });
     if (field.kind === 'boolean') continue;
-    if (field.required && !text && !(field.createOnly && mode === 'edit')) { problems.push({ field: field.id, message: k('값이 필요합니다.') }); continue; }
+    if (field.required && !text && !((field.createOnly || field.keptWhenBlank) && mode === 'edit')) { problems.push({ field: field.id, message: k('값이 필요합니다.') }); continue; }
     if (!text) continue;
     if ((field.id === 'name' || field.id === 'prefix') && mode === 'create' && !CATALOG_NAME.test(text)) problems.push({ field: field.id, message: k('한글 · 영문 · 숫자 · _ · . · - 만, 첫 글자는 한글 · 영문이나 _ 로(160자까지).') });
     if (field.kind === 'url' && !/^[a-z][a-z0-9+.-]*:\S+$/i.test(text)) problems.push({ field: field.id, message: k('주소 꼴이 아닙니다(예: https://example.com/ns).') });

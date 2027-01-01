@@ -3,6 +3,10 @@ import { tasteGeoRequest } from './client';
 import type { ServerConnection } from '@/lib/servers/kinds';
 import { CATALOG_VERSION } from '@/lib/catalog-draft';
 import { k } from '@/lib/i18n/format';
+import { isExternalStore, type ResourceId } from './resources';
+
+/** 서버가 외부 서비스를 읽는 시간(30초)과 카탈로그를 다시 구성하는 시간. */
+const EXTERNAL_STORE_TIMEOUT_MS = 90_000;
 
 /** Old API integrations remain compatible; recovered-editor requests opt into
  * a mandatory version/owner contract and never fall back to unchecked writes. */
@@ -22,6 +26,13 @@ export async function catalogGuard(request: Request, path: string, query?: URLSe
   await current.body?.cancel();
   headers.set(CATALOG_VERSION, version);
   return { headers, connection };
+}
+
+/** 외부 저장소를 저장할 때는 서버가 원격 서비스를 읽는 동안 기다린다 — 먼저 끊으면 저장됐는지 알 수 없다. */
+export async function writeConnection(resource: ResourceId, pinned?: ServerConnection): Promise<ServerConnection | undefined> {
+  if (!isExternalStore(resource)) return pinned;
+  const connection = pinned ?? await activeConnection();
+  return connection ? { ...connection, timeoutMs: Math.max(connection.timeoutMs, EXTERNAL_STORE_TIMEOUT_MS) } : undefined;
 }
 
 export function catalogueHeaders(response: Response): Record<string, string> {

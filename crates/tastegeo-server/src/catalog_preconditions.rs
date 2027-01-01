@@ -74,6 +74,7 @@ pub(super) async fn guard(
         "/rest/layers",
         "/rest/styles",
         "/rest/layergroups",
+        "/rest/urlchecks",
     ]
     .iter()
     .any(|root| {

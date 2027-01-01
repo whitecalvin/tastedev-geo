@@ -27,7 +27,7 @@ describe('server object tree', () => {
     assert.deepEqual(root.map((node) => node.path), ['dashboard', 'map', 'workspaces', 'namespaces', 'styles', 'layergroups', 'services', 'system']);
     assert.deepEqual(root.filter((node) => !node.expandable).map((node) => node.href), ['/admin/dashboard', '/admin/map-preview']);
     const system = await treeChildren(geoserver, 'system');
-    assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/monitor', '/admin/system/settings', '/admin/system/logging', '/admin/system/logs', '/admin/system/security', '/admin/system/control-flow', '/admin/system/backup', '/admin/system/operations']);
+    assert.deepEqual(system.map((node) => node.href), ['/admin/system/status', '/admin/system/monitor', '/admin/system/settings', '/admin/system/logging', '/admin/system/logs', '/admin/system/security', '/admin/catalog/url-checks', '/admin/system/control-flow', '/admin/system/backup', '/admin/system/operations']);
     const services = await treeChildren(geoserver, 'services');
     assert.deepEqual(services.map((node) => [node.label, node.href]), [
       ['WMS', '/admin/services/wms'], ['WFS', '/admin/services/wfs'], ['WMTS', '/admin/services/wmts'], ['WCS', '/admin/services/wcs'], ['WPS', '/admin/services/wps'], ['CSW', '/admin/services/csw'], ['OGC API', '/admin/services/ogc'], ['타일 캐시', '/admin/tile-cache'],
@@ -41,7 +41,7 @@ describe('server object tree', () => {
     assert.deepEqual(workspaces.map((node) => node.label), ['sf', 'topp']);
     assert.equal(workspaces[0].href, '/admin/catalog/workspaces?name=sf');
     const folders = await treeChildren(geoserver, 'workspaces/sf');
-    assert.deepEqual(folders.map((node) => node.label), ['데이터스토어', '커버리지스토어', '레이어', '스타일', '레이어 그룹']);
+    assert.deepEqual(folders.map((node) => node.label), ['데이터스토어', '커버리지스토어', '외부 WMS 저장소', '레이어', '스타일', '레이어 그룹']);
     assert.equal(folders[0].href, '/admin/catalog/datastores?workspace=sf');
   });
 
@@ -56,6 +56,21 @@ describe('server object tree', () => {
     const types = await treeChildren(geoserver, stores[0].path);
     assert.deepEqual(types.map((node) => [node.kind, node.href]), [['featuretype', '/admin/catalog/feature-types?workspace=sf&store=a%2Fb&name=roads']]);
     assert.ok(asked.includes('/rest/workspaces/sf/datastores/a%2Fb/featuretypes.json'));
+  });
+
+  it('opens external WMS stores into their layers, and lists external WFS stores on TASTEGEO only', async () => {
+    serve({
+      '/rest/workspaces/sf/wmsstores.json': { wmsStores: { wmsStore: [{ name: 'remote' }] } },
+      '/rest/workspaces/sf/wmsstores/remote/wmslayers.json': { wmsLayers: { wmsLayer: [{ name: 'roads' }] } },
+      '/rest/workspaces/sf/wfsstores.json': { wfsStores: { wfsStore: [{ name: 'features' }] } },
+    });
+    const [store] = await treeChildren(geoserver, 'workspaces/sf/wmsstores');
+    assert.deepEqual([store.kind, store.expandable, store.href], ['wmsstore', true, '/admin/catalog/wms-stores?workspace=sf&name=remote']);
+    assert.deepEqual((await treeChildren(geoserver, store.path)).map((node) => [node.kind, node.href]), [['layer', '/admin/catalog/wms-layers?workspace=sf&store=remote&name=roads']]);
+    const native: ServerConnection = { ...geoserver, kind: 'tastegeo' };
+    assert.ok((await treeChildren(native, 'workspaces/sf')).some((node) => node.label === '외부 WFS 저장소'));
+    const [wfs] = await treeChildren(native, 'workspaces/sf/wfsstores');
+    assert.deepEqual([wfs.kind, wfs.expandable], ['wfsstore', false]);
   });
 
   it('lists global styles from /rest/styles under the styles folder', async () => {

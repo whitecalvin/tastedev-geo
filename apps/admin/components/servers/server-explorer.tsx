@@ -101,14 +101,14 @@ function reloadServer(serverId: string) {
 
 // 마디 아이콘은 하는 일에 맞춘다 — 폴더도 담긴 것의 아이콘(데이터스토어 폴더 = DB 등), 서비스는 서비스마다.
 const ICONS: Record<TreeNodeKind, typeof Folder> = {
-  folder: Folder, workspace: Boxes, datastore: Database, coveragestore: HardDrive, featuretype: Table2,
+  folder: Folder, workspace: Boxes, datastore: Database, coveragestore: HardDrive, wmsstore: Globe, wfsstore: Globe, featuretype: Table2,
   coverage: ImageIcon, layer: Layers3, style: Palette, layergroup: Group, service: Globe, namespace: BookOpen,
   dashboard: LayoutDashboard, map: MapIcon, tilecache: Grid2x2, status: Activity, settings: Settings, logging: ScrollText, logs: Logs, monitor: ChartLine, backup: DatabaseBackup, security: ShieldCheck, operations: Wrench, 'control-flow': Gauge,
 };
 
 const FOLDER_ICONS: Record<string, typeof Folder> = {
   workspaces: Boxes, namespaces: BookOpen, services: Network, system: Cog,
-  datastores: Database, coveragestores: HardDrive, layers: Layers3, styles: Palette, layergroups: Group,
+  datastores: Database, coveragestores: HardDrive, wmsstores: Globe, wfsstores: Globe, layers: Layers3, styles: Palette, layergroups: Group,
 };
 
 const SERVICE_ICONS: Record<string, typeof Folder> = { wms: MapIcon, wfs: Shapes, wmts: Grid3x3, wcs: Mountain, csw: BookOpen };
@@ -388,9 +388,9 @@ function nodeMenu(serverId: string, node: TreeNode, router: Router, active: bool
     const catalog: MenuEntry[] = [];
     if (named) {
       catalog.push({ label: tr('수정…'), icon: Pencil, disabled: offline, onSelect: () => go(withAction(node.href!, 'edit')) });
-      // 저장소면 그 아래 것(피처 타입 · 커버리지)을 바로 만든다.
-      if (node.kind === 'datastore' || node.kind === 'coveragestore') {
-        const child = node.kind === 'datastore' ? 'feature-types' : 'coverages';
+      // 저장소면 그 아래 것(피처 타입 · 커버리지 · 외부 WMS 레이어)을 바로 만든다.
+      const child = node.kind === 'datastore' ? 'feature-types' : node.kind === 'coveragestore' ? 'coverages' : node.kind === 'wmsstore' ? 'wms-layers' : null;
+      if (child) {
         const scope = new URLSearchParams(query);
         const href = `/admin/catalog/${child}?workspace=${encodeURIComponent(scope.get('workspace') ?? '')}&store=${encodeURIComponent(scope.get('name') ?? '')}`;
         catalog.push({ label: tr('{0} 새로 만들기…', tr(resourceDefinitions[child].singular)), icon: Plus, disabled: offline, onSelect: () => go(withAction(href, 'create')) });
